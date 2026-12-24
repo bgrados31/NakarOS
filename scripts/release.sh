@@ -40,9 +40,9 @@ nix path-info --recursive --json --json-format 1 "$(nix eval --raw .#pieces)" 2>
 jq -r 'keys[]' "$work/all" | sed 's#^/nix/store/\([^-]*\)-.*#url = "https://cache.nixos.org/\1.narinfo"#' >"$work/ask"
 curl --silent --parallel --parallel-max 50 --head --retry 3 --config "$work/ask" --output /dev/null --write-out '%{http_code} %{url}\n' | sed 's#https://cache.nixos.org/##; s#\.narinfo$##' | grep -E '^[0-9]{3} ' >"$work/said" || true
 [[ $(grep -cE '^(200|404) ' "$work/said") = $(wc -l <"$work/ask") ]] || fails "The official store does not answer for everything"
-# The boot image is left out: each computer makes its own
+# The boot image and the trimmed firmware are left out: each computer makes its own, the second one from an official piece
 jq -r --rawfile said "$work/said" '($said | [scan("404 (\\w+)")[0]] | map({(.): true}) | add) as $absent | to_entries[]
-    | select($absent[.key | sub("^/nix/store/"; "") | split("-")[0]] and (.key | test("-initrd-") | not)) | [.key, .value.narHash, .value.narSize, ([.value.references[] | sub("^/nix/store/"; "")] | join(" ")), (.value.ca // "")] | @tsv' "$work/all" >"$work/own"
+    | select($absent[.key | sub("^/nix/store/"; "") | split("-")[0]] and (.key | test("-initrd-|-nakaros-firmware-") | not)) | [.key, .value.narHash, .value.narSize, ([.value.references[] | sub("^/nix/store/"; "")] | join(" ")), (.value.ca // "")] | @tsv' "$work/all" >"$work/own"
 piece() {
     IFS=$'\t' read -r path hash size references ca <<<"$1"
     local name=${path#/nix/store/}; local id=${name%%-*} file sum

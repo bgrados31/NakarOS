@@ -1,0 +1,21 @@
+{
+ "version": "0.1.1",
+ "date": "2026-12-24",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "NakarOS takes less room.",
+   "better": [
+    "It takes 1.4 GB less on the disk, without losing any of its applications",
+    "20 GB are enough to install it, also next to Windows"
+   ]
+  },
+  "es": {
+   "summary": "NakarOS ocupa menos.",
+   "better": [
+    "Ocupa 1,4 GB menos en el disco, sin perder ninguna aplicación",
+    "Bastan 20 GB para instalarlo, también junto a Windows"
+   ]
+  }
+ }
+}
