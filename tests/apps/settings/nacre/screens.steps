@@ -1,0 +1,9 @@
+# Night light: what was chosen is what the page shows (the answer of the engine and the page must use the same names)
+echo '{"on":true,"temperature":3500,"mode":"schedule","from":"21:30","to":"06:45"}' | "${NAKAR_BIN:-nakar}" settings screens lighting >/dev/null
+begin; sleep .6
+ir screens:lighting 1
+photo night
+ver() { probe ver "JSON.stringify($1)"; }
+night=$(ver "win.be.screens.nightlight")
+[[ $night == *'"on":true'* && $night == *'"temperature":3500'* && $night == *'"from":"21:30"'* ]] && ok "night light as it was chosen" || ko "night light as it was chosen" "$night"
+rule night-light

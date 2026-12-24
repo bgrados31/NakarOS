@@ -3,6 +3,7 @@
 # Build from the root with CARGO_TARGET_DIR=/tmp/nakar-target-service nix develop -c cargo build --manifest-path rust/Cargo.toml -p nakar-service --example probe-service
 # To test the full program, set NAKAR=/path/to/binary.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../language.sh"
 cd "$(dirname "$0")/../.."
 deps=$(nix build --no-link --print-out-paths --impure --expr '
   let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
@@ -14,6 +15,7 @@ systemd-run --user --wait --pipe --collect --quiet --working-directory="$PWD" -p
     env -u DISPLAY -u SESSION_MANAGER -u DBUS_SESSION_BUS_ADDRESS -u XAUTHORITY PATH="$PATH" \
     HOME="$work" XDG_RUNTIME_DIR="$work/run" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" \
     XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" \
+    LANG="$NAKAR_LANGUAGE" LC_ALL="$NAKAR_LANGUAGE" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" \
     QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar LIBGL_ALWAYS_SOFTWARE=1 \
     NAKAR="${NAKAR:-/tmp/nakar-target-service/debug/examples/probe-service}" \
     dbus-run-session -- bash -eu -s <<'SESSION'

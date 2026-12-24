@@ -142,6 +142,9 @@ Item {
         readonly property bool present: data.present === true
         readonly property bool on: data.on === true
         readonly property int temperature: data.temperature ?? 4500
+        // The hours it follows, "20:00" and "07:00"; empty if it is on all the time
+        readonly property string from: data.from ?? ""
+        readonly property string to: data.to ?? ""
         function toggle() { root.service.call("nightlight.set", {on: !on}) }
         function set(t) { root.service.call("nightlight.set", {on: true, temperature: Math.round(t)}) }
     }

@@ -294,8 +294,8 @@ Item {
                     Check {
                         visible: face.app.pageId === "screens"
                         text: qsTr("NIGHT LIGHT")
-                        checked: !!(face.app.be.screens && face.app.be.screens.nightLight && face.app.be.screens.nightLight.on)
-                        onToggled: face.app.applyChange("screens", "lighting", { on: !(face.app.be.screens && face.app.be.screens.nightLight && face.app.be.screens.nightLight.on) }, null, qsTr("Night light updated"))
+                        checked: !!(face.app.be.screens && face.app.be.screens.nightlight && face.app.be.screens.nightlight.on)
+                        onToggled: face.app.applyChange("screens", "lighting", { on: !(face.app.be.screens && face.app.be.screens.nightlight && face.app.be.screens.nightlight.on) }, null, qsTr("Night light updated"))
                     }
                     Check {
                         visible: face.app.pageId === "sound"

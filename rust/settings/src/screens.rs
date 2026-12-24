@@ -1,6 +1,7 @@
 //! Displays and night light via `kscreen-doctor -j` and KWin D-Bus, with detached rollback (setsid) after 15 s.
 use super::*;
 use std::{
+    collections::HashMap,
     os::unix::process::CommandExt,
     process::{Command, Stdio},
     thread,
@@ -33,27 +34,36 @@ fn kscreen_bin() -> String {
         .unwrap_or_else(|| "kscreen-doctor".to_string())
 }
 
+/// Since Plasma 6.5 the hours live apart from KWin, in the file of whoever keeps them (`knighttimed`)
+fn hours_path() -> PathBuf {
+    config::config_dir().join("knighttimerc")
+}
+
 fn read_nightlight(session: Option<&Connection>) -> V {
     let kwin = config::config_dir().join("kwinrc");
+    let hours = hours_path();
     let cfg_on = config::ini_get(&kwin, "NightColor", "Active").is_some_and(|s| s == "true");
-    let cfg_temp: u32 = config::ini_get(&kwin, "NightColor", "NightTemperature")
+    // The one that was chosen: what KWin says is the one of this moment, so by day it is none
+    let temp: u32 = config::ini_get(&kwin, "NightColor", "NightTemperature")
         .and_then(|s| s.parse().ok())
         .unwrap_or(4500);
-    let mode = match config::ini_get(&kwin, "NightColor", "Mode").as_deref() {
-        Some("Constant") => "always",
-        Some("Location") => "location",
-        _ => "schedule",
+    let mode = if config::ini_get(&kwin, "NightColor", "Mode").as_deref() == Some("Constant") {
+        "always"
+    } else if config::ini_get(&hours, "General", "Source").as_deref() == Some("Location") {
+        "location"
+    } else {
+        "schedule"
     };
-    let from = config::ini_get(&kwin, "NightColor", "EveningBeginFixed")
-        .map(hhmm_from_kwin)
-        .unwrap_or_else(|| "20:00".into());
-    let to = config::ini_get(&kwin, "NightColor", "MorningBeginFixed")
-        .map(hhmm_from_kwin)
-        .unwrap_or_else(|| "07:00".into());
+    let hour = |key, default: &str| {
+        config::ini_get(&hours, "Times", key)
+            .and_then(|s| s.get(..5).filter(|h| validate_hhmm(h)).map(str::to_owned))
+            .unwrap_or_else(|| default.into())
+    };
+    let (from, to) = (hour("SunsetStart", "20:00"), hour("SunriseStart", "07:00"));
 
     let Some(bus) = session else {
         return json!({
-            "present": false, "on": cfg_on, "temperature": cfg_temp,
+            "present": false, "on": cfg_on, "temperature": temp,
             "mode": mode, "from": from, "to": to,
         });
     };
@@ -66,7 +76,6 @@ fn read_nightlight(session: Option<&Connection>) -> V {
         )?;
         let present: bool = p.get_property("available")?;
         let on: bool = p.get_property("enabled").unwrap_or(cfg_on);
-        let temp: u32 = p.get_property("targetTemperature").unwrap_or(cfg_temp);
         Ok(json!({
             "present": present, "on": on, "temperature": temp,
             "mode": mode, "from": from, "to": to,
@@ -74,21 +83,10 @@ fn read_nightlight(session: Option<&Connection>) -> V {
     })();
     res.unwrap_or_else(|_| {
         json!({
-            "present": false, "on": cfg_on, "temperature": cfg_temp,
+            "present": false, "on": cfg_on, "temperature": temp,
             "mode": mode, "from": from, "to": to,
         })
     })
-}
-
-fn hhmm_from_kwin(s: String) -> String {
-    let t = s.trim();
-    if t.len() == 4 && t.bytes().all(|b| b.is_ascii_digit()) {
-        format!("{}:{}", &t[..2], &t[2..])
-    } else if t.len() == 5 && t.as_bytes()[2] == b':' {
-        t.to_string()
-    } else {
-        "20:00".into()
-    }
 }
 
 fn validate_hhmm(s: &str) -> bool {
@@ -186,9 +184,41 @@ pub fn brightness_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     Ok(out)
 }
 
+/// The same notice KDE's own settings give, so that whoever has the file open reads it again.
+fn tell(session: Option<&Connection>, file: &str, edits: &[(&str, &str, Option<String>)]) {
+    let Some(bus) = session else { return };
+    let mut what: HashMap<&str, Vec<&[u8]>> = HashMap::new();
+    for (group, key, _) in edits {
+        what.entry(group).or_default().push(key.as_bytes());
+    }
+    let _ = bus.emit_signal(
+        None::<&str>,
+        file,
+        "org.kde.kconfig.notify",
+        "ConfigChanged",
+        &(what,),
+    );
+}
+
 pub fn lighting_apply(opt: &V, session: Option<&Connection>) -> Result<V> {
-    let kwin = config::config_dir().join("kwinrc");
+    let (kwin, hours) = (config::config_dir().join("kwinrc"), hours_path());
     let mut edits: Vec<(&str, &str, Option<String>)> = Vec::new();
+    let mut times: Vec<(&str, &str, Option<String>)> = Vec::new();
+    // Turned on without having chosen when: the hours that are shown
+    let mut opt = opt.clone();
+    if opt["on"] == true
+        && opt["mode"].is_null()
+        && config::ini_get(&kwin, "NightColor", "Mode").as_deref() != Some("Constant")
+        && config::ini_get(&hours, "General", "Source").is_none()
+    {
+        opt["mode"] = json!("schedule");
+        for (key, default) in [("from", "20:00"), ("to", "07:00")] {
+            if opt[key].is_null() {
+                opt[key] = json!(default);
+            }
+        }
+    }
+    let opt = &opt;
     if let Some(on) = opt["on"].as_bool() {
         edits.push(("NightColor", "Active", Some(on.to_string())));
     }
@@ -200,10 +230,16 @@ pub fn lighting_apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         ));
     }
     if let Some(mode) = opt["mode"].as_str() {
-        let m = match mode {
-            "always" => "Constant",
-            "location" => "Location",
-            _ => "Times",
+        let m = if mode == "always" {
+            "Constant"
+        } else {
+            let source = if mode == "location" {
+                "Location"
+            } else {
+                "Times"
+            };
+            times.push(("General", "Source", Some(source.into())));
+            "DarkLight"
         };
         edits.push(("NightColor", "Mode", Some(m.into())));
     }
@@ -212,29 +248,27 @@ pub fn lighting_apply(opt: &V, session: Option<&Connection>) -> Result<V> {
             validate_hhmm(from),
             failure("input", t("Invalid start time (HH:MM)"))
         );
-        edits.push((
-            "NightColor",
-            "EveningBeginFixed",
-            Some(from.replace(':', "")),
-        ));
+        times.push(("Times", "SunsetStart", Some(format!("{from}:00"))));
     }
     if let Some(to) = opt["to"].as_str() {
         ensure!(
             validate_hhmm(to),
             failure("input", t("Invalid end time (HH:MM)"))
         );
-        edits.push(("NightColor", "MorningBeginFixed", Some(to.replace(':', ""))));
+        times.push(("Times", "SunriseStart", Some(format!("{to}:00"))));
     }
     ensure!(
-        !edits.is_empty(),
+        !edits.is_empty() || !times.is_empty(),
         failure("input", t("No night light changes"))
     );
-    config::ini_patch(&kwin, &edits)?;
-
-    if let Some(bus) = session
-        && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin")
-    {
-        let _ = p.call::<_, _, ()>("reconfigure", &());
+    for (path, name, list) in [
+        (&hours, "/knighttimerc", &times),
+        (&kwin, "/kwinrc", &edits),
+    ] {
+        if !list.is_empty() {
+            config::ini_patch(path, list)?;
+            tell(session, name, list);
+        }
     }
 
     let mut data = read(session)?;

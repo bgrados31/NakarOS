@@ -348,7 +348,7 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong` | `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
 | `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `forget(id)`, set `scan = true` just like network |
 | `media` | `present`, `playing`, `title`, `artist`, `cover`, `app`, `length`, `canSeek`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()` |
-| `night` (night light) | `present`, `on`, `temperature` | `toggle()`, `set(temperature)` |
+| `night` (night light) | `present`, `on`, `temperature`, `from` and `to` (its hours; empty if it is on all the time) | `toggle()`, `set(temperature)` |
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |

@@ -9,7 +9,7 @@ PanelPage {
     readonly property var mode: nakar ? nakar.mode : null
     title: qsTr("Display")
     Gauge { visible: !!root.s && root.s.brightness.present; width: parent.width; icon: "sun"; value: root.s?.brightness.level ?? 0; onSets: v => root.s.brightness.set(v) }
-    ItemRow { visible: !!root.s && root.s.night.present; icon: "lamp"; title: qsTr("Night light"); detail: qsTr("Easier on the eyes at night"); onTouches: root.s.night.toggle(); Toggler { worn: root.s?.night.on ?? false; onChanges: root.s.night.toggle() } }
+    ItemRow { visible: !!root.s && root.s.night.present; icon: "lamp"; title: qsTr("Night light"); detail: root.s?.night.from ? qsTr("From %1 to %2").arg(root.s.night.from).arg(root.s.night.to) : qsTr("Easier on the eyes at night"); onTouches: root.s.night.toggle(); Toggler { worn: root.s?.night.on ?? false; onChanges: root.s.night.toggle() } }
     Item {
         visible: !!root.s && root.s.night.present && root.s.night.on
         width: parent.width; height: 26

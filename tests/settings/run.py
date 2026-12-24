@@ -901,6 +901,16 @@ def test_e_2_displays_light_brightness_and_sound():
 
         rc, lines, _ = run_aj(["screens", "lighting"], {"on": True, "temperature": 3800, "mode": "schedule", "from": "21:30", "to": "06:45"}, env=env)
         assert rc == 0 and lines[-1]["nightlight"]["on"] is True and lines[-1]["nightlight"]["from"] == "21:30", lines[-1]
+        # KWin only knows Constant and DarkLight; the hours are kept by knighttimed
+        conf = Path(env["XDG_CONFIG_HOME"])
+        assert "Mode=DarkLight" in (conf / "kwinrc").read_text(), (conf / "kwinrc").read_text()
+        kept = (conf / "knighttimerc").read_text()
+        assert all(x in kept for x in ("Source=Times", "SunsetStart=21:30:00", "SunriseStart=06:45:00")), kept
+        rc, lines, _ = run_aj(["screens", "lighting"], {"mode": "always"}, env=env)
+        assert rc == 0 and lines[-1]["nightlight"]["mode"] == "always" and lines[-1]["nightlight"]["to"] == "06:45", lines[-1]
+        # And Settings reads what is answered here, by the same name
+        page = (Path(__file__).resolve().parents[2] / "apps/settings/nacre/PageMedia.qml").read_text()
+        assert "disp.nightlight" in page
         rc, lines, _ = run_aj(["screens", "brightness"], {"percent": 80}, env=env)
         assert rc == 0 and lines[-1]["percent"] == 80 and (bl / "brightness").read_text().strip() == "800", lines[-1]
 

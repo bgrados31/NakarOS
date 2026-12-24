@@ -16,7 +16,7 @@ Column {
     readonly property bool isDisplays: !app || app.pageId === "screens"
     readonly property var disp: app && app.be && app.be.screens ? app.be.screens : ({})
     readonly property var outputs: disp.outputs || []
-    readonly property var night: disp.nightLight || ({})
+    readonly property var night: disp.nightlight || ({})
     readonly property var bright: disp.brightness || ({})
     readonly property var snd: app && app.be && app.be.sound ? app.be.sound : ({})
 
@@ -224,11 +224,11 @@ Column {
                 Segments {
                     even: true; pad: 10
                     options: [
-                        { id: "schedule", label: qsTr("20:00–07:00") },
+                        { id: "schedule", label: qsTr("%1–%2").arg(root.night.from || "20:00").arg(root.night.to || "07:00") },
                         { id: "always", label: qsTr("Always") }
                     ]
                     current: root.night.mode === "always" ? "always" : "schedule"
-                    onPicked: id => root.app.applyChange("screens", "lighting", id === "always" ? { mode: "always" } : { mode: "schedule", from: "20:00", to: "07:00" }, null, qsTr("Night light schedule updated"))
+                    onPicked: id => root.app.applyChange("screens", "lighting", id === "always" ? { mode: "always" } : { mode: "schedule", from: root.night.from || "20:00", to: root.night.to || "07:00" }, null, qsTr("Night light schedule updated"))
                 }
             }
         }

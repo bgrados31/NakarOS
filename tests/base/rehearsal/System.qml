@@ -45,7 +45,7 @@ Item {
         function position() { return at } function seek(s) { at = s } function toggle() { playing = !playing } function next() { title = "Bruma" } function previous() { title = "Alba" } function raise() { root.did("raise") }
     }
     property var tray: []
-    readonly property QtObject night: QtObject { property bool present: true; property bool on: false; property int temperature: 4500; function toggle() { on = !on } function set(t) { on = true; temperature = t } }
+    readonly property QtObject night: QtObject { property bool present: true; property bool on: false; property int temperature: 4500; property string from: ""; property string to: ""; function toggle() { on = !on } function set(t) { on = true; temperature = t } }
     readonly property QtObject awake: QtObject { property bool present: true; property bool on: false; function toggle() { on = !on } }
     readonly property QtObject clipboard: QtObject {
         property bool present: true

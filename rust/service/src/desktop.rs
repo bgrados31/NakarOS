@@ -11,28 +11,39 @@ const LOGIN1_MGR: &str = "org.freedesktop.login1.Manager";
 const SCREENSAVER: &str = "org.freedesktop.ScreenSaver";
 const NOTIFS: &str = "org.freedesktop.Notifications";
 
+fn setting(file: &str, group: &str, key: &str) -> Option<String> {
+    let o = Command::new("kreadconfig6")
+        .args(["--file", file, "--group", group, "--key", key])
+        .output()
+        .ok()?;
+    let s = String::from_utf8(o.stdout).ok()?.trim().to_owned();
+    (!s.is_empty()).then_some(s)
+}
+
+/// The hours someone chose in Settings, if night light follows them.
+fn hours() -> Option<(String, String)> {
+    if setting("kwinrc", "NightColor", "Mode").as_deref() == Some("Constant")
+        || setting("knighttimerc", "General", "Source").as_deref() != Some("Times")
+    {
+        return None;
+    }
+    let hour = |key, default: &str| {
+        setting("knighttimerc", "Times", key)
+            .and_then(|s| s.get(..5).map(str::to_owned))
+            .unwrap_or_else(|| default.into())
+    };
+    Some((hour("SunsetStart", "18:00"), hour("SunriseStart", "06:00")))
+}
+
 fn light(bus: &Connection) -> Result<Json> {
     let p = Proxy::new(bus, KWIN, NIGHT, "org.kde.KWin.NightLight")?;
-    let enabled: bool = p.get_property("enabled")?;
-    let temperature = if enabled {
-        p.get_property::<u32>("targetTemperature")?
-    } else {
-        Command::new("kreadconfig6")
-            .args([
-                "--file",
-                "kwinrc",
-                "--group",
-                "NightColor",
-                "--key",
-                "NightTemperature",
-            ])
-            .output()
-            .ok()
-            .and_then(|o| String::from_utf8(o.stdout).ok()?.trim().parse().ok())
-            .unwrap_or(4500)
-    };
+    // The one that was chosen: what KWin says is the one of this moment, so by day it is none
+    let temperature = setting("kwinrc", "NightColor", "NightTemperature")
+        .and_then(|s| s.parse::<u32>().ok())
+        .unwrap_or(4500);
+    let (from, to) = hours().unwrap_or_default();
     Ok(
-        json!({"present":p.get_property::<bool>("available")?,"on":enabled,"temperature":temperature}),
+        json!({"present":p.get_property::<bool>("available")?,"on":p.get_property::<bool>("enabled")?,"temperature":temperature,"from":from,"to":to}),
     )
 }
 
@@ -231,11 +242,15 @@ pub(super) fn call(
                 .as_u64()
                 .filter(|n| (1000..=6500).contains(n))
                 .ok_or("temperature")?;
-            for (key, value) in [
-                ("Mode", "Constant".to_owned()),
+            let mut keys = vec![
                 ("NightTemperature", temp.to_string()),
                 ("Active", on.to_string()),
-            ] {
+            ];
+            // Without hours of its own, it is for right now
+            if on && hours().is_none() {
+                keys.insert(0, ("Mode", "Constant".to_owned()));
+            }
+            for (key, value) in keys {
                 if !Command::new("kwriteconfig6")
                     .args([
                         "--file",
