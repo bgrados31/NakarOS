@@ -84,7 +84,7 @@ def build(out):
         parts = get["files"]; iso = get["name"]; one = len(parts) == 1
         if not parts: files = '<p class="note">[[The file is being uploaded. Come back in a while.]]</p>'
         elif one: files = f'<p class="files"><a class="button main" data-get href="{parts[0]["url"]}">[[Download]]<small>{size(get["size"])}</small></a></p>' + \
-            (f'<p class="note">[[The download starts on SourceForge. If it does not, it is also]] <a href="{get["mirror"]}">[[on GitHub, in parts]]</a>.</p>' if get.get("mirror") else "")
+            (f'<p class="note">[[The download starts on SourceForge. If it is slow for you, it is also]] <a href="{get["mirror"]}">[[on GitHub, in parts]]</a>.</p>' if get.get("mirror") else "")
         else:
             names = [p["url"].rsplit("/", 1)[1] for p in parts]
             files = '<p class="files">' + "".join(f'<a class="button main" data-get href="{p["url"]}">[[Part]] {i}<small>{size(p["size"])}</small></a>' for i, p in enumerate(parts, 1)) + "</p>" + \
@@ -111,7 +111,7 @@ def build(out):
         page = re.sub(r"\{(\w+)\}", lambda m: put.get(m[1], m[0]), page)
         folder = out / put["path"]; folder.mkdir(exist_ok=True); (folder / "index.html").write_text(page)
     if missing: sys.exit("Missing in es.json:\n" + json.dumps(dict.fromkeys(missing, ""), ensure_ascii=False, indent=1))
-    sometimes = {"Download", "It is a single file.", "The file is being uploaded. Come back in a while.", "Part", "In Linux or Mac:", "Get all the parts and join them.", "The download starts on SourceForge. If it does not, it is also", "on GitHub, in parts",
+    sometimes = {"Download", "It is a single file.", "The file is being uploaded. Come back in a while.", "Part", "In Linux or Mac:", "Get all the parts and join them.", "The download starts on SourceForge. If it is slow for you, it is also", "on GitHub, in parts",
         "It comes in parts because GitHub does not accept files this big. Download them all into the same folder. To join them in Windows, open Terminal in that folder and write:"}      # what it says depends on download.json
     if old := set(spanish) - used - sometimes: print("No longer used in es.json:", *sorted(old), sep="\n  ")
 
