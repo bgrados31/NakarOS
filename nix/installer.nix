@@ -36,7 +36,7 @@ let
 in {
   imports = [ ./nakaros.nix ];
   isoImage = {
-    squashfsCompression = "zstd -Xcompression-level 6";
+    squashfsCompression = "zstd -Xcompression-level 19";
     grubTheme = lib.mkForce menu;
     appendToMenuLabel = "";
   };

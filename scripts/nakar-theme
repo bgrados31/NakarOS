@@ -7,7 +7,7 @@
 set -euo pipefail
 base=${NAKAR_BASE_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/../base" && pwd)}
 factory=$base/../themes
-rehearsal=$base/../utilities/System.qml; [[ -f $rehearsal ]] || rehearsal=$base/../tests/base/rehearsal/System.qml
+rehearsal=${NAKAR_REHEARSAL:-$base/../utilities/System.qml}; [[ -f $rehearsal ]] || rehearsal=$base/../tests/base/rehearsal/System.qml
 themes=${XDG_DATA_HOME:-$HOME/.local/share}/nakar/themes
 ipc() { quickshell ipc -p "$base/shell.qml" call theme "$@"; }
 valid() { [[ ${1:-} =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Identifier uses lowercase letters, numbers, and hyphens" >&2; exit 2; }; }
@@ -29,7 +29,7 @@ review() {
     while IFS= read -r f; do
         [[ $f != ../* && $f != /* && $f != */../* ]] || { failure "“$f” is outside the theme folder"; x=1; continue; }
         [[ -e $d/$f ]] || { failure "missing file “$f”"; x=1; }
-    done < <(jq -r '[.wallpaper, .dark.wallpaper, .entry, .fonts[]?, (.views // {})[], (.mascot.shell? | strings | select(endswith(".png"))), (.wallpapers[]? | .day, .night), (.widgets[]? | .use | select(test(":") | not))] | .[] | select(. != null and . != "")' "$t")
+    done < <(jq -r '[.wallpaper, .dark.wallpaper, .entry, .fonts[]?, (.views // {})[], (.wallpapers[]? | .day, .night), (.widgets[]? | .use | select(test(":") | not))] | .[] | select(. != null and . != "")' "$t")
     [[ $x == 1 ]] || ok "all files are present"
     # Readable text must be readable: 4.5 to 1 for body text and 3 to 1 for muted text and buttons (WCAG)
     x=reads; local c
@@ -71,7 +71,7 @@ turn() {
         DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent
         QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-theme LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL=complete NAKAR_DATA="$W/data"
         QML2_IMPORT_PATH="$W/data/components:${QML2_IMPORT_PATH:-/run/current-system/sw/lib/qt-6/qml}" QT_PLUGIN_PATH="$windows/lib/qt-6/plugins:${QT_PLUGIN_PATH:-/run/current-system/sw/lib/qt-6/plugins}"
-        LANG="${LANG:-es_ES.UTF-8}" USER="${USER:-}" OUT="$out" MODE="$mode" NAKAR_BIN="${NAKAR_BIN:-nakar}" WIDTH="${WIDTH:-1600}" HEIGHT="${HEIGHT:-1000}")
+        LANG="${LANG:-es_ES.UTF-8}" USER="${USER:-}" ${NAKAR_LANGUAGES:+"NAKAR_LANGUAGES=$NAKAR_LANGUAGES"} ${QT_QPA_GENERIC_PLUGINS:+"QT_QPA_GENERIC_PLUGINS=$QT_QPA_GENERIC_PLUGINS"} ${NAKAR_PDFIUM:+"NAKAR_PDFIUM=$NAKAR_PDFIUM"} OUT="$out" MODE="$mode" NAKAR_BIN="${NAKAR_BIN:-nakar}" WIDTH="${WIDTH:-1600}" HEIGHT="${HEIGHT:-1000}")
     { cat <<'X'
 kwin_wayland --virtual --width $WIDTH --height $HEIGHT --socket $WAYLAND_DISPLAY >"$HOME/kwin.log" 2>&1 & K=$!
 trap 'kill -9 $K 2>/dev/null' EXIT

@@ -191,7 +191,7 @@ fn question(id: &str) -> Result<V> {
     let q = input()?;
     let paper = format!(
         // untranslated
-        "You are the helper behind Nako, a small, friendly hermit crab that lives on the desktop of NakarOS. \
+        "You are the helper behind Nako, a small, friendly crab that lives on the desktop of NakarOS. \
          Answer in {} in at most two short plain sentences: no lists, no markdown, no emoji. \
          You only have the question itself. You cannot do anything on the computer: never say you did. \
          If you don't know, say so.",
