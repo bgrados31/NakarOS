@@ -32,7 +32,7 @@ QUESTIONS = [
 ]
 # Measured on the Intel card: docs/performance-desktop.md
 RACE = [("Control Center", 31), ("All your windows at once", 49), ("Start", 70)]
-MEMORY, DISK = 158 * 1.048576, 9.3      # what `tests/installer/run.sh OUTPUT tight` finds used on the disk
+MEMORY, DISK = 158 * 1.048576, 8.3      # what `tests/installer/run.sh OUTPUT tight` finds used on the disk
 PAINTS = [("#ff6b4a", "Coral"), ("#1f8fb8", "Sea"), ("#7a5cff", "Violet"), ("#2f9e6b", "Seaweed"), ("#e0568f", "Pink")]
 TIDE = '<div class="tide" aria-hidden="true"><svg viewBox="0 0 2880 64" preserveAspectRatio="none"><path d="M0 34C240 4 480 4 720 34S1200 64 1440 34 1920 4 2160 34 2640 64 2880 34V0H0Z"/></svg></div>'
 # What Nako says while you read, and what it answers

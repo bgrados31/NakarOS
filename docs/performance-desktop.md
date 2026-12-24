@@ -21,7 +21,7 @@ What the December 23 round changed:
 |---|---|---|
 | Nako at rest, average of 170 s | 2.9 % of one core | 0.6 %, and 0 % under a fullscreen window |
 | Desktop just started, Intel (PSS) | 248 MiB | 130–140 MiB |
-| Whole system on disk | 8,647 MB | 7,629 MB |
+| Programs of the whole system | 8,647 MB | 7,629 MB, and 1,440 MB less since December 24 |
 
 ## Spend nothing when nobody is looking
 
