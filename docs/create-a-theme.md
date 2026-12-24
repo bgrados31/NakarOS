@@ -289,6 +289,16 @@ Frames are rendered once and cached, so they have zero ongoing cost. Diagonal ch
 `dark` overrides any properties for night mode: `colors`, `wallpaper`, and `apps.colors`. Anything omitted stays the same. Without `dark`, the theme
 looks identical at all hours. The user switches modes with `nakar mode light|dark|auto` or from the Control Center.
 
+## Texts and languages
+
+What your theme says is written in English in the code, through `nakar.theme.text("Find a match")`, and its other languages travel
+with it: `languages/es.json`, `languages/fr.json`… inside the theme, with the same shape as [those of NakarOS](languages.md):
+
+    {"Find a match": "Buscar partida", "Open": {"": "Abrir", "schedule": "Abierto"}}
+
+A word with two meanings carries a note: `text("Open", "schedule")`. With data, `text("%1 windows").arg(n)`. What the theme does not
+translate is looked for among the texts of NakarOS, and stays in English if it is not there. The names of `wallpapers` go through it too.
+
 ## Wallpaper
 
 `wallpaper` is the theme's default wallpaper, and `wallpapers` lists choices for the picker: `{"id", "name", "day", "night"}`. Videos

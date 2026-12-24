@@ -40,7 +40,7 @@ Scope {
     }
     readonly property string wallpaper: data.wallpaper ? asset(data.wallpaper) : ""
     // the ones the theme offers to choose from: {id, name, day, night}; without a night version, the same
-    readonly property var wallpapers: (raw.wallpapers ?? []).map(w => ({id: w.id, name: w.name, day: asset(w.day), night: asset(w.night ?? w.day)}))
+    readonly property var wallpapers: (raw.wallpapers ?? []).map(w => ({id: w.id, name: text(w.name), day: asset(w.day), night: asset(w.night ?? w.day)}))
     readonly property string builtinDir: Quickshell.shellPath("../themes")
     readonly property string initial: Quickshell.env("NAKAR_THEME_INITIAL") ?? (builtinDir + "/tide")
 
@@ -57,6 +57,31 @@ Scope {
             if (rest && !rest.includes("/")) return rest
         }
         return path
+    }
+
+    // The texts of the theme itself, in `languages/es.json` inside its folder, written like ours (docs/languages.md). What it does not
+    // bring is looked for among those of NakarOS, and otherwise stays as written, in English
+    property var words: ({})
+    readonly property var tongues: {
+        const out = []
+        for (const l of Qt.locale().uiLanguages) {
+            const short = l.split("-")[0]
+            if (short === "en") break
+            for (const c of [l, short]) if (!out.includes(c)) out.push(c)
+        }
+        return out
+    }
+    function text(said, note) {
+        const own = words[said]
+        return (typeof own === "string" ? own : own?.[note ?? ""] ?? own?.[""]) || qsTr(said, note ?? "")      // untranslated
+    }
+    FileView {
+        id: dictionary
+        property int turn: 0
+        path: root.source && root.tongues[turn] ? root.source + "/languages/" + root.tongues[turn] + ".json" : ""
+        blockLoading: true; printErrors: false
+        onLoaded: { try { root.words = JSON.parse(text()) } catch (e) { console.warn("Theme: cannot read", path); root.words = {} } }      // untranslated
+        onLoadFailed: Qt.callLater(() => { if (turn + 1 < root.tongues.length) turn++ })
     }
 
     // Drawn for a screen this wide (`design`): on any other, the bar and the dock keep their proportions. A portrait or square
@@ -153,7 +178,9 @@ Scope {
         raw = {}
         fallen = {}
         revision++
+        words = {}; dictionary.turn = 0
         source = folder
+        if (dictionary.path) dictionary.reload()
         raw = next
     }
     function select(path) {
