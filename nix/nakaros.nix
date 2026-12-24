@@ -70,6 +70,9 @@ in {
   imports = [ ./brand.nix ./update.nix ./boot.nix ./create.nix ];
 
   config = {
+  # The newest kernel, not the long-lived one: a laptop bought this year has a Wi-Fi card that only the newest knows.
+  # tests/hardware/wifi.sh checks that the usual ones are known and have their firmware.
+  boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
   i18n.glibcLocales = lib.mkDefault (pkgs.glibcLocales.override { allLocales = false; locales = lib.sort lib.lessThan (lib.unique (config.nakar.locales ++ config.i18n.supportedLocales)); });
   services.desktopManager.plasma6.enable = true;
   # Two weights nobody uses: the sound backend of old KDE players (all of VLC, with Java) and the robotic voices for a second
