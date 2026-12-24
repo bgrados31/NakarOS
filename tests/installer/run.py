@@ -139,8 +139,8 @@ def beside():
         pc.connect(); before = pc.says(WINDOWS % ("78GiB", ""), 90); w = disks(pc)[0]; b = w["ways"]["beside"]
         if install(pc, w, way="beside", size=45 * G)["state"] != "done": return
         after = disks(pc)[0]["parts"]; check("Windows made room", len(after) == 5 and 32 * G < after[2]["size"] < 34 * G and after[2]["kind"] == "windows", str(after))
-        check("its files are the same", pc.says("ntfs-3g -o ro /dev/vdb3 /tmp/w; cd /tmp/w && sha256sum Users/Eva/fotos.bin; cd /; umount /tmp/w", 90) == before)
-        check("its start-up too", pc.says("mount -o ro /dev/vdb1 /tmp/w; cat /tmp/w/EFI/Microsoft/Boot/BCD; umount /tmp/w") == "BCD")
+        check("its files are the same", pc.says("ntfs-3g -o ro /dev/vdb3 /tmp/w; cd /tmp/w && sha256sum Users/Eva/fotos.bin; cd /; umount -l /tmp/w", 90) == before)
+        check("its start-up too", pc.says("mount -o ro /dev/vdb1 /tmp/w; cat /tmp/w/EFI/Microsoft/Boot/BCD; umount -l /tmp/w") == "BCD")
         check("nothing left open", pc.tries("mountpoint -q /mnt")[0] != 0)
     with Computer(d, f"{output}/beside") as pc:
         started(pc, "beside"); menu = pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"); check("the menu offers both", "Windows" in menu and "NakarOS" in menu, menu)
@@ -165,7 +165,7 @@ def replace():
     with Computer(d, f"{output}/replace", live) as pc:
         pc.connect(); pc.says(WINDOWS % ("40GiB", "size=2GiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=\"Fotos\"\\n"), 90); pc.says("mkntfs -Q -q -L Fotos /dev/vdb5; ntfs-3g /dev/vdb5 /tmp/w; echo playa >/tmp/w/verano.txt; umount /tmp/w; udevadm trigger --settle /dev/vdb*"); w = disks(pc)[0]
         if not by_hand(pc): return
-        check("the other partition stays", pc.says("ntfs-3g -o ro /dev/vdb5 /tmp/w; cat /tmp/w/verano.txt; umount /tmp/w") == "playa")
+        check("the other partition stays", pc.says("ntfs-3g -o ro /dev/vdb5 /tmp/w; cat /tmp/w/verano.txt; umount -l /tmp/w") == "playa")
         pc.says("echo >/run/before"); pc.key("alt-right"); time.sleep(8); pc.shell.close(); pc.connect(150); check("and it restarts", pc.tries("test -e /run/before")[0] != 0)
     with Computer(d, f"{output}/replace") as pc:
         started(pc, "replace", name="Ana Ñandu"); check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg") and pc.tries("test -e /boot/efi/EFI/Microsoft")[0] != 0)
@@ -193,7 +193,7 @@ def other():
         if install(pc, w, way="replace", piece="/dev/vdb5")["state"] != "done": return
         after = disks(pc)[0]["parts"]; check("one piece where there were two", [p["number"] for p in after] == [1, 2, 3, 4] and after[3]["start"] == w["parts"][3]["start"] and after[3]["size"] > 57 * G, str(after))
         pc.says("sync; blockdev --flushbufs /dev/vdb"); check("Windows is the same, byte by byte", pc.says(whole, 200) == before)
-        check("its start-up too", pc.says("mount -o ro /dev/vdb1 /tmp/w; cat /tmp/w/EFI/Microsoft/Boot/BCD; umount /tmp/w") == "BCD")
+        check("its start-up too", pc.says("mount -o ro /dev/vdb1 /tmp/w; cat /tmp/w/EFI/Microsoft/Boot/BCD; umount -l /tmp/w") == "BCD")
         listed = pc.says("efibootmgr"); check("the old one is out of the computer's list", "Old Linux" not in listed and "Windows Boot Manager" in listed and "NakarOS" in listed, listed)
     with Computer(d, f"{output}/other") as pc:
         started(pc, "other"); menu = pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"); check("the menu offers both, and nothing else", "Windows" in menu and "NakarOS" in menu and "NixOS" not in menu, menu)
