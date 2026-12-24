@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NakarOS: [[a calm, complete system for your PC]]</title>
+<meta name="description" content="[[NakarOS is a free operating system with its own desktop and apps. Install it next to Windows or in its place, and change its whole look whenever you like.]]">
+<link rel="canonical" href="{site}{path}">
+<link rel="alternate" hreflang="en" href="{site}">
+<link rel="alternate" hreflang="es" href="{site}es/">
+<link rel="icon" href="{root}img/symbol.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NakarOS">
+<meta property="og:description" content="[[A calm, complete system for your PC]]">
+<meta property="og:url" content="{site}{path}">
+<meta property="og:image" content="{site}img/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef8f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="{root}fonts/Nakar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{root}style.css?{stamp}">
+</head>
+<body>
+<a class="skip" href="#main">[[Skip to the content]]</a>
+
+<div class="top">
+  <header class="bar wrap">
+    <a class="island brand" href="{home}"><img src="{root}img/symbol.svg" width="24" height="24" alt="">NakarOS</a>
+    <nav class="island links" aria-label="[[Sections]]">
+      <a href="#apps">[[Apps]]</a><a href="#nako">Nako</a><a href="#windows">[[With Windows]]</a><a href="#questions">[[Questions]]</a>
+    </nav>
+    <div class="island links end">
+      <a href="{other}" hreflang="{otherlang}" lang="{otherlang}">[[Español]]</a>
+      <a class="code" href="{repo}">GitHub</a>
+    </div>
+  </header>
+
+  <div class="hero wrap">
+    <div class="pitch">
+      <h1>[[A calm, complete system for your PC]]</h1>
+      <p class="lead">[[NakarOS goes next to Windows or in its place. It brings its own desktop, its own apps, and Nako, a little crab who lends you a claw. It is free, and the code is open.]]</p>
+      <p class="actions"><a class="button main" href="#download">[[Download NakarOS]]</a><a class="button" href="#look">[[See it first]]</a></p>
+    </div>
+    <div class="stage" id="hello">
+      <p class="says" role="status"></p>
+      <canvas aria-hidden="true"></canvas>
+      <img src="{root}img/nako.webp" width="480" height="520" alt="[[Nako, a coral-colored crab]]">
+      <button type="button" class="poke"></button>
+    </div>
+  </div>
+
+  <figure class="light wrap" id="look">
+    <div class="split">
+      <img src="{root}img/{lang}/desk-light.webp" width="1600" height="1000" alt="[[The NakarOS desktop in light mode, with the gallery and the music open]]">
+      <img class="dark" src="{root}img/{lang}/desk-dark.webp" width="1600" height="1000" alt="[[The same desktop in dark mode]]">
+      <input type="range" min="0" max="100" value="56" step="0.5" aria-label="[[Move between light and dark]]">
+      <span class="grip" aria-hidden="true"></span>
+    </div>
+    <figcaption>[[Slide to change the light. Everything else stays in place.]]</figcaption>
+  </figure>
+</div>
+
+<main id="main">
+<section class="wrap" id="apps">
+  <div class="heading">
+    <h2>[[The apps you need are already there]]</h2>
+    <p>[[They were made together, so they look alike and work alike. Pick one from the dock.]]</p>
+  </div>
+  <div class="shelf">
+    <div class="dock" role="tablist" aria-label="[[Apps]]">{dock}</div>
+    <div class="shots">{shots}</div>
+  </div>
+  <p class="also">[[Store, Archives, Activity, Clock, Calculator, and Capture come too. In the Store you will find thousands more: Spotify, Discord, Steam, your browser…]]</p>
+</section>
+
+<section class="field" id="nako">
+  <div class="wrap with">
+    <div>
+      <h2>[[Nako lives in the bar at the top]]</h2>
+      <p>[[Write or talk to it and it does what you ask, without the internet. Try it here:]]</p>
+      <ul class="asks">{asks}</ul>
+      <p class="aside">[[If you would rather be alone, it goes home, and you can turn it off.]]</p>
+    </div>
+    <div class="stage" id="act">
+      <p class="says" role="status"></p>
+      <canvas aria-hidden="true"></canvas>
+      <img src="{root}img/nako.webp" width="480" height="520" loading="lazy" alt="[[Nako, a coral-colored crab]]">
+      <button type="button" class="poke"></button>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="themes">
+  <div class="beside">
+    <div>
+      <h2>[[One color, and the whole desktop follows]]</h2>
+      <p>[[Choose a color or a photo and NakarOS works out the rest, by day and by night, always easy to read. Windows, bar, dock, and apps change together.]]</p>
+      <p>[[A theme can go wrong. The desktop goes back to a plain look on its own, and everything you had open stays open.]]</p>
+      <p><a href="{repo}/blob/main/docs/create-a-theme.md">[[How to make your own theme]]</a></p>
+    </div>
+    <img class="window" src="{root}img/{lang}/creator.webp" width="1180" height="770" loading="lazy" alt="[[The theme creator, with a live preview and the color picker]]">
+  </div>
+</section>
+
+<section class="wrap" id="windows">
+  <div class="beside turned">
+    <div>
+      <h2>[[Keep Windows, or don’t]]</h2>
+      <p>[[The installer finds what is on your disk and asks what you want. To share it, drag the border between the two. Windows and your files stay where they are, and you choose which one to start each time.]]</p>
+      <p>[[It works without the internet, recognizes your graphics card, and writes nothing until you press Install.]]</p>
+    </div>
+    <img class="window" src="{root}img/{lang}/installer.webp" width="1040" height="760" loading="lazy" alt="[[The installer, sharing the disk between Windows and NakarOS]]">
+  </div>
+  <ul class="calm">
+    <li><h3>[[Yesterday is one restart away]]</h3><p>[[Every change to the system keeps the version before it. If something goes wrong, pick the previous one from the boot menu.]]</p></li>
+    <li><h3>[[Updates that ask first]]</h3><p>[[Nako tells you there is a new version and what it changes. Nothing is installed until you say yes.]]</p></li>
+    <li><h3>[[Your things are yours]]</h3><p>[[No account and no ads. The code is open for anyone to read, change, and share.]]</p></li>
+  </ul>
+</section>
+
+<section class="deep" id="download">
+  <div class="wrap">
+    <div class="get">
+      <div>
+        <h2>[[Download NakarOS {version}]]</h2>
+        <p>[[This is the first public version. We have installed it many times on virtual computers, and it is only starting its life on real ones. Keep a copy of your files before installing it.]]</p>
+        {files}
+      </div>
+      <dl class="needs">
+        <div><dt>[[Computer]]</dt><dd>[[PC with a 64-bit Intel or AMD processor]]</dd></div>
+        <div><dt>[[Memory]]</dt><dd>[[8 GB recommended]]</dd></div>
+        <div><dt>[[Disk]]</dt><dd>[[40 GB free]]</dd></div>
+        <div><dt>[[Graphics]]</dt><dd>[[Intel, AMD, or NVIDIA]]</dd></div>
+        <div><dt>[[USB stick]]</dt><dd>[[8 GB or more; it will be erased]]</dd></div>
+      </dl>
+    </div>
+    <ol class="steps">{steps}</ol>
+    <details class="check">
+      <summary>[[Check that the download is right]]</summary>
+      <p>[[In Windows, open Terminal in the folder of the file and write:]]</p>
+      <pre><code>certutil -hashfile {iso} SHA256</code></pre>
+      <p>[[In Linux:]]</p>
+      <pre><code>sha256sum {iso}</code></pre>
+      <p>[[It has to answer exactly this:]]</p>
+      <pre><code>{sha256}</code></pre>
+    </details>
+  </div>
+</section>
+
+<section class="wrap" id="questions">
+  <h2>[[Before you decide]]</h2>
+  <div class="answers">{answers}</div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="mark"><img src="{root}img/symbol.svg" width="32" height="32" alt="">[[NakarOS, from nácar: Spanish for mother-of-pearl, which changes color with the light.]]</p>
+    <nav aria-label="[[More]]">
+      <a href="{repo}">[[Code]]</a><a href="{repo}/releases">[[Versions]]</a><a href="{repo}/blob/main/docs/installer.md">[[Installation guide]]</a><a href="{repo}/blob/main/docs/create-an-app.md">[[Create an app]]</a><a href="{repo}/issues">[[Report a problem]]</a>
+    </nav>
+    <p class="small">[[Free software under the GNU GPL 3. Artwork under CC BY-SA 4.0. Built on NixOS, KWin, and Quickshell. Windows, NVIDIA, Steam, and other names belong to their owners, and NakarOS is not affiliated with them.]]</p>
+  </div>
+</footer>
+<script type="application/json" id="lines">{lines}</script>
+<script src="{root}page.js?{stamp}" defer></script>
+</body>
+</html>

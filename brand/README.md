@@ -37,7 +37,7 @@ not been tested. In Spanish, use «tú».
 
 ## Files
 `wallpapers/` at 3840×2400: `nacre.py` generates `nakaros-*` and `nacre-*`; in `nakaros-seashell-*` the mother-of-pearl image comes
-from Gemini (1344×756 originally, enlarged) and `nacre.py --base` adds the name. `boot/` is the startup screen, `menu/` the boot
-menu, and `web/` the web page.
+from Gemini (1344×756 originally, enlarged) and `nacre.py --base` adds the name. `boot/` is the startup screen, and `menu/` the boot
+menu. The website is in `site/`.
 All art is our own. Do not use material from Apple, Microsoft, or Riot.
 The wallpapers offered on the desktop are in `themes/tide/wallpapers/`; the mother-of-pearl ones share the same Gemini origin.

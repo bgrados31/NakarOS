@@ -1,0 +1,190 @@
+/* The colors of Tide: foam and abyss by day, black and pearl by night. One margin, one width, spacing 8·16·24·32·48·96. */
+@font-face { font-family: Nakar; src: url(fonts/Nakar.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: Figtree; src: url(fonts/Figtree-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Figtree; src: url(fonts/Figtree-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: Figtree; src: url(fonts/Figtree-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap }
+@font-face { font-family: Figtree; src: url(fonts/Figtree-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap }
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef8f5, #000); --raised: light-dark(#fff, #1c1c1f); --ink: light-dark(#07262f, #f4f4f5); --soft: light-dark(#41626b, #a3a3aa);
+  --accent: light-dark(#ff6b4a, #f2ede6); --on: light-dark(#2b0a02, #17130f); --link: light-dark(#b93a1e, #fff); --line: light-dark(#07262f24, #3d3d42);
+  --glass: light-dark(#f4fbf9e6, #131316e6); --rim: light-dark(#fff, #3d3d42); --field: light-dark(#ffd9c2, #1b1a1d); --lift: light-dark(#07262f40, #000);
+  --round: 22px;
+}
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.6 Figtree, system-ui, sans-serif; overflow-x: clip }
+img { display: block; max-width: 100%; height: auto }
+h1, h2 { font-family: Nakar, Figtree, sans-serif; font-weight: 400; letter-spacing: -.01em; line-height: 1.06; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(40px, 5.4vw, 68px) }
+h2 { font-size: clamp(32px, 3.6vw, 46px) }
+h3 { font-size: 19px; font-weight: 700; line-height: 1.3; margin: 0 }
+p { margin: 0; text-wrap: pretty }
+a { color: var(--link); text-underline-offset: 3px }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 8px }
+.wrap { width: min(1200px, 100% - 2 * clamp(16px, 5vw, 64px)); margin-inline: auto }
+section { padding-block: clamp(56px, 8vw, 104px) }
+.skip { position: absolute; left: 16px; top: -60px; background: var(--raised); padding: 12px 16px; border-radius: 12px; z-index: 9 }
+.skip:focus { top: 16px }
+
+/* The top: the desktop's own wallpaper, and its islands */
+.top { background: url(img/shell-light.webp) center top / cover no-repeat }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 16px }
+.island { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; background: var(--glass); border: 1px solid var(--rim); border-radius: 24px; box-shadow: 0 4px 16px -4px var(--lift) }
+.island a, a.island { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 16px }
+.brand { padding: 0 16px 0 12px }
+.links { gap: 0 }
+.links a { white-space: nowrap; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px }
+.links a:hover { background: light-dark(#07262f12, #ffffff1a) }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 27vw, 340px); gap: 32px; align-items: end; padding-top: clamp(40px, 7vh, 80px) }
+.pitch { padding-bottom: clamp(32px, 5vh, 56px) }
+.pitch h1 { max-width: 17ch }
+.lead { font-size: 20px; line-height: 1.5; max-width: 54ch; margin-top: 24px; font-weight: 500 }
+.actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px }
+.button { display: inline-flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 28px; border-radius: 28px; background: var(--glass); border: 1px solid var(--rim); color: var(--ink); font-weight: 600; font-size: 18px; line-height: 1.25; text-decoration: none; box-shadow: 0 4px 16px -4px var(--lift) }
+.button.main { background: var(--accent); border-color: transparent; color: var(--on) }
+.button:hover { filter: brightness(1.05) }
+.button small { font-weight: 500; font-size: 14px }
+
+/* Nako: the canvas is drawn by nako.js; without it, the picture stays */
+.stage { position: relative; width: 100%; aspect-ratio: 220 / 238 }
+.stage canvas, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.stage canvas { display: none }
+.alive .stage canvas { display: block }
+.alive .stage img { display: none }
+.poke { position: absolute; left: 20%; top: 42%; width: 60%; height: 54%; padding: 0; border: 0; border-radius: 40%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.says { position: absolute; left: 50%; bottom: 68%; transform: translateX(-50%); width: max-content; max-width: 280px; margin: 0 !important; padding: 12px 16px; border-radius: 18px; background: var(--raised); color: var(--ink) !important; font: 600 16px/1.35 Figtree, sans-serif; text-align: center; box-shadow: 0 8px 24px -8px var(--lift); z-index: 2; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1) }
+.says::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 3px }
+.says:empty, .says.gone { opacity: 0; transform: translateX(-50%) scale(.85) }
+#hello { margin-bottom: -4.6%; z-index: 1 }
+
+.guide { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: 0; z-index: 8; width: 176px; touch-action: none }
+.guide[hidden] { display: none }
+.guide .poke { cursor: grab }
+.guide .poke:active { cursor: grabbing }
+.card { position: absolute; right: 16px; bottom: calc(100% - 40px); width: min(280px, 100vw - 40px); padding: 16px; border-radius: 20px; background: var(--raised); color: var(--ink); box-shadow: 0 16px 40px -12px var(--lift), 0 0 0 1px var(--line); font-size: 16px; line-height: 1.4 }
+.card::after { content: ""; position: absolute; right: 64px; bottom: -7px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 3px }
+.card[hidden], .card .go[hidden], .card ul:empty { display: none }
+.guide .poke:focus:not(:focus-visible), .guide .poke:active { outline: none }
+.card p { font-weight: 600; padding-right: 32px }
+.card a.go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600 }
+.card ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px }
+.card li button, .asks button { appearance: none; width: 100%; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 22px; background: transparent; color: inherit; font: 600 16px/1.3 Figtree, sans-serif; text-align: start; cursor: pointer }
+.card li button:hover { background: light-dark(#07262f0d, #ffffff14) }
+.shut { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 400 24px/1 Figtree, sans-serif; cursor: pointer; border-radius: 50% }
+
+.light { padding-bottom: clamp(48px, 6vw, 80px) }
+.split { position: relative; border-radius: clamp(14px, 2vw, var(--round)); overflow: hidden; box-shadow: 0 32px 64px -24px var(--lift), 0 0 0 1px var(--rim); --at: 56%; aspect-ratio: 16 / 10 }
+.split img { position: absolute; inset: 0; width: 100%; height: 100% }
+.split .dark { clip-path: inset(0 0 0 var(--at)) }
+.split input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+.grip { position: absolute; inset-block: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; pointer-events: none }
+.grip::after { content: "‹ ›"; position: absolute; top: 50%; left: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #fff; color: #07262f; font: 600 24px/52px Figtree, sans-serif; text-align: center; word-spacing: -2px; box-shadow: 0 4px 16px #0006 }
+.split input:focus-visible ~ .grip::after { outline: 3px solid #ff6b4a; outline-offset: 3px }
+figure { margin: 0 }
+figcaption { margin-top: 24px; text-align: center; font-weight: 600; font-size: 18px }
+
+.heading { max-width: 760px }
+.heading p, .beside p { margin-top: 16px; color: var(--soft); font-size: 18px }
+.also { color: var(--soft); margin: 32px 0 0; max-width: 76ch }
+
+/* Apps: each one's window, chosen from the dock */
+.shelf { margin-top: 32px }
+.shots { display: grid }
+.shot { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: center }
+.js .shot[hidden] { display: grid; visibility: hidden }
+.shot h3 { font: 400 30px/1.1 Nakar, Figtree, sans-serif }
+.shot p { margin-top: 12px; color: var(--soft) }
+.window { border-radius: clamp(10px, 1.7vw, 20px); box-shadow: 0 24px 56px -20px var(--lift), 0 0 0 1px var(--line); width: 100% }
+.dock { display: flex; justify-content: center; gap: 8px; width: max-content; max-width: 100%; margin: 0 0 32px; padding: 8px; background: var(--glass); border: 1px solid var(--rim); border-radius: 24px; box-shadow: 0 8px 24px -8px var(--lift) }
+.dock button { appearance: none; border: 0; background: none; color: var(--ink); font: 600 14px/1.2 Figtree, sans-serif; display: grid; justify-items: center; gap: 8px; padding: 12px 16px; min-width: 92px; border-radius: 16px; cursor: pointer }
+.dock button:hover { background: light-dark(#07262f0d, #ffffff12) }
+.dock button[aria-selected=true] { background: light-dark(#ffd9c2, #3a3a3f) }
+.dock img { width: 48px; height: 48px }
+
+/* Nako's part of the beach */
+.field { background: var(--field) }
+.with { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 64px); align-items: center }
+.with p { margin-top: 16px; font-size: 18px; color: light-dark(#4a2a1f, #b5b5bb) }
+.asks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; color: var(--ink) }
+.asks button { height: 100%; min-height: 56px; border-radius: 20px; background: light-dark(#fff8f2, #2a2a2e); border-color: transparent }
+.asks button:hover { background: light-dark(#fff, #36363b) }
+.asks button[aria-pressed=true] { background: var(--accent); color: var(--on) }
+#act { width: min(100%, 400px); margin: 72px auto 0 }
+
+.beside { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 64px); align-items: center }
+.turned > :first-child { order: 2 }
+.turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) }
+#windows { padding-top: 0 }
+.calm { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 32px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px }
+.calm p { margin-top: 8px; color: var(--soft) }
+
+/* The download, at the bottom of the sea in both lights */
+.deep { color-scheme: dark; background: #07262f url(img/deep.webp) center / cover; --ink: #f2faf8; --soft: #c3d8d8; --link: #fff; --line: #ffffff33; --accent: #ff6b4a; --on: #2b0a02; --glass: #07262fd9; --rim: #ffffff40; --lift: #0008; color: var(--ink) }
+.get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 64px); align-items: start }
+.get p { margin-top: 16px; color: var(--soft); font-size: 18px; max-width: 58ch }
+.files { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px }
+.get .note { font-size: 16px; margin-top: 24px }
+.needs { margin: 0; background: var(--glass); border: 1px solid var(--rim); border-radius: var(--round); padding: 8px 24px }
+.needs div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 12px 0; line-height: 1.4 }
+.needs div + div { border-top: 1px solid var(--line) }
+.needs dt { color: var(--soft) }
+.needs dd { margin: 0; font-weight: 600 }
+.steps { list-style: none; counter-reset: s; margin: clamp(40px, 5vw, 64px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px }
+.steps li { counter-increment: s; border-top: 2px solid #ffffff59; padding-top: 16px }
+.steps h3::before { content: counter(s) ". " }
+.steps p { margin-top: 8px; color: var(--soft); font-size: 16px; line-height: 1.55 }
+.steps code, .note code { background: #0006; padding: 2px 6px; border-radius: 6px; font-size: .9em; overflow-wrap: anywhere }
+.check { margin-top: 40px }
+.check p { margin-top: 16px }
+pre { margin: 8px 0 0; padding: 16px; border-radius: 14px; background: #0007; overflow-x: auto; font-size: 15px; line-height: 1.5 }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 12px; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::before { content: ""; flex: none; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); transition: transform .15s }
+[open] > summary::before { transform: rotate(45deg) }
+
+.answers { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 5vw, 64px); align-items: start }
+.answers details { border-top: 1px solid var(--line); padding: 12px 0 }
+.answers summary { font-size: 18px; line-height: 1.35 }
+.answers p { color: var(--soft); margin: 4px 0 12px; padding-left: 24px }
+
+footer { border-top: 1px solid var(--line); padding-block: 40px 56px }
+.mark { display: flex; align-items: center; gap: 16px; font-weight: 600 }
+.mark img { flex: none }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 16px }
+footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink) }
+.small { margin-top: 16px; font-size: 14px; color: var(--soft); max-width: 90ch }
+
+@media (prefers-color-scheme: dark) { .top { background-image: url(img/shell-dark.webp) } }
+@media (max-width: 1000px) {
+  footer { padding-bottom: 148px }      /* room for Nako, so it never stands on a link */
+  .shot { grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .beside, .turned, .get, .with { grid-template-columns: minmax(0, 1fr) }
+  .turned > :first-child { order: 0 }
+}
+@media (max-width: 860px) { .links a { padding: 0 11px } }
+@media (max-width: 720px) {
+  .links:not(.end) { display: none }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 32px }
+  .pitch { padding-bottom: 0 }
+  .lead { font-size: 18px; margin-top: 16px }
+  #hello { width: 216px; margin: 40px auto -9px }
+  #act { width: 280px }
+  .guide { width: 132px }
+  .asks { grid-template-columns: minmax(0, 1fr) }
+  .actions .button { flex: 1 1 100%; text-align: center }
+  .calm, .steps, .answers { grid-template-columns: minmax(0, 1fr) }
+  .calm { gap: 24px }
+  .dock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px }
+  .dock button { min-width: 0; padding: 12px 4px }
+  .needs { padding: 8px 16px }
+  .needs div { grid-template-columns: 96px minmax(0, 1fr) }
+  .files .button { flex: 1 1 100%; text-align: center }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .says { transition: none } summary::before { transition: none } }
+.coded { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; margin-top: 8px }
+.coded pre { margin: 0 }
+.copy { min-width: 92px; min-height: 44px; border: 1px solid var(--rim); border-radius: 14px; background: var(--glass); color: var(--ink); font: 600 15px Figtree, sans-serif; cursor: pointer }
+@media (max-width: 720px) { .coded { grid-template-columns: minmax(0, 1fr) } }

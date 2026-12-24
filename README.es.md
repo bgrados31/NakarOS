@@ -6,11 +6,13 @@
 
 **Un sistema de escritorio completo sobre NixOS, con apariencia propia, claro y oscuro, y temas que no rompen nada.**
 
+**[Página web y descarga](https://nakaros.vercel.app/es/)**
+
 [English](README.md) · [Arquitectura](docs/architecture.md) · [Crear un tema](docs/create-a-theme.md) · [Crear una aplicación](docs/create-an-app.md)
 
 </div>
 
-![El escritorio de NakarOS en modo claro](docs/img/desktop-light.jpg)
+![El escritorio de NakarOS en modo claro](docs/img/es/desktop-light.jpg)
 
 NakarOS es más que un tema: trae su menú de arranque, su pantalla de entrada, su escritorio, sus ventanas y sus aplicaciones.
 Está pensado para que alguien que viene de Windows lo use sin aprender nada antes, y para que quien quiera cambiarlo entero pueda hacerlo.
@@ -21,18 +23,18 @@ Está pensado para que alguien que viene de Windows lo use sin aprender nada ant
 
 | | |
 |---|---|
-| ![Modo oscuro](docs/img/desktop-dark.jpg) | ![Inicio](docs/img/start.jpg) |
+| ![Modo oscuro](docs/img/es/desktop-dark.jpg) | ![Inicio](docs/img/es/start.jpg) |
 | **Claro y oscuro.** El oscuro es negro de verdad. Se cambia a mano o con la hora. | **Inicio.** Busca programas, archivos y ajustes, y hace cuentas. |
-| ![Galería](docs/img/gallery.jpg) | ![Reproductor](docs/img/player.jpg) |
+| ![Galería](docs/img/es/gallery.jpg) | ![Reproductor](docs/img/es/player.jpg) |
 | **Galería.** Fotos por fecha, álbumes, favoritas y un editor. | **Reproductor.** Música y vídeo, con letras y cola. |
-| ![Documentos](docs/img/documents.jpg) | ![Ajustes](docs/img/settings.jpg) |
+| ![Documentos](docs/img/es/documents.jpg) | ![Ajustes](docs/img/es/settings.jpg) |
 | **Documentos.** Lee, anota y ordena PDF. | **Ajustes.** Todo el equipo en un sitio y en palabras llanas. |
-| ![Centro de control](docs/img/control.jpg) | ![Menú de arranque](docs/img/boot.jpg) |
+| ![Centro de control](docs/img/es/control.jpg) | ![Menú de arranque](docs/img/es/boot.jpg) |
 | **Centro de control.** Red, sonido, brillo y lo que suena. | **Arranque.** Convive con Windows y lo encuentra solo. |
-| ![Nako con paraguas junto al widget del tiempo](docs/img/nako.jpg) | ![El creador de temas](docs/img/creator.jpg) |
+| ![Nako con paraguas junto al widget del tiempo](docs/img/es/nako.jpg) | ![El creador de temas](docs/img/es/creator.jpg) |
 | **Nako.** Avisa, ayuda y se abriga si llueve. | **Creador de temas.** Un color y sale todo lo demás. |
 
-![La pantalla de entrada, oscura y clara](docs/img/input.jpg)
+![La pantalla de entrada, oscura y clara](docs/img/es/input.jpg)
 
 ## Qué trae
 
@@ -48,20 +50,22 @@ Está pensado para que alguien que viene de Windows lo use sin aprender nada ant
 
 ## Probarlo
 
-Hace falta [Nix](https://nixos.org/download/) con *flakes*.
-
-```sh
-nix build .#iso                                 # el disco de instalación, en result/iso
-nix run .#vm -- live CARPETA result/iso/*.iso   # probarlo e instalarlo en una máquina virtual
-nix run .#vm -- disk CARPETA                    # arrancar lo que se instaló
-```
+[Se descarga desde la página web](https://nakaros.vercel.app/es/#download), se graba en un USB y se arranca el equipo desde él. La página explica cada paso.
 
 El disco arranca NakarOS sin tocar nada. Su [instalador](docs/installer.md) hace unas pocas preguntas, funciona sin internet y pone el controlador adecuado para tu gráfica.
 En un equipo con Windows se elige instalar al lado, reemplazarlo o usar todo el disco, cifrado si se quiere. Conviene tener copia de los archivos antes.
 
 **El arranque seguro (Secure Boot) tiene que estar apagado** por ahora: el disco no está firmado por Microsoft y un equipo con él encendido se niega a arrancarlo. [Cómo apagarlo](docs/installer.md#starting-the-disc).
 
-![El instalador: el equipo con sus gráficas, y el reparto del disco con Windows](docs/img/installer.jpg)
+![El instalador: el equipo con sus gráficas, y el reparto del disco con Windows](docs/img/es/installer.jpg)
+
+Para construir el disco a mano, con [Nix](https://nixos.org/download/) y *flakes*:
+
+```sh
+nix build .#iso                                 # el disco de instalación, en result/iso
+nix run .#vm -- live CARPETA result/iso/*.iso   # probarlo e instalarlo en una máquina virtual
+nix run .#vm -- disk CARPETA                    # arrancar lo que se instaló
+```
 
 Quien ya use NixOS puede añadirlo a su sistema:
 
@@ -116,6 +120,7 @@ NixOS pone el sistema, KWin las ventanas y [Quickshell](https://quickshell.org) 
 | `language/`, `languages/` | La traducción y un archivo por idioma. El código está en inglés |
 | `brand/` | Símbolo, letra, fondos, iconos y arranque |
 | `nix/`, `installer/` | El sistema, sus actualizaciones y el disco de instalación |
+| `site/` | La [página web](https://nakaros.vercel.app/es/), que se publica con `scripts/site.sh` |
 | `agents/` | La guía para agentes de IA |
 | `docs/` | [Arquitectura](docs/architecture.md), [reglas de diseño](docs/design-rules.md), [temas](docs/create-a-theme.md), [aplicaciones](docs/create-an-app.md) e [idiomas](docs/languages.md) |
 

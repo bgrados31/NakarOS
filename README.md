@@ -6,6 +6,8 @@
 
 **A complete desktop operating system on NixOS, with its own look, light and dark modes, and themes that never break anything.**
 
+**[Website and download](https://nakaros.vercel.app/)**
+
 [Español](README.es.md) · [Architecture](docs/architecture.md) · [Create a theme](docs/create-a-theme.md) · [Create an app](docs/create-an-app.md)
 
 </div>
@@ -48,13 +50,7 @@ It is designed so someone coming from Windows can use it right away without a le
 
 ## Try it
 
-Requires [Nix](https://nixos.org/download/) with *flakes* enabled.
-
-```sh
-nix build .#iso                                 # the installation image, in result/iso
-nix run .#vm -- live FOLDER result/iso/*.iso    # try and install it in a virtual machine
-nix run .#vm -- disk FOLDER                     # boot the installed system
-```
+[Download it from the website](https://nakaros.vercel.app/#download), write it to a USB stick, and start the computer from it. The page explains each step.
 
 The live image boots NakarOS without touching your disk. Its [installer](docs/installer.md) asks a few short questions, works without an internet connection, and picks the right driver for your graphics card.
 On a computer with Windows, you can install alongside it, replace it, or use the whole disk, encrypted if you like. Back up your files first.
@@ -62,6 +58,14 @@ On a computer with Windows, you can install alongside it, replace it, or use the
 **Secure Boot has to be off** for now: the image is not signed by Microsoft, so a computer with it on refuses to start it. [How to turn it off](docs/installer.md#starting-the-disc).
 
 ![The installer: the computer and its graphics cards, and sharing the disk with Windows](docs/img/installer.jpg)
+
+To build the image yourself, with [Nix](https://nixos.org/download/) and *flakes* enabled:
+
+```sh
+nix build .#iso                                 # the installation image, in result/iso
+nix run .#vm -- live FOLDER result/iso/*.iso    # try and install it in a virtual machine
+nix run .#vm -- disk FOLDER                     # boot the installed system
+```
 
 If you already run NixOS, you can add it to your configuration:
 
@@ -117,6 +121,7 @@ NixOS provides the system, KWin manages windows, and [Quickshell](https://quicks
 | `brand/` | Logo, font, wallpapers, icons, and boot screen |
 | `nix/`, `installer/` | The OS, updates, and installation image |
 | `releases/`, `VERSION` | What each version brought, and the current one |
+| `site/` | The [website](https://nakaros.vercel.app/), published with `scripts/site.sh` |
 | `agents/` | The guide for AI agents |
 | `docs/` | [Architecture](docs/architecture.md), [design rules](docs/design-rules.md), [themes](docs/create-a-theme.md), [apps](docs/create-an-app.md), [the installer](docs/installer.md), [updates](docs/updates.md), and [languages](docs/languages.md) |
 
