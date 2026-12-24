@@ -1,13 +1,13 @@
 {
- "version": "0.1.1",
- "name": "NakarOS-0.1.1-x86_64.iso",
- "size": 2690580480,
- "sha256": "031a749173117f552d67024fb320a360d2957fd70b3d85042ccbbd1bed054d50",
+ "version": "0.1.2",
+ "name": "NakarOS-0.1.2-x86_64.iso",
+ "size": 2698493952,
+ "sha256": "2a499eedb9c0a4bc5f8675826d84d155505a5568dca5af92e49e356f8b2f2ecd",
  "files": [
   {
-   "url": "https://sourceforge.net/projects/nakaros/files/0.1.1/NakarOS-0.1.1-x86_64.iso/download",
-   "size": 2690580480
+   "url": "https://sourceforge.net/projects/nakaros/files/0.1.2/NakarOS-0.1.2-x86_64.iso/download",
+   "size": 2698493952
   }
  ],
- "mirror": "https://github.com/bgrados31/NakarOS/releases/tag/v0.1.1"
+ "mirror": "https://github.com/bgrados31/NakarOS/releases/tag/v0.1.2"
 }
