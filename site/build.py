@@ -36,7 +36,7 @@ LINES = {
     "night": "Shh… good night", "sun": "So much sun!", "down": "Wheee!",
     "apps": "Pick one from the dock. My favorite is Music.", "themes": "I change color with the theme too.", "windows": "Your Windows stays where it is. I only ask it for some room.",
     "download": "All you need is a USB stick.", "questions": "Any doubts? Poke me and ask.", "got": "It’s on its way! Meanwhile, look for a USB stick.", "copied": "Copied!",
-    "what": "What would you like to know?", "home": "I’m off home. See you on the desktop!", "close": "Send Nako home", "poke": "Talk to Nako", "copy": "Copy",
+    "what": "What would you like to know?", "home": "I’m off home. See you on the desktop!", "close": "Close", "leave": "Send Nako home", "back": "Call Nako", "poke": "Talk to Nako", "copy": "Copy",
     "ask": [["Will it erase Windows?", "Only if you ask me to. I can live next to it.", "#windows"], ["How do I install it?", "Download, USB stick, restart. The steps are here.", "#download"], ["Is it safe to try?", "From the USB stick I don’t touch your disk at all.", "#download"], ["Do a somersault", "", ""]],
     "clock": "Done! I’ll tell you in 20 minutes: water the plants.", "rain": "Yes, around five. Take the umbrella!", "study": "I’ll read by your side. Notifications can wait 25 minutes.", "key": "You told me: in the blue drawer.", "letter": "Into the water it goes. Ana will find it on her beach.", "music": "Here goes one I love!",
 }

@@ -49,11 +49,12 @@
 
   // ── its guide: once the first one is out of sight, it comes up from below and goes along ──
   let store = null; try { store = sessionStorage } catch (e) {}
-  if (hello && store?.getItem("nako") !== "home") {
+  if (hello) {
     const guide = document.createElement("aside"); guide.className = "guide"; guide.hidden = true;
     guide.innerHTML = '<div class="card" hidden><button type="button" class="shut">×</button><p role="status"></p><a class="go" hidden></a><ul></ul></div><div class="stage"><canvas aria-hidden="true"></canvas><button type="button" class="poke"></button></div>';
     document.body.append(guide);
     const me = lives($(".stage", guide), null), card = $(".card", guide), text = $("p", card), go = $(".go", card), list = $("ul", card), body = $(".poke", guide), shut = $(".shut", card);
+    const back = document.createElement("button"); back.type = "button"; back.className = "back"; back.hidden = true; back.ariaLabel = back.title = say.back; back.innerHTML = `<img src="${$(".brand img, header img").getAttribute("src").replace(/[^/]*$/, "nako.webp")}" alt="" width="40" height="40">`; document.body.append(back);
     body.ariaLabel = say.poke; body.ariaExpanded = "false"; shut.ariaLabel = say.close; me.dress();
     let out = false, told = new Set(), fold = 0, menu = false;
     const closes = () => { card.hidden = true; menu = false; body.ariaExpanded = "false"; clearTimeout(fold) };
@@ -65,17 +66,22 @@
         b.addEventListener("click", () => { if (!a) { closes(); me.n.play("somersault"); return } tells(a, 9000); me.n.play("point" + (innerWidth > 720 ? "L" : "")); go.textContent = $(at + " h2").textContent; go.href = at; go.hidden = false; body.focus({preventScroll: true}) });
         return li;
       }));
+      const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "leave"; b.textContent = say.leave; b.addEventListener("click", leaves); li.append(b); list.append(li);
     };
     const comes = () => { if (out || leaving) return; out = true; guide.hidden = false; me.n.under(); me.n.play("emerge") };
     const hides = () => { if (!out) return; out = false; closes(); me.n.play("sink"); setTimeout(() => { if (!out) guide.hidden = true }, 1500) };
-    let leaving = false;
-    shut.addEventListener("click", () => { if (menu || !told.size) { leaving = true; store?.setItem("nako", "home"); tells(say.home, 2200); me.n.play("greet"); setTimeout(() => { closes(); hides() }, 2300) } else closes() });
+    // It goes home when it is asked to, and a button stays to call it back
+    let leaving = store?.getItem("nako") === "home"; back.hidden = !leaving;
+    const leaves = () => { leaving = true; store?.setItem("nako", "home"); tells(say.home, 2200); me.n.play("greet"); setTimeout(() => { if (!leaving) return; closes(); hides(); back.hidden = false }, 2300) };
+    back.addEventListener("click", () => { leaving = false; store?.removeItem("nako"); back.hidden = true; check(); if (out) body.focus({preventScroll: true}) });
+    shut.addEventListener("click", closes);
     addEventListener("keydown", e => { if (e.key === "Escape" && !card.hidden) closes() });
 
     // Only one Nako at a time
-    const places = new Map([[hello.place, true], [acts.place, false]]), check = () => { const other = [...places.values()].some(Boolean); if (other) hides(); else comes() };
-    new IntersectionObserver(es => { es.forEach(e => places.set(e.target, e.isIntersecting)); check() }, {threshold: .15}).observe(hello.place);
-    new IntersectionObserver(es => { es.forEach(e => places.set(e.target, e.isIntersecting)); check() }, {threshold: .15}).observe(acts.place);
+    const seen = ({place}) => { const r = place.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > r.height * .15 };
+    const check = () => { if (seen(hello) || seen(acts)) hides(); else comes() }, watch = new IntersectionObserver(check, {threshold: .15});
+    watch.observe(hello.place); watch.observe(acts.place);
+    for (const [w, what] of [[document, "scrollend"], [document, "visibilitychange"], [window, "pageshow"]]) w.addEventListener(what, check);
     // One line for each part, the first time
     const close = new Set(), parts = new IntersectionObserver(es => es.forEach(e => { const id = e.target.id; close[e.isIntersecting ? "add" : "delete"](id); if (!e.isIntersecting || told.has(id) || leaving) return; const speaks = () => { if (!out || menu || told.has(id) || !close.has(id)) return; if (me.n.gesture === "emerge") return setTimeout(speaks, 300); told.add(id); tells(say[id]); me.n.play(id === "download" ? "celebrate" : id === "questions" ? "curious" : "point" + (innerWidth > 720 ? "L" : "")) }; setTimeout(speaks, 900) }), {rootMargin: "-45% 0px -45% 0px"});
     ["apps", "themes", "windows", "download", "questions"].forEach(id => parts.observe(document.getElementById(id)));
@@ -90,7 +96,7 @@
       const r = guide.offsetWidth; x = Math.max(r - innerWidth + 8, Math.min(8, e.clientX - from.x)); y = Math.max(80 - innerHeight + r, Math.min(0, e.clientY - from.y)); me.n.sway((e.clientX - from.px) * 60); from.px = e.clientX; put();
     });
     const drops = () => {
-      if (!from) return; const far = from.far; from = null; if (!far) return;
+      if (!from) return; const far = from.far; from = null; if (!far && !x && !y) return;
       speed = 0; let before = performance.now(); if (y < -160) tells(say.down, 1500);
       const fall = now => {
         const dt = Math.min(.033, (now - before) / 1000); before = now;

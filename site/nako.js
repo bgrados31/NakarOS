@@ -12,9 +12,9 @@ void main() { qt_TexCoord0 = at; vec2 p = box.xy + at * box.zw - vec2(0, turn.y)
   const Qt = {vector4d: (x, y, z, w) => ({x, y, z, w}), callLater: f => setTimeout(f, 0)};
 
   return (canvas, given = {}) => {
-    const gl = canvas.getContext("webgl2", {alpha: true, premultipliedAlpha: true, antialias: false});
+    const gl = canvas.getContext("webgl2", {alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true});
     if (!gl) return null;
-    const programs = {};
+    let programs = {};
     const program = name => {
       if (programs[name]) return programs[name];
       const p = gl.createProgram();
@@ -24,9 +24,12 @@ void main() { qt_TexCoord0 = at; vec2 p = box.xy + at * box.zw - vec2(0, turn.y)
       const at = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; at[n] = gl.getUniformLocation(p, n) }
       return programs[name] = {p, at};
     };
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const prepare = () => {
+    programs = {}; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    };
+    prepare();
 
     // What the outside decides
     let mood = "normal", pace = 0, facing = 1, gaze = {x: 0, y: 0}, talking = false, mouthOpen = -1, hidden = false, aloft = false, wear = [], claws = 1, legs = true, shadow = true, haste = 1, still = given.still === true, tone = given.tone || [1, .42, .29];
@@ -108,8 +111,8 @@ void main() { qt_TexCoord0 = at; vec2 p = box.xy + at * box.zw - vec2(0, turn.y)
     }
     new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen) wake(); else { cancelAnimationFrame(asked); asked = 0; clearTimeout(idle) } }).observe(canvas);
     new ResizeObserver(wake).observe(canvas);
-    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = true });
-    canvas.addEventListener("webglcontextrestored", () => { canvas.replaceWith(canvas) });
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = true; cancelAnimationFrame(asked); asked = 0 });      // the graphics card can take everything back at any moment
+    canvas.addEventListener("webglcontextrestored", () => { prepare(); dead = false; draw(); wake() });
 
     refresh(); shape = face[0]; springs.hide[0] = hidden ? 1 : 0; step(.001); engine.quiet = false; draw(); wake();
     return {
