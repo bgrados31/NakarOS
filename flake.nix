@@ -36,6 +36,7 @@
         probe-system = pkgs.linkFarm "nakaros-system-test" (map (part: { name = part; path = (pkgs.callPackage ./tests/system/system.nix { inherit part; }).driver; }) [ "keys" "life" ]);
         probe-installer = (standard.extendModules { modules = [ { virtualisation.vmVariant = ./tests/installer/live.nix; } ]; }).config.system.build.vm;
         probe-boot = pkgs.callPackage ./tests/boot/boot.nix { };
+        probe-screens = pkgs.callPackage ./tests/boot/screens.nix { };
         vm = pkgs.writeShellApplication {
           name = "nakar-vm";
           runtimeInputs = [ pkgs.qemu_kvm pkgs.coreutils ];

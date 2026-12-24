@@ -108,6 +108,16 @@ Column {
         themeOpProc.command = app.nakar("desktop", "themes", "delete", id);
         themeOpProc.running = true;
     }
+    function setMoment(id, kind, on) {
+        if (!app || momentProc.running) return;
+        momentProc.command = app.nakar("desktop", "themes", "moment", id, kind, on ? "on" : "off");
+        momentProc.running = true;
+    }
+    Process {
+        id: momentProc
+        stderr: StdioCollector { id: momentErr }
+        onExited: code => { if (code !== 0) root.app.toast.show(momentErr.text.trim() || qsTr("Could not complete action"), true); root.store.reload(); }
+    }
     function themeMenu(from, t) {
         var items = [
             { label: qsTr("Duplicate"), icon: "copy", fn: () => root.openCreate(t.id, qsTr("Copy of %1").arg(t.name)) },
@@ -389,6 +399,26 @@ Column {
                         }
                     }
                 }
+            }
+        }
+    }
+    // The screens this theme fills: signing in, loading, and leaving
+    Section {
+        id: screens
+        readonly property var list: root.inside && root.inside.moments || []
+        visible: !!root.inside && list.length > 0
+        width: parent.width
+        title: qsTr("Its full-screen moments")
+        Repeater {
+            model: screens.list.length
+            FieldRow {
+                id: spell
+                required property int index
+                readonly property var m: screens.list[index] || ({ kind: "", on: false })
+                text: m.kind === "boot" ? qsTr("When you turn on the computer") : m.kind === "enter" ? qsTr("When you sign in") : m.kind === "reload" ? qsTr("When the desktop loads") : qsTr("When you turn off, restart, or sign out")
+                hint: m.kind === "boot" ? qsTr("While it starts, before you sign in. Changes show the next time") : m.kind === "enter" ? qsTr("Covers the desktop while it gets ready") : m.kind === "reload" ? qsTr("When you switch to this theme or start the desktop again") : qsTr("Any key skips it. It never holds the computer back")
+                RoundButton { visible: root.inside && root.inside.active && spell.m.kind !== "boot"; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: "play"; tip: qsTr("See it"); onClicked: Quickshell.execDetached(root.app.nakar("desktop", "moment", spell.m.kind)) }
+                Switch { anchors.verticalCenter: parent.verticalCenter; on: spell.m.on === true; name: spell.text; onToggled: root.setMoment(root.inside.id, spell.m.kind, !spell.m.on) }
             }
         }
     }

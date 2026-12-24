@@ -22,6 +22,12 @@ probe ver "win.look.page.chosen='nakar:Clock'" >/dev/null; sleep .5; photo optio
 none "nothing changes for Night" night '"nakar:Clock",false'
 "$NAKAR_BIN" desktop widgets put tide nakar:Clock '{"above":true}' >/dev/null; has "what changes outside shows up here" tide '"nakar:Clock",true,true'
 probe ver "$alm.remove('tide','theme:night/Welcome')" >/dev/null; none "is removed" tide 'Welcome'
+# What the theme shows full screen, one switch each
+moments() { ver "JSON.stringify($alm.theme('tide').moments.map(m=>m.kind+m.on))"; }
+seen() { local i; for i in $(seq 30); do moments | grep -q "$2" && { ok "$1"; return; }; sleep .1; done; ko "$1" "$(moments)"; }
+seen "the theme tells its full-screen moments" 'entertrue.*reloadtrue.*leavetrue'
+probe ver "win.look.page.setMoment('tide','leave',false)" >/dev/null; seen "one is turned off" 'entertrue.*leavefalse'; si "was saved too" grep -q leave "$XDG_CONFIG_HOME/nakar/moments.json"
+probe ver "win.look.page.setMoment('tide','leave',true)" >/dev/null; seen "and on again" 'leavetrue'
 open widgets .7; check "all widgets" '"anchor":"widgets"'; rule globals; photo globals
 si "was saved" grep -q 'nakar:Clock' "$W"
 mode dark .4; photo globals-dark; ir themes .5; photo gallery-dark; ir themes:tide .5; photo theme-dark

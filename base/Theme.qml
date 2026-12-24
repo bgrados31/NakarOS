@@ -107,6 +107,8 @@ Scope {
             if (!/^[\w-]+$/.test(w.id ?? "") || !w.name || [w.day, w.night ?? w.day].some(f => !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp|mp4|webm)$/.test(f ?? ""))) return qsTr("Invalid wallpaper: %1").arg(w.name ?? w.id)
         for (const f of t.fonts ?? []) if (!/^([\w-]+\/)*[\w-]+\.(ttf|otf)$/.test(f)) return qsTr("Invalid font: %1").arg(f)
         if (t.entry !== undefined && !/^[\w-]+\.qml$/.test(t.entry)) return qsTr("Invalid entry")
+        for (const kind in t.moments ?? {})
+            if (["boot", "off"].includes(kind) ? !Array.isArray(t.moments[kind]?.layers) : !["enter", "reload", "leave"].includes(kind) || !/^[\w-]+\.qml$/.test(t.moments[kind])) return qsTr("Invalid moment: %1").arg(kind)
         if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
         const a = t.apps ?? {}
         for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})
@@ -127,8 +129,18 @@ Scope {
         } else if (folder) error = qsTr("theme.json not found")
         if (error) { console.warn("Tema:", error); next = {} }
         // The studio changes a color of the active theme: what is drawn stays and only changes color
-        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces])
+        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments])
         if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
+        held = null
+        if (!error && source && next.api && gate?.(next, folder)) { held = next; return }
+        put(next)
+    }
+    // Whoever covers the screen before one theme replaces another: if it says yes, the new one waits until `release`
+    property var gate: null
+    property var held: null
+    function release() { if (held) put(held) }
+    function put(next) {
+        held = null
         raw = {}
         fallen = {}
         revision++

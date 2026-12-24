@@ -148,15 +148,15 @@ impl Place {
     }
 
     /// Only one thing at a time touches the system. Without waiting, `None` if something else is at it.
-    fn lock(&self, wait: bool) -> Result<Option<fs::File>> {
+    fn lock(&self, wait: bool) -> Result<Option<Turn>> {
         let at = self.now.with_extension("lock");
         fs::create_dir_all(at.parent().context("Path without a folder")?)?;
         let file = fs::File::create(at)?;
         if wait {
             file.lock()?;
-            return Ok(Some(file));
+            return Ok(Some(Turn(file)));
         }
-        Ok(file.try_lock().is_ok().then_some(file))
+        Ok(file.try_lock().is_ok().then_some(Turn(file)))
     }
 
     /// The newly built version becomes the next boot target; if it is the same, nothing to apply.
@@ -358,6 +358,14 @@ fn write(path: &Path, text: &str) -> Result<()> {
     fs::create_dir_all(path.parent().context("Path without a folder")?)?;
     fs::write(&other, text)?;
     fs::rename(&other, path).with_context(|| path.display().to_string())
+}
+
+/// The lock is let go here, not when the file closes: a process that is just starting still holds a copy of it for an instant.
+struct Turn(fs::File);
+impl Drop for Turn {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
 }
 
 fn runs(order: &mut Command) -> Result<()> {

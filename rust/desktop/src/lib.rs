@@ -13,6 +13,7 @@ mod mode;
 mod pack;
 mod photo;
 pub use mode::mode;
+mod screens;
 pub(crate) mod screenshot2;
 pub(crate) mod themes;
 pub(crate) mod widgets;

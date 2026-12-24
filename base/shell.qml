@@ -24,6 +24,8 @@ ShellRoot {
         readonly property alias sky: sky                    // current weather: now, icon, word, find, choose
         readonly property alias orders: orders              // run natural-language requests: ask(text, cb)
         readonly property alias mascot: mascot              // Nako: come, home, say, ask, nest
+        readonly property alias moments: moments             // what fills the screen when entering, loading and leaving
+        readonly property alias service: service
         readonly property alias tour: tour                  // the tour: start, stop, slots
         readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
         readonly property alias mode: mode                  // light, dark, or by time of day
@@ -133,7 +135,9 @@ ShellRoot {
     Sky { id: sky; bin: root.nakar.bin; online: system.network.connected }
     Orders { id: orders; nakar: root.nakar }
     Mascot { id: mascot; nakar: root.nakar }
+    Moments { id: moments; nakar: root.nakar }
     Tour { id: tour; nakar: root.nakar }
+    Variants { model: moments.now ? Quickshell.screens : []; MomentSlot { required property var modelData; screen: modelData; nakar: root.nakar } }
     LazyLoader { active: tour.active; TourSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
     LazyLoader { active: mascot.out && !mascot.hosted; MascotSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
     LazyLoader { active: mascot.seaway !== 0; SeaSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
@@ -409,6 +413,12 @@ ShellRoot {
         function back(): void { tour.back() }
         function stop(): void { tour.stop() }
         function status(): string { return JSON.stringify(tour.snapshot()) }
+    }
+    IpcHandler {
+        target: "moments"
+        function play(kind: string, how: string): string { return moments.play(kind, how) ? "ok" : "no" }
+        function preview(kind: string): string { return moments.play(kind, "", true) ? "ok" : "no" }      // only to see it: nothing is turned off
+        function status(): string { return JSON.stringify(moments.snapshot()) }
     }
     IpcHandler {
         target: "mode"

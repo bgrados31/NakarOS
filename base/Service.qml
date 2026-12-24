@@ -36,6 +36,7 @@ Scope {
     Topic { name: "brightness" }
     Topic { name: "awake" }
     Topic { name: "session" }
+    Topic { name: "leaving" }
     Socket {
         id: caller
         property var pending: []

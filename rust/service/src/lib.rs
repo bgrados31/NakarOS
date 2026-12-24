@@ -1,6 +1,7 @@
 //! Local bridge between themes and desktop services.
 mod brightness;
 mod clipboard;
+mod curtain;
 mod desktop;
 mod network;
 mod notifications;
@@ -65,6 +66,7 @@ struct Service {
     bright: Topic,
     awake: Topic,
     sess: Topic,
+    curtain: curtain::Curtain,
     backlight: brightness::Controller,
     desk: Arc<Mutex<desktop::State>>,
     history: Mutex<clipboard::History>,
@@ -117,6 +119,7 @@ impl Service {
                     "brightness" => &self.bright,
                     "awake" => &self.awake,
                     "session" => &self.sess,
+                    "leaving" => &self.curtain.topic,
                     _ => return Ok(()),
                 }
                 .subscribe(s);
@@ -128,7 +131,9 @@ impl Service {
             let name = name.to_owned();
             let writer = writer.clone();
             let respond = move || -> io::Result<()> {
-                let result = if valid {
+                let result = if valid && app.clone().curtain(&name, &a) {
+                    Ok(())
+                } else if valid {
                     app.call(&name, &a)
                 } else {
                     Err("request".into())
@@ -217,6 +222,7 @@ fn run(without_notices: bool) -> Result<()> {
         bright,
         awake,
         sess,
+        curtain: Default::default(),
         backlight,
         desk,
         history: Mutex::new(history.unwrap_or_default()),

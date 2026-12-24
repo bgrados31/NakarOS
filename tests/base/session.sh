@@ -2,6 +2,7 @@
 # The desktop in a virtual KWin, with a fake home folder and a fake computer (rehearsal/System.qml).
 # Usage: session.sh OUTPUT <<<steps    MODE=dark|light THEME=folder LEVEL=complete|balanced|light SIZE=1400x860 REAL=1 (real computer)
 #   MEDIA=1: real music (MPRIS) with the rest of the computer faked. NAKAR_LANGUAGE and NAKAR_LANGUAGE_QT: in another language, as in tests/apps.
+#   ENTERS=1: as if the person had just signed in.
 #   VOICE=1: a fake ear (rehearsal/voice.sh) that "hears" whatever is in ~/said.
 # In the steps: ipc TARGET FUNCTION [ARGS] · photo NAME · key · click · relocate · drag · notifies · check/equal/si (see common.sh)
 set -euo pipefail
@@ -35,7 +36,7 @@ systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec="${LIMIT:-55
     XDG_RUNTIME_DIR="$W/run" XDG_CONFIG_HOME="$W/.config" XDG_DATA_HOME="$W/.local/share" XDG_CACHE_HOME="$W/.cache" XDG_STATE_HOME="$W/.local/state" \
     NAKAR_VERSIONS_DIR="$W/.versions" NAKAR_UPDATE_STATE="$W/.versions/update.json" \
     DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent \
-    QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-e LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL="${LEVEL:-complete}" ${VOICE:+NAKAR_VOICE_ENGINE="$repo/tests/base/rehearsal/voice.sh"} ${NAKAR_VOICE:+NAKAR_VOICE="$NAKAR_VOICE" NAKAR_VOICE_MICRO="${NAKAR_VOICE_MICRO:-}" NAKAR_VOICE_SPEAKER="${NAKAR_VOICE_SPEAKER:-}"} \
+    QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-e LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL="${LEVEL:-complete}" ${ENTERS:+NAKAR_SESSION=1} ${VOICE:+NAKAR_VOICE_ENGINE="$repo/tests/base/rehearsal/voice.sh"} ${NAKAR_VOICE:+NAKAR_VOICE="$NAKAR_VOICE" NAKAR_VOICE_MICRO="${NAKAR_VOICE_MICRO:-}" NAKAR_VOICE_SPEAKER="${NAKAR_VOICE_SPEAKER:-}"} \
     NAKAR_DATA="$data" QML2_IMPORT_PATH="$data/components:${NAKAR_QML:+$NAKAR_QML:}/run/current-system/sw/lib/qt-6/qml" \
     LANG="$NAKAR_LANGUAGE" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" QT_PLUGIN_PATH="$NAKAR_QT_PLUGINS" \
     OUT="$out" WIDTH="${size%x*}" HEIGHT="${size#*x}" REPO="$repo" dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'

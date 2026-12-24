@@ -160,7 +160,7 @@ Item {
     }
     readonly property QtObject session: QtObject {
         readonly property var can: Object.assign({suspend: true, hibernate: false, lock: true}, root.service.state.session)
-        function go(what) { root.service.call("session." + what, {}) }      // lock, suspend, hibernate, logout, reboot, shutdown
+        function go(what, now) { root.service.call("session." + what, now ? {now: true} : {}) }      // lock, suspend, hibernate, logout, reboot, shutdown
     }
     Connections {
         target: root.service

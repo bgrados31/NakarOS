@@ -36,6 +36,7 @@
     "dock": {"edge": "bottom", "size": 78, "reach": 420}
   },
   "panels": ["letter", "nook"],
+  "moments": {"enter": "Moment.qml", "reload": "Moment.qml", "leave": "Moment.qml"},
   "supports": [
     "bar.visible", "bar.edge", "bar.size", "bar.autoHide", "bar.zones",
     "dock.visible", "dock.edge", "dock.size", "dock.autoHide", "dock.showRunning", "dock.magnify",

@@ -34,6 +34,69 @@ pub(super) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// The screens a theme can fill at certain moments, in the order they are seen. `boot` and what remains after leaving (`off`) are drawn before
+/// or after the desktop (`screens.rs`); the rest, by `base/Moments.qml`.
+const MOMENTS: [&str; 4] = ["boot", "enter", "reload", "leave"];
+
+fn moments_path() -> PathBuf {
+    config_dir().join("nakar/moments.json")
+}
+
+/// `{"off": {"theme": ["leave"]}}`: what the person turned off.
+fn moments_off() -> V {
+    fs::read_to_string(moments_path())
+        .ok()
+        .and_then(|s| serde_json::from_str::<V>(&s).ok())
+        .filter(|v| v["off"].is_object())
+        .unwrap_or_else(|| json!({"off": {}}))
+}
+
+fn moments_of(raw: &V, id: &str, off: &V) -> Vec<V> {
+    MOMENTS
+        .iter()
+        .filter(|k| {
+            let m = &raw["moments"];
+            match **k {
+                "boot" => m["boot"].is_object(),
+                "leave" => m["leave"].is_string() || m["off"].is_object(),
+                k => m[k].is_string(),
+            }
+        })
+        .map(|k| {
+            let hushed = off["off"][id]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|x| x == k));
+            json!({"kind": k, "on": !hushed})
+        })
+        .collect()
+}
+
+/// `moment ID KIND on|off`
+fn moment(id: &str, kind: &str, how: &str) -> Result<V> {
+    ensure!(
+        super::creator::id_valid(id) && MOMENTS.contains(&kind) && ["on", "off"].contains(&how),
+        "Usage: nakar desktop themes moment ID boot|enter|reload|leave on|off"
+    );
+    let mut all = moments_off();
+    let mut list: Vec<V> = all["off"][id].as_array().cloned().unwrap_or_default();
+    list.retain(|x| x != kind);
+    if how == "off" {
+        list.push(json!(kind));
+    }
+    if let Some(o) = all["off"].as_object_mut() {
+        if list.is_empty() {
+            o.remove(id);
+        } else {
+            o.insert(id.into(), json!(list));
+        }
+    }
+    write_atomic(
+        &moments_path(),
+        serde_json::to_string_pretty(&all)?.as_bytes(),
+    )?;
+    Ok(json!({"ok": true, "id": id, "off": list}))
+}
+
 fn read_theme(dir: &Path) -> Option<V> {
     let raw: V = serde_json::from_str(&fs::read_to_string(dir.join("theme.json")).ok()?).ok()?;
     let id = dir.file_name()?.to_string_lossy().into_owned();
@@ -124,6 +187,7 @@ fn read_theme(dir: &Path) -> Option<V> {
         "wallpaper": resolve(raw["wallpaper"].as_str().unwrap_or("")),
         "wallpaperNight": resolve(raw["dark"]["wallpaper"].as_str().unwrap_or(raw["wallpaper"].as_str().unwrap_or(""))),
         "wallpapers": wallpapers,
+        "moments": moments_of(&raw, &id, &moments_off()),
         "supports": raw["supports"].as_array().cloned().unwrap_or_default(),
     }))
 }
@@ -226,7 +290,7 @@ fn value_to_save(path_or_id: &str, dir_factory: Option<&Path>) -> Result<(String
 pub fn order(args: &[String]) -> Result<()> {
     let Some((op, rest)) = args.split_first() else {
         bail!(
-            "Usage: nakar desktop themes list|apply|rotation|create|read|edit|palette|colors|export|inspect|import|delete"
+            "Usage: nakar desktop themes list|apply|rotation|moment|screens|create|read|edit|palette|colors|export|inspect|import|delete"
         );
     };
     match op.as_str() {
@@ -288,6 +352,42 @@ pub fn order(args: &[String]) -> Result<()> {
                     "activeTheme": resolved.to_string_lossy()
                 })
             );
+        }
+        "moment" => {
+            let [id, kind, how] = rest else {
+                bail!("Usage: nakar desktop themes moment ID boot|enter|reload|leave on|off");
+            };
+            println!("{}", moment(id, kind, how)?);
+        }
+        // The desktop asks for it whenever the theme or what is turned off changes
+        "screens" => {
+            let st = super::state()?;
+            let saved = fs::read_to_string(st.join("theme")).ok();
+            let dir = PathBuf::from(resolve_active_theme(saved.as_deref(), &discover_themes()));
+            let raw: V = serde_json::from_str(&fs::read_to_string(dir.join("theme.json"))?)?;
+            let id = dir.file_name().unwrap_or_default().to_string_lossy();
+            let off: Vec<String> = moments_off()["off"][id.as_ref()]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|x| x.as_str().map(str::to_owned))
+                .collect();
+            println!("{}", super::screens::offer(&dir, &raw, &off)?);
+        }
+        "screens-check" => {
+            let [dir] = rest else {
+                bail!("Usage: nakar desktop themes screens-check FOLDER");
+            };
+            let raw: V =
+                serde_json::from_str(&fs::read_to_string(Path::new(dir).join("theme.json"))?)?;
+            super::screens::check(&raw, Path::new(dir))?;
+            println!("{}", json!({"ok": true}));
+        }
+        "screens-keep" => {
+            let [who] = rest else {
+                bail!("Usage: nakar desktop themes screens-keep PERSON");
+            };
+            super::screens::keep(who)?;
         }
         "rotation" => {
             let ap_path = config_dir().join("nakar/appearance.json");
@@ -509,6 +609,17 @@ fn reads_theme_metadata() {
     let m = read_theme(dir.path()).unwrap();
     assert_eq!(m["name"], "Prueba");
     assert_eq!(m["radius"], 18);
+}
+
+#[test]
+fn a_theme_tells_its_moments_and_which_are_off() {
+    let raw = json!({"moments": {"off": {}, "enter": "Hi.qml", "boot": "x"}});
+    let off = json!({"off": {"mine": ["leave"], "other": ["enter"]}});
+    assert_eq!(
+        json!(moments_of(&raw, "mine", &off)),
+        json!([{"kind": "enter", "on": true}, {"kind": "leave", "on": false}])
+    );
+    assert!(moments_of(&json!({}), "mine", &off).is_empty());
 }
 
 #[test]

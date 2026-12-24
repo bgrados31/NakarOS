@@ -67,10 +67,72 @@ To share it with everyone, see [The gallery](gallery.md).
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
 | `windows` | Frame styling for all windows: see [Windows](#windows) |
 | `mascot` | How Nako appears in this theme: see [The mascot](#the-mascot) |
+| `moments` | What fills the screen when signing in, loading, and leaving: see [Moments](#moments) |
 | `widgets`, `faces`, `apps`, `dark`, `supports`, `entry` | Covered in their own sections below |
 
 An invalid value prevents the entire theme from loading; `nakar theme review` or `nakar theme state` will tell you which one failed.
 File and folder names use only letters, numbers, `-`, and `_`, with no spaces.
+
+## Moments
+
+A theme can fill the whole screen when the person signs in, when the desktop loads, and when they turn off the computer:
+
+    "moments": {"enter": "Hello.qml", "reload": "Loading.qml", "leave": "Bye.qml"}
+
+| Moment | When | How long it can last |
+|---|---|---|
+| `enter` | Once, right after signing in | 8 s |
+| `reload` | When the person switches to this theme, or the desktop starts again | 8 s |
+| `leave` | Before turning off, restarting, or signing out, no matter where it was requested | 6.5 s |
+
+Each one is a `.qml` file at the theme root, and all are optional. They can share a file, as Tide does in `themes/tide/Moment.qml`. The view receives:
+
+    Item {
+        required property var nakar
+        property string kind         // "enter", "reload", or "leave"
+        property string what         // when leaving: "shutdown", "reboot", or "logout"
+        property bool ready          // when entering or loading: the desktop is already there behind
+        signal done()                // you have finished
+    }
+
+Emit `done()` as soon as you are finished: when leaving, the computer turns off right then; otherwise, the desktop appears. Any key or click skips
+it. If the view fails or takes too long, everything continues as if it did not exist, so do not leave anything important for it to do.
+Only the first screen draws the view; the others are covered with `surface`.
+
+The person can turn off each moment in Settings › Themes, inside the theme. While you work on it:
+
+    nakar desktop moment leave                       # see it, without turning anything off
+    nakar desktop themes moment my-theme leave off   # turn it off (or `on`)
+
+Keep them short: nobody wants to wait for the computer. One or two seconds is enough.
+
+### While the computer starts and turns off
+
+Before the desktop exists there is no QML. There, a theme describes pictures instead of writing code: `boot` is seen while the computer
+starts, once the disk is open, and `off` continues after `leave` until the computer goes dark:
+
+    "moments": {
+      "boot": {"color": "#0f1923", "hold": 2, "layers": [
+        {"image": "start/background.jpg", "fit": "cover"},
+        {"frames": ["start/1.png", "start/2.png", "start/3.png"], "y": 0.4, "play": 0.8, "repeat": true},
+        {"pick": ["start/map-a.jpg", "start/map-b.jpg"], "fit": "cover", "at": 1.5, "fade": 0.25}
+      ]},
+      "off": {"layers": [{"image": "start/bye.jpg", "fit": "cover"}]}
+    }
+
+| Key | What it is |
+|---|---|
+| `color` | Background, `#rrggbb`. Black if missing |
+| `hold` | Seconds the desktop may wait for the scene to finish: 0 to 4 |
+| `layers` | From back to front, 40 at most. Each one has `image`, `pick` (one at random; lists of the same length choose the same position), or `frames` (one after another) |
+| `fit` | `cover` fills the screen; `none`, the default, keeps the size drawn for a 1080-line screen |
+| `x`, `y` | Where the center goes, from 0 to 1 |
+| `at`, `until`, `fade` | Seconds: when it appears, when it goes, and how long it takes to appear |
+| `play`, `repeat` | How long all the `frames` take, and whether they start again |
+| `zoom` | Size it starts from while it appears, such as `1.5` |
+
+The system decodes and saves every picture again before using it, and never touches the startup files: if anything is wrong, the usual NakarOS
+screen appears. Changes show the next time the computer starts.
 
 ## Panels and notifications
 

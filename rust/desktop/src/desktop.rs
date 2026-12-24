@@ -38,6 +38,7 @@ const ORDERS: &[(&str, &[&str])] = &[
     ("nako", &["mascot", "call"]),
     ("letter", &["mascot", "letter"]),
     ("tour", &["tour", "start"]),
+    ("moment", &["moments", "preview"]),
     ("listen", &["mascot", "hear"]),
     ("sky", &["sky", "refresh"]),
     ("voice-ready", &["mascot", "refresh"]),
@@ -102,7 +103,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
         .context(nakar_language::t("Couldn't start the desktop"));
     };
     ensure!(
-        phrase.is_empty() || matches!(which.as_str(), "nako" | "letter"),
+        phrase.is_empty() || matches!(which.as_str(), "nako" | "letter" | "moment"),
         "Usage: nakar desktop [COMMAND]"
     );
     let Some((_, call)) = ORDERS.iter().find(|(n, _)| n == which) else {
@@ -126,6 +127,8 @@ pub fn desktop(args: &[String]) -> Result<()> {
         // a `.bottle` file, with its full path: the desktop is not in this folder
         let a = std::path::absolute(phrase.strip_prefix("file://").unwrap_or(&phrase))?;
         order.args(*call).arg(a);
+    } else if which == "moment" {
+        order.args(*call).arg(phrase.trim());
     } else if which == "nako" && !phrase.trim().is_empty() {
         order.args(["mascot", "ask", phrase.trim()]);
     } else {

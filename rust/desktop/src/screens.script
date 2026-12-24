@@ -1,0 +1,51 @@
+# ── the scenes of the theme: written by rust/desktop/src/screens.rs ──
+fun nk_in(v) { if (v < 0) return 0; if (v > 1) return 1; return v; }
+fun nk_pick(n) { p = Math.Int(Math.Random() * n); if (p >= n) p = n - 1; if (p < 0) p = 0; return p; }
+# Drawn for a screen 1080 tall; the ones that cover fill it without stretching
+fun nk_fit(image, cover) {
+    if (!(image.GetWidth() > 0)) return image;
+    k = Window.GetHeight() / 1080;
+    if (cover) k = Math.Max(Window.GetWidth() / image.GetWidth(), Window.GetHeight() / image.GetHeight());
+    return image.Scale(Math.Int(image.GetWidth() * k + 0.5), Math.Int(image.GetHeight() * k + 0.5));
+}
+fun nk_ready(l) {
+    # What arrives large and settles: its sizes, already made
+    if (l.zoom != 1 && l.count == 1 && l.image[0].GetWidth() > 0) {
+        whole = l.image[0]; l.count = 8; l.repeat = 0;
+        for (i = 0; i < 8; i++) { r = 1 - i / 7; z = 1 + (l.zoom - 1) * r * r; l.image[i] = whole.Scale(Math.Max(1, whole.GetWidth() * z), Math.Max(1, whole.GetHeight() * z)); }
+    }
+    l.sprite = Sprite(); l.sprite.SetOpacity(0);
+    return l;
+}
+fun nk_draw(l, t) {
+    if (t < l.at || (l.until > 0 && t >= l.until)) { l.sprite.SetOpacity(0); return; }
+    u = t - l.at; n = 0;
+    if (l.count > 1) {
+        n = Math.Int(u / l.play * l.count);
+        if (l.repeat) n = n % l.count;
+        if (n >= l.count) n = l.count - 1;
+    }
+    if (n != l.shown) {
+        l.shown = n; image = l.image[n]; l.sprite.SetImage(image);
+        l.sprite.SetPosition(Window.GetWidth() * l.x - image.GetWidth() / 2, Window.GetHeight() * l.y - image.GetHeight() / 2, l.z);
+    }
+    if (l.fade > 0) l.sprite.SetOpacity(nk_in(u / l.fade)); else l.sprite.SetOpacity(1);
+}
+nk_mode = Plymouth.GetMode(); nk_count = 0; nk_asking = 0; nk_frame = 0;
+if (nk_mode == "shutdown" || nk_mode == "reboot") { if (nk_has_off) nk_off_load(); }
+else if (nk_mode == "boot") { if (nk_has_boot) nk_boot_load(); }
+fun nk_refresh() {
+    global.nk_frame++;
+    if (global.nk_asking) return;
+    for (i = 0; i < global.nk_count; i++) nk_draw(global.nk_layer[i], global.nk_frame / 50);
+}
+# The password of a disk is always asked our way, with nothing on top
+fun nk_key(text, count) {
+    global.nk_asking = 1; key(text, count);
+    for (i = 0; i < global.nk_count; i++) global.nk_layer[i].sprite.SetOpacity(0);
+}
+fun nk_normal() { global.nk_asking = 0; normal(); bar.SetOpacity(0); }
+if (nk_count > 0) {
+    symbol.SetOpacity(0); bar.SetOpacity(0);
+    Plymouth.SetRefreshFunction(nk_refresh); Plymouth.SetDisplayPasswordFunction(nk_key); Plymouth.SetDisplayNormalFunction(nk_normal);
+}

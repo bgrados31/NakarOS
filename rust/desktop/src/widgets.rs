@@ -274,7 +274,7 @@ pub fn order(args: &[String]) -> Result<()> {
         .iter()
         .map(|t| {
             let id = t["id"].as_str().unwrap_or("");
-            json!({"id": id, "name": t["name"], "path": t["path"], "active": t["path"] == json!(active), "widgets": from_theme(t, &st["themes"][id], &index)})
+            json!({"id": id, "name": t["name"], "path": t["path"], "active": t["path"] == json!(active), "moments": t["moments"], "widgets": from_theme(t, &st["themes"][id], &index)})
         })
         .collect();
     println!("{}", json!({"ok": true, "catalog": cat, "themes": list}));
