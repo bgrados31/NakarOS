@@ -1,0 +1,12 @@
+P=$HOME/props; mkdir -p "$P/carpeta/dentro"; echo hola >"$P/uno.txt"; chmod 644 "$P/uno.txt"; head -c 5000 /dev/zero >"$P/carpeta/dentro/x"; ln -s /no/existe "$P/roto"; begin "$P"
+sel uno.txt; presses $ALT+$ENTER; check "Alt+Enter: properties" '"props":"uno.txt|644|true|'; sleep .3; photo archivo
+probe permission 64 >/dev/null; check "grant execute permission: 744" '"props":"uno.txt|744|'; equal "… on disk" 744 stat -c %a "$P/uno.txt"
+probe permission 4 >/dev/null; sleep .4; probe permission 64 >/dev/null; check "remove two: 640" '"props":"uno.txt|640|'; equal "… on disk" 640 stat -c %a "$P/uno.txt"
+presses $ESC; check "Esc closes" '"props":""'
+sel carpeta; presses $ALT+$ENTER; check "a folder: how much everything inside takes" '"props":"carpeta|[0-9]*|true|4,9 KB[^"]*2 elementos'; photo folder; presses $ESC
+sel; presses $ALT+$ENTER; check "with nothing selected: the open folder" '"props":"props|'; presses $ESC
+sel uno.txt carpeta; presses $ALT+$ENTER; check "with two: says so" '"notice":"Elige un solo elemento'
+sel roto; presses $ALT+$ENTER; check "a broken link" '"props":"roto|'; sleep .3; photo roto; presses $ESC
+probe path /etc/passwd >/dev/null; check "a system file" '"sel":"passwd"'; sleep .5; presses $ALT+$ENTER; check "… cannot be changed" '"props":"passwd|[0-9]*|false|'; before=$(stat -Lc %a /etc/passwd); probe permission 2 >/dev/null; sleep .5; equal "… and a click changes nothing" "$before" stat -Lc %a /etc/passwd; photo foreign; presses $ESC
+cd_ "$P"; sel uno.txt; presses $ALT+$ENTER; for x in 420x700 320x640 1000x380 200x400; do size $x; sleep .3; photo $x; done; check "stays open at all sizes" '"props":"uno.txt|640'; close
+NAKAR_PROPERTIES=1 begin "$P/uno.txt"; check "opened to view a file's properties" '"sel":"uno.txt".*"props":"uno.txt|640|true'; close

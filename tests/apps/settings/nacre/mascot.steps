@@ -1,0 +1,133 @@
+# Mascot (Nako): live stage, appearance, colors, personality, Listening to you, Its voice, notifications, breaks and minimum size
+M=$XDG_CONFIG_HOME/nakar/mascot.json
+
+# Thin wrapper for `nakar voice` without internet: delegates the rest to the real binary
+REAL_NAKAR="$NAKAR_BIN"
+VS="$HOME/voice-mock.json"
+AS="$HOME/agent-mock.json"
+cat >"$AS" <<'JSON'
+{"agents":[{"id":"claude","name":"Claude","ready":true},{"id":"codex","name":"Codex","ready":false}],"github":{"has":true,"session":false}}
+JSON
+cat >"$VS" <<'JSON'
+{"engine":true,"ear":{"ready":false,"bytes":161480704,"license":"CC BY 4.0"},"voices":[
+  {"id":"light","name":"Clara","accent":"México","language":"es","license":"Apache 2.0","bytes":22020096,"ready":false,"own":false},
+  {"id":"david","name":"David","accent":"España","language":"es","license":"CC0","bytes":22020096,"ready":false,"own":false},
+  {"id":"kristin","name":"Kristin","accent":"Estados Unidos","language":"en","license":"Dominio público","bytes":22020096,"ready":false,"own":false}
+],"key":false}
+JSON
+cat >"$HOME/nakar-voice-mock" <<SH
+#!/usr/bin/env bash
+if [[ "\${1:-}" = "voice" ]]; then
+  case "\${2:-}" in
+    state) cat "$VS"; exit 0 ;;
+    download)
+      id="\${3:-}"
+      printf '{"id":"%s","sofar":50,"total":100}\n' "\$id"; sleep .15
+      python3 -c '
+import json, sys
+p, vid = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+if vid == "ear": d["ear"]["ready"] = True
+else:
+    for v in d["voices"]:
+        if v["id"] == vid: v["ready"] = True
+json.dump(d, open(p, "w"))
+' "$VS" "\$id"
+      printf '{"ready":true}\n'; exit 0 ;;
+    remove)
+      id="\${3:-}"
+      python3 -c '
+import json, sys
+p, vid = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+if vid == "ear": d["ear"]["ready"] = False
+else:
+    for v in d["voices"]:
+        if v["id"] == vid: v["ready"] = False
+json.dump(d, open(p, "w"))
+' "$VS" "\$id"
+      exit 0 ;;
+    say) printf '%s\n' "\${3:-}" >>"$HOME/voice-di.log"; exit 0 ;;
+    key)
+      k=\$(cat)
+      python3 -c '
+import json, sys
+p, has = sys.argv[1], bool(sys.argv[2].strip())
+d = json.load(open(p))
+d["key"] = has
+json.dump(d, open(p, "w"))
+' "$VS" "\$k"
+      exit 0 ;;
+  esac
+elif [[ "\${1:-}" = "agent" && "\${2:-}" = "state" ]]; then
+  cat "$AS"; exit 0
+fi
+exec "$REAL_NAKAR" "\$@"
+SH
+chmod +x "$HOME/nakar-voice-mock"
+export NAKAR_BIN="$HOME/nakar-voice-mock"
+
+begin; sleep .5
+search "nako"; check "search finds Nako" '"topResult":"mascot:'
+open mascot .8; check "opens the Mascot page" '"page":"mascot"'
+rule mascot-light; photo mascot-light
+
+# Download the ear and a voice, pick it, test it and configure service + password
+probe ver "win.look.page.downloadVoice('ear')" >/dev/null; sleep .8
+si "downloads the ear" grep -qE '"ear": *\{"ready": *true' "$VS"
+probe ver "win.look.page.downloadVoice('light')" >/dev/null; sleep .8
+si "downloads and picks voice Clara" grep -q '"id": "light"' "$M"
+probe ver "win.look.page.speakSample('light')" >/dev/null; sleep .3
+si "tries the voice with nakar voice say" grep -q 'Soy Nako' "$HOME/voice-di.log"
+
+# Configure external service and save password via stdin (never in mascot.json)
+probe ver "win.look.page.putService({kind:'openai',url:'https://api.example/v1',voice:'nova',model:'tts-1'})" >/dev/null
+probe ver "win.look.page.saveApiKey('sk-probe-123')" >/dev/null; sleep .6
+si "saves service in mascot.json" grep -q '"kind": "openai"' "$M"
+si "never writes the password in mascot.json" bash -c "! grep -q 'sk-probe-123' '$M'"
+si "saves the key with nakar voice key" grep -q '"key": true' "$VS"
+
+# How it sounds: picked, heard and saved
+probe ver "win.look.page.putChirp({style:'wood'})" >/dev/null; sleep .4
+si "picks how it sounds" grep -q '"style": "wood"' "$M"
+probe ver "win.look.page.putChirp({on:false})" >/dev/null; sleep .4
+si "and can be muted" bash -c "grep -A5 '\"chirp\"' '$M' | grep -q '\"on\": false'"
+probe ver "win.look.page.putChirp({on:true,style:'drop'})" >/dev/null; sleep .3
+
+# Focus sessions and what it remembers
+"$REAL_NAKAR" memories save "La llave del trastero está en el cajón azul de la cocina" >/dev/null; "$REAL_NAKAR" memories save "A Ana le gustan los girasoles" >/dev/null
+probe ver "win.look.page.reloadMemories(); win.look.page.put({focus: {minutes: 45}})" >/dev/null; sleep .6
+si "how long each session lasts" bash -c "grep -A3 '\"focus\"' '$M' | grep -q 45"
+probe ver "win.look.page.parent.parent.parent.contentY = win.look.page.parent.parent.parent.contentHeight - win.look.page.parent.parent.parent.height" >/dev/null; sleep .5; rule memory-light; photo memory-light
+probe ver "win.look.page.forget(win.look.page.memories[0].id)" >/dev/null; sleep .8
+si "and forgets what is deleted" bash -c "[ \$('$REAL_NAKAR' memories list | jq '.memories | length') = 1 ]"
+
+# Screenshots of Listening to you and Its voice (middle row) in light and dark
+probe ver "win.look.page.parent.parent.parent.contentY = 660" >/dev/null; sleep .5
+rule voice-light; photo voice-light
+mode dark .5; rule voice-dark; photo voice-dark
+
+# Screenshot of Its accounts and What it notifies (row 3) in light and dark
+probe ver "win.look.page.putAgent({kind:'other',command:'ollama run llama3',ask:true})" >/dev/null; sleep .4
+si "saves agent other in mascot.json" grep -q '"ollama run llama3"' "$M"
+probe ver "win.look.page.parent.parent.parent.contentY = 1650" >/dev/null; sleep .5
+rule accounts-dark; photo accounts-dark
+mode light .4; rule accounts-light; photo accounts-light
+
+# Connect GitHub in the simulator and check the PR switch
+cat >"$AS" <<'JSON'
+{"agents":[{"id":"claude","name":"Claude","ready":true},{"id":"codex","name":"Codex","ready":false}],"github":{"has":true,"session":true}}
+JSON
+probe ver "win.look.page.reloadAgent(); win.look.page.putNotify('github', true)" >/dev/null; sleep .5
+si "saves notify.github in mascot.json" grep -q '"github": true' "$M"
+
+# Minimum window size (420x760) in light and dark
+probe ver "win.look.page.parent.parent.parent.contentY = 0" >/dev/null
+size 420x760; sleep .6
+rule narrow-light; photo narrow-light
+probe ver "win.look.page.parent.parent.parent.contentY = 2350" >/dev/null; sleep .4
+rule narrow-accounts-light; photo narrow-accounts-light
+mode dark .5
+rule narrow-accounts-dark; photo narrow-accounts-dark
+
+alive && ok "still alive"

@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "name": "Computer",
+  "description": "Battery, network, volume, and brightness at hand",
+  "icon": "sliders",
+  "width": 320,
+  "height": 196,
+  "options": []
+}

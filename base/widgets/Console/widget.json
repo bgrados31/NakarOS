@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "name": "Console",
+  "description": "Quick NakarOS commands in a single line",
+  "icon": "terminal",
+  "width": 380,
+  "height": 116,
+  "options": []
+}

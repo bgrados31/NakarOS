@@ -1,0 +1,17 @@
+A=$HOME/mezcla; mkdir "$A"; for n in a b c d; do cp "$F/música/03 tono.ogg" "$A/$n.ogg"; done
+order() { local n=$1 i; for i in $(seq 20); do probe ord | python3 -c "import json,sys; o=json.load(sys.stdin); sys.exit(0 if ($2) else 1)" && { ok "$n"; return; }; sleep .1; done; ko "$n" "$(probe ord)"; }
+name() { st | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])'; }
+begin "$A/a.ogg"; order "off at start" 'not o["shuffle"]'
+key 31; order "S: all four, starting with the current one" 'o["shuffle"] and sorted(o["order"])==["a.ogg","b.ogg","c.ogg","d.ogg"] and o["order"][0]=="a.ogg"'
+seen=a.ogg; for i in 1 2 3; do key 109; sleep .3; seen="$seen $(name)"; done
+o=$(probe ord | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["order"]))'); si "next repeats none" [ "$seen" = "$o" ]; order "… and is on the last one" 'o["last"]'
+key 104; sleep .3; si "previous: the one played before" [ "$(name)" = "$(cut -d' ' -f3 <<<"$o")" ]
+probe rep 0; probe goLast; u=$(name); check "without repeat: stops at the last one" "\"name\":\"$u\",\"playing\":false" 7
+probe rep 1; probe goLast; u=$(name); sleep 4.7; si "with repeat: another round that does not start the same" [ "$(name)" != "$u" ]
+order "… new order from the one that ended" "o['order'][0]=='$u' and o['order'].index('$(name)')==1"; probe rep 0
+cp "$A/a.ogg" "$A/e.ogg"; order "a new one enters after the current one" "len(o['order'])==5 and o['order'].index('e.ogg') > o['order'].index('$(name)')"
+v=$(name); outside=$(probe ord | python3 -c "import json,sys; print([n for n in json.load(sys.stdin)['order'] if n!='$v'][0])"); rm "${A:?}/${outside:?}"
+order "a deleted one leaves" "'$outside' not in o['order'] and len(o['order'])==4"
+probe pick 1; sleep .3; order "picking from the list: shuffles from it" "o['order'][0]=='$(name)'"
+key 31; sleep .3; i=$(st | python3 -c 'import json,sys; print(json.load(sys.stdin)["i"])'); key 109; check "S: off, follows the folder order" "\"i\":$(((i + 1) % 4)),"
+key 31; sleep .6; close; who=$(ls "$A" | head -1); begin "$A/$who"; order "is remembered" "o['shuffle'] and o['order'][0]=='$who'"; close

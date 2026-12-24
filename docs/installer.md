@@ -1,0 +1,54 @@
+# The installer
+
+The live disc opens it on its own. It is a NakarOS app like any other (`apps/installer`), and the work is done by `nakar installer` (`rust/installer`), as administrator.
+
+## Starting the disc
+
+1. Turn the computer on pressing the key for its boot menu: usually F12, F9, or Esc; F2 or Del to enter its settings.
+2. If it says the disc is not trusted, or goes back to Windows without a word, **Secure Boot** is on. In the computer's settings, look for it under *Security* or *Boot*, set it to *Disabled*, save, and start again. On some computers (Acer among them) the option stays grey until a supervisor password is set there; it can be removed afterwards.
+3. If Windows encrypts its disk with BitLocker, keep its recovery key at hand before changing this: Windows will ask for it once. Settings › Privacy and security › Device encryption in Windows says whether it does.
+
+Windows works the same with Secure Boot off; a few games with anti-cheat ask for it. The disc and the installed system are not signed yet, so it has to stay off.
+
+## What it asks
+
+Language, place, keyboard, computer, disk, and person. Everything has a sensible answer already chosen, except anything that erases: that one is always for the person to choose, and it asks again before starting. Until **Install** is pressed, nothing is written.
+
+| Way | What happens |
+|---|---|
+| Next to Windows | Windows gives up room, or unused space is taken if there is enough. Its files and its start-up stay |
+| Erase everything | The whole disk |
+| Replace | NakarOS takes the place of one system: with several, each is offered by its name. If that system has a start-up partition or a swap nobody else uses, they leave with it. Other partitions stay |
+| By hand | One partition or one unused space |
+
+Windows is left alone, saying why and what to do about it, when it is half turned off (hibernated or with fast start-up), locked with BitLocker, or in need of a check. **Protect the disk** encrypts the system (LUKS2) with the person's password.
+
+## The computer
+
+`nakar installer computer` recognizes the model, the processor, the memory, and the graphics cards.
+
+- **Intel and AMD** need nothing: their drivers come with the system.
+- **NVIDIA**: its own driver is recommended. It cannot travel on the disc, so it is downloaded while installing; without a connection, or if it fails, the system is installed with the open-source one and Settings › Displays offers it later.
+- **Two cards**: by default on a laptop the desktop uses the one that spends less, and games ask for the powerful one (`nakar run --strong`; also in each app's menu). The other choice is the powerful one for everything, the default on a desktop computer. It is kept in `/var/lib/nakar/graphics`, and each person can change it in Settings. If the desktop does not start that way, the next session goes back on its own.
+
+## How it works
+
+1. `nakar installer disks` looks without writing anything. Each disk carries a seal: if it changes before installing, it refuses.
+2. `nakar installer install` reads the answers from its input, never from its arguments, so the password is not seen by anyone.
+3. In this order: Windows' file system, its partition, the new partitions, the configuration, the copy (`nixos-install`), and the boot menu. Stopping halfway leaves Windows whole.
+4. It writes how far along it is in `/run/nakar/installer.json`. Closing the window does not stop it, and opening it again returns to where it was.
+
+The log is `/run/nakar/installer.log`, and stays on the installed system in `/var/log/nakar-installer.log`.
+
+It only runs on the disc: on any other system it refuses, whoever asks.
+
+**No connection is needed.** `installer/model.nix` describes a computer as the installer would leave it, and the disc carries everything it takes to build it. If you add something to `nix/nakaros.nix`, it is included on its own.
+
+## Trying it
+
+```sh
+tests/apps/run.sh installer themes/tide OUTPUT    # the screens, with made-up disks and computers
+tests/installer/run.sh OUTPUT                     # real installations in virtual machines, without a connection, and starting them afterwards
+```
+
+The second one takes a few minutes and up to 9 GB for each case: `look`, `beside`, `erase`, `replace`, `other`, `old`. `update` tries going to a newer version ([updates](updates.md)). Neither touches this computer.

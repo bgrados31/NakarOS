@@ -1,0 +1,19 @@
+begin; list
+check "albums and artists" '"albums":2,"artists":2,"lists":1'
+equal "a guest artist counts as their own" 4 ver 'l.artists.find(a => a.title === "Teo Ñu").items.length'
+equal "without tags, the file name" "Gaviota suelta" ver 'l.items.find(i => /07/.test(i.name)).title'
+equal "the list skips what is no longer there" 2 ver 'l.own[0].items.length'
+section 2; check "Ctrl+2: canciones" '"tab":"songs".*"rows":9'
+key 28; sleep .2; key 108 108 28; check "↓ and Enter: plays the selected one" '"playing":true'
+equal "the queue comes from what is visible" 'Toda tu música' ver win.listName
+section 3; click 100 190; check "a click opens the album" '"open":"Orilla".*"rows":3'
+key 108 103 28; check "plays the album" '"plays":"Alba".*"queue":\["Bruma","Cala"\],"de":"Orilla"'
+key 14; check "Backspace: returns to albums" '"tab":"albums","open":""'
+section 4; click 300 190; check "an artist" '"open":"Teo Ñu".*"rows":4'; equal "… with their albums" 2 ver 'l.albumsOf(c.thing).length'
+key 29+33; sleep .3; key 48 19 22 50; check "Ctrl+F: searches as you type" '"searches":"brum".*"rows":1'
+key 28; sleep .2; key 28; check "Enter, Enter: plays what was found" '"plays":"Bruma"'
+key 1; sleep .1; key 1; check "Esc: stops searching" '"searches":""'
+cp "$M/A/2.mp3" "$M/A/nueva.mp3"; check "a new song appears on its own" '"songs":10' 6
+rm "${M:?}/A/nueva.mp3"; check "and if deleted, disappears" '"songs":9' 6
+close
+rm -r "${M:?}"; mkdir "$M"; begin; check "no music" '"ready":true,"songs":0'; photo vacia

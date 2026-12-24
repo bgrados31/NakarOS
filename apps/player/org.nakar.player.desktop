@@ -1,0 +1,13 @@
+# Videos open in Gallery and music in Music: kept for themes that ship their own face
+[Desktop Entry]
+Type=Application
+Name=Player
+GenericName=Audio player
+Comment=Listen to audio files
+Exec=nakar app player %f
+Icon=org.nakar.player
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=audio;sound;mp3;flac;player;
+NoDisplay=true
+StartupWMClass=org.nakar.player

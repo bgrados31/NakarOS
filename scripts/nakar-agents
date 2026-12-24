@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# nakar agents [state] | connect [AGENT…] | obsidian FOLDER | path
+#   Gives AI agents the NakarOS guide (a skill): how the system is made and how to create themes and apps.
+#   Without saying which, all the ones on this computer. For one that isn't on the list: connect other
+set -euo pipefail
+guide=${NAKAR_AGENTS:-$(cd "$(dirname "$(readlink -f "$0")")/../agents/nakaros" && pwd)}
+# Via the system symlink, the guide stays up to date with every version
+fixed=/run/current-system/sw/share/nakar/agents/nakaros
+[[ $guide == /nix/store/* && -e $fixed/SKILL.md ]] && guide=$fixed
+#             program     its folder                 where it reads skills
+list="claude        claude      .claude                    .claude/skills
+codex         codex       .codex                     .codex/skills
+gemini        gemini      .gemini/settings.json      .gemini/skills
+antigravity   agy         .gemini/antigravity        .gemini/antigravity/skills
+opencode      opencode    .config/opencode           .config/opencode/skills
+cursor        cursor      .cursor                    .cursor/skills
+copilot       copilot     .copilot                   .copilot/skills
+openclaw      openclaw    .openclaw                  .openclaw/skills
+hermes        hermes      .hermes                    .hermes/skills
+other         -           -                          .agents/skills"
+has() { [[ $1 != other ]] && { command -v "$2" >/dev/null || [[ -e $HOME/$3 ]]; }; }
+worn() { [[ -L $HOME/$1/nakaros && -e $HOME/$1/nakaros/SKILL.md ]]; }
+order=${1:-state}; shift || true
+case $order in
+    state)
+        while read -r n p c s; do
+            if worn "$s"; then echo "✔ $n"; elif has "$n" "$p" "$c"; then echo "· $n: not connected"; fi
+        done <<<"$list"
+        echo "Guide: $guide" ;;
+    connect)
+        for x; do grep -q "^$x " <<<"$list" || { echo "Unknown “$x”. Available: $(cut -d' ' -f1 <<<"$list" | paste -sd' ')" >&2; exit 2; }; done
+        worn=0
+        while read -r n p c s; do
+            if [[ $# -gt 0 ]]; then [[ " $* " == *" $n "* ]] || continue; else has "$n" "$p" "$c" || continue; fi
+            d=$HOME/$s/nakaros
+            if [[ -e $d && ! -L $d ]]; then echo "! $n: something already exists at $d; leaving it untouched"; continue; fi
+            mkdir -p "$HOME/$s"; ln -sfn "$guide" "$d"; echo "✔ $n"; worn=$((worn + 1))
+        done <<<"$list"
+        [[ $worn -gt 0 ]] || { echo "No agent found. To add it anyway: nakar agents connect claude" >&2; exit 1; } ;;
+    obsidian)
+        [[ -d ${1:-} ]] || { echo "Missing notes folder: nakar agents obsidian FOLDER" >&2; exit 2; }
+        d=$1/NakarOS; [[ ! -e $d || -L $d ]] || { echo "Something already exists at $d; leaving it untouched" >&2; exit 1; }
+        ln -sfn "$guide" "$d"; echo "✔ $d" ;;
+    path) echo "$guide" ;;
+    *) sed -n 2,4p "$0" | cut -c3- >&2; exit 2 ;;
+esac

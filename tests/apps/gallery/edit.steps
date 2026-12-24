@@ -1,0 +1,47 @@
+mkdir "$HOME/bin"; cat >"$HOME/bin/satty" <<'S'
+#!/bin/sh
+echo "$*" >>"$HOME/satty.log"; while [ $# -gt 0 ]; do [ "$1" = --output-filename ] && out=$2; shift; done
+case $(cat "$HOME/satty.do" 2>/dev/null) in
+save) cat "$HOME/nueva.png" >"$out" ;;
+copy) cat "$HOME/nueva.png" >"$(dirname "$out")/copia.png" ;;
+lingers) sleep 2; cat "$HOME/nueva.png" >"$out" ;;
+esac
+S
+chmod +x "$HOME/bin/satty"; PATH=$HOME/bin:$PATH
+E=$HOME/editar; mkdir "$E"; P=$E/2026_10_08_12_00_00_screenshot.png; T=$HOME/.local/share/Trash
+sum() { md5sum <"$1"; }
+magick -size 400x300 xc:teal "$HOME/nueva.png"; cp "$F/a normal.png" "$P"; touch -d "2026-10-08 12:00" "$P"; cp "$F/e Mixta.Jpg" "$E/foto.jpg"; before=$(sum "$P")
+begin "$P"; key 18; sleep 1
+si "E without saving: changes nothing" [ "$(sum "$P")" = "$before" -a ! -e "$T/files" ]; si "… nor leaves leftovers" without_hidden "$E"
+echo save >"$HOME/satty.do"; key 18
+check "save: reloads and says so" '"ready":true.*"res":"400 × 300".*"toast":"GUARDADA · LA ANTERIOR ESTÁ EN LA PAPELERA"'
+si "… stays in place, with its date" [ "$(sum "$P")" = "$(sum "$HOME/nueva.png")" -a "$(stat -c %Y "$P")" = "$(date -d "2026-10-08 12:00" +%s)" ]
+si "… and the previous one in the trash" [ "$(sum "$T/files/${P##*/}")" = "$before" ]; si "… no leftovers" without_hidden "$E"
+echo copy >"$HOME/satty.do"; key 18; check "save as: the copy appears in the folder" '"n":3,'
+open "$E/foto.jpg"; echo save >"$HOME/satty.do"; before=$(sum "$E/foto.jpg"); key 18; sleep 1.2
+si "a JPEG is not overwritten: a PNG copy is saved" [ -f "$E/foto_editada.png" -a "$(sum "$E/foto.jpg")" = "$before" ]
+mkdir "$HOME/lectura"; cp "$F/a normal.png" "$HOME/lectura/x.png"; chmod 555 "$HOME/lectura"; rm "$HOME/satty.log"
+open "$HOME/lectura/x.png"; key 18; check "protected folder: says so" '"toast":"ESTA CARPETA NO DEJA GUARDAR"'; si "… without opening the editor" [ ! -e "$HOME/satty.log" ]
+key 19; check "… and does not rotate either" '"toast":"ESTA CARPETA NO DEJA GUARDAR"'
+open "$P"; magick -size 320x200 xc:red "$HOME/nueva.png"; echo lingers >"$HOME/satty.do"; key 18; sleep .6; close; sleep 2.5
+si "closing Gallery with editor open: saves anyway" [ "$(sum "$P")" = "$(sum "$HOME/nueva.png")" ]
+
+G=$HOME/girar; mkdir "$G"
+drawing() { magick -size 320x160 xc:white -fill red -draw 'rectangle 0,0 80,40' -fill blue -draw 'rectangle 240,120 319,159' "$1"; }
+preview() { magick "$1" -auto-orient -strip "$2"; }
+similar() { python3 -c 'import sys; sys.exit(float(sys.argv[1]) >= float(sys.argv[2]))' "$(magick compare -metric RMSE "$1" "$2" null: 2>&1 | sed 's/ .*//')" "$3"; }
+drawing "$G/a.png"; drawing "$G/b.jpg"; exiv2 -q -M"set Exif.Image.Orientation Short 6" "$G/b.jpg"; touch -d "2025-05-05 05:05" "$G/b.jpg"; cp "$F/f anim.gif" "$G/c anim.gif"
+begin "$G/a.png"; preview "$G/a.png" ~/0.png; magick ~/0.png -rotate 90 ~/1.png
+key 19; check "R: rotates and says so" '"name":"a.png","ready":true.*"res":"160 × 320".*"toast":"GIRADA · LA ANTERIOR ESTÁ EN LA PAPELERA"'
+preview "$G/a.png" ~/2.png; si "… the pixels match what was shown" similar ~/2.png ~/1.png 1; si "… the previous one, intact in the trash" similar "$T/files/a.png" ~/0.png 1
+key 35; check "H: mirrored" '"toast":"VOLTEADA · LA ANTERIOR ESTÁ EN LA PAPELERA"'
+bad=0; for n in 1 2 3 4; do
+    preview "$G/a.png" ~/0.png; magick ~/0.png -rotate 270 ~/1.png; key 19 19 19; sleep 1.6; preview "$G/a.png" ~/2.png
+    similar ~/2.png ~/1.png 1 && st | grep -q '"name":"a.png"' || bad=$((bad + 1))
+done; si "four bursts of three rotations: all are saved" [ $bad = 0 ]
+open "$G/b.jpg"; preview "$G/b.jpg" ~/0.png; magick ~/0.png -rotate 90 ~/1.png; key 19; check "phone photo" '"name":"b.jpg".*"toast":"GIRADA'; preview "$G/b.jpg" ~/2.png
+si "… stays rotated as shown" similar ~/2.png ~/1.png 2500
+si "… orientation zeroed and date intact" [ "$(exiv2 -q -K Exif.Image.Orientation -Pv pr "$G/b.jpg")" = 1 -a "$(stat -c %Y "$G/b.jpg")" = "$(date -d "2025-05-05 05:05" +%s)" ]
+before=$(sum "$G/c anim.gif"); open "$G/c anim.gif"; key 19; check "an animated GIF is not rotated and says so" '"toast":"ESTE TIPO DE IMAGEN NO SE GIRA"'; si "… nor touched" [ "$(sum "$G/c anim.gif")" = "$before" ]
+sleep 2.5; open "$F/j vídeo.mp4" 1; key 19; sleep .4; check "a video: does nothing" '"name":"j vídeo.mp4".*"toast":""'
+si "no leftovers" [ "$(ls -A "$G" | wc -l)" = 3 ]; close; chmod 755 "$HOME/lectura"

@@ -1,0 +1,11 @@
+# What is touched is actually applied
+begin
+E=$HOME/.local/state/nakar
+probe make 'win.setMode("dark")' >/dev/null; equal "dark mode turns on" dark cat $E/mode-now
+probe make 'win.setMode("light")' >/dev/null; equal "and turns off" light cat $E/mode-now
+probe make 'win.setWallpaper("theme:pearl")' >/dev/null; equal "the wallpaper is set" theme:pearl cat $E/wallpaper
+"$NAKAR_BIN" background theme:../x 2>/dev/null; equal "an invalid wallpaper is not" theme:pearl cat $E/wallpaper
+ipc open 2 >/dev/null; check "goes to the page" '"step":2'
+ipc open 9 >/dev/null; check "does not go past the end" '"step":3'
+probe make 'win.next()' >/dev/null; sleep .6; si "Start closes it" eval '! alive'
+close; begin; check "remembers what was chosen" '"wallpaper":"theme:pearl"'

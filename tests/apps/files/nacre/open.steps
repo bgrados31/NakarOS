@@ -1,0 +1,25 @@
+begin "$M" 1.5; mkdir -p "$HOME/Documentos"; R=$HOME/.local/share/recently-used.xbel
+sel "a b c.txt"; presses $ENTER; open "Enter: with its app" "probe |$M/a b c.txt"; si "… also in the system list" grep -q 'a%20b%20c.txt' "$R"
+sel "a b c.txt"; act openWith .6; check "\"Open with\"" '"menu":"Cambiar la de siempre…|[^"]*App otra'; photo open_with; presses $ESC
+act "with:otra.desktop"; open "… that app" "otra |$M/a b c.txt"
+act chooseDefault .6; check "choose the default one" '"menu":"App [^"]*|App'; presses $ESC; act "default:otra.desktop" .8; si "… is saved" grep -q 'text/plain=otra.desktop' "$HOME/.config/mimeapps.list"
+: >"$L"; sel "#hash.txt"; presses $ENTER; open "… and from now on it opens with it" "otra |$M/#hash.txt"
+cd_ home:; order "in Home, what was opened" "#hash.txt|a b c.txt"
+"$NAKAR_BIN" recent add "$M/foto 01.png" other-app; sleep .8; order "what another app opens appears automatically, on top" "foto 01.png|#hash.txt|a b c.txt"
+echo x >"$HOME/borrame.txt"; "$NAKAR_BIN" recent add "$HOME/borrame.txt" x; sleep .8; check "another one" '"n":4'; rm "$HOME/borrame.txt"; "$NAKAR_BIN" recent add "$M/LEEME" x; sleep .8; order "what no longer exists does not appear" "LEEME|foto 01.png|#hash.txt|a b c.txt"
+: >"$L"; sel "foto 01.png"; presses $ENTER; open "a recent item opens" "foto 01.png"
+sel "a b c.txt"; act openParent .8; check "go to its folder, with it selected" '"dir":"[^"]*/mezcla".*"sel":"a b c.txt"'
+cd_ "recent:"; check "the Recents list" '"dir":"recent:","n":[4-9]'; photo recent; probe menuDe folder >/dev/null; check "… nothing is created in it" '"can":false'; presses $ESC
+cd_ "$M"; : >"$L"; sel "sub carpeta"; act "terminal:$M/sub carpeta"; open "terminal in a folder" "terminal |$M/sub carpeta"; sel; act terminal; open "terminal here" "terminal |$M"
+sel "a b c.txt"; act copyPath; equal "copy the path" "$M/a b c.txt" wl-paste -n
+sel "foto 01.png"; act wallpaper .6; equal "set as wallpaper" "$M/foto 01.png" cat "$HOME/.local/state/nakar/wallpaper"
+if grep -q fileActions "$(cat "$HOME/.local/state/nakar/theme")/theme.json"; then
+    sel "foto 01.png"; probe menuDe x >/dev/null; check "what the theme adds" 'Usar como tarjeta de jugador'; presses $ESC; act theme:0 .5; si "… does its thing" grep -q "mezcla/foto 01.png" "$HOME/.local/state/valorant-ui-card.json"
+fi
+sel "script.sh"; : >"$L"; presses $ENTER; sleep .8; photo script; st >"$OUT/script.txt"; presses $ESC
+# stars and favorites
+sel LEEME; act star; cd_ "featured:"; check "Starred" '"n":1,.*"groups"'; order "… the starred one" LEEME; photo featured; sel LEEME; act star; check "remove the star" '"n":0,'
+cd_ "$M"; presses $CTRL+48; has "Ctrl+B: to favorites" "$HOME/.config/gtk-3.0/bookmarks"; sleep .5; photo favorites; si "… in the list used by all apps" grep -q mezcla "$HOME/.config/gtk-3.0/bookmarks"
+presses $CTRL+48; sleep .6; si "again: removes it" sh -c '! grep -q mezcla "$1"' - "$HOME/.config/gtk-3.0/bookmarks"
+# multiple windows
+presses $CTRL+49; sleep 1.5; si "Ctrl+N: another window" [ "$(pgrep -fc "$NAKAR_DATA/apps/files")" = 2 ]; close; pkill -f "$NAKAR_DATA/apps/files"

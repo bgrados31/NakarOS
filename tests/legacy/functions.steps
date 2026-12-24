@@ -1,0 +1,10 @@
+# What the theme does with `nakar`: set a wallpaper, paste an emoji into the previous window, and record the screen.
+si() { local n=$1; shift; if "$@"; then echo "  ✔ $n"; else echo "  ✘ $n"; fi; }
+control() { python3 "$REPO/tests/apps/control.py" "$@"; }
+quickshell -p "$REPO/tests/paste/field.qml" >$HOME/campo.log 2>&1 & sleep 2; control click 960 540; sleep .5
+i emoji open; sleep 2.5; f 14-emojis; control key 108 28; sleep 1.5; tail -5 $HOME/campo.log; si "the emoji reaches the window" grep -q 'TEXTO "..*"' $HOME/campo.log
+i wallpaper open; sleep 2; f 15-wallpapers; control key 15; sleep 1; control key 106 28; sleep 1.5; f 16-background-chosen
+si "the wallpaper is set: $(cat $HOME/.local/state/nakar/wallpaper 2>&1 | sed 's#.*/##')" [ -s $HOME/.local/state/nakar/wallpaper ]; control key 1; sleep .5
+i recorder toggle; sleep 1.5; f 17-recorder; control click ${RECORD:-1034 218}; sleep 5.5; L=9 i recorder status; f 18-recording
+i recorder stop; sleep 3; L=9 i recorder status; v=$(find $HOME/Videos $HOME/Vídeos -name '*.mkv' 2>/dev/null | head -1)
+si "the video opens: $(ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 "$v" 2>&1 | tr '\n' ' ')" [ -s "$v" ]

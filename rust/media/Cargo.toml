@@ -1,0 +1,23 @@
+[package]
+name = "nakar-media"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+crc32fast = "1"
+glib = "0.21"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff"] }
+image-webp = "0.2"
+kamadak-exif = "0.6"
+libc = "0.2"
+lofty = "0.22"
+md5 = "0.8"
+nakar-language = { path = "../language" }
+percent-encoding = "2"
+png = "0.18"
+rustix = { version = "1", features = ["fs", "process", "event"] }
+serde_json.workspace = true
+tempfile = "3"
+serde.workspace = true
+zbus.workspace = true

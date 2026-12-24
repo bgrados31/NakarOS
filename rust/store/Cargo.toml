@@ -1,0 +1,19 @@
+[package]
+name = "nakar-store"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-files = { path = "../files" }
+nakar-language = { path = "../language" }
+anyhow = "1"
+flate2 = "1"
+libc = "0.2"
+md5 = "0.8"
+percent-encoding = "2"
+roxmltree = "0.21"
+rustix = { version = "1", features = ["event", "fs", "process"] }
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+zbus.workspace = true

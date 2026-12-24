@@ -1,0 +1,311 @@
+# Creating a theme for NakarOS
+
+A guide for humans and AI agents. **A new theme never modifies `base/` or another theme.** If a piece of data
+or an action is missing, add it to the base as a separate change with its own test so every theme benefits.
+
+## Getting started
+
+    nakar theme new forest   "Forest"        # creates ~/.local/share/nakar/themes/forest, ready to run
+    nakar theme test forest                  # opens it in an isolated desktop and saves screenshots
+    nakar theme use forest                    # activates it for real
+
+When working inside the NakarOS source tree, `scripts/nakar-theme` does the same thing. The template includes a bottom dock with the launcher button, open
+windows, computer status, and clock; a zero-height bar (hidden); and two sample widgets (a clock and
+`widgets/Welcome/`). **When you add your own bar, remove duplicates from `widgets` and the dock**: one clock is enough.
+
+Themes are customized piece by piece:
+
+| What you want to change | Where |
+|---|---|
+| Colors, font, corner radius | `theme.json`: `colors`, `font`, `radius` |
+| Bar and dock placement | `theme.json`: `layout`. Size 0 hides them |
+| Custom bar, dock, launcher, switcher, or overview | A QML file in your theme, referenced in `views` (`bar`, `dock`, `launcher`, `switcher`, `overview`). Start by copying from `base/neutral/` |
+| Wallpaper | `theme.json`: `wallpaper`, an image inside the theme folder |
+| Add a widget | `theme.json`: `widgets` |
+| Nako's home and lines (the mascot) | `theme.json`: `mascot` |
+| How Gallery, Player, and other apps look | `theme.json`: `apps` |
+| The entire desktop | Your own `shell.qml`, referenced in `entry`. Replaces everything else |
+
+Before reaching for `entry`, try views and widgets first so your theme continues receiving improvements from the base.
+
+### Without writing code
+
+Settings › Themes and widgets › "Create a theme" builds a new theme from an existing one—colors, wallpaper, font, windows, and Nako—with live preview.
+It runs the same commands below, which an agent can use as well:
+
+    nakar desktop themes create tide "My theme"             # links to the built-in theme's views, so it inherits updates
+    nakar desktop themes colors ~/photo.jpg                # extracts the dominant colors
+    echo '{"accent": "#7a4dff"}' | nakar desktop themes edit my-theme     # regenerates light and dark palettes, always legible
+    nakar desktop themes export my-theme ~/my-theme.nakartheme
+    nakar desktop themes import ~/my-theme.nakartheme
+    nakar desktop themes delete my-theme                    # moves to trash
+
+`edit` accepts `name`, `font`, `radius`, `accent`, `colors`, `windows`, `mascot` (`look`, `color`), `wallpaper` (a photo, copied
+inside the theme), `dark` (`colors`, `wallpaper`), and `all` (the object returned by `read`, for reverting). Built-in themes cannot be modified. To customize a view on a derived theme,
+replace its symlink with your own file.
+
+**A theme can contain code**: only import themes from someone you trust. Imported themes are not activated until you explicitly select them.
+
+## What `theme.json` accepts
+
+| Key | Value |
+|---|---|
+| `api` | `1`. Required |
+| `name` | Display name shown to the user |
+| `colors` | `surface` (bar and panel background), `raised` (cards), `text`, `muted` (secondary text), `accent`, `onAccent` (text over accent), and `line` (borders). Only these seven, formatted as `#rrggbb` |
+| `font`, `fonts` | Font family name, and any `.ttf` or `.otf` files bundled with the theme |
+| `radius` | Corner radius, from 0 to 40 |
+| `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
+| `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`: a `.qml` file at the theme root |
+| `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
+| `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
+| `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
+| `windows` | Frame styling for all windows: see [Windows](#windows) |
+| `mascot` | How Nako appears in this theme: see [The mascot](#the-mascot) |
+| `widgets`, `faces`, `apps`, `dark`, `supports`, `entry` | Covered in their own sections below |
+
+An invalid value prevents the entire theme from loading; `nakar theme review` or `nakar theme state` will tell you which one failed.
+File and folder names use only letters, numbers, `-`, and `_`, with no spaces.
+
+## Panels and notifications
+
+The Control Center, today, session, clipboard, emojis, capture, wallpaper picker, window menu, and popup notifications
+must appear somewhere. **If the theme does not draw them, the base renders them** using the theme's colors, font, and corner radius. Usually
+it is best to leave it that way: your bar only needs buttons to open them.
+
+    MouseArea { anchors.fill: parent; onClicked: nakar.show("control") }     // or "today", "session", "clipboard"…
+
+A theme can render panels itself—like `themes/tide/Islands.qml`, where the bar expands into the panel. A theme is assumed to draw them if its bar
+defines `reach`; setting `"panels": true` or `false` makes it explicit. Panels added later to NakarOS (`letter`, messages in a bottle, and `nook`, Nako's beach)
+continue to be rendered by the base until the theme opts in with `"panels": ["letter", "nook"]`, so older themes never lose new features. When drawing panels yourself, the view must:
+
+1. watch `nakar.panel` and display whichever panel is active—all of them, since an unhandled panel means a dead button;
+2. display `nakar.notices.fresh` at `nakar.notices.position`, setting `nakar.notices.held = true` while hovered;
+3. declare `property Region hit` for clickable areas and set `nakar.panel = ""` on outside clicks;
+4. declare `readonly property bool keys: nakar.panel !== ""` so typing and Escape work.
+
+You do not need to rebuild the panel contents. `import Nakar.Panels` provides `Control`, `Today`, `Session`, `Clipboard`, `Emojis`, `CapturePanel`, `Background`, `WindowPanel`, `Letter`, `Nook`, and
+`NoticeCard`—the exact same panels used by the base—ready to drop into your theme's chrome. See `base/PanelsSlot.qml` for a short usage example.
+
+## Widgets
+
+A widget is a folder named after itself: `NAME/NAME.qml` and its manifest, `widget.json`. It can live in three places:
+
+| `use` | Location | Scope |
+|---|---|---|
+| `nakar:Clock` | `base/widgets/Clock/` | Built into NakarOS, available to all themes |
+| `common:Note` | `~/.local/share/nakar/widgets/Note/` | User-installed, available to all their themes |
+| `widgets/Next.qml` in its own `theme.json`; `theme:ID/Next` for other themes | `widgets/Next/` inside the theme folder | Owned by that theme. Other themes can use it without copying it |
+
+Simply placing a widget in its folder registers it: it appears in the theme gallery and in "Add" when arranging widgets. The user can move, resize, configure, and
+hide widgets with the mouse (right-click any widget). User changes are saved per theme in `~/.config/nakar/widgets.json`; the theme itself is never modified.
+
+In `theme.json`, `widgets` declares the default widgets: `use`, `width`, `height`, `x` (`left`, `center`, `right`), `y` (`top`, `center`, `bottom`), `dx` and `dy` (inward offset
+from that edge), `margin` (defaults to 24), `above` (float above windows), and `options`.
+
+### The manifest, `widget.json`
+
+    {"api": 1, "name": "Note", "description": "A scrap of paper to jot something down", "icon": "docs", "width": 300, "height": 200,
+     "options": [{"id": "big", "label": "Large font", "type": "toggle", "default": false}]}
+
+`options` automatically generates the widget's settings UI: `toggle`; `choice`, with `choices: [{"id", "label"}]`; `number`, with `min`, `max`, and `step`; and `text`. Values
+arrive in `options.ID`; if the user has not customized an option it arrives empty, so the `.qml` file should apply the same default as `default`. `preview.png`, if present, is its gallery thumbnail.
+
+### Logic and face: how widgets are shared
+
+Keep what a widget does in one file and how it looks in another. Any theme that borrows it can then supply its own face without duplicating the logic.
+
+    // Note.qml                                        // Face.qml
+    import Nakar.Widgets                               import QtQuick
+    Widget {                                           import Nakar.Widgets
+        front: Qt.resolvedUrl("Face.qml")              WidgetCard {
+        readonly property string text: "…"                 id: root
+        function save(t) { }                            Text { text: root.w.text; color: root.c.text }
+    }                                                  }
+
+`Widget` receives `nakar`, `options`, and `place`, and the face receives the whole widget as `required property var w`: `w.text`, `w.save()`, `w.nakar`, `w.options`.
+`WidgetCard` provides a background styled with the theme's shape and colors (`c` holds the colors and `family` holds the font); a face can choose not to use it.
+If a widget needs keyboard input, declare `readonly property bool keys: true`.
+
+To restyle a widget from another source, declare it in `theme.json`. If your face fails to load, the widget's own face is used instead:
+
+    "faces": {"nakar:Clock": "faces/Clock.qml", "theme:other/Letters": "faces/Letters.qml"}
+
+A widget meant to be shared across themes should never hardcode colors or game artwork: read colors from `w.nakar.theme` and accept everything else via `options`.
+It should look good at any reasonable size, in both light and dark modes, and use zero CPU while its displayed content is unchanged.
+
+    nakar desktop widgets list                                # lists the catalog and each theme's widgets
+    nakar desktop widgets put forest nakar:Clock '{"x": "right", "options": {"date": false}}'
+    nakar desktop widgets remove forest nakar:Clock          # reverts to the theme's default
+    nakar desktop widgets restore forest                      # resets all widgets for the theme
+
+## The mascot
+
+Nako, a little crab, lives in the bar and occasionally strolls across the desktop. What it does and knows comes from the base; the theme gives it its home and personality:
+
+    "mascot": {
+      "look": "pixel",
+      "color": "#6fd9cd",
+      "phrases": {
+        "call": ["What do you want?", "Make it quick, I'm on watch"],
+        "joke": ["What does a crab do on the castle wall?|Keep watch sideways"]
+      }
+    }
+
+| Key | Value |
+|---|---|
+| `look` | `soft` or `pixel`. The user can override this in Settings |
+| `color` | `theme` (the accent color—recommended so it adapts between day and night), `coral`, `pearl`, `mint`, `lilac`, `honey`, or `#rrggbb` |
+| `phrases` | Per-moment arrays that override the built-in lines. All moments and placeholders (`%1`) are listed in `base/Phrases.qml`. Jokes have two parts separated by `\|` |
+
+A theme cannot change Nako's permissions or chattiness—the user controls those in Settings › Mascot.
+
+If the theme draws its own bar, leave room for Nako. Otherwise, Nako walks on and off from the edge of the screen. Ideally, the bar has an expandable
+island like Tide's: Nako rests there in miniature and expands with the island when speaking.
+
+    import Nakar.Nako
+    Rectangle {
+        width: nako.open ? nako.wide : 200; height: nako.open ? nako.high : 40
+        Scene { id: nako; anchors.fill: parent; nakar: root.nakar; tall: 40; restX: 8 }     // `room` is the width occupied while resting
+    }
+
+The view must grant keyboard focus while `nako.writing`: `property var keys: nako.writing ? "yes" : false`. If the bar cannot expand, `Nest` gives
+Nako a resting spot and it hops down to the desktop to talk:
+
+    Nest { nakar: root.nakar; size: 36 }      // `room` is the width occupied; `here` is true when home
+
+`nakar.mascot` exposes `summon()`, `home()`, `ask(text)`, `out`, and `mood`. To draw Nako elsewhere (a widget or an app), use
+the `Nako` component with `mood`, `play(gesture)`, `sign(symbol)`, `wear`, and `tone`; see its header for details. In phrases, `*text*` renders bold in the theme color.
+
+**The tour**: on first login, Nako spotlights each area of the desktop and explains it. The bar, dock, and launcher views tell Nako
+where each element is via `places`, mapping names to items:
+
+    readonly property var places: ({center: clock, control: right})        // bar: center, control · dock: bar, launcher · launcher: sheet
+
+Anything omitted is highlighted using the view's entire strip. A theme with a custom `entry` skips the tour and opens the Welcome window instead.
+
+## Apps
+
+By default, apps inherit `colors`, `font`, and `radius` from the theme. To fine-tune them, `theme.json` accepts an optional `apps` block:
+
+    "apps": {"shape": "angular", "font": "Barlow", "fontTitle": "Bebas Neue", "fontNarrow": "Barlow Condensed",
+             "mark": "M2 4 L12 20 L22 4 Z", "colors": {"teal": "#0c7f7a", "danger": "#c02a2a"}}
+
+`face` selects the app design: `nacre` (NakarOS's native design) or `tactical` (for angular themes). When omitted,
+`shape` decides. Each face is a subfolder inside the app; functionality is identical in both.
+`shape` is `angular` (chamfers and diamonds) or `round`. `mark` is the emblem, an SVG path on a 24 × 24 viewBox.
+`colors` accepts any color key from `components/Nakar/Parts/Theme.qml`, always as `#rrggbb`.
+`fileActions` adds entries to the context menu of Files: `{"label": "Use as avatar", "kinds": ["image"], "icon": "image",
+"run": ["%t/avatar.sh", "%f"]}`. `%t` is the theme folder, `%f` is the file path, and omitting `kinds` shows it for all files.
+Switching themes never requires modifying any app.
+
+## Windows
+
+`windows` styles the frame of **every** window, including third-party apps. Every key is optional:
+
+    "windows": {"radius": [0, 18, 0, 18], "border": {"width": 1.5, "color": "accent", "inactive": "line"}, "shadow": 0.6,
+                "title": {"height": 38, "align": "left"}, "buttons": 0}
+
+| Key | Value |
+|---|---|
+| `radius` | Corner curve from 0 to 40, or four numbers clockwise starting from top-left. Defaults to the theme's `radius`, capped at 20 |
+| `border` | `width` from 0 to 4; `color` for the active window and `inactive` for others: `#rrggbb` or `accent`, `line`, `text`, `muted` |
+| `shadow` | Shadow strength: 0 none, 1 normal, 2 double |
+| `title` | `height` from 34 to 56, and `align`, `center` or `left`. Applies only to apps without their own title bar |
+| `buttons` | Corner radius for title bar button backgrounds, from 0 to 15 |
+
+Frames are rendered once and cached, so they have zero ongoing cost. Diagonal chamfers are not possible here: KWin only clips rounded corners.
+
+## Light and dark
+
+`dark` overrides any properties for night mode: `colors`, `wallpaper`, and `apps.colors`. Anything omitted stays the same. Without `dark`, the theme
+looks identical at all hours. The user switches modes with `nakar mode light|dark|auto` or from the Control Center.
+
+## Wallpaper
+
+`wallpaper` is the theme's default wallpaper, and `wallpapers` lists choices for the picker: `{"id", "name", "day", "night"}`. Videos
+(`.mp4`, `.webm`) are supported with a matching `.jpg` still alongside them. Omitting `night` uses the same asset all day.
+The user can set a custom image or video with `nakar background FILE` or from Gallery. `nakar background theme` restores the theme's wallpaper.
+
+## What a view or widget receives
+
+A view declares `required property var nakar`. A `Widget` receives it automatically; a standalone widget also declares `required property var options`.
+
+- `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme
+- `nakar.prefs`: live Settings preferences (`bar`, `dock`, `desktop`, `appearance`, `notifications`, `level`, `animations`, `fontScale`, `transparency`, `rotateEnabled`). In `theme.json`, `"supports": [...]` declares which preferences the theme honors so Settings hides unsupported ones
+- `nakar.windows`: `list` (each with `row`, `app`, `title`, `icon`, `active`, `minimized`, `waiting`, `uuid`, `desktops`, `allDesktops`), `mru`, `toggle(row)`,
+  `activate(row)`, `activateUuid(uuid)`, `close(row)`, `closeUuid(uuid)`, `moveToDesktop(row, id)`, `arrange("left")` and other positions, `overview()`, `showDesktop()`, `activeTitle`, `activeIcon`.
+  `thumb` is a component that previews a window (pass `uuid` and `nakar`; uses live PipeWire or on-demand capture, with zero idle cost)
+- `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
+- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)`, `pin(id)`, `unpin(id)`, `movePin(id, place)`. For the
+  dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting}` for each; `windows` contains
+  entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
+- `nakar.finder`: the launcher search engine. Write to `text` and read `results`; `open(result)`, `reveal(result)`, `recent`
+- `nakar.system`: the computer. See [its own table](#the-computer-nakarsystem)
+- `nakar.sky`: current weather, if the user has selected a city. `placed`, `present`, `now` (`degrees`, `sensation`, `sky`, `night`, `wind`, `humidity`, `rain`, `hours`, `days`, `place`),
+  `icon(sky, night)`, `word(sky, night)`, `hour(h)`, `find(text, list => …)`, `choose(place)`, `forget()`. `sky` is `clear`, `lights`, `clouds`, `fog`, `rain`, `snow`, or `storm`
+- `nakar.notices`: `list`, `fresh` (popups), `count`, `unseen`, `quiet`, `position` (`topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomRight`), `held`, `open(id)`,
+  `act(id, action)`, `answer(id, text)`, `dismiss(id)`, `hide(id)`, `clear()`, `seen()`, `setQuiet(on)`. Each notification has `id`, `app`, `title`, `body`, `icon`, `image`, `time` (milliseconds),
+  `urgent`, `actions` (`{id, text}`), `reply` (supports inline reply), `main` (clicking opens something), and `own` (sent by the desktop itself)
+- `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
+- `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
+- `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`).
+  `nakar.show(name, page)` toggles it
+- `nakar.quality`: `complete`, `balanced`, or `light`, depending on GPU capability. In `light`, disable effects and animations
+- `nakar.effort`: `resting` is true with the power saver, a low battery, nobody at the computer, or a full-screen window. Hold decorative motion meanwhile;
+  `hidden(screen)` tells whether a window covers the whole wallpaper
+- `nakar.clock.date`, `nakar.launcherOpen`, `nakar.toggleLauncher()`, `nakar.capture("zone")`
+
+### The computer: `nakar.system`
+
+Always check `present`: not every computer has every device. Levels range from 0 to 1.
+
+| Component | Read | Actions |
+|---|---|---|
+| `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)` |
+| `brightness` | `present`, `level` | `set(v)` |
+| `battery` | `present`, `level`, `charging`, `left` (seconds; 0 if unknown) | |
+| `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options` | `set(profile)` |
+| `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong` | `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
+| `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `forget(id)`, set `scan = true` just like network |
+| `media` | `present`, `playing`, `title`, `artist`, `cover`, `app`, `length`, `canSeek`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()` |
+| `night` (night light) | `present`, `on`, `temperature` | `toggle()`, `set(temperature)` |
+| `awake` (keep awake) | `present`, `on` | `toggle()` |
+| `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |
+| `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
+| `tray` | A list of icons for background apps | |
+
+### Components and icons
+
+Views can use `import Nakar.Parts` and, for rounded designs, `import Nakar.Nacre`—the same components used by apps.
+`VIcon { name: "wifi"; size: 18; color: … }` renders system icons; `nakar theme icons` lists all valid names. An unknown name does not throw an error: it renders a fallback or nothing.
+Any view that needs text input declares `readonly property bool keys` and receives keyboard focus whenever it is `true`.
+
+`base/neutral/Dock.qml` is the best starting point for a dock or bar; `base/neutral/Bar.qml` is just an empty rectangle.
+
+A bar or dock spans its entire edge with thickness `size`; windows do not overlap that reserved space. Setting `"reach": 420` in `layout` extends the view to
+`size` + 420, with the extra area floating above windows. Declaring `property Region hit` defines which regions accept pointer input while the rest passes clicks through:
+this is always required with `reach`, and also for a floating dock that does not span edge to edge.
+
+The base launcher opens next to the neutral dock's launcher button. If a theme provides its own dock, it opens centered at the bottom; to place it elsewhere, provide `views.launcher`.
+
+The complete reference implementation is `themes/tide`, the built-in theme.
+
+Never call KWin, `hyprctl`, or shell commands from a theme. Never run processes on a repeating timer.
+
+## Checks before shipping
+
+1. `nakar theme review ID`: validates metadata, files, and text contrast against backgrounds. Runs instantly.
+2. `nakar theme test ID [OUTPUT]`: runs the same checks and launches the theme on a virtual desktop in light and dark modes with mock hardware. Never touches
+   anyone's live session. Every check must pass with ✔.
+3. **Inspect the screenshots** in the output folder printed at the end. A ✔ does not tell you if the layout looks good. See [the design rules](design-rules.md).
+4. Verify that only files inside your theme were touched.
+
+If something fails while a theme is active, the base falls back to the neutral look and `nakar theme state` reports which piece failed.
+Themes execute code: installing a third-party theme requires trusting its author.
+Artwork from a game, movie, or brand belongs to its owners: a theme using it is for personal use only and must not be published or committed to this repository.
+
+## Themes from before NakarOS
+
+`scripts/adapt-legacy-theme.sh SOURCE DESTINATION` bridges an existing Quickshell + Hyprland desktop to KWin via
+`compat/`. It is only for migrating existing desktops. New themes never use `compat/`.

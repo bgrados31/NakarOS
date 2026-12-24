@@ -1,0 +1,15 @@
+head -c 4000 /dev/urandom >"$X/cosa.bin"; cp "$X/Plan de viaje.pdf" "$X/sin extension"; mkdir "$X/una carpeta"
+begin; check "home brings the documents" '"total":[89]' 6; photo portada
+act tab:sheet; check "sheets only" '"total":2'; act tab:slides; check "no presentations" '"total":0'; photo vacio; act tab:all
+ver 'win.query = "MAREA"' >/dev/null; check "searches by name, case-insensitive" '"total":1'; ver 'win.query = ""' >/dev/null
+sel "Compras.txt"; act star; act tab:star; check "favorites" '"total":1'; act tab:all
+sel "Ideas.md"; key $SPACE; check "quick view" '"preview":"Ideas.md"'; key $ESC
+doc "La marea.pdf"; check "pages" '"family":"pdf".*"pages":40'; act goto:12 .5; act home
+check "stays in continue reading" '"mode":"home".*"reading":"La marea.pdf"'; doc "La marea.pdf"; check "returns to its page" '"page":12'
+act fit:width; act pairs .5; act home; doc "La marea.pdf"; check "and to how it looked" '"setting":"width".*"two":true'
+doc "Plan de viaje.pdf"; check "slides, in full" '"pages":6'; doc "Gastos.xlsx"; check "a sheet" '"family":"sheet"'; doc "Compras.txt"; check "text" '"family":"text"'; doc "Formulario.pdf"; check "its cells" '"fields":5'
+doc "sin extension"; check "a PDF without extension" '"pages":6'
+fails "Roto.pdf" damaged; photo roto; fails "no existe.pdf" missing; fails "cosa.bin" format; fails "una carpeta" format
+probe open "$X/La marea.pdf" >/dev/null; probe open "$X/Gastos.xlsx" >/dev/null; probe open "$X/Compras.txt" >/dev/null; check "opening three at once keeps the last" '"family":"text","file":"Compras.txt","ready":true,"bad":""'; act home; check "and returns" '"mode":"home"'
+rm "$X/Compras.txt"; check "what was deleted externally disappears" '"total":[78]' 6
+close; begin "$X/Plan de viaje.pdf"; check "opens with a file" '"file":"Plan de viaje.pdf","ready":true'; key $CTRL+17; check "Ctrl+W closes it" '"mode":"home"'; key $CTRL+17; sleep .5; ! alive && ok "and again, the window" || ko "and again, the window" ""

@@ -1,0 +1,11 @@
+P="$X/La marea.pdf"; begin "$P"; double $(en 0 0.2 0.24); act mark:mark .4; act goto:1; A=$(md5sum <"$P")
+chooses "$HOME/copia.pdf"; act saveCopy 1; wait_for "$HOME/copia.pdf"; equal "a copy" 40 pages "$HOME/copia.pdf"; [ "$A" = "$(md5sum <"$P")" ] && ok "without touching the original" || ko "without touching the original" ""
+chooses "$HOME/clave.pdf"; act protect; write uno; write dos .4; check "if they are not equal, warns" '"notice":"No son iguales'
+chooses "$HOME/clave.pdf"; act protect; write 'mar "ñ" 1' .3; write 'mar "ñ" 1' 1; wait_for "$HOME/clave.pdf"; pdfinfo "$HOME/clave.pdf" >/dev/null 2>&1 && ko "with password" "opens without it" || ok "with password"
+act save .6; probe open "$HOME/clave.pdf" >/dev/null; check "asks for it" '"bad":"password".*"question":"CONTRASEÑA"' 6; write bad .8; check "if it is not it" '"bad":"password"'; photo key; write 'mar "ñ" 1' .8; check "opens" '"pages":40' 6
+chooses "$HOME/libre.pdf"; act unprotect 1; wait_for "$HOME/libre.pdf"; equal "and removes it in a copy" 40 pages "$HOME/libre.pdf"
+doc "La marea.pdf"; chooses "$HOME/imagenes"; mkdir "$HOME/imagenes"; doc "Plan de viaje.pdf"; act images 2; equal "pages as images" 6 sh -c "ls '$HOME/imagenes' | wc -l"
+sel ""; act home; sel "La marea.pdf|Plan de viaje.pdf"; chooses "$X/unido.pdf"; act join; check "merge opens the new one" '"file":"unido.pdf","ready":true.*"pages":46' 8
+cp "$X/Formulario.pdf" "$X/ro.pdf"; chmod 444 "$X/ro.pdf"; doc ro.pdf; act goto:1; ver 'doc.change([{op:"note",page:0,x:.5,y:.5,text:"hola",color:"#ffd84a"}])' >/dev/null; sleep .4; act save .6; check "a read-only file offers another location" '"question":"NO SE PUEDE ESCRIBIR AHÍ"'; photo reading; chooses "$X/otro.pdf"; ver 'ask.yes()' >/dev/null; check "and saves there" '"file":"otro.pdf".*"dirty":false' 6
+act print 1; check "without a printer says so" '"notice":"[^"]*impr' 5
+doc Contrato.pdf; check "says it is signed" '"notice":"Está firmado'; ver 'doc.change([{op:"note",page:0,x:.5,y:.5,text:"hola",color:"#ffd84a"}])' >/dev/null; sleep .4; act save .6; check "if signed, warns" '"question":"ESTÁ FIRMADO"'; photo firmado; ver 'ask.yes()' >/dev/null; check "and saves if desired" '"dirty":false' 6; ver 'doc.change([{op:"note",page:0,x:.2,y:.2,text:"otra",color:"#ffd84a"}])' >/dev/null; sleep .4; act save .8; check "does not ask twice" '"dirty":false.*"question":""' 4

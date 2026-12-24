@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "name": "Up Next",
+  "description": "Your next alarm, active timers, and unread notifications",
+  "icon": "bell",
+  "width": 320,
+  "height": 184,
+  "options": []
+}

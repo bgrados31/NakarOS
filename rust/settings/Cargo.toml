@@ -1,0 +1,17 @@
+[package]
+name = "nakar-settings"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-files = { path = "../files" }
+nakar-language = { path = "../language" }
+nakar-machine = { path = "../machine" }
+nakar-update = { path = "../update" }
+anyhow = "1"
+libc = "0.2"
+roxmltree = "0.21"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+zbus.workspace = true

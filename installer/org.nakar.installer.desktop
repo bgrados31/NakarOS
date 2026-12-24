@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install NakarOS
+Comment=Put NakarOS on this computer
+Exec=nakar app installer
+Icon=org.nakar.welcome
+Categories=System;
+StartupNotify=true

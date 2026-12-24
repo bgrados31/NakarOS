@@ -1,0 +1,10 @@
+begin "$M/A/1.mp3" 1.5; check "an external file plays with its folder" '"home":false.*"plays":"Alba","playing":true,"queue":\["Bruma","Cala"\]'
+key 20; check "T: the lyrics" '"panel":"lyrics"'; sleep .5; photo lyrics; key 1; check "Esc: to the library, and keeps playing" '"home":true.*"playing":true'
+probe puts 39000; check "moves to the next one" '"plays":"Bruma"' 5
+key 29+108; check "Ctrl+↓: volumen" '"vol":75'; key 32; check "D: favorita" '"favs":1'
+probe sleep -1; check "stop when the song ends" '"sleep":"Al acabar la canción"'; probe puts 39000; sleep 1.8; check "pauses" '"plays":"Bruma","playing":false'
+key 57; sleep .3; probe sleep 0.02; sleep 1.8; check "stop after a while" '"playing":false.*"vol":75.*"sleep":""'
+ver 'c.playFrom([l.items.find(i => /largo/.test(i.name))], 0, "x", "x")' >/dev/null; sleep .8; probe puts 600000; sleep .5; key 57; sleep .7
+ver 'c.play(l.albums[0])' >/dev/null; check "something else" '"plays":"Alba"'; ver 'c.playFrom([l.items.find(i => /largo/.test(i.name))], 0, "x", "x")' >/dev/null
+check "long tracks resume where they left off" '"playing":true.*"pos":60[0-9]'
+ver 'c.playFrom([l.items.find(i => i.name === "rota.mp3")], 0, "r", "r")' >/dev/null; sleep .8; si "a broken one says so and does not close" alive; key 46; sleep .4; photo rota

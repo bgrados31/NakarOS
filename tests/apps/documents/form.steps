@@ -1,0 +1,6 @@
+begin "$X/Formulario.pdf"; check "cinco huecos" '"fields":5' 6; act fit:page .6; photo vacio
+click $(en 0 0.5 0.165); key 30 49 30; key $TAB; check "writes the first" '"values":"ana|'; key 30 $CTRL+30 45; photo typing; key $ENTER; check "Tab moves to the second" '"values":"ana|x|'
+click $(en 0 0.4 0.274); check "the list" '"menu":"Bogotá|Cali|Medellín"'; key $DOWN $DOWN $DOWN $ENTER; sleep .3; act option:2 .4; check "is selected" '"values":"[^"]*Medellín'
+click $(en 0 0.402 0.428); check "the checkbox" '"values":"[^"]*true'; photo full
+act save 1; check "saves" '"dirty":false' 6; pdftotext -layout "$X/Formulario.pdf" - | grep -q "ana" && ok "is readable externally" || ko "is readable externally" "$(pdftotext -layout "$X/Formulario.pdf" -)"
+act home; doc "Formulario.pdf"; check "remains on return" '"values":"ana|x|Medellín||true"'

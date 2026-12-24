@@ -1,0 +1,40 @@
+[
+ {
+  "version": "0.1.1",
+  "date": "2027-01-08",
+  "important": false,
+  "text": {
+   "en": {
+    "summary": "Small fixes.",
+    "fixed": [
+     "The clock"
+    ]
+   },
+   "es": {
+    "summary": "Pequeños arreglos.",
+    "fixed": [
+     "El reloj ya no se adelanta al volver de suspensión"
+    ]
+   }
+  }
+ },
+ {
+  "version": "0.1.0",
+  "date": "2026-12-24",
+  "important": false,
+  "text": {
+   "en": {
+    "summary": "The first version of NakarOS.",
+    "new": [
+     "A desktop of its own"
+    ]
+   },
+   "es": {
+    "summary": "La primera versión de NakarOS.",
+    "new": [
+     "Un escritorio propio"
+    ]
+   }
+  }
+ }
+]

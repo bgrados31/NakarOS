@@ -1,0 +1,9 @@
+# How many times per second the window redraws: on Startup 0; on Apps and Computer, minimal (every 2 s).
+measure_frames
+begin
+sleep 1.2
+frames "on Apps, sampling every 2 s" 4
+open machine 1.0
+frames "on Computer, with graphs every 2 s" 4
+open startup 1.0
+frames "on Startup, idle" 0

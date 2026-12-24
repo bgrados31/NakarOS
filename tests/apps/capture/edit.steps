@@ -1,0 +1,31 @@
+begin
+check "loads the sample image" 'muestra.png'
+photo start
+
+# Arrow (default tool 1)
+drag 420 260 680 420; sleep .3
+check "adds an arrow" '"ops":1'
+
+# Irreversible redaction (key 4 -> keycode 5)
+key 5; sleep .2
+drag 440 300 580 400; sleep .3
+check "adds an irreversible redaction" '"ops":2'
+
+# Number (key 5 -> keycode 6)
+key 6; sleep .2
+click 700 320; sleep .3
+check "adds a number" '"ops":3'
+photo annotated
+
+# Undo and redo (Ctrl+Z, Ctrl+Y)
+key 29+44; sleep .3
+check "undoes the last annotation" '"ops":2'
+key 29+21; sleep .3
+check "redoes the annotation" '"ops":3'
+
+# Save with Ctrl+S
+key 29+31; sleep .8
+check "saves the annotated image to disk" 'anotada.png'
+SAVED=$(st | jq -r '.saved')
+si "the annotated file exists on disk" test -s "$SAVED"
+photo saved

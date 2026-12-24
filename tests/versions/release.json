@@ -1,0 +1,99 @@
+{
+ "version": "0.3.0",
+ "history": [
+  {
+   "version": "0.3.0",
+   "date": "2027-02-02",
+   "important": true,
+   "text": {
+    "en": {
+     "summary": "New way to lock.",
+     "attention": [
+      "The old lock is gone"
+     ]
+    },
+    "es": {
+     "summary": "El bloqueo de pantalla es nuevo y se puede personalizar.",
+     "attention": [
+      "Tu bloqueo vuelve al diseño de fábrica: si lo habías cambiado, tendrás que elegirlo otra vez",
+      "La huella se registra de nuevo la primera vez que entres"
+     ],
+     "new": [
+      "Bloqueo con reloj, música y avisos a tu gusto"
+     ]
+    }
+   }
+  },
+  {
+   "version": "0.2.0",
+   "date": "2027-01-20",
+   "important": false,
+   "text": {
+    "en": {
+     "summary": "Music plays without gaps.",
+     "new": [
+      "Gapless"
+     ],
+     "better": [
+      "Faster"
+     ],
+     "fixed": [
+      "A crash"
+     ]
+    },
+    "es": {
+     "summary": "La música suena sin cortes entre canciones.",
+     "new": [
+      "Canciones seguidas, sin silencio en medio",
+      "Nako recuerda qué estabas escuchando"
+     ],
+     "better": [
+      "La galería abre el doble de rápido con carpetas de miles de fotos",
+      "Buscar en Ajustes entiende más formas de decir lo mismo"
+     ],
+     "fixed": [
+      "Una ventana podía quedarse detrás del dock"
+     ]
+    }
+   }
+  },
+  {
+   "version": "0.1.1",
+   "date": "2027-01-08",
+   "important": false,
+   "text": {
+    "en": {
+     "summary": "Small fixes.",
+     "fixed": [
+      "The clock"
+     ]
+    },
+    "es": {
+     "summary": "Pequeños arreglos.",
+     "fixed": [
+      "El reloj ya no se adelanta al volver de suspensión"
+     ]
+    }
+   }
+  },
+  {
+   "version": "0.1.0",
+   "date": "2026-12-24",
+   "important": false,
+   "text": {
+    "en": {
+     "summary": "The first version of NakarOS.",
+     "new": [
+      "A desktop of its own"
+     ]
+    },
+    "es": {
+     "summary": "La primera versión de NakarOS.",
+     "new": [
+      "Un escritorio propio"
+     ]
+    }
+   }
+  }
+ ]
+}

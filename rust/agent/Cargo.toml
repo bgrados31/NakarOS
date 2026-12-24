@@ -1,0 +1,11 @@
+[package]
+name = "nakar-agent"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-language = { path = "../language" }
+anyhow = "1"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"

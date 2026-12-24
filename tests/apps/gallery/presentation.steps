@@ -1,0 +1,25 @@
+G=$HOME/photos; mkdir "$G"; for n in a b c; do cp "$F/a normal.png" "$G/$n.png"; done
+en() { st | python3 -c 'import json,sys; print(json.load(sys.stdin)["i"])'; }
+upto() { local t0=$(date +%s%3N) n; while [ "$(en)" != "$1" ]; do n=$(($(date +%s%3N) - t0)); [ $n -gt "$2" ] && break; sleep .05; done; echo $(($(date +%s%3N) - t0)); }
+begin "$G/a.png"; key 25; check "P: empieza a pantalla completa" '"i":0,"n":3,.*"showing":true,"paused":false,"secs":5,"slideMs":5000,"note":true,"full":true'
+key 103 103 103 103; check "↑: every 2 s, no less" '"secs":2,"slideMs":2000'
+upto 1 4000 >/dev/null; t=$(upto 2 3500); si "advances automatically at 2 s ($t ms)" [ "$t" -ge 1500 -a "$t" -le 2700 ]
+upto 0 3500 >/dev/null; si "starts over" [ "$(en)" = 0 ]
+key 57; i=$(en); sleep 2.6; si "Space: stays paused" [ "$(en)" = "$i" ]; check "… with its badge" '"paused":true,.*"note":true'
+key 57 106; check "resume and advance manually" "\"i\":$(((i + 1) % 3)),.*\"paused\":false"
+key 1; check "Esc: ends and exits fullscreen" '"toast":"PRESENTACIÓN TERMINADA".*"showing":false.*"full":false'
+i=$(en); sleep 2.4; si "… and no longer advances automatically" [ "$(en)" = "$i" ]
+open "$F/j vídeo.mp4" 1.5; key 25; check "a short video: 5 s minimum" '"name":"j vídeo.mp4".*"showing":true,.*"slideMs":5000'; key 1
+mkdir "$HOME/sola"; cp "$F/a normal.png" "$HOME/sola/x.png"; open "$HOME/sola/x.png"; key 25; check "a single file: does not start" '"toast":"SOLO HAY UN ARCHIVO EN ESTA CARPETA".*"showing":false'
+close
+X=$HOME/datos; mkdir "$X"; cp "$F/e Mixta.Jpg" "$X/camara.jpg"; cp "$F/a normal.png" "$X/sin datos.png"
+exiv2 -q -M"set Exif.Image.Make NIKON CORPORATION" -M"set Exif.Image.Model NIKON D7200" -M"set Exif.Photo.LensModel 18-55 mm f/3.5-5.6" \
+    -M"set Exif.Photo.DateTimeOriginal 2025:07:26 10:00:05" -M"set Exif.Photo.ExposureTime Rational 1/250" -M"set Exif.Photo.FNumber Rational 28/10" \
+    -M"set Exif.Photo.ISOSpeedRatings 200" -M"set Exif.Photo.FocalLength Rational 50/1" -M"set Exif.Photo.Flash 1" \
+    -M"set Exif.GPSInfo.GPSLatitudeRef N" -M"set Exif.GPSInfo.GPSLatitude 4/1 36/1 3588/100" \
+    -M"set Exif.GPSInfo.GPSLongitudeRef W" -M"set Exif.GPSInfo.GPSLongitude 74/1 4/1 5412/100" "$X/camara.jpg"
+begin "$X/camara.jpg"; check "info: closed at start" '"info":false'
+key 23; check "I: camera data and map" '"info":true,"infoRows":6,"map":"https://www.openstreetmap.org/?mlat=4.609967&mlon=-74.0817#map=16/4.609967/-74.0817"'
+rows=$(probe infoRows); for p in '"TAMAÑO","640 × 480' '"CÁMARA","NIKON D7200"' '1/250 s · f/2,8 · ISO 200 · 50 mm' '4,6100° N · 74,0817° O'; do si "… $p" grep -qF "$p" <<<"$rows"; done
+photo datos; key 106; check "another without data: stays open" '"name":"sin datos.png".*"info":true,"infoRows":0,"map":""'
+key 1; check "Esc: closes info, not Gallery" '"info":false'; close

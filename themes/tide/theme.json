@@ -1,0 +1,47 @@
+{
+  "api": 1,
+  "name": "Tide",
+  "font": "Figtree",
+  "fonts": ["fonts/Figtree-Regular.ttf", "fonts/Figtree-Medium.ttf", "fonts/Figtree-SemiBold.ttf", "fonts/Figtree-Bold.ttf", "fonts/Nakar.ttf"],
+  "radius": 22,
+  "wallpaper": "wallpapers/lagoon.jpg",
+  "wallpapers": [
+    {"id": "seashell", "name": "Seashell", "day": "wallpapers/lagoon.jpg", "night": "wallpapers/abyss.jpg"},
+    {"id": "pearl", "name": "Pearl", "day": "wallpapers/pearl.jpg"},
+    {"id": "sunset", "name": "Sunset", "day": "wallpapers/sunset.jpg"},
+    {"id": "alive", "name": "Living tide", "day": "wallpapers/spring-tide.mp4", "night": "wallpapers/abyss.jpg"},
+    {"id": "silk", "name": "Silk", "day": "wallpapers/silk.jpg", "night": "wallpapers/aurora.jpg"},
+    {"id": "name", "name": "With the name", "day": "wallpapers/name-day.jpg", "night": "wallpapers/name-night.jpg"}
+  ],
+  "colors": {
+    "surface": "#eef8f5", "raised": "#ffffff", "text": "#07262f", "muted": "#41626b",
+    "accent": "#ff6b4a", "onAccent": "#2b0a02", "line": "#ffffff"
+  },
+  "apps": {
+    "fontTitle": "Nakar",
+    "colors": {"accentText": "#b93a1e", "danger": "#c02a2a", "teal": "#0c7f7a", "gold": "#a96708", "violet": "#6b4fc4",
+               "gleamA": "#ffc9a3", "gleamB": "#8fdcd5", "gleamC": "#cfc2ff"}
+  },
+  "dark": {
+    "wallpaper": "wallpapers/abyss.jpg",
+    "colors": {
+      "surface": "#000000", "raised": "#1c1c1f", "text": "#f4f4f5", "muted": "#a3a3aa",
+      "accent": "#f2ede6", "onAccent": "#17130f", "line": "#3d3d42"
+    },
+    "apps": {"colors": {"accentText": "#ffffff", "danger": "#ff7a75", "teal": "#6fd9cd", "gold": "#f0c274", "violet": "#bcabff",
+                        "gleamA": "#1b1a1d", "gleamB": "#101a1c", "gleamC": "#191722"}}
+  },
+  "layout": {
+    "bar": {"edge": "top", "size": 50, "reach": 800},
+    "dock": {"edge": "bottom", "size": 78, "reach": 420}
+  },
+  "panels": ["letter", "nook"],
+  "supports": [
+    "bar.visible", "bar.edge", "bar.size", "bar.autoHide", "bar.zones",
+    "dock.visible", "dock.edge", "dock.size", "dock.autoHide", "dock.showRunning", "dock.magnify",
+    "desktop.clickAction", "desktop.showIcons", "desktop.wheelSwitchDesktop",
+    "appearance.fontScale", "appearance.transparency", "appearance.animations", "appearance.level", "appearance.rotate",
+    "notifications"
+  ],
+  "views": {"bar": "Islands.qml", "dock": "Shore.qml", "launcher": "Finder.qml", "switcher": "Changer.qml", "overview": "Overview.qml"}
+}

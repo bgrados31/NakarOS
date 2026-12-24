@@ -1,0 +1,1 @@
+{"api": 1, "name": "Roto", "layout": {"bar": {"size": 30}}, "views": {"dock": "Dock.qml", "bar": "Bar.qml"}}

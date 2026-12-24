@@ -1,0 +1,17 @@
+D=$HOME/soltar; mkdir -p "$D/destino" "$D/otra" "$D/web"; for n in uno dos tres; do echo $n >"$D/$n.txt"; done; begin "$D"; url() { probe drop "$@"; }
+# with the real mouse
+drag $(at tres.txt) $(at otra); has "dragging a file onto a folder: moves it" "$D/otra/tres.txt"; none "… no longer here" "$D/tres.txt"; check "… says so" '"notice":"[^"]*→  otra"'
+presses $CTRL+44; has "Ctrl+Z brings it back" "$D/tres.txt"
+sleep .4; drag $(at tres.txt) $(at otra) $CTRL; has "with Ctrl: copies" "$D/otra/tres.txt"; si "… and still here" [ -f "$D/tres.txt" ]
+sel uno.txt dos.txt; drag $(at uno.txt) $(at destino); has "dragging one of the selected items brings them all" "$D/destino/dos.txt"; has "… the other one" "$D/destino/uno.txt"; presses $CTRL+44; has "Ctrl+Z brings them back" "$D/dos.txt"
+sel; sleep .4; WAIT_FOR=0 drag $(at uno.txt) $(at uno.txt 90 20); si "a short drag onto itself does nothing" [ -f "$D/uno.txt" ]
+# what is accepted and what is answered to the other app
+equal "a folder does not fit inside itself" false probe fits "$D/destino" "$D/destino"; equal "nor inside one of its subfolders" false probe fits "$D" "$D/destino"; equal "nor where it already is" false probe fits "$D/uno.txt" "$D"; equal "into another, yes" true probe fits "$D/uno.txt" "$D/otra"
+SH=$(mktemp -d /dev/shm/nakar-XXXX); echo outside >"$SH/de fuera.txt"; url "$SH/de fuera.txt" "$D" 2 3 false false >/dev/null; has "from another disk: copies" "$D/de fuera.txt"; si "… and the original remains" [ -f "$SH/de fuera.txt" ]; rm -rf "$SH"
+echo web >"$D/de la página.png"; url "$D/de la página.png" "$D/web" 2 3 false true >/dev/null; has "from a web page: copies" "$D/web/de la página.png"; si "… aunque ofrezca mover" [ -f "$D/de la página.png" ]
+url "$D/de la página.png" "$T/files" 2 3 false true >/dev/null; check "… and does not go to the trash" '"notice":"[^"]*página'; si "… still there" [ -f "$D/de la página.png" ]
+for n in 1 2 3; do echo $n >"$D/r$n.txt"; done; mkdir "$D/resp"
+equal "another app offering move receives \"copied\"" 1 url "$D/r1.txt" "$D/resp" 2 3 false false
+equal "own drag: \"moved\"" 2 url "$D/r2.txt" "$D/resp" 2 3 true false; equal "… with Ctrl: \"copied\"" 1 url "$D/r3.txt" "$D/resp" 1 3 true false; equal "onto itself: nothing" 0 url "$D/resp" "$D/resp" 2 3 true false
+sleep 2; url "https://example.com/x.png" "$D" 1 1 false true >/dev/null; check "a web link is not a file" '"notice":"Solo se pueden soltar archivos"'
+url "$D/dos.txt" "$T/files" 2 3 true false >/dev/null; none "drop on the trash" "$D/dos.txt"; sleep .4; presses $CTRL+44; has "… and Ctrl+Z brings it back" "$D/dos.txt"; close

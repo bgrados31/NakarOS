@@ -1,0 +1,6 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": { "Id": "org.nakar.look", "Name": "NakarOS", "License": "GPL-3.0-or-later" },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2"
+}

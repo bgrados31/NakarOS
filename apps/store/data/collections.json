@@ -1,0 +1,79 @@
+[
+  {
+    "id": "windows", "icon": "home", "accent": "red",
+    "apps": [
+      { "id": "org.libreoffice.LibreOffice" },
+      { "id": "org.gimp.GIMP" },
+      { "id": "org.videolan.VLC" },
+      { "id": "org.mozilla.firefox" },
+      { "id": "org.mozilla.Thunderbird" },
+      { "id": "org.kde.krita" },
+      { "id": "org.inkscape.Inkscape" },
+      { "id": "com.obsproject.Studio" }
+    ]
+  },
+  {
+    "id": "study", "icon": "book", "accent": "teal",
+    "apps": [
+      { "id": "net.ankiweb.Anki" },
+      { "id": "md.obsidian.Obsidian" },
+      { "id": "org.zotero.Zotero" },
+      { "id": "com.github.xournalpp.xournalpp" },
+      { "id": "org.geogebra.GeoGebra" },
+      { "id": "com.calibre_ebook.calibre" }
+    ]
+  },
+  {
+    "id": "draw", "icon": "brush", "accent": "violet",
+    "apps": [
+      { "id": "org.kde.krita" },
+      { "id": "org.inkscape.Inkscape" },
+      { "id": "org.gimp.GIMP" },
+      { "id": "org.blender.Blender" },
+      { "id": "org.darktable.Darktable" },
+      { "id": "com.github.PintaProject.Pinta" }
+    ]
+  },
+  {
+    "id": "play", "icon": "gamepad", "accent": "red",
+    "apps": [
+      { "id": "com.valvesoftware.Steam" },
+      { "id": "com.heroicgameslauncher.hgl" },
+      { "id": "net.lutris.Lutris" },
+      { "id": "org.prismlauncher.PrismLauncher" },
+      { "id": "dev.vencord.Vesktop" },
+      { "id": "org.libretro.RetroArch" }
+    ]
+  },
+  {
+    "id": "video", "icon": "video", "accent": "gold",
+    "apps": [
+      { "id": "org.kde.kdenlive" },
+      { "id": "com.obsproject.Studio" },
+      { "id": "org.videolan.VLC" },
+      { "id": "org.audacityteam.Audacity" },
+      { "id": "fr.handbrake.ghb" },
+      { "id": "io.lmms.LMMS" }
+    ]
+  },
+  {
+    "id": "office", "icon": "docs", "accent": "teal",
+    "apps": [
+      { "id": "org.libreoffice.LibreOffice" },
+      { "id": "org.onlyoffice.desktopeditors" },
+      { "id": "org.mozilla.Thunderbird" },
+      { "id": "net.cozic.joplin_desktop" },
+      { "id": "com.github.johnfactotum.Foliate" }
+    ]
+  },
+  {
+    "id": "security", "icon": "shield", "accent": "gold",
+    "apps": [
+      { "id": "com.bitwarden.desktop" },
+      { "id": "org.keepassxc.KeePassXC" },
+      { "id": "org.signal.Signal" },
+      { "id": "com.github.tchx84.Flatseal" },
+      { "id": "io.github.giantpinkrobots.flatsweep" }
+    ]
+  }
+]

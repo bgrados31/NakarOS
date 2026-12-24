@@ -1,0 +1,20 @@
+O=$HOME/order; mkdir "$O"
+for f in "foto 2.png:2026-01-05" "Foto 10.png:2026-03-01" "árbol.txt:2025-12-01" "b.txt:2026-02-01" "Zeta.txt:2026-04-01" "a 1.txt:2026-01-01" "c.txt:2025-06-01"; do touch -d "${f##*:}" "$O/${f%:*}"; done
+begin "$O"
+order "by name: numbers in order, ignoring accents and case" "foto 2.png|Foto 10.png|a 1.txt|árbol.txt|b.txt|c.txt|Zeta.txt"
+act sort:name-desc; order "Z → A" "Foto 10.png|photo 2.png|Zeta.txt|c.txt|b.txt|árbol.txt|a 1.txt"
+act sort:date-desc; order "newest first, all together" "Zeta.txt|Foto 10.png|b.txt|photo 2.png|a 1.txt|árbol.txt|c.txt"
+act sort:date; order "oldest first" "c.txt|árbol.txt|a 1.txt|photo 2.png|b.txt|Foto 10.png|Zeta.txt"
+act sortMenu; check "the sort button" '"menu":"Nombre (A → Z)|Nombre (Z → A)|Más recientes primero|Más antiguos primero|Más grandes primero|Más pequeños primero|Por tipo|Usar esta vista en todas las carpetas"'; presses $ESC
+cd_ "$F/Fotos"; check "each folder remembers its own: this one stays by name" '"order":"name"'
+sleep .5; close; begin "$O"; check "… and is remembered in another window" '"order":"date"'
+cd_ "$HOME"; mkdir -p "$HOME/Descargas"; cd_ "$HOME/Descargas"; check "Downloads: latest first" '"order":"date-desc"'
+cd_ "$O"; act view:list; act everywhere; cd_ "$F/Fotos"; check "\"in all folders\"" '"order":"date","list":true'; act sort:name; act view:cards; act everywhere
+# the selection marquee, dragging for real
+cd_ "$O"; a=($(at "árbol.txt" 0 0)); b=($(at "b.txt" 40 40)); z=($(at "Zeta.txt" 0 0)); r=($(probe rect "Zeta.txt"))
+drag $((a[0] - 10)) $((a[1] - 10)) ${b[@]}; check "a marquee selects what it touches" '"sel":"árbol.txt|b.txt"'
+drag $((z[0] - 10)) $((z[1] + r[3] + 30)) $((z[0] + 60)) $((z[1] + 40)) $CTRL; check "with Ctrl, adds" '"sel":"árbol.txt|b.txt|Zeta.txt"'
+drag ${b[0]} $((b[1] - 50)) $((a[0] + 5)) $((a[1] - 6)); drag $((z[0] + r[2] + 5)) $((z[1] + r[3] + 40)) $((z[0] + r[2] + 60)) $((z[1] + r[3] + 80)); check "in a gap: nothing" '"sel":""'
+drag $((b[0] + 200)) $((a[1] - 12)) $((a[0] + 5)) $((a[1] + 5)); check "from right to left too" '"sel":"árbol.txt|b.txt"'
+sel "b.txt"; drag $((a[0] - 10)) $((a[1] - 10)) $((a[0] - 7)) $((a[1] - 8)); check "moving 3 px is a click" '"sel":""'
+cd_ "$F/muchos" 1.5; a=($(at "carpeta 00" 0 0)); WAIT_FOR=1.5 drag $((a[0] - 15)) $((a[1] + 200)) $((a[0] + 300)) 805; check "at the bottom edge the page scrolls on its own" '"y":[1-9][0-9][0-9]'; presses $ESC; close

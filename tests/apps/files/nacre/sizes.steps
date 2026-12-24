@@ -1,0 +1,4 @@
+begin "" 1.2
+for t in 320x480 420x700 700x400 900x600 1500x1000; do
+    size $t; cd_ home:; photo $t-home; rule $t-home; cd_ "$F/Fotos"; sel "foto 01.png"; sleep .3; photo $t-icons; rule $t-icons; act view:list; sel; act copy; sleep .3; photo $t-list; rule $t-list; act view:cards
+done; act newTab; photo tabs; rule tabs; size 700x500; presses 67; sleep .3; photo panel; si "still open" alive

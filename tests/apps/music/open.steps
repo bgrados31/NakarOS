@@ -1,0 +1,10 @@
+# Double click on a song: plays right away, without adding it to the library
+mkdir -p "$HOME/Descargas/disco"; mv "$HOME/Música/02_mar.mp3" "$HOME/Descargas/disco/uno & «dos».mp3"; cp "$HOME/Música/03_bosque.mp3" "$HOME/Descargas/tres.mp3"
+printf '#EXTM3U\n%s\n../Música/01_sol.mp3\nno-exists.mp3\n' 'disco/uno & «dos».mp3' >"$HOME/Descargas/lista.m3u"
+start "$HOME/Descargas/disco/uno & «dos».mp3"; check "plays what is opened" '"state":"playing","title":"Mar de Plata"' 8
+probe lib local >/dev/null; sleep .5; check "and does not enter the library" '"libN":3'
+# with the window already open, to the same one
+"$NAKAR_BIN" app music "$HOME/Descargas/tres.mp3" >/dev/null 2>&1; check "another one, in the same window" '"title":"Bosque Vivo"'
+"$NAKAR_BIN" app music "$HOME/Descargas/tres.mp3" "$HOME/Música/01_sol.mp3" "$HOME/Música/04_brisa.mp3" >/dev/null 2>&1; check "several at once" '"queueN":3'
+"$NAKAR_BIN" app music "$HOME/Descargas/lista.m3u" >/dev/null 2>&1; check "a playlist, without missing ones" '"title":"Mar de Plata","queueN":2'
+[ -z "$(ls "$XDG_RUNTIME_DIR" | grep 'nakar-music-.*json')" ] && ok "leaves no stray files" || ko "leaves no stray files" "$(ls "$XDG_RUNTIME_DIR")"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Comment=Alarms, timer, and stopwatch
+Exec=nakar app clock
+Icon=org.nakar.clock
+Terminal=false
+Categories=Utility;Clock;
+Keywords=alarm;clock;timer;stopwatch;countdown;pomodoro;time;
+StartupWMClass=org.nakar.clock

@@ -1,0 +1,24 @@
+begin "$X/La marea.pdf"; act fit:page .4; act goto:12 .6; P="$X/La marea.pdf"
+double $(en 11 0.2 0.1) ; sleep .3; act mark:mark; check "selection is highlighted" '"notes":"highlight".*"dirty":true'; photo highlight
+act undo; check "undoes" '"notes":"","fields".*"dirty":false'; act redo; check "and redoes" '"notes":"highlight"'
+key $ESC; key 30; check "annotate" '"annotate":true'; key 7; check "pencil" '"tool":"pen"'; drag $(en 11 0.3 0.5) $(en 11 0.6 0.55); check "a stroke" '"notes":"highlight,ink"'
+act tool:rect; drag $(en 11 0.2 0.6) $(en 11 0.5 0.7); check "a rectangle" '"notes":"highlight,ink,shape"'; act tool:arrow; drag $(en 11 0.6 0.7) $(en 11 0.8 0.6); check "an arrow" '"notes":"highlight,ink,shape,shape"'; photo formas
+act tool:arrow; act tool:text; click $(en 11 0.2 0.8); key 35 24 38 30; key $CTRL+$ENTER; check "text" '"notes":"[^"]*text'; act tool:text
+act tool:note; click $(en 11 0.85 0.3); key 31 23; photo globe; key $CTRL+$ENTER; check "a note" '"notes":"[^"]*note'
+ver 'JSON.stringify(doc.notes.map(n=>[n.type,n.text,n.author]))'
+[ "$(ver 'doc.notes.filter(n => n.type === "note")[0].text')" = si ] && ok "with its text" || ko "with its text" ""
+act annotate; b=$(ver 'doc.notes.find(n => n.type === "shape").box.join(" ")'); drag $(en 11 0.2 0.65) $(en 11 0.3 0.75); sleep .4; [ "$b" != "$(ver 'doc.notes.find(n => n.type === "shape").box.join(" ")')" ] && ok "moves by dragging" || ko "moves by dragging" "$b"
+check "stays selected" '"mark":true'; act color:#7ddb8a .4; equal "changes color" "#7ddb8a" ver 'doc.notes.find(n => n.type === "shape").color.toLowerCase()'; photo held
+key $DEL; check "and Delete removes it" '"notes":"highlight,ink,shape,text,note"'
+act side:notes .5; photo list
+act tool:erase; click $(en 11 0.45 0.525); check "the eraser" '"notes":"highlight,shape,text,note"'; act annotate
+key $CTRL+31; check "saves" '"dirty":false.*"notice":"Guardado"' 6; [ "$(ver 'doc.undoable')" = true ] && ok "and can still be undone" || ko "and can still be undone" ""
+pdftotext -f 12 -l 12 "$P" - | grep -q guardó && ok "the text remains" || ko "the text remains" ""; equal "the previous version, in trash" 1 sh -c "ls '$HOME/.local/share/Trash/files' | grep -c marea"
+act home; doc "La marea.pdf"; check "on return, they are still there" '"notes":"highlight,shape,text,note"'; [ "$(ver 'doc.info.recovered || 0')" = 0 ] && ok "with nothing pending" || ko "with nothing pending" ""
+# signature
+act tool:sign; check "asks for the signature" '"question":"signature"'; drag 560 420 760 450; photo signature; key $ENTER; check "saves" '"tool":"sign"'; act goto:13 .5; click $(en 12 0.6 0.8); check "and adds it" '"notes":"[^"]*ink'; photo firmado
+# image
+cp "$X/foto.png" "$HOME/f.png"; chooses "$HOME/f.png"; act tool:image; click $(en 12 0.4 0.4); check "an image" '"notes":"[^"]*\(image\|stamp\)' 5; rm "$HOME/f.png"; photo image; act undo .4; act undo .4; act redo .4; act redo .5; check "even if the photo is deleted, it can be undone and redone" '"notes":"[^"]*\(image\|stamp\)'
+# if it crashes without saving
+kill -9 $Q; wait $Q 2>/dev/null; begin "$P"; check "recovers what was missing" '"notes":"[^"]*\(image\|stamp\).*"dirty":true.*"notice":"Se recuperó' 6
+act home; respond drop; check "do not save" '"mode":"home"'; doc "La marea.pdf"; check "does not appear again" '"notes":"highlight,shape,text,note".*"dirty":false'

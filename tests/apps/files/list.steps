@@ -1,0 +1,16 @@
+D=$HOME/lista; mkdir -p "$D/b carpeta" "$D/a carpeta"
+for x in "zeta.txt 10 3" "Alfa.png 5000 1" "medio.mp3 900 5" "raro.tar.gz 70 2" "beta.py 300 4"; do set -- $x; head -c $2 /dev/zero >"$D/$1"; touch -d "2025-03-0$3" "$D/$1"; done
+touch -d 2024-01-01 "$D"/*/; begin "$D"; check "by default, cards" '"list":false.*"cards":"250x100"'
+presses $CTRL+$SHIFT+38; check "Ctrl+Shift+L: list" '"list":true.*"cards":"[0-9]*x34"'; check "with all its columns" '"cols":"size,date,type"'
+order "folders first, all together" "a carpeta|b carpeta|Alfa.png|beta.py|medio.mp3|raro.tar.gz|zeta.txt"
+r=($(probe rect "a carpeta")); cab() { click $((r[0] + $1)) $((r[1] - 24)); sleep .3; }
+W=$(probe rect "a carpeta" | cut -d' ' -f3)
+act sort:size-desc; order "largest first" "a carpeta|b carpeta|Alfa.png|medio.mp3|beta.py|raro.tar.gz|zeta.txt"; act sort:size; order "in reverse" "a carpeta|b carpeta|zeta.txt|raro.tar.gz|beta.py|medio.mp3|Alfa.png"
+act sort:date-desc; order "by date, all mixed" "medio.mp3|beta.py|zeta.txt|raro.tar.gz|Alfa.png|a carpeta|b carpeta"
+act sort:type; order "by type" "a carpeta|b carpeta|Alfa.png|medio.mp3|zeta.txt|beta.py|raro.tar.gz"
+act sort:name; cab 60; check "click on NAME: reversed" '"order":"name-desc"'; cab 60; check "… and right side up again" '"order":"name"'
+cab $((W - 60)); check "click on TYPE" '"order":"type"'; act sort:name
+sel; presses 102; presses 108 108; check "↓ row by row" '"sel":"Alfa.png"'; presses 57; check "quick preview from the list" '"preview":"Alfa.png|'; presses $ESC
+sleep .4; close; begin "$D"; check "remembered in another window" '"list":true'
+for x in 1000x640:size,date,type 700x640:size,date,type 520x700:size,date 380x700:size 260x600: 200x400:; do size ${x%%:*}; sleep .3; photo ${x%%:*}; check "a ${x%%:*} caben: ${x#*:}" "\"cols\":\"${x#*:}\""; done
+close

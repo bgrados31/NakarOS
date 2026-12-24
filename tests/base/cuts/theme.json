@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "name": "Cortes",
+  "font": "Noto Sans",
+  "radius": 0,
+  "colors": {"surface": "#0f1923", "raised": "#1f2b36", "text": "#ece8e1", "muted": "#8a939b", "accent": "#ff4655", "onAccent": "#ffffff", "line": "#33414d"},
+  "layout": {"bar": {"edge": "top", "size": 56}, "dock": {"edge": "right", "size": 76}},
+  "views": {"bar": "Bar.qml", "dock": "Dock.qml"}
+}

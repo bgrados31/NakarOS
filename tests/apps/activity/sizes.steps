@@ -1,0 +1,21 @@
+# Alignment check (ruler) and screenshots at wide, narrow, and short sizes across all three tabs.
+begin
+# Simulate 3 samples with activity so the last-minute graphs have a real curve
+for i in 1 2 3; do
+    echo "cpu  $((2400 + i * 320)) 0 $((800 + i * 110)) $((12000 + i * 700)) 0 0 0 0 0 0" >"$F/raiz/proc/stat"
+    echo " 259 0 nvme0n1 400 0 $((18000 + i * 4096)) 0 200 0 $((9000 + i * 2048)) 0 0 0 0" >"$F/raiz/proc/diskstats"
+    make 'win.sampleNow()' >/dev/null
+    sleep 0.35
+done
+make 'win.toggleExpand("app:firefox")' >/dev/null
+sleep 0.3
+
+for t in 980x660 360x640 320x640 700x260 1500x960; do
+    size $t
+    for s in apps machine startup; do
+        ipc open $s >/dev/null
+        sleep 0.6
+        rule "$t $s"
+        photo "$t-$s"
+    done
+done

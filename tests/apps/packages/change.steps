@@ -1,0 +1,15 @@
+begin "$D/viaje.zip"; sel leeme.txt; act rename .3; write "léeme.txt" .8; check "rename" '"sel":"léeme.txt".*"undo":"1|0"'; si "… in the real archive" inside léeme.txt "$D/viaje.zip"
+presses $CTRL+44; sleep .5; si "Ctrl+Z puts it back" inside leeme.txt "$D/viaje.zip"; check "… says so" '"notice":"Deshecho: nombre cambiado".*"undo":"0|1"'; presses $CTRL+21; sleep .5; si "Ctrl+Y repeats it" inside léeme.txt "$D/viaje.zip"
+sel Fotos; act rename .3; write "Mis fotos" .8; si "renaming a folder carries what is inside" inside "Mis fotos/verano/playa.png" "$D/viaje.zip"; check "… stays selected" '"sel":"Mis fotos"'
+sel datos.bin; act rename .3; write "léeme.txt" .5; check "an existing name is not overwritten" '"notice":"Ya existe «léeme.txt»"'
+act mkdir .3; write Nueva .8; check "a new folder" '"sel":"Nueva"'; si "… dentro" inside Nueva "$D/viaje.zip"
+probe relocate "/datos.bin|/Textos" /Nueva >/dev/null; sleep .8; si "move into a folder inside" inside Nueva/datos.bin "$D/viaje.zip"; si "… also a folder" inside Nueva/Textos/notas.md "$D/viaje.zip"; check "… says so" '"notice":"2 elementos movidos'
+probe enter /Nueva >/dev/null; sel datos.bin; presses $DEL; sleep .7; si "Del removes it from the archive" eval '! inside Nueva/datos.bin "$D/viaje.zip"'; check "… and stays in the same folder" '"dir":"/Nueva","n":1'
+for i in 1 2 3 4 5; do presses $CTRL+44; sleep .45; done; check "undo everything, step by step" '"undo":"0|5"'; si "… the archive is as before" eval 'inside leeme.txt "$D/viaje.zip" && inside Fotos/verano/playa.png "$D/viaje.zip" && inside datos.bin "$D/viaje.zip"'
+check "… and does not stay in a folder that no longer exists" '"dir":"/"'
+probe drop "$HOME/Documentos/Mis cosas/a.txt|$HOME/Documentos/Mis cosas/b.txt" /Textos >/dev/null; sleep .8; si "add to a folder" inside Textos/a.txt "$D/viaje.zip"; echo fresh >"$HOME/Documentos/leeme.txt"
+probe drop "$HOME/Documentos/leeme.txt" / >/dev/null; check "if already there, asks" '"question":"YA ESTÁ EN EL PAQUETE"'; photo replace; probe write "" >/dev/null; sleep .8; equal "… and replaces it" fresh 7z e -so "$D/viaje.zip" leeme.txt
+act home; open "$D/linux.tar.gz"; act mkdir .3; write "Vacía" 1; si "also in a TAR.GZ" eval 'tar tzf "$D/linux.tar.gz" | grep -q Vacía'
+act home; open "$D/todo.7z"; sel Fotos leeme.txt; act remove .8; si "also in a 7Z" eval '! inside leeme.txt "$D/todo.7z" && inside datos.bin "$D/todo.7z"'
+# the read-only one and the one changed externally
+chmod 444 "$D/uno.zip"; chmod 555 "$D"; act home; open "$D/uno.zip"; sel leeme.txt; act remove .6; si "in a read-only folder it is not touched" inside leeme.txt "$D/uno.zip"; chmod 755 "$D"; close

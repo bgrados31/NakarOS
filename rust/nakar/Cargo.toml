@@ -1,0 +1,31 @@
+[package]
+name = "nakar"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-service = { path = "../service" }
+nakar-machine = { path = "../machine" }
+nakar-watchers = { path = "../watchers" }
+nakar-installer = { path = "../installer" }
+nakar-images = { path = "../images" }
+nakar-recorder = { path = "../recorder" }
+nakar-paste = { path = "../paste" }
+nakar-media = { path = "../media" }
+nakar-desktop = { path = "../desktop" }
+nakar-files = { path = "../files" }
+nakar-library = { path = "../library" }
+nakar-finder = { path = "../finder" }
+nakar-packages = { path = "../packages" }
+nakar-settings = { path = "../settings" }
+nakar-documents = { path = "../documents" }
+nakar-music = { path = "../music" }
+nakar-store = { path = "../store" }
+nakar-session = { path = "../session" }
+nakar-update = { path = "../update" }
+nakar-activity = { path = "../activity" }
+nakar-orders = { path = "../orders" }
+nakar-voice = { path = "../voice" }
+nakar-helpers = { path = "../helpers" }
+nakar-sky = { path = "../sky" }
+nakar-agent = { path = "../agent" }

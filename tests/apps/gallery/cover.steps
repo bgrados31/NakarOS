@@ -1,0 +1,35 @@
+cd "$F"; begin "" 1.5
+check "empty: does not read the working folder" '"n":0,.*"home":true,.*"tiles":0,"feat":""'; close
+C=$HOME/Pictures/Screenshots; mkdir -p "$C" "$HOME/Pictures/Wallpapers" "$HOME/videowalls" "$HOME/Videos/viaje"
+cp "$F/a normal.png" "$C/2026_10_08_12_30_00_screenshot.png"
+cp "$F/f anim.gif" "$HOME/Pictures/Wallpapers/fondo #1.gif"; cp "$F/j vídeo.mp4" "$HOME/videowalls/vídeo fondo.mp4"
+printf %s "$HOME/Pictures/Wallpapers/fondo #1.gif" >"$HOME/.local/state/nakar/wallpaper"
+begin "" 1.5; check "recents and featured WALLPAPER" '"home":true.*"tiles":3,"feat":"FONDO"'; photo cover
+key 106; check "→: siguiente destacado" '"feat":"CAPTURA"'; key 105
+key 28; check "Enter: opens the featured one" '"name":"fondo #1.gif","ready":true.*"anim":true.*"home":false,"back":true'
+key 1; check "Esc: back to cover" '"home":true'
+key 1; sleep .6; if alive; then ko "Esc: closes" open; else ok "Esc: closes"; fi
+touch -d "2026-10-07 09:00" "$C/2026_10_08_12_30_00_screenshot.png"
+put() { cp "$F/a normal.png" "$C/$1"; touch -d "$2" "$C/$1"; }
+put 2026_10_08_12_00_00_screenshot.png "2026-10-08 12:00"; put 2026_10_08_17_30_00_screenshot.png "2026-10-08 12:30"
+put 2026_10_08_12_45_00_screenshot_editada.png "2026-10-08 12:45"
+begin "$C/2026_10_08_17_30_00_screenshot.png"
+check "screenshot with UTC time in the name: its real time" '"i":1,"n":4,.*"title":"CAPTURA 08/10 · 12:30","shot":true'
+key 105; check "newest first, with its badge" '"i":0,"n":4,.*"title":"CAPTURA 08/10 · 12:45 · EDITADA"'
+key 105; check "← from the first: the oldest" '"i":3,"n":4,.*"title":"CAPTURA 07/10 · 09:00"'
+key 111; check "Del on the last: the new last stays" '"n":3,"name":"2026_10_08_12_00_00_screenshot.png"'
+open "$F/a normal.png"; check "a normal photo is not a screenshot" '"name":"a normal.png".*"title":"","shot":false'; close
+O=$HOME/orden; mkdir "$O"; for n in b c a; do cp "$F/a normal.png" "$O/$n.png"; done
+touch -d "2026-01-01" "$O/b.png"; touch -d "2026-01-03" "$O/c.png"; touch -d "2026-01-02" "$O/a.png"
+begin "$O/c.png"; equal "sort by name" "a.png|b.png|c.png" probe names
+key 24; equal "O: newest first" "c.png|a.png|b.png" probe names; check "… stays on the same one" '"i":0,"n":3,"name":"c.png".*"toast":"ORDENADAS MÁS NUEVAS PRIMERO"'
+key 24; equal "O: oldest first" "b.png|a.png|c.png" probe names; check "… stays on the same one" '"i":2,"n":3,"name":"c.png"'; close
+begin "$O/a.png"; equal "remembers the sort order" "b.png|a.png|c.png" probe names; key 24; equal "O: by name again" "a.png|b.png|c.png" probe names
+key 42+32; check "favorites only with none: does not filter" '"n":3,.*"toast":"NO HAY FAVORITAS EN ESTA CARPETA".*"only":false'
+key 32; check "D: favorita" '"name":"a.png".*"toast":"MARCADA COMO FAVORITA".*"isFav":true,"favHere":1'
+key 106 32; check "two favorites" '"name":"b.png".*"isFav":true,"favHere":2'
+key 42+32; equal "favorites only" "a.png|b.png" probe names; check "… stays on the same one" '"i":1,"n":2,"name":"b.png".*"only":true'
+key 106 32; equal "unfavoriting with the filter on: leaves" "b.png" probe names
+key 32; equal "removing the last one: removes the filter" "a.png|b.png|c.png" probe names
+key 106 32; check "c, favorite" '"name":"c.png".*"isFav":true'; close
+begin "" 1.5; check "cover: favorites row" '"home":true.*"favTiles":1'; close

@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.24)
+project(nakar-windows LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_AUTOMOC ON)
+find_package(ECM REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+include(KDECompilerSettings NO_POLICY_SCOPE)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Quick)      # KWin requires Widgets and Quick
+find_package(KF6 REQUIRED COMPONENTS CoreAddons Config)
+find_package(KDecoration3 REQUIRED)
+find_package(KWin REQUIRED)
+add_library(org.nakar.window MODULE decoration.cpp)
+target_link_libraries(org.nakar.window PRIVATE Qt6::Gui KF6::CoreAddons KF6::ConfigCore KDecoration3::KDecoration)
+add_library(nakarwindows MODULE order.cpp)
+target_link_libraries(nakarwindows PRIVATE Qt6::Gui KF6::CoreAddons KWin::kwin)
+set_target_properties(org.nakar.window nakarwindows PROPERTIES PREFIX "")      # KDE looks them up by their exact name
+install(TARGETS org.nakar.window LIBRARY DESTINATION lib/qt-6/plugins/org.kde.kdecoration3)
+install(TARGETS nakarwindows LIBRARY DESTINATION lib/qt-6/plugins/kwin/plugins)

@@ -1,0 +1,9 @@
+begin "$D/viaje.zip"
+presses 108; check "arrow: selects the first" '"sel":"Fotos"'; presses 106; check "right: the next one" '"sel":"Textos"'; presses $SHIFT+106; check "Shift+right: adds" '"sel":"Textos|año ñandú.txt"'; presses $ESC; check "Esc suelta" '"sel":""'
+presses $CTRL+30; check "Ctrl+A: all" '"sel":"Fotos|Textos|año ñandú.txt|datos.bin|leeme.txt"'; presses $CTRL+23; check "Ctrl+I: inverted" '"sel":""'
+key 38; key 18; key 18; sleep .4; check "escribir busca" '"n":1.*"searches":"lee"'; presses $ENTER; check "Enter selects what was found" '"sel":"leeme.txt"'; presses $SPACE; sleep .5; check "Space: quick preview" '"preview":"leeme.txt'; presses $SPACE; check "… and closes it" '"preview":""'
+presses 60; check "F2" '"question":"CAMBIAR EL NOMBRE"'; presses $ESC; check "Esc closes it without doing anything" '"question":"".*"undo":"0|0"'
+presses $ESC; presses $ESC; presses 102; presses $ENTER; check "Enter opens" '"dir":"/Fotos"'; presses $BACKSPACE; check "Backspace goes up" '"dir":"/".*"sel":"Fotos"'
+presses $CTRL+33; key 24; key 38; sleep .4; check "Ctrl+F and type: searches" '"searches":"[a-z]\+"'; presses $ESC; presses $ESC; check "Esc clears it" '"searches":""'
+presses $CTRL+$SHIFT+49; check "Ctrl+Shift+N: new folder" '"question":"NUEVA CARPETA"'; presses $ESC; presses 127; check "the menu key" '"menu":"[^"]\+"'; photo menu; presses $ESC; presses $ESC
+presses $CTRL+18; sleep .8; has "Ctrl+E extrae" "$D/viaje/leeme.txt"; presses $CTRL+17; sleep .5; si "Ctrl+W closes it" eval '! alive'

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Annotate screenshot
+Comment=Annotate, crop, and redact a screenshot
+Exec=nakar app capture %f
+Icon=org.nakar.capture
+Terminal=false
+NoDisplay=true
+Categories=Graphics;Utility;
+MimeType=image/png;image/jpeg;image/webp;
+StartupWMClass=org.nakar.capture

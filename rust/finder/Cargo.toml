@@ -1,0 +1,13 @@
+[package]
+name = "nakar-finder"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-language = { path = "../language" }
+nakar-store = { path = "../store" }
+libc = "0.2"
+percent-encoding = "2"
+roxmltree = "0.21"
+serde.workspace = true
+serde_json.workspace = true

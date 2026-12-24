@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "name": "Music",
+  "description": "Now playing, with cover art and controls",
+  "icon": "music",
+  "width": 320,
+  "height": 156,
+  "options": []
+}

@@ -1,0 +1,9 @@
+begin "$M" 1.5; TR=$T/files
+sel LEEME "#hash.txt" "sub carpeta"; presses $DEL; has "trash three" "$TR/sub carpeta"
+cd_ "$TR" 1; check "the trash" '"n":3,.*"entry":"PAPELERA'; check "… with its location and date" '"trash":"[^"]\+"'; photo trash
+sel LEEME; probe menuDe x >/dev/null; check "its menu" '"menu":"Restaurar|Borrar para siempre|Vaciar la papelera"'; presses $ESC
+presses $ENTER; check "opening something inside: must restore it" '"notice":"[^"]*restáuralo'
+sel LEEME; act restore; has "restore" "$M/LEEME"; check "… no longer in it" '"n":2,'
+sel "#hash.txt"; presses $DEL; check "Del: asks before deleting permanently" '"question":"BORRAR PARA SIEMPRE"'; photo delete; presses $ESC; si "Esc: stays" [ -e "$TR/#hash.txt" ]
+presses $DEL; write ""; none "accept: deleted" "$TR/#hash.txt"; presses $CTRL+47; check "cannot paste into it" '"notice":"En la papelera no se puede pegar"'
+act empty; check "vaciar: pregunta" '"question":"VACIAR LA PAPELERA"'; write ""; check "empty" '"n":0,.*"empty":"[^"]*VAC'; si "… no leftovers" [ -z "$(ls -A "$TR" "$T/info" | grep -v :)" ]; photo vacia; close

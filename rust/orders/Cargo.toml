@@ -1,0 +1,10 @@
+[package]
+name = "nakar-orders"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+libc = "0.2"
+nakar-finder = { path = "../finder" }
+nakar-language = { path = "../language" }
+serde_json.workspace = true

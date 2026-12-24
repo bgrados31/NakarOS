@@ -1,0 +1,16 @@
+{
+  "api": 1,
+  "name": "NOMBRE",
+  "font": "Noto Sans",
+  "radius": 4,
+  "colors": {
+    "surface": "#10151f", "raised": "#1d2636", "text": "#f0e9d6", "muted": "#93a0b4",
+    "accent": "#c8aa6e", "onAccent": "#10151f", "line": "#2f3b50"
+  },
+  "layout": {"bar": {"edge": "top", "size": 0}, "dock": {"edge": "bottom", "size": 52}},
+  "views": {},
+  "widgets": [
+    {"use": "nakar:Clock", "x": "left", "y": "top", "width": 420, "height": 130},
+    {"use": "widgets/Welcome.qml", "x": "right", "y": "top", "width": 300, "height": 90}
+  ]
+}

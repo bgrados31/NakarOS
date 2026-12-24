@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to NakarOS
+GenericName=Getting started guide
+Comment=Choose a look, install your apps, and see what's different if you come from Windows
+Exec=nakar app welcome
+Icon=org.nakar.welcome
+Terminal=false
+Categories=System;Settings;
+StartupWMClass=org.nakar.welcome

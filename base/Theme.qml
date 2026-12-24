@@ -1,0 +1,183 @@
+// A theme is a folder with theme.json. Anything undefined or invalid falls back to the neutral look.
+import QtQuick
+import QtQml
+import Quickshell
+import Quickshell.Io
+
+Scope {
+    id: root
+    readonly property int api: 1
+    readonly property var base: ({
+        colors: {surface: "#f3f3f3", raised: "#ffffff", text: "#1b1b1b", muted: "#5f5f5f",
+                 accent: "#0067c0", onAccent: "#ffffff", line: "#d5d5d5"},
+        font: "Noto Sans", radius: 6, // untranslated
+        layout: {bar: {edge: "top", size: 0}, dock: {edge: "bottom", size: 48}}
+    })
+    property var raw: ({})         // root Scope, not Item: an Item's "data" property is its children
+    // at night, whatever the theme sets in "dark" wins; choices and schedule are handled by `nakar mode`
+    property bool night: false
+    readonly property var data: {
+        const n = night ? raw.dark : null
+        if (!n) return raw
+        return Object.assign({}, raw, n, {colors: Object.assign({}, raw.colors, n.colors)})
+    }
+    readonly property bool hasNight: !!raw.dark
+    property string folder: ""
+    property string source: ""      // folder of the loaded data
+    property string error: ""
+    property var fallen: ({})       // theme views that failed to load
+    property int revision: 0
+    readonly property string name: data.name ?? qsTr("Neutral")
+    readonly property var colors: Object.assign({}, base.colors, data.colors)
+    readonly property string font: data.font ?? base.font
+    readonly property int radius: data.radius ?? base.radius
+    // The shape of all windows, with colors already resolved: received by `nakar settings frame`
+    readonly property var windows: {
+        const w = Object.assign({}, raw.windows, night ? raw.dark?.windows : {}), paint = c => c && !c.startsWith("#") ? String(colors[c]).slice(0, 7) : c
+        const out = Object.assign({}, w, {radius: w.radius ?? Math.min(radius, 20)})
+        if (w.border) out.border = {width: w.border.width, color: paint(w.border.color), inactive: paint(w.border.inactive)}
+        return out
+    }
+    readonly property string wallpaper: data.wallpaper ? asset(data.wallpaper) : ""
+    // the ones the theme offers to choose from: {id, name, day, night}; without a night version, the same
+    readonly property var wallpapers: (raw.wallpapers ?? []).map(w => ({id: w.id, name: w.name, day: asset(w.day), night: asset(w.night ?? w.day)}))
+    readonly property string builtinDir: Quickshell.shellPath("../themes")
+    readonly property string initial: Quickshell.env("NAKAR_THEME_INITIAL") ?? (builtinDir + "/tide")
+
+    function resolve(val) {
+        if (!val) return ""
+        if (!val.includes("/")) return root.builtinDir + "/" + val
+        return val
+    }
+    function encode(path) {
+        if (!path) return ""
+        const prefix = root.builtinDir + "/"
+        if (path.startsWith(prefix)) {
+            const rest = path.slice(prefix.length)
+            if (rest && !rest.includes("/")) return rest
+        }
+        return path
+    }
+
+    function layout(slot) { return Object.assign({}, base.layout[slot], data.layout?.[slot]) }
+    function asset(path) { return "file://" + source + "/" + path }
+    function view(slot) {
+        const own = data.views?.[slot]
+        if (own && !fallen[slot]) return asset(own) + "?" + revision
+        return Qt.resolvedUrl("neutral/" + slot[0].toUpperCase() + slot.slice(1) + ".qml")
+    }
+    readonly property string entry: data.entry && !fallen.entry ? data.entry : ""   // the theme draws the whole desktop
+    readonly property var supports: Array.isArray(raw.supports) ? raw.supports : []
+    function supportsPref(key) { return !source || supports.includes(key) }
+    readonly property var widgets: entry ? [] : (data.widgets ?? [])
+    // Who draws panels and notifications: the theme, if it says so or if its bar expands over windows; otherwise, or if something fails, the base
+    readonly property bool ownPanels: Object.keys(fallen).length === 0 && (raw.panels !== undefined ? raw.panels !== false : (!!data.views?.bar && (layout("bar").reach ?? 0) > 0))
+    readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
+    function viewFailed(slot) { fallen = Object.assign({}, fallen, {[slot]: true}) }
+
+    function check(t) {
+        if (t.api !== api) return qsTr("Theme uses API %1, but this base uses %2").arg(t.api).arg(api)
+        for (const colors of [t.colors, t.dark?.colors]) for (const key in colors ?? {})
+            if (!(key in base.colors) || !/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(colors[key])) return qsTr("Invalid color: %1").arg(key)
+        for (const key in t.dark ?? {}) if (!["colors", "wallpaper", "apps", "windows"].includes(key)) return qsTr("Cannot change in dark mode: %1").arg(key)
+        for (const slot in t.layout ?? {}) {
+            const l = Object.assign({}, base.layout[slot], t.layout[slot])
+            if (!(slot in base.layout) || !["top", "bottom", "left", "right"].includes(l.edge)
+                || !(l.size >= 0 && l.size <= 200) || !((l.reach ?? 0) >= 0 && (l.reach ?? 0) <= 800)) return qsTr("Invalid position: %1").arg(slot)
+        }
+        for (const slot in t.views ?? {})
+            if (!["bar", "dock", "launcher", "switcher", "overview", "capture"].includes(slot) || !/^[\w-]+\.qml$/.test(t.views[slot])) return qsTr("Invalid view: %1").arg(slot)
+        for (const w of t.widgets ?? [])
+            if (!/^((nakar|common):[A-Z]\w*|theme:[\w-]+\/[A-Z]\w*|widgets\/[A-Z]\w*\.qml)$/.test(w.use) || !["left", "center", "right"].includes(w.x ?? "left")
+                || !["top", "center", "bottom"].includes(w.y ?? "top") || !(w.width > 0 && w.height > 0)) return qsTr("Invalid widget: %1").arg(w.use)
+        for (const use in t.faces ?? {})
+            if (!/^((nakar|common):[A-Z]\w*|theme:[\w-]+\/[A-Z]\w*)$/.test(use) || !/^([\w-]+\/)*[\w-]+\.qml$/.test(t.faces[use])) return qsTr("Invalid widget face: %1").arg(use)
+        const n = t.mascot
+        if (n !== undefined && (typeof n !== "object" || Array.isArray(n) || ![undefined, "soft", "pixel"].includes(n.look) || !/^(theme|coral|pearl|mint|lilac|honey|#[0-9a-f]{6})$/i.test(n.color ?? "theme")
+            || Object.values(n.phrases ?? {}).some(l => !Array.isArray(l) || !l.length || l.some(x => typeof x !== "string")))) return qsTr("Invalid mascot")
+        const px = (v, a, b) => v === undefined || (typeof v === "number" && v >= a && v <= b), tint = v => v === undefined || ["accent", "line", "text", "muted"].includes(v) || /^#[0-9a-f]{6}$/i.test(v)
+        for (const v of [t.windows ?? {}, t.dark?.windows ?? {}]) {
+            const r = Array.isArray(v.radius) ? v.radius : [v.radius]
+            if (Object.keys(v).some(k => !["radius", "border", "shadow", "title", "buttons"].includes(k)) || ![1, 4].includes(r.length) || r.some(x => !px(x, 0, 40)) || !px(v.shadow, 0, 2) || !px(v.buttons, 0, 15)
+                || !px(v.border?.width, 0, 4) || !tint(v.border?.color) || !tint(v.border?.inactive) || !px(v.title?.height, 34, 56) || ![undefined, "center", "left"].includes(v.title?.align)) return qsTr("The window shape is not valid")
+        }
+        for (const w of [t.wallpaper, t.dark?.wallpaper])
+            if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
+        for (const w of t.wallpapers ?? [])
+            if (!/^[\w-]+$/.test(w.id ?? "") || !w.name || [w.day, w.night ?? w.day].some(f => !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp|mp4|webm)$/.test(f ?? ""))) return qsTr("Invalid wallpaper: %1").arg(w.name ?? w.id)
+        for (const f of t.fonts ?? []) if (!/^([\w-]+\/)*[\w-]+\.(ttf|otf)$/.test(f)) return qsTr("Invalid font: %1").arg(f)
+        if (t.entry !== undefined && !/^[\w-]+\.qml$/.test(t.entry)) return qsTr("Invalid entry")
+        if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
+        const a = t.apps ?? {}
+        for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})
+            if (!/^#[0-9a-f]{6}$/i.test(colors[key])) return qsTr("Invalid app color: %1").arg(key)
+        if (a.face !== undefined && !["nacre", "tactical"].includes(a.face)) return qsTr("Invalid app layout")
+        if (a.shape !== undefined && !["angular", "round"].includes(a.shape)) return qsTr("Invalid shape")
+        if (a.mark !== undefined && !/^[MLHVCSQTAZ0-9 .,-]+$/i.test(a.mark)) return qsTr("Invalid emblem")
+        if (t.panels !== undefined && typeof t.panels !== "boolean" && !(Array.isArray(t.panels) && t.panels.every(x => typeof x === "string"))) return qsTr("“panels” can only be true, false or a list of panels")
+        if (t.radius !== undefined && !(t.radius >= 0 && t.radius <= 40)) return qsTr("Invalid radius")
+        return ""
+    }
+    property bool force: false      // picking the same theme again does reload it completely, for anyone developing it
+    function apply(text) {
+        let next = {}
+        error = ""
+        if (text) {
+            try { next = JSON.parse(text); error = check(next) } catch (e) { error = qsTr("Couldn't read theme.json") }
+        } else if (folder) error = qsTr("theme.json not found")
+        if (error) { console.warn("Tema:", error); next = {} }
+        // The studio changes a color of the active theme: what is drawn stays and only changes color
+        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces])
+        if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
+        raw = {}
+        fallen = {}
+        revision++
+        source = folder
+        raw = next
+    }
+    function select(path) {
+        chosen.setText(encode(path))
+        open(resolve(path))
+    }
+    function open(path) {
+        const same = folder === path
+        folder = path
+        if (!path) apply("")
+        else if (same) { force = true; manifest.reload() }
+    }
+
+    // fonts bundled with the theme, without needing to install them
+    Instantiator {
+        model: root.raw.fonts ?? []
+        FontLoader { required property string modelData; source: root.asset(modelData) }
+    }
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/mode-now"
+        printErrors: false; watchChanges: true; blockLoading: true
+        onFileChanged: reload()
+        onLoaded: root.night = text().trim() === "dark"
+    }
+    FileView {
+        id: chosen
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/theme"
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.open(root.resolve(text().trim()))
+        onLoadFailed: root.open(root.initial)   // nobody has chosen yet
+    }
+    FileView {
+        id: manifest
+        path: root.folder ? root.folder + "/theme.json" : ""
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { root.apply(text()); root.force = false }
+        onLoadFailed: {
+            if (root.folder && root.folder !== root.initial) {
+                console.warn("Theme: cannot find " + root.folder + ", falling back to default") // untranslated
+                Qt.callLater(() => root.open(root.initial))   // inside the notification the new load would be lost
+            } else if (root.folder) {
+                root.apply("")
+            }
+        }
+    }
+}

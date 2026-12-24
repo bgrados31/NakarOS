@@ -1,0 +1,49 @@
+// Conversation with `nakar service`: brightness, night light, clipboard, session, and keep awake.
+// One connection per theme that reports its state, and another for sending requests.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Scope {
+    id: root
+    readonly property string path: Quickshell.env("XDG_RUNTIME_DIR") + "/ryoku-shell.sock"
+    property var state: ({})
+    // the service takes a moment to come up; if missing, retry with increasing backoff
+    property bool there: false
+    property int wait: 400
+    Socket {
+        id: probe
+        path: root.path; connected: true
+        onConnectionStateChanged: { root.there = connected; if (connected) root.wait = 400; else again.start() }
+        onError: again.start()
+    }
+    Timer { id: again; interval: root.wait; onTriggered: { root.wait = Math.min(60000, root.wait * 2); probe.connected = true } }
+    signal failed(string what, string error)
+    function call(name, args) {
+        caller.pending = caller.pending.concat(["call " + name + " " + JSON.stringify(Object.assign({id: ++caller.count}, args)) + "\n"])
+        caller.names[caller.count] = name
+        if (caller.connected) caller.empty(); else caller.connected = true
+    }
+    component Topic: Socket {
+        id: topic
+        required property string name
+        path: root.path; connected: root.there
+        onConnectionStateChanged: if (connected) { write("subscribe " + name + "\n"); flush() }
+        parser: SplitParser { onRead: line => { try { const s = Object.assign({}, root.state); s[topic.name] = JSON.parse(line); root.state = s } catch (e) {} } }
+    }
+    Topic { name: "nightlight" }
+    Topic { name: "clipboard" }
+    Topic { name: "brightness" }
+    Topic { name: "awake" }
+    Topic { name: "session" }
+    Socket {
+        id: caller
+        property var pending: []
+        property var names: ({})
+        property int count: 0
+        path: root.path
+        function empty() { for (const line of pending) write(line); pending = []; flush() }
+        onConnectionStateChanged: if (connected) empty()
+        parser: SplitParser { onRead: line => { try { const r = JSON.parse(line); if (!r.ok) root.failed(caller.names[r.id] ?? "", r.error); delete caller.names[r.id] } catch (e) {} } }
+    }
+}

@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=NakarOS
+Comment=Window buttons and system apps with NakarOS strokes; everything else from Breeze
+Inherits=breeze,hicolor
+FollowsColorScheme=true
+Directories=buttons,programs
+
+[buttons]
+Context=Actions
+Size=18
+MinSize=8
+MaxSize=256
+Type=Scalable
+
+[programs]
+Context=Applications
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable

@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=NakarOS
+Description=La entrada de NakarOS
+Type=sddm-theme
+Version=1
+Author=NakarOS
+License=MIT
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=nakaros
+Theme-API=2.0
+QtVersion=6

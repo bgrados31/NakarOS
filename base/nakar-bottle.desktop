@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Message in a bottle
+Comment=Opens a message in a bottle from another NakarOS
+Exec=nakar desktop letter %f
+Icon=application-x-nakar-bottle
+MimeType=application/x-nakar-bottle;
+NoDisplay=true

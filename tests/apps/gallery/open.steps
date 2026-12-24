@@ -1,0 +1,33 @@
+begin "$F/a normal.png"
+check "foto normal" '"name":"a normal.png","ready":true.*"res":"800 × 600"'
+check "18 files in the folder, excluding hidden and unknown extension" '"n":18,'
+for ext in avif heic heif jxl; do open "$F/y prueba.$ext"; check "$ext opens" "\"name\":\"y prueba.$ext\",\"ready\":true" 8; done
+for n in "b foto#1.png" "c ¿qué?.png" "d 100%.png" "e Mixta.Jpg"; do open "$F/$n"; check "\"$n\"" "\"name\":\"$n\",\"ready\":true"; done
+open "$F/f anim.gif"; check "GIF animado" '"name":"f anim.gif","ready":true.*"anim":true'
+open "$F/f2 anim.webp"; check "WebP animado" '"name":"f2 anim.webp","ready":true.*"anim":true'
+open "$F/f3 vector.svg"; check "SVG" '"name":"f3 vector.svg","ready":true.*"anim":false'
+open "$F/a normal.png"; key 17
+equal "W: the photo becomes the wallpaper" "$F/a normal.png" cat "$HOME/.local/state/nakar/wallpaper"
+check "… and says so" '"toast":"PUESTO COMO FONDO DE ESCRITORIO"'
+rm "$HOME/.local/state/nakar/wallpaper"; open "$F/g rota.png"; check "broken image: says so" '"name":"g rota.png","ready":false,"failed":true'
+key 17; check "broken image: does not become the wallpaper" '"toast":"ESTE ARCHIVO NO SE PUEDE ABRIR"'
+si "… really" [ ! -e "$HOME/.local/state/nakar/wallpaper" ]
+open "$F/h enorme.png"; check "12000 × 9000 entera" '"name":"h enorme.png","ready":true,"failed":false,"shrunk":false.*"res":"12000 × 9000"' 15
+open "$F/h2 gigante.jpg"; check "20000 × 15000 reducida" '"name":"h2 gigante.jpg","ready":true,"failed":false,"shrunk":true.*"res":""' 15
+open "$F/i vídeo.avi"; check "AVI video" '"name":"i vídeo.avi","ready":true.*"playing":true,"res":"640 × 360"' 6
+key 57; check "Espacio: pausa" '"playing":false'
+open "$F/k roto.mp4"; check "broken video: says so" '"name":"k roto.mp4","ready":false,"failed":true'
+key 105; check "←: from broken to good video" '"name":"j vídeo.mp4","ready":true,"failed":false' 6
+open "$F/.oculta.png"; check "archivo oculto pedido: arriba" '"i":0,"n":19,"name":".oculta.png","ready":true'
+open "$F/z odd.unknown"; check "requested unknown extension: attempted" '"i":0,.*"name":"z odd.unknown","ready":true'
+check "video thumbnails" '"thumbs":4,' 8
+equal "… guardadas" 3 sh -c 'ls ~/.cache/valorant-ui/wall-thumbs | wc -l'
+open "$F/a normal.png"; k0=$(st | python3 -c 'import json,sys; print(json.load(sys.stdin)["k"])')
+key 2; check "1: actual size" '"k":100,'
+probe zoom 100 >/dev/null; check "zoom: tope 800 %" '"k":800'
+key 11; check "0: ajustada" "\"k\":$k0,"
+key 33; check "F: pantalla completa" '"full":true'
+key 1; check "Esc: exits fullscreen" '"full":false'
+key 106; check "→: siguiente" '"name":"b foto#1.png"'
+key 1; check "Esc: to cover, because it was opened from elsewhere" '"home":true'
+key 1; sleep .6; if alive; then ko "Esc: closes" open; else ok "Esc: closes"; fi

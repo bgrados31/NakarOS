@@ -1,0 +1,59 @@
+# NakarOS boot menu. Assembled by nix/boot.nix: background, icons, and fonts are built at package time.
+# GRUB requires one property per line.
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#000000"
+terminal-font: "Unifont Regular 16"
+terminal-box: "terminal_*.png"
+
++ image {
+  left = 50%-56
+  top = 13%
+  width = 112
+  height = 112
+  file = "symbol.png"
+}
+
++ boot_menu {
+  left = 50%-300
+  top = 13%+148
+  width = 600
+  height = 71%-148
+  item_font = "Figtree Medium 20"
+  item_color = "#c9c9cf"
+  selected_item_font = "Figtree SemiBold 20"
+  selected_item_color = "#17130f"
+  icon_width = 32
+  icon_height = 32
+  item_icon_space = 18
+  item_height = 34
+  item_padding = 0
+  item_spacing = 50
+  item_pixmap_style = "option_*.png"
+  selected_item_pixmap_style = "chosen_*.png"
+  scrollbar = false
+}
+
++ label {
+  id = "__timeout__"
+  left = 0
+  top = 86%
+  width = 100%
+  height = 28
+  align = "center"
+  text = "@account@"
+  font = "Figtree Medium 18"
+  color = "#d6d3ce"
+}
+
++ label {
+  left = 0
+  top = 86%+34
+  width = 100%
+  height = 24
+  align = "center"
+  text = "@help@"
+  font = "Figtree Regular 16"
+  color = "#8f8f98"
+}

@@ -1,0 +1,12 @@
+R="busctl --user --timeout=3"; D="org.mpris.MediaPlayer2.nakar /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2"
+datum() { $R get-property $D.Player "$1" 2>&1; }; send() { $R call $D.Player "$@" >/dev/null 2>&1; }; state() { datum "$1" | cut -d' ' -f2- | tr -d '"'; }
+with() { datum Metadata | grep -q -- "$1"; }
+begin; list; ver 'c.play(l.albums[0])' >/dev/null; check "plays" '"playing":true'
+equal "the desktop knows" Playing state PlaybackStatus; sleep .4; si "with its title and album" with '"Alba".*'; si "and its cover art" with artUrl
+send PlayPause; check "pauses from outside" '"playing":false'; equal "and says so" Paused state PlaybackStatus
+send Play; send Next; check "next" '"plays":"Bruma","playing":true'; send Previous; check "previous" '"plays":"Alba"'
+send Seek x 20000000; check "salta 20 s" '"pos":2[0-3]'; sleep .5; equal "the external position matches" 2 bash -c "$R get-property $D.Player Position | cut -c3"
+$R set-property $D.Player Volume d 0.3; check "the volume" '"vol":30'; $R set-property $D.Player Shuffle b true; check "shuffle" '"chance":true'
+send OpenUri s "file://$M/B/1.mp3"; check "opens a file" '"plays":"Dársena"'
+key 20; equal "the lyrics, for real" true ver 'c.now.panel === "lyrics"'
+pid=$(pgrep -f 'audio mpris' -P "$Q" || true); si "accompanies the window" test -n "$pid"; kill "$Q"; sleep .7; si "and ends with it" test ! -d "/proc/$pid"

@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "name": "Nako's beach",
+  "description": "Its corner, with what it found and you placed on the sand",
+  "icon": "leaf",
+  "width": 420,
+  "height": 236,
+  "options": [
+    {"id": "alive", "label": "Nako walks around", "type": "toggle", "default": true}
+  ]
+}

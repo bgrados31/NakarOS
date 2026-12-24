@@ -1,0 +1,7 @@
+export USER=person
+begin
+check "knows the theme wallpapers" '"wallpapers":6'
+for t in 960x700 300x560 700x300 1500x960; do
+    size $t
+    for s in 0 1 2 3; do ipc open $s >/dev/null; sleep .4; rule "$t página $s"; photo "$t-$s"; done
+done

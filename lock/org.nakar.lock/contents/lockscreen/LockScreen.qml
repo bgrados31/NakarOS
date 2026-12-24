@@ -1,0 +1,647 @@
+// NakarOS's own lock screen for kscreenlocker (Plasma 6.8, Plasma/Shell).
+// Authentication is 100% delegated to kscreenlocker's `authenticator` object (PAM).
+// No wallpaper control and no continuous animations.
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.workspace.components as PW
+import org.kde.plasma.workspace.keyboardlayout as Keyboards
+import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+
+Item {
+    id: root
+    // Properties and signals expected by kscreenlocker 6
+    property bool debug: false
+    property string notification
+    property bool viewVisible: false
+    signal clearPassword()
+    signal notificationRepeated()
+    // In unit tests, `testAuthenticator` and `quitFn` can be injected to verify without closing the process
+    property var testAuthenticator: null
+    property var quitFn: null
+    readonly property var auth: testAuthenticator ? testAuthenticator : (typeof authenticator !== "undefined" ? authenticator : null)
+
+    implicitWidth: 1400
+    implicitHeight: 860
+    anchors.fill: parent
+
+    // Loads Figtree directly from the package or theme so the NakarOS font is always used
+    FontLoader { id: figReg; source: Qt.resolvedUrl("fonts/Figtree-Regular.ttf") }
+    FontLoader { id: figBold; source: Qt.resolvedUrl("fonts/Figtree-Bold.ttf") }
+
+    readonly property bool hasCfg: typeof config !== "undefined" && config !== null
+    readonly property bool dark: (hasCfg && config.dark === true) || Kirigami.Theme.backgroundColor.r < 0.25
+    readonly property string fontName: figReg.status === FontLoader.Ready ? figReg.name : (hasCfg && config.font ? String(config.font) : "Figtree") // untranslated
+    readonly property int cardRadius: Math.max(4, Math.min(28, (hasCfg && Number(config.radius)) ? Number(config.radius) : 22))
+    readonly property color surfaceColor: hasCfg && config.surface ? String(config.surface) : (dark ? "#000000" : "#eef8f5")
+    readonly property color raisedColor: hasCfg && config.raised ? String(config.raised) : (dark ? "#1c1c1f" : "#ffffff")
+    readonly property color textColor: hasCfg && config.text ? String(config.text) : (dark ? "#f4f4f5" : "#07262f")
+    readonly property color mutedColor: hasCfg && config.muted ? String(config.muted) : (dark ? "#a3a3aa" : "#41626b")
+    readonly property color accentColor: hasCfg && config.accent ? String(config.accent) : (dark ? "#eceae4" : "#ff6b4a")
+    readonly property color onAccentColor: hasCfg && config.onAccent ? String(config.onAccent) : (dark ? "#0c0c0e" : "#2b0a02")
+    readonly property color dangerColor: hasCfg && config.danger ? String(config.danger) : (dark ? "#ff7a75" : "#c02a2a")
+    readonly property string wallpaperUrl: hasCfg && config.wallpaper ? String(config.wallpaper) : ""
+    readonly property bool showNoticePill: hasCfg && config.showNotices !== undefined ? Boolean(config.showNotices) : true
+
+    // Authentication state
+    property string statusMsg: ""
+    property bool statusError: false
+    property bool waiting: false
+    property string pendingPassword: ""
+    // PAM asked for the password and is waiting for a reply. Answering too early drops it and leaves "Checking…" stuck
+    property bool promptReady: false
+    property bool fingerAgain: false
+    property bool noPasswordReady: false
+    property bool showPassword: false
+    property bool vkbOpen: false
+    property bool vkbShift: false
+    property bool vkbSymbols: false
+    property date now: new Date()
+    property int waitingTimeoutMs: 15000
+
+    KeyboardIndicator.KeyState { id: capsState; key: Qt.Key_CapsLock }
+    readonly property bool capsLockOn: capsState.locked
+    PW.KeyboardLayoutSwitcher { id: kbSwitcher; visible: false; acceptedButtons: Qt.NoButton }
+
+    // On suspend, always clear the typed password
+    Loader {
+        active: true
+        sourceComponent: Component {
+            QtObject {
+                Component.onCompleted: {
+                    try {
+                        const sm = Qt.createQmlObject('import org.kde.plasma.private.sessions; SessionManagement {}', root)
+                        if (sm && sm.aboutToSuspend) sm.aboutToSuspend.connect(() => root.clearPassword())
+                    } catch (e) {}
+                }
+            }
+        }
+    }
+
+    readonly property string userName: {
+        try {
+            if (typeof kscreenlocker_userName !== "undefined" && kscreenlocker_userName)
+                return String(kscreenlocker_userName)
+        } catch (e) {}
+        return qsTr("User")
+    }
+    readonly property string userImage: {
+        try {
+            if (typeof kscreenlocker_userImage !== "undefined" && kscreenlocker_userImage)
+                return String(kscreenlocker_userImage)
+        } catch (e) {}
+        return ""
+    }
+
+    function finishUnlock() {
+        if (typeof quitFn === "function") quitFn()
+        else Qt.quit()
+    }
+
+    function translateError(msg) {
+        const s = String(msg || "").trim()
+        if (!s) return qsTr("Incorrect password. Try again.")
+        if (/unlocking failed|authentication failed|incorrect/i.test(s)) return qsTr("Incorrect password. Try again.")
+        if (/locked|too many/i.test(s)) return qsTr("Too many attempts. Wait a moment before trying again.")
+        return s
+    }
+
+    function filterMessagePam(msg) {
+        const s = String(msg || "").trim()
+        if (!s) return ""
+        // Do not show raw standard English PAM messages
+        if (/^(password|contrase[ñn]a)\s*:?$/i.test(s)) return ""
+        if (/^enter your password/i.test(s)) return ""
+        return s
+    }
+
+    function submitPassword() {
+        if (noPasswordReady) {
+            finishUnlock()
+            return
+        }
+        if (waiting) return
+        const pwd = pwdField.text
+        if (!pwd) {
+            statusError = true
+            statusMsg = qsTr("Enter your password to unlock.")
+            pwdField.forceActiveFocus()
+            return
+        }
+        if (!auth) {
+            statusError = true
+            statusMsg = qsTr("Authentication service unavailable.")
+            return
+        }
+        waiting = true
+        idleClearTimer.stop()
+        pendingPassword = pwd
+        statusError = false
+        statusMsg = auth.pamTimeout ? qsTr("Wait a moment before trying again…") : qsTr("Checking…")
+        waitingWatchdog.restart()
+        if (!promptReady) auth.startAuthenticating()
+        deliver()
+    }
+
+    // The password is sent once PAM has asked for it and is no longer locking out after a previous failure: whichever happens last sends it.
+    // kscreenlocker emits the prompt before saving it: replying inside the signal handler drops it, so use `callLater`
+    function deliver() {
+        if (!auth || !promptReady || auth.pamTimeout || !pendingPassword) return
+        const pwd = pendingPassword
+        pendingPassword = ""
+        promptReady = false
+        statusError = false
+        statusMsg = qsTr("Checking…")
+        waitingWatchdog.restart()
+        auth.respond(pwd)
+    }
+
+    function toggleVirtualKeyboard() {
+        try {
+            if (Keyboards.KWinVirtualKeyboard && Keyboards.KWinVirtualKeyboard.enabled) {
+                if (Keyboards.KWinVirtualKeyboard.visible) {
+                    Keyboards.KWinVirtualKeyboard.active = false
+                } else {
+                    pwdField.forceActiveFocus()
+                    Keyboards.KWinVirtualKeyboard.forceActivate()
+                }
+                return
+            }
+        } catch (e) {}
+        vkbOpen = !vkbOpen
+    }
+
+    onClearPassword: {
+        pwdField.text = ""
+        pendingPassword = ""
+        showPassword = false
+        waiting = false
+        if (!statusError) statusMsg = ""
+        waitingWatchdog.stop()
+        idleClearTimer.stop()
+    }
+
+    Component.onCompleted: {
+        // Texts in the user's language (language/lock.cpp). Separate and guarded: without the module, falls back to Spanish
+        try { Qt.createQmlObject("import Nakar.Language; Language {}", root) } catch (e) {}
+        pwdField.forceActiveFocus()
+        if (auth && typeof auth.startAuthenticating === "function") {
+            // With another screen or after reload, PAM may have requested it before this existed
+            promptReady = String(auth.promptForSecret || auth.prompt || "") !== "" && !auth.busy
+            auth.startAuthenticating()
+        }
+    }
+
+    // The PAM process takes time to be ready and ignores earlier calls: keep retrying only until it asks for the password
+    Timer {
+        interval: 500; repeat: true
+        running: root.auth !== null && !root.noPasswordReady && (!root.promptReady || root.fingerAgain)
+        onTriggered: { root.fingerAgain = false; root.auth.startAuthenticating() }
+    }
+
+    // Clock without continuous animations (updates every 10 s)
+    Timer {
+        interval: 10000; repeat: true; running: true
+        onTriggered: root.now = new Date()
+    }
+
+    // Never leave `waiting` stuck if PAM does not reply within 15 s
+    Timer {
+        id: waitingWatchdog
+        interval: root.waitingTimeoutMs
+        onTriggered: {
+            if (!root.waiting) return
+            if (root.auth && root.auth.pamTimeout) return
+            root.waiting = false
+            root.pendingPassword = ""
+            root.statusError = true
+            root.statusMsg = qsTr("No response received. Try again.")
+            if (root.auth && typeof root.auth.startAuthenticating === "function")
+                root.auth.startAuthenticating()
+            pwdField.forceActiveFocus()
+        }
+    }
+
+    // After 30 s with no typing, clear the field for security
+    Timer {
+        id: idleClearTimer
+        interval: 30000
+        onTriggered: if (!root.waiting && pwdField.text.length > 0) root.clearPassword()
+    }
+
+    // Exact signals of PAMAuthenticator in Plasma 6.8
+    Connections {
+        target: root.auth
+        ignoreUnknownSignals: true
+
+        function onFailed(kind) {
+            if (kind !== 0) { root.fingerAgain = true; return }
+            waitingWatchdog.stop()
+            root.promptReady = false
+            root.waiting = false
+            root.pendingPassword = ""
+            root.statusError = true
+            root.statusMsg = qsTr("Incorrect password. Try again.")
+            root.clearPassword()
+            if (root.auth && typeof root.auth.startAuthenticating === "function")
+                root.auth.startAuthenticating()
+            pwdField.forceActiveFocus()
+        }
+
+        function onSucceeded() {
+            waitingWatchdog.stop()
+            root.waiting = false
+            root.pendingPassword = ""
+            root.statusError = false
+            root.statusMsg = ""
+            if (root.auth && typeof root.auth.stopAuthenticating === "function")
+                root.auth.stopAuthenticating()
+            if (!root.auth || root.auth.hadPrompt !== false) {
+                root.finishUnlock()
+            } else {
+                root.noPasswordReady = true
+                enterBtn.forceActiveFocus()
+            }
+        }
+
+        function onPamTimeoutChanged() {
+            if (!root.auth) return
+            if (!root.auth.pamTimeout) {
+                root.deliver()
+            } else if (root.waiting && root.pendingPassword) {
+                root.statusError = false
+                root.statusMsg = qsTr("Wait a moment before trying again…")
+            }
+        }
+
+        function onInfoMessageChanged() {
+            if (root.auth && root.auth.infoMessage) {
+                root.statusError = false
+                root.statusMsg = String(root.auth.infoMessage)
+            }
+        }
+
+        function onErrorMessageChanged() {
+            if (root.auth && root.auth.errorMessage) {
+                waitingWatchdog.stop()
+                root.waiting = false
+                root.statusError = true
+                root.statusMsg = root.translateError(root.auth.errorMessage)
+            }
+        }
+
+        function onPromptChanged() {
+            if (root.auth && root.auth.prompt && root.auth.hadPrompt !== false) { root.promptReady = true; Qt.callLater(root.deliver) }
+            if (root.auth && root.auth.prompt) {
+                const m = root.filterMessagePam(root.auth.prompt)
+                if (m) {
+                    root.statusError = false
+                    root.statusMsg = m
+                }
+            }
+        }
+
+        function onPromptForSecretChanged() {
+            root.showPassword = false
+            // When created, it also emits empty without having asked for anything
+            if (root.auth && root.auth.hadPrompt !== false) { root.promptReady = true; Qt.callLater(root.deliver) }
+            if (root.auth && root.auth.promptForSecret && !root.waiting) {
+                const m = root.filterMessagePam(root.auth.promptForSecret)
+                if (m) {
+                    root.statusError = false
+                    root.statusMsg = m
+                }
+            }
+            pwdField.forceActiveFocus()
+        }
+    }
+
+    // ── wallpaper (read-only, no controls to change it) ──
+    // kscreenlocker already draws the wallpaper plugin (`org.kde.image`) behind; if `config.wallpaper` is set it is also loaded as a fallback.
+    Image {
+        anchors.fill: parent
+        source: root.wallpaperUrl
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        visible: status === Image.Ready
+    }
+    Rectangle {
+        anchors.fill: parent
+        color: root.dark ? Qt.rgba(0, 0, 0, 0.42) : Qt.rgba(0, 0, 0, 0.16)
+    }
+
+    // ── top bar: notifications without private content, Caps Lock, keyboard layout, and on-screen keyboard ──
+    Item {
+        id: topStrip
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+        height: 40
+
+        Row {
+            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+            spacing: 8
+
+            Rectangle {
+                visible: root.showNoticePill
+                height: 36; width: privTxt.implicitWidth + 24; radius: 18
+                color: Qt.alpha(root.surfaceColor, 0.86)
+                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                Text {
+                    id: privTxt
+                    anchors.centerIn: parent
+                    text: qsTr("Session locked · Notifications hidden")
+                    color: root.mutedColor
+                    font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                }
+            }
+
+            Rectangle {
+                visible: root.capsLockOn
+                height: 36; width: capsTxt.implicitWidth + 24; radius: 18
+                color: Qt.alpha(root.dangerColor, 0.92)
+                Text {
+                    id: capsTxt
+                    anchors.centerIn: parent
+                    text: qsTr("Caps Lock is on")
+                    color: "#ffffff"
+                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                }
+            }
+        }
+
+        Row {
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            spacing: 8
+
+            Rectangle {
+                height: 36; width: kbLbl.implicitWidth + 24; radius: 18
+                color: Qt.alpha(root.surfaceColor, 0.86)
+                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                Text {
+                    id: kbLbl
+                    anchors.centerIn: parent
+                    text: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName
+                          ? String(kbSwitcher.layoutNames.shortName).toUpperCase()
+                          : Qt.locale().name.slice(0, 2).toUpperCase()
+                    color: root.textColor
+                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: kbSwitcher.keyboardLayout.switchToNextLayout()
+                }
+            }
+
+            Rectangle {
+                height: 36; width: vkbLbl.implicitWidth + 24; radius: 18
+                color: root.vkbOpen ? root.accentColor : Qt.alpha(root.surfaceColor, 0.86)
+                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                Text {
+                    id: vkbLbl
+                    anchors.centerIn: parent
+                    text: qsTr("Keyboard")
+                    color: root.vkbOpen ? root.onAccentColor : root.textColor
+                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleVirtualKeyboard()
+                }
+            }
+        }
+    }
+
+    // ── center: clock, date, and unlock card (adapts to short windows and open keyboard) ──
+    readonly property bool compactLayout: height < 420 || vkbOpen
+    readonly property real availBottom: vkbOpen ? (height - 236) : height
+
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.max(root.compactLayout ? 12 : 68, Math.round((root.availBottom - height) / 2))
+        width: Math.min(380, parent.width - 32)
+        spacing: root.compactLayout ? 8 : 24
+
+        Column {
+            visible: !root.vkbOpen || root.height >= 540
+            width: parent.width
+            spacing: 4
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
+                color: "#ffffff"
+                font { family: root.fontName; pixelSize: root.compactLayout ? 40 : 76; weight: Font.Bold }
+            }
+            Text {
+                visible: !root.compactLayout
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: { const d = Qt.locale().toString(root.now, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) }
+                color: Qt.rgba(1, 1, 1, 0.92)
+                font { family: root.fontName; pixelSize: 18; weight: Font.Medium }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            implicitHeight: cardCol.implicitHeight + (root.compactLayout ? 24 : 48)
+            radius: root.cardRadius
+            color: Qt.alpha(root.surfaceColor, 0.92)
+            border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+
+            Column {
+                id: cardCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.compactLayout ? 12 : 24 }
+                spacing: root.compactLayout ? 8 : 16
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 12
+                    Rectangle {
+                        width: 44; height: 44; radius: 22
+                        color: Qt.alpha(root.accentColor, 0.2)
+                        border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                        clip: true
+                        Image {
+                            anchors.fill: parent
+                            source: root.userImage ? (root.userImage.startsWith("file://") ? root.userImage : "file://" + root.userImage) : ""
+                            fillMode: Image.PreserveAspectCrop
+                            visible: status === Image.Ready
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !root.userImage
+                            text: root.userName.slice(0, 1).toUpperCase()
+                            color: root.textColor
+                            font { family: root.fontName; pixelSize: 18; weight: Font.Bold }
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.userName
+                        color: root.textColor
+                        font { family: root.fontName; pixelSize: 18; weight: Font.DemiBold }
+                    }
+                }
+
+                // Password field (hidden if unlocked without a password prompt)
+                Rectangle {
+                    visible: !root.noPasswordReady
+                    width: parent.width
+                    height: 44
+                    radius: Math.min(22, root.cardRadius)
+                    color: root.raisedColor
+                    border {
+                        width: pwdField.activeFocus ? 2 : 1
+                        color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
+                    }
+
+                    TextInput {
+                        id: pwdField
+                        objectName: "pwdField"
+                        anchors { left: parent.left; leftMargin: 16; right: eyeBtn.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
+                        verticalAlignment: Text.AlignVCenter
+                        echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                        color: root.textColor
+                        selectionColor: root.accentColor
+                        selectedTextColor: root.onAccentColor
+                        font { family: root.fontName; pixelSize: 15 }
+                        clip: true
+                        enabled: !root.waiting
+                        onTextChanged: if (text.length > 0) idleClearTimer.restart(); else idleClearTimer.stop()
+                        onAccepted: root.submitPassword()
+                        Keys.onEscapePressed: root.clearPassword()
+                        Text {
+                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                            visible: !pwdField.text
+                            text: qsTr("Password")
+                            color: root.mutedColor
+                            font { family: root.fontName; pixelSize: 15 }
+                        }
+                    }
+
+                    Rectangle {
+                        id: eyeBtn
+                        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                        width: 44; height: 32; radius: 16
+                        color: eyeMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.showPassword ? qsTr("Hide") : qsTr("View")
+                            color: root.mutedColor
+                            font { family: root.fontName; pixelSize: 11; weight: Font.DemiBold }
+                        }
+                        MouseArea {
+                            id: eyeMa
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.showPassword = !root.showPassword
+                        }
+                    }
+                }
+
+                // Single primary action: Unlock or Enter (when !hadPrompt)
+                Rectangle {
+                    id: enterBtn
+                    width: parent.width
+                    height: 44
+                    radius: Math.min(22, root.cardRadius)
+                    color: root.waiting ? Qt.alpha(root.accentColor, 0.6) : root.accentColor
+                    Keys.onReturnPressed: root.submitPassword()
+                    Keys.onSpacePressed: root.submitPassword()
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.noPasswordReady ? qsTr("Sign in") : root.waiting ? qsTr("Checking…") : qsTr("Unlock")
+                        color: root.onAccentColor
+                        font { family: root.fontName; pixelSize: 15; weight: Font.Bold }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: !root.waiting || root.noPasswordReady
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.submitPassword()
+                    }
+                }
+
+                Text {
+                    visible: root.statusMsg !== ""
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: root.statusMsg
+                    color: root.statusError ? root.dangerColor : root.mutedColor
+                    font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                }
+            }
+        }
+    }
+
+    // ── fallback on-screen keyboard (with Shift, symbols, space, and Spanish letters) ──
+    Loader {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
+        active: root.vkbOpen
+        sourceComponent: Component {
+            Rectangle {
+                height: 216; radius: root.cardRadius
+                color: Qt.alpha(root.surfaceColor, 0.95)
+                border { width: 1; color: Qt.alpha(root.textColor, 0.18) }
+                readonly property var letterRows: [
+                    ["1","2","3","4","5","6","7","8","9","0"],
+                    ["q","w","e","r","t","y","u","i","o","p"],
+                    ["a","s","d","f","g","h","j","k","l","ñ"],
+                    ["⇧","z","x","c","v","b","n","m","⌫"],
+                    ["#+=","space",".","-","_","↵"]
+                ]
+                readonly property var symbolRows: [
+                    ["!","@","#","$","%","^","&","*","(",")"],
+                    ["-","_","=","+","[","]","{","}","\\","|"],
+                    [";",":","'","\"",",",".","<",">","/","?"],
+                    ["~","`","¡","¿","€","£","¥","°","⌫"], // untranslated
+                    ["ABC","space","á","é","í","↵"] // untranslated
+                ]
+                Column {
+                    anchors.centerIn: parent; spacing: 6
+                    Repeater {
+                        model: root.vkbSymbols ? parent.parent.symbolRows : parent.parent.letterRows
+                        Row {
+                            required property var modelData
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 6
+                            Repeater {
+                                model: modelData
+                                Rectangle {
+                                    required property string modelData
+                                    readonly property bool upper: (root.vkbShift || root.capsLockOn) && !root.vkbSymbols && modelData.length === 1
+                                    width: modelData === "space" ? 160 : (modelData === "↵" || modelData === "#+=" || modelData === "ABC" || modelData === "⇧" || modelData === "⌫") ? 56 : 38
+                                    height: 34; radius: 8
+                                    color: (modelData === "⇧" && root.vkbShift) || keyMa.pressed ? root.accentColor : root.raisedColor
+                                    border { width: 1; color: Qt.alpha(root.textColor, 0.14) }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData === "space" ? qsTr("Space") : upper ? modelData.toUpperCase() : modelData
+                                        color: (modelData === "⇧" && root.vkbShift) || keyMa.pressed ? root.onAccentColor : root.textColor
+                                        font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                                    }
+                                    MouseArea {
+                                        id: keyMa
+                                        anchors.fill: parent
+                                        onClicked: {
+                                            if (modelData === "⌫") pwdField.text = pwdField.text.slice(0, -1)
+                                            else if (modelData === "↵") root.submitPassword()
+                                            else if (modelData === "⇧") root.vkbShift = !root.vkbShift
+                                            else if (modelData === "#+=" || modelData === "ABC") root.vkbSymbols = !root.vkbSymbols
+                                            else if (modelData === "space") pwdField.text += " "
+                                            else {
+                                                pwdField.text += (upper ? modelData.toUpperCase() : modelData)
+                                                if (root.vkbShift) root.vkbShift = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+begin "$M" 1.5; sel "foto 01.png"
+for x in 1600x1050 1480x900 1150x700 1100x700 900x640 700x700 420x700 260x600 200x500 1480x420; do size $x; sleep .5; photo $x; check "a $x" '"n":21,"ready":true'; done
+size 420x700; act rename; photo name_420; presses $ESC; sel protegido.7z; act extract:folder 1; photo key_420; presses $ESC; presses 67; sleep .4; photo panel420; presses $ESC
+cd_ "$F/vacia"; size 260x600; photo empty_260; probe path "/una/ruta/que/no/existe/y/es/muy/larga/para/el/aviso" >/dev/null; sleep .6; photo notice_260; close

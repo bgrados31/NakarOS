@@ -1,0 +1,24 @@
+T=$HOME/.local/share/Trash/files
+begin "$F/d 100%.png"
+key 111; check "Del: to the trash and stays in place" '"name":"e Mixta.Jpg".*"toast":"EN LA PAPELERA · CTRL+Z PARA DESHACER"'
+si "… is in the trash" [ -f "$T/d 100%.png" ]
+key 29+44; check "Ctrl+Z: returns" '"n":18,"name":"d 100%.png".*"toast":"RECUPERADA"'
+si "… and is no longer in the trash" [ ! -e "$T/d 100%.png" ]
+key 29+44; check "again: nothing to undo" '"toast":"NO HAY NADA QUE DESHACER"'
+key 111; check "trashed again" '"n":17,'; cp "$F/b foto#1.png" "$F/d 100%.png"; sleep .8
+key 29+44; check "does not overwrite another with that name" '"toast":"YA HAY OTRO ARCHIVO CON ESE NOMBRE"'
+si "… and stays in the trash" [ -f "$T/d 100%.png" ]
+open "$F/a normal.png"; key 60; check "F2: rename" '"renaming":true'
+sleep .3; key 47 23 30 36 18 28
+check "… changed, and stays in it" '"name":"viaje.png","ready":true.*"toast":"NOMBRE CAMBIADO"'
+si "… also on disk" [ -f "$F/viaje.png" -a ! -e "$F/a normal.png" ]
+open "$F/b foto#1.png"; key 60; sleep .3; key 45; key 1; check "Esc: does not change" '"name":"b foto#1.png".*"renaming":false'
+cp "$F/b foto#1.png" "$F/x.png"; sleep .5
+key 60; sleep .3; key 45; key 28; check "an existing name: says so" '"renaming":true,"notice":"Ya hay otro archivo con ese nombre."'
+key 1; sleep .2; key 106; check "… and keys return to Gallery" '"name":"c ¿qué?.png"'
+open "$F/e Mixta.Jpg"; rm "$F/e Mixta.Jpg"; check "deleted externally: the next one" '"name":"f anim.gif"'
+mkdir "$HOME/lectura"; cp "$F/b foto#1.png" "$HOME/lectura/x.png"; chmod 555 "$HOME/lectura"
+open "$HOME/lectura/x.png"; key 111; check "no permission: says so and stays" '"n":1,"name":"x.png".*"toast":"NO SE PUDO ENVIAR A LA PAPELERA"'
+mkdir "$HOME/vacía" "$HOME/one"; open "$HOME/vacía/nada.png"; check "does not exist: says so" '"n":1,"name":"nada.png","ready":false,"failed":true'
+cp "$F/b foto#1.png" "$HOME/one/sola.png"; open "$HOME/one/sola.png"; rm "$HOME/one/sola.png"; check "the only one is deleted: empty folder" '"n":0,"name":"","ready":false,"failed":false'
+close

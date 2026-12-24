@@ -1,0 +1,17 @@
+mkdir -p "$M/sub carpeta/.hidden"; echo x >"$M/sub carpeta/.hidden/dentro2.txt"; echo "la palabra pterodáctilo" >"$M/sub carpeta/notas.md"
+begin "$M" 1.5; search() { probe search "$1" >/dev/null; sleep "${2:-.3}"; }
+presses 46; check "escribir busca" '"n":1\?[0-9],'; presses $ESC; check "Esc clears the search" '"n":21,'
+search roto; check "finds a broken link" '"n":1,'
+search zzz 1.5; check "no results: says so" '"empty":"SIN RESULTADOS"'
+search dentro; check "also in subfolders, separately" '"n":1,.*"groups":"EN SUBCARPETAS:1"'; order "… the right one" "dentro.txt"
+sel dentro.txt; presses $ENTER; open "Enter opens the match" "otra/dentro.txt"
+presses $CTRL+35; check "with hidden files shown, also inside hidden folders" '"groups":"EN SUBCARPETAS:2"'; presses $CTRL+35
+search cancion 1; check "without accents finds \"canción\"" '"n":1,'; search ÑANDÚ 1; check "with accents and uppercase too" '"n":1,'
+search pterodactilo; check "what it says inside" '"groups":"[^"]*:1"' 6; order "… ese archivo" "notas.md"
+search otra; check "a found folder" '"n":1,'; sel otra; presses $ENTER; check "Enter opens it and clears the search" '"dir":"[^"]*/sub carpeta/otra","n":1'; order "… with its contents" dentro.txt
+cd_ "$M"; search b 1; check "a single letter: this folder only" '"searching":0'; si "… without subfolders" sh -c '! printf %s "$1" | grep -q SUBCARPETAS' - "$(st)"
+cd_ "$F"; search archivo; check "many results: at most 300" '"groups":"EN SUBCARPETAS:300"' 6
+cd_ "$F"; search foto; check "all photos" 'EN SUBCARPETAS:13' 5
+touch -d "2020-01-01" "$F/Fotos/foto 05.png"; probe search "foto " >/dev/null; act "findKind:audio" 1; check "sounds only: none" '"n":0,'; act "findKind:image"; check "images only" '"n":13,' 5
+act "findDate:today"; check "from today, without the old one" '"n":12,' 5; act "findDate:year"; check "from this year" '"n":12,' 5
+search "" .5; check "clearing the search brings back the folder" '"groups":"CARPETAS:4"'; close

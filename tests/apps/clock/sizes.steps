@@ -1,0 +1,10 @@
+begin; photo empty
+make 'win.saveAlarm({hour:"06:30", days:[1,2,3,4,5], name:"Universidad"})'; make 'win.saveAlarm({hour:"09:00", days:[0,6], name:""})'
+make 'win.saveAlarm({hour:"14:15", days:[], name:"Llamar al médico"})'; make 'win.toggleAlarm(win.alarms[1])'; make 'win.saveAlarm({hour:"20:00", days:[1,3], name:"Pastilla"})'
+make 'win.startTimer(300000, "Pasta")'; make 'win.startTimer(3700000)'; make 'win.pauseTimer(win.timers[0].id)'; make 'win.startTimer(300, "Té")'
+make 'win.saved.stopwatch = {from:0, before:187400, turns:[31200, 64900, 95100, 130800, 161000]}'; make 'win.now = Date.now()'
+for t in 860x620 360x620 300x260 700x300 1500x960 560x520; do
+    size $t
+    for s in alarmList timer stopwatch; do ipc open $s >/dev/null; sleep .5; rule "$t $s"; photo "$t-$s"; done
+done
+size 860x620; ipc open alarmList >/dev/null; make 'win.contentItem.children[win.contentItem.children.length-1].create()'; sleep .5; photo fresh

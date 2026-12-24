@@ -1,0 +1,10 @@
+P="$X/La marea.pdf"; begin "$P"; key 24; check "sort" '"sort":true'; ver 'win.pageList.sel = [1,2]' >/dev/null
+act pMove:0 .6; check "moves" '"chosen":"0,1"'; [ "$(ver 'doc.outline[0].page')" = 0 ] && ok "the outline follows them" || ko "the outline follows them" "$(ver 'JSON.stringify(doc.outline[0])')"; photo moved
+act undo .6; equal "undoes" 1 ver 'doc.outline[0].page'
+ver 'win.pageList.sel = [0]' >/dev/null; act pTurn:90 .6; check "rotates" '"dirty":true'; [ "$(ver 'doc.sizes[0][0] > doc.sizes[0][1]')" = true ] && ok "and lays flat" || ko "and lays flat" ""; photo turned
+act pDouble .5; check "duplicates" '"pages":41'; act pBlank .5; check "a blank one" '"pages":42'; ver 'win.pageList.sel = [3,4,5]' >/dev/null; key $DEL; check "removes" '"pages":39.*"notice":"3 páginas quitadas'
+chooses "$X/Plan de viaje.pdf" "$X/foto.png"; ver 'win.pageList.sel = [0]' >/dev/null; act pInsert 1; check "adds a PDF and a photo" '"pages":46' 6; photo added
+[ "$(ver 'doc.sizes[1].map(Math.round).join("x")')" = 960x540 ] && ok "behind the selected one and in order" || ko "behind the selected one and in order" "$(ver 'JSON.stringify(doc.sizes.slice(0,9))')"
+ver 'win.pageList.sel = [1,2]' >/dev/null; chooses "$HOME/dos.pdf"; act pExtract; wait_for "$HOME/dos.pdf"; equal "extracts to another PDF" 2 pages "$HOME/dos.pdf"; pdftotext "$HOME/dos.pdf" - | grep -q "Plan de viaje" && ok "the right ones" || ko "the right ones" ""
+act save 1; check "saves" '"dirty":false' 6; equal "46 in the file" 46 pages "$P"; pdfinfo "$P" | grep -q "La marea y otros relatos" && ok "with its title" || ko "with its title" ""
+ver 'win.pageList.sel = Array.from({length: 46}, (_, i) => i)' >/dev/null; act pDelete; check "not all of them" '"pages":46.*"notice":"Tiene que quedar'

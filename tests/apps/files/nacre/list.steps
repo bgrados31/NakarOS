@@ -1,0 +1,11 @@
+loose; D=$HOME/lista; mkdir -p "$D/b carpeta" "$D/a carpeta"
+for x in "zeta.txt 10 3" "Alfa.png 5000 1" "medio.mp3 900 5" "raro.tar.gz 70 2" "beta.py 300 4"; do set -- $x; head -c $2 /dev/zero >"$D/$1"; touch -d "2025-03-0$3" "$D/$1"; done
+touch -d 2024-01-01 "$D"/*/; begin "$D"; act view:list; check "the list, with all its columns" '"list":true.*"cols":"size,date,type"'
+order "folders first" "a carpeta|b carpeta|Alfa.png|beta.py|medio.mp3|raro.tar.gz|zeta.txt"
+r=($(probe rect "a carpeta")); cab() { click $((r[0] + $1)) $((r[1] - 20)); sleep .3; }
+act sort:date-desc; order "by date, all mixed" "medio.mp3|beta.py|zeta.txt|raro.tar.gz|Alfa.png|a carpeta|b carpeta"
+act sort:name; cab 80; check "click on Name: reversed" '"order":"name-desc"'; cab 80; check "… and right side up again" '"order":"name"'
+cab $((r[2] - 40)); check "click on Size: largest first" '"order":"size-desc"'; act sort:name
+sel; presses 102; presses 108 108; check "↓ row by row" '"sel":"Alfa.png"'; presses 57; check "quick preview from the list" '"preview":"Alfa.png|'; presses $ESC
+act details; photo without_entry; act details
+close; begin "$D"; check "remembered in another window" '"list":true'; close

@@ -1,0 +1,23 @@
+# Updates: what is new, the warning when something important changes, the progress and what each version brought
+V=$HOME/versions; cp -r "$REPO/tests/versions" "$V"; export NAKAR_VERSIONS_DIR=$V NAKAR_UPDATE_STATE=$V/update.json NAKAR_NIXOS=1
+ver() { probe ver "$1"; }
+# There is no system service in the rehearsal: the rest is what the engine says
+state() { echo "$1" >"$V/fresh"; mv "$V/fresh" "$V/update.json"; ver "win.be.call('system', '', {}, function(r) { win.be.system = Object.assign({}, r, {servicePresent: true}) })" >/dev/null; sleep .9; }
+begin; sleep .5; ir system .6
+state '{"state":"available","from":"0.1.1","to":"0.3.0","important":true,"when":'$(date +%s)'}'
+rule available; photo available
+si "knows which one there is" test "$(ver 'win.be.system.news.to')" = 0.3.0
+si "and that something important changes" test "$(ver 'win.be.system.news.important')" = true
+si "both pending ones, newest first" test "$(ver 'win.be.system.news.pending.map(r => r.version).join()')" = 0.3.0,0.2.0
+ver "win.look.page.startUpdate()" >/dev/null; sleep .6; rule confirm; photo confirm
+si "asks before anything important" test "$(ver 'win.ask.shown')" = true
+key 1; sleep .4; mode dark .4; rule available-dark; photo available-dark; mode light .3
+state '{"state":"downloading","from":"0.1.1","to":"0.3.0","percent":42}'; rule downloading; photo downloading
+state '{"state":"failed","from":"0.1.1","to":"0.3.0","error":"curl: (6) Could not resolve host"}'; rule failed; photo failed
+state '{"state":"idle","offline":true}'; rule offline
+cp "$V/releases.json" "$V/list"; printf '{"version":"0.1.1","history":%s}' "$(cat "$V/list")" >"$V/release.json"
+state '{"state":"idle","when":'$(date +%s)'}'; ver "win.look.page.openRelease = '0.1.1'" >/dev/null; sleep .4; rule uptodate; photo uptodate
+si "nothing pending" test "$(ver 'win.be.system.news.pending.length')" = 0
+size 420x760; state '{"state":"idle"}'; cp "$REPO/tests/versions/release.json" "$V/release.json"
+state '{"state":"available","from":"0.1.1","to":"0.3.0","important":true}'; rule narrow; photo narrow
+alive && ok "still alive"

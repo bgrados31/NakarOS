@@ -1,0 +1,39 @@
+{
+  "api": 1,
+  "name": "Card games",
+  "description": "Your apps as large cards, ready to open with a click",
+  "icon": "app",
+  "width": 460,
+  "height": 210,
+  "options": [
+    {
+      "id": "shape",
+      "label": "Layout",
+      "type": "choice",
+      "default": "fan",
+      "choices": [
+        {"id": "fan", "label": "Fan"},
+        {"id": "row", "label": "Row"}
+      ]
+    },
+    {
+      "id": "origin",
+      "label": "Applications",
+      "type": "choice",
+      "default": "pinned",
+      "choices": [
+        {"id": "pinned", "label": "Pinned"},
+        {"id": "used", "label": "Most used"}
+      ]
+    },
+    {
+      "id": "limit",
+      "label": "Number of cards",
+      "type": "number",
+      "default": 5,
+      "min": 3,
+      "max": 8,
+      "step": 1
+    }
+  ]
+}

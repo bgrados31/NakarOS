@@ -1,0 +1,4 @@
+{
+    "KPlugin": { "Name": "NakarOS" },
+    "org.kde.kdecoration3": { "styles": ["titled", "shadow"], "recommendedBorderSize": "None" }
+}

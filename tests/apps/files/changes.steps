@@ -1,0 +1,26 @@
+D=$HOME/copias; mkdir "$D"; begin "$M" 1.5
+presses $CTRL+$SHIFT+49; check "new folder: asks" '"question":"NUEVA CARPETA"'; write "Nueva ñ"; check "… created and selected" '"sel":"Nueva ñ"'
+presses 60; check "F2" '"question":"CAMBIAR EL NOMBRE"'; write "Renombrada"; check "… renamed and selected" '"sel":"Renombrada"'
+presses 60; write "a b c.txt"; check "over an existing one: reports it" '"notice":"[^"]*[Yy]a '; si "… without overwriting it" [ -d "$M/Renombrada" -a -f "$M/a b c.txt" ]
+presses 60; write "con/barra"; si "an impossible name does nothing" [ -d "$M/Renombrada" ]; photo impossible_name; presses $ESC; rmdir "$M/Renombrada"
+act touch; write "notas nuevas.txt"; check "new text file" '"sel":"notas nuevas.txt"'
+sel "$M/-x empieza con guion.txt"; act compress; check "compress \"-x…\"" '"sel":"-x empieza con guion.zip"'
+sel "bueno.zip"; act extract:here; has "extract here, on conflict: into its folder" "$M/bueno/a b c.txt"
+sel "bueno.zip"; act extract:folder; has "extract into its folder, which already exists: another one" "$M/bueno (copia)/a b c.txt"
+sel "a b c.txt"; presses $CTRL+32; check "Ctrl+D: duplicar" '"sel":"a b c (copia).txt"'
+presses $DEL; check "Del: to the trash" '"notice":"[^"]*papelera'; has "… and it is there" "$T/files/a b c (copia).txt"
+sel protegido.7z; act extract:folder; check "with password: asks for it" '"question":"TIENE CONTRASEÑA"'; photo key
+write bad 1; check "if wrong, says so and asks again" '"question":"ESA NO ES LA CONTRASEÑA"'; write clave; has "with the right one, extracts" "$M/protegido/s.txt"
+SH=$(mktemp -d /dev/shm/nakar-XXXX); echo x >"$SH/sin papelera.txt"; cd_ "$SH"; sel "sin papelera.txt"; presses $DEL; check "a disk without trash: asks first" '"question":"AQUÍ NO HAY PAPELERA"'; photo without_trash
+presses $ESC; check "Esc: not deleted" '"n":1,'; presses $DEL; write ""; check "accept: deleted" '"n":0,'; rm -rf "$SH"
+# copy, cut and paste, with the real clipboard
+cd_ "$M"; sel "a b c.txt"; presses $CTRL+46; equal "copy also leaves it for other apps" "file://$(sed 's/ /%20/g' <<<"$M/a b c.txt")" sh -c 'wl-paste -t text/uri-list | tr -d "\r"'
+cd_ "$D"; presses $CTRL+47; has "paste into another folder" "$D/a b c.txt"; check "… and stays selected" '"sel":"a b c.txt"'; si "… the original remains" [ -f "$M/a b c.txt" ]
+presses $CTRL+47; check "again: asks" '"collision":"a b c.txt"'; photo collision; probe option rename >/dev/null; check "\"keep both\"" '"n":2,'
+echo distinto >"$D/a b c.txt"; presses $CTRL+47; check "again" '"collision":"a b c.txt"'; probe option replace >/dev/null; equal "\"replace\"" hola cat "$D/a b c.txt"; has "… the previous one, in the trash" "$T/files/a b c.txt"
+presses $CTRL+47; probe option skip >/dev/null; check "\"skip\": says so" '"notice":"1 elemento omitido"'
+cd_ "$M"; sel "a b c.txt" "LEEME" "#hash.txt"; presses $CTRL+46; cd_ "$D"; presses $CTRL+47; check "three, and one conflicts" '"collision":"a b c.txt"'; presses $ESC; check "Esc: nada" '"n":2,'
+cd_ "$M"; sel "sub carpeta"; presses $CTRL+45; cd_ "$D"; presses $CTRL+47; has "cut and paste: moves" "$D/sub carpeta/otra/dentro.txt"; none "… and is no longer where it was" "$M/sub carpeta"; check "the cut item is consumed" '"sel":"sub carpeta".*"state":"3 elementos  ·  1 elegido  ·  [0-9,]* [GMT]B'
+printf 'file://%s\r\n' "$M/LEEME" | wl-copy -t text/uri-list; presses $CTRL+47; cd_ "$D"; has "paste what was copied in another app" "$D/LEEME"
+wl-copy -t image/png <"$F/Fotos/foto 02.png"; presses $CTRL+47; has "paste a copied image: becomes a file" "$D/Imagen pegada.png"
+si "… the same one" cmp -s "$D/Imagen pegada.png" "$F/Fotos/foto 02.png"; si "no leftovers" without_hidden "$D"; close

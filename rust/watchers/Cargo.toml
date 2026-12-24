@@ -1,0 +1,11 @@
+[package]
+name = "nakar-watchers"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+libc = "0.2"
+md5 = "0.8"
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true

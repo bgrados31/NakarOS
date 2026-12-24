@@ -1,0 +1,76 @@
+# Theme creator: gallery with Create and Import, create theme, color, wallpaper, undo, export, import, delete, light/dark and narrow
+T=$XDG_DATA_HOME/nakar/themes
+ver() { probe ver "$1"; }
+
+# Small real image to test wallpaper change
+python3 -c '
+import zlib, struct
+def png(w, h, r, g, b):
+    raw = b"".join(b"\x00" + bytes([r, g, b]) * w for _ in range(h))
+    def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+open("'"$HOME"'/background-probe.png", "wb").write(png(64, 36, 42, 130, 145))
+'
+
+begin; sleep .5
+search "crear un tema"; check "search finds the creator" '"topResult":"themes:create"'
+open themes .8; check "opens the gallery" '"page":"themes"'
+rule gallery-create; photo gallery-create
+
+# Create theme "Brisa" from Tide: opens the creator automatically
+ver "win.look.page.createTheme('tide', 'Brisa')" >/dev/null; sleep 1.0
+check "opens the creator for the new theme" '"anchor":"edit:brisa"'
+si "creates folder and theme.json" test -f "$T/brisa/theme.json"
+rule studio-light; photo studio-light
+
+# Change primary color, pick colors from wallpaper, open Fine-tune and switch preview to dark
+ver "win.look.page.studio.pickAccent('#0d8a8a')" >/dev/null; sleep .8
+si "saves the new color in theme.json" grep -qi '"#0d8a8a"' "$T/brisa/theme.json"
+ver "win.look.page.studio.extractFromWallpaper()" >/dev/null; sleep .5
+ver "win.look.page.studio.refineOpen = true; win.look.page.studio.previewDark = true" >/dev/null; sleep .4
+rule studio-tune; photo studio-tune
+
+# Change day wallpaper with the test image
+ver "win.look.page.studio.pushUndo(); win.look.page.studio.lightWallpaper = '$HOME/background-probe.png'; win.look.page.studio.queueEdit({wallpaper: '$HOME/background-probe.png'})" >/dev/null; sleep .8
+si "saves the new wallpaper in the theme" grep -q 'own/background-' "$T/brisa/theme.json"
+
+# Undo with `all` restores previous color and wallpaper
+ver "win.look.page.studio.refineOpen = false; win.look.page.studio.previewDark = false; win.look.page.studio.undo()" >/dev/null; sleep .8
+si "undo restores the previous wallpaper" bash -c "! grep -q 'own/background-' '$T/brisa/theme.json'"
+ver "win.look.page.studio.undo()" >/dev/null; sleep .8
+si "undo restores the previous color" bash -c "! grep -qi '\"#0d8a8a\"' '$T/brisa/theme.json'"
+
+# Window corner shots at 0, 12 and 28 + Windows and Nako sections
+ver "win.look.page.studio.setWindows({radius:0,border:{width:2,color:'accent'},shadow:1.0,title:{height:42,align:'left'}})" >/dev/null; sleep .5
+photo corners-0
+ver "win.look.page.studio.setWindows({radius:12,border:{width:1,color:'line'},shadow:1.0,title:{height:42,align:'center'}})" >/dev/null; sleep .5
+photo corners-12
+ver "win.look.page.studio.setWindows({radius:28,border:{width:2,color:'accent'},shadow:1.5,title:{height:48,align:'left'}})" >/dev/null; sleep .5
+photo corners-28
+ver "win.look.page.parent.parent.parent.contentY = 720" >/dev/null; sleep .4
+rule windows-nako; photo studio-windows-nako
+ver "win.look.page.parent.parent.parent.contentY = 0" >/dev/null; sleep .3
+
+# Dark mode of the app
+mode dark .5; rule studio-dark; photo studio-dark
+
+# Inside view of the custom theme (shows Edit and three-dot menu)
+mode light .4; ir themes:brisa .7
+rule theme-own; photo theme-own
+
+# Export, import (without activating) and delete
+ver "win.look.page.exportTheme('brisa', '$HOME/brisa.nakartheme')" >/dev/null; sleep .8
+si "exports a .nakartheme file" test -s "$HOME/brisa.nakartheme"
+ver "win.look.page.importThemeFile('$HOME/brisa.nakartheme')" >/dev/null; sleep .8
+si "imports as new theme (brisa-2)" test -f "$T/brisa-2/theme.json"
+ver "win.look.page.deleteTheme('brisa-2')" >/dev/null; sleep .8
+si "deletes the imported theme" test ! -d "$T/brisa-2"
+
+# Narrow (420x760) in light and dark
+ir themes:edit:brisa .8
+size 420x760; sleep .6
+rule narrow-light; photo narrow-light
+mode dark .5
+rule narrow-dark; photo narrow-dark
+
+alive && ok "still alive"

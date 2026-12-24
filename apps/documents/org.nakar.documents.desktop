@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Documents
+GenericName=Document Viewer
+Comment=Read, annotate, and organize PDFs, and open text, spreadsheets, and presentations
+Exec=nakar app documents %f
+Icon=org.nakar.documents
+Terminal=false
+Categories=Office;Viewer;TextEditor;
+Keywords=pdf;word;excel;powerpoint;read;sign;annotate;form;text;notes;merge;
+MimeType=application/pdf;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/msword;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint;application/vnd.oasis.opendocument.presentation;text/plain;text/markdown;
+StartupWMClass=org.nakar.documents

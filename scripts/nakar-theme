@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# nakar theme list | new ID "Name" | use ID | neutral | state | icons | review ID|FOLDER | test ID|FOLDER [OUTPUT]
+#   icons    names VIcon understands
+#   review   checks the data: valid JSON, files exist, and text is readable. Instantly.
+#   test     opens the theme on a separate desktop, with a fake computer, and saves screenshots in OUTPUT. Does not touch the session.
+#            NAKAR_STEPS=script runs that tour instead of the default one, and NAKAR_HOME=folder puts files in the test account
+set -euo pipefail
+base=${NAKAR_BASE_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/../base" && pwd)}
+factory=$base/../themes
+rehearsal=$base/../utilities/System.qml; [[ -f $rehearsal ]] || rehearsal=$base/../tests/base/rehearsal/System.qml
+themes=${XDG_DATA_HOME:-$HOME/.local/share}/nakar/themes
+ipc() { quickshell ipc -p "$base/shell.qml" call theme "$@"; }
+valid() { [[ ${1:-} =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Identifier uses lowercase letters, numbers, and hyphens" >&2; exit 2; }; }
+# An identifier or a folder: always returns the folder
+at() {
+    local d
+    for d in "${1:-}" "$themes/${1:-}" "$factory/${1:-}"; do [[ -n ${1:-} && -f $d/theme.json ]] && { realpath "$d"; return; }; done
+    echo "Theme “${1:-}” does not exist" >&2; exit 1
+}
+
+review() {
+    local d=$1 t=$1/theme.json bad=0 f x
+    ok() { echo "✔ $1"; }; failure() { echo "✘ $1"; bad=1; }; eye() { echo "! $1"; }
+    x=$(jq -e . "$t" 2>&1 >/dev/null) || { failure "Cannot read theme.json: $x"; return 1; }
+    [[ $(jq -r '.api' "$t") == 1 ]] && ok "contract 1" || failure '“api” must be 1'
+    x=$(jq -r '[.colors, .dark.colors, .apps.colors, .dark.apps.colors] | map(select(.) | to_entries[] | select((.value|type) != "string" or (.value | test("^#[0-9a-fA-F]{6}$") | not)) | "\(.key): \(.value)") | join(", ")' "$t")
+    [[ -z $x ]] && ok "colors are #rrggbb" || failure "colors that are not #rrggbb: $x"
+    x=0
+    while IFS= read -r f; do
+        [[ $f != ../* && $f != /* && $f != */../* ]] || { failure "“$f” is outside the theme folder"; x=1; continue; }
+        [[ -e $d/$f ]] || { failure "missing file “$f”"; x=1; }
+    done < <(jq -r '[.wallpaper, .dark.wallpaper, .entry, .fonts[]?, (.views // {})[], (.mascot.shell? | strings | select(endswith(".png"))), (.wallpapers[]? | .day, .night), (.widgets[]? | .use | select(test(":") | not))] | .[] | select(. != null and . != "")' "$t")
+    [[ $x == 1 ]] || ok "all files are present"
+    # Readable text must be readable: 4.5 to 1 for body text and 3 to 1 for muted text and buttons (WCAG)
+    x=reads; local c
+    while IFS=$'\t' read -r f c minimum; do
+        awk -v a="$c" -v b="$minimum" 'BEGIN{exit !(a<b)}' && { eye "$f is hard to read: contrast $c, needs $minimum"; x=bad; }
+    done < <(jq -r '
+        def lin: if . <= 0.04045 then . / 12.92 else pow((. + 0.055) / 1.055; 2.4) end;
+        def hex: ascii_downcase | explode | map(if . >= 97 then . - 87 else . - 48 end);
+        def lum: .[1:] | hex | [(.[0]*16+.[1]), (.[2]*16+.[3]), (.[4]*16+.[5])] | map(. / 255 | lin) | .[0]*0.2126 + .[1]*0.7152 + .[2]*0.0722;
+        def ratio($a; $b): [($a|lum), ($b|lum)] | sort | (.[1] + 0.05) / (.[0] + 0.05) * 100 | round / 100;
+        def look($n; $c): ([["text on background", "text", "surface", 4.5], ["text on card", "text", "raised", 4.5], ["muted text", "muted", "surface", 3], ["button text", "onAccent", "accent", 3]][]
+            | . as [$q, $a, $b, $m] | select($c[$a] and $c[$b]) | ["\($q)\($n)", ratio($c[$a]; $c[$b]), $m] | @tsv);
+        (.colors // {}) as $day | look(""; $day), (if .dark then look(" (dark)"; $day + (.dark.colors // {})) else empty end)' "$t" 2>/dev/null)
+    [[ $x == reads ]] && ok "text is readable on its background"
+    [[ $(jq 'has("dark")' "$t") == true ]] || eye "no “dark”: theme will be the same day and night"
+    return $bad
+}
+
+# A tour of the desktop with the theme applied. $1: folder, $2: output, $3: light or dark
+turn() {
+    local d=$1 out=$2 mode=$3 W; W=$(mktemp -d); mkdir -p "$out"
+    mkdir -m700 "$W/run"; mkdir -p "$W"/{.config/nakar,.cache,.local/share,.local/state/nakar,Documentos,data}
+    cp -r --no-preserve=mode "$base" "$W/data/base"; cp --no-preserve=mode "$rehearsal" "$W/data/base/System.qml"
+    for x in components themes apps; do ln -s "$(realpath "$base/../$x")" "$W/data/$x"; done
+    cp -r --no-preserve=mode "$d" "$W/theme"
+    [[ -d $themes/../widgets ]] && { mkdir -p "$W/.local/share/nakar"; cp -r --no-preserve=mode "$themes/../widgets" "$W/.local/share/nakar/widgets"; }
+    [[ -z ${NAKAR_HOME:-} ]] || cp -r --no-preserve=mode "$NAKAR_HOME/." "$W/"
+    # Windows, with NakarOS's rounded corners and bar, even when tested from another system
+    printf '[org.kde.kdecoration2]\nlibrary=org.nakar.window\ntheme=\nButtonsOnLeft=M\nButtonsOnRight=IAX\nBorderSize=None\nBorderSizeAuto=false\n[Nakar]\nRadius=20\n' >"$W/.config/kwinrc"
+    { cat "$factory/tide/schemes/Nakar${mode^}.colors"; printf '\n[Icons]\nTheme=nakar\n'; } >"$W/.config/kdeglobals"
+    if [[ -d $base/../brand/icons ]]; then      # from source: icons and names are not installed yet
+        mkdir -p "$W/.local/share"/{applications,icons/hicolor/scalable/apps}
+        cp "$base"/../apps/*/*.desktop "$W/.local/share/applications/"; cp "$base"/../brand/icons/*.svg "$W/.local/share/icons/hicolor/scalable/apps/"; cp "$base/../brand/symbol-nacre.svg" "$W/.local/share/icons/hicolor/scalable/apps/org.nakar.welcome.svg"
+        cp -r --no-preserve=mode "$base/../brand/icons/theme" "$W/.local/share/icons/nakar"
+    fi
+    echo "$mode" >"$W/.local/state/nakar/mode-now"; echo "{\"mode\":\"$mode\"}" >"$W/.local/state/nakar/mode"; printf %s "$W/theme" >"$W/.local/state/nakar/theme"
+    local environment=(env -u DISPLAY -u SESSION_MANAGER -u DBUS_SESSION_BUS_ADDRESS -u XAUTHORITY PATH="$PATH" HOME="$W" XDG_RUNTIME_DIR="$W/run" XDG_CONFIG_HOME="$W/.config"
+        XDG_DATA_HOME="$W/.local/share" XDG_CACHE_HOME="$W/.cache" XDG_STATE_HOME="$W/.local/state" XDG_DATA_DIRS="${XDG_DATA_DIRS:-/run/current-system/sw/share}"
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent
+        QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-theme LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL=complete NAKAR_DATA="$W/data"
+        QML2_IMPORT_PATH="$W/data/components:${QML2_IMPORT_PATH:-/run/current-system/sw/lib/qt-6/qml}" QT_PLUGIN_PATH="$windows/lib/qt-6/plugins:${QT_PLUGIN_PATH:-/run/current-system/sw/lib/qt-6/plugins}"
+        LANG="${LANG:-es_ES.UTF-8}" USER="${USER:-}" OUT="$out" MODE="$mode" NAKAR_BIN="${NAKAR_BIN:-nakar}" WIDTH="${WIDTH:-1600}" HEIGHT="${HEIGHT:-1000}")
+    { cat <<'X'
+kwin_wayland --virtual --width $WIDTH --height $HEIGHT --socket $WAYLAND_DISPLAY >"$HOME/kwin.log" 2>&1 & K=$!
+trap 'kill -9 $K 2>/dev/null' EXIT
+for i in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break; sleep .1; done
+quickshell -p "$NAKAR_DATA/base/shell.qml" >"$HOME/shell.log" 2>&1 & Q=$!
+ipc() { quickshell ipc --pid $Q call "$@" 2>/dev/null; }
+photo() { local r; r=$("$NAKAR_BIN" desktop capture screen 2>/dev/null | jq -r .path); [ -s "$r" ] && mv "$r" "$OUT/$MODE-$1.png"; }
+for i in $(seq 100); do ipc theme status | grep -q '"name"' && break; sleep .1; done; sleep 1.5
+X
+    if [[ -n ${NAKAR_STEPS:-} ]]; then cat "$NAKAR_STEPS"; else cat <<'X'
+photo 1-desktop
+"$NAKAR_BIN" app clock >/dev/null 2>&1 & "$NAKAR_BIN" app calculator >/dev/null 2>&1 &
+for i in $(seq 60); do [ "$(ipc windows list | grep -o '"app"' | wc -l)" = 2 ] && break; sleep .1; done; sleep 1.5
+photo 2-windows
+ipc launcher toggle; sleep 1; photo 3-start; ipc launcher toggle; sleep .5
+ipc panel open control; sleep 1; photo 4-control; ipc panel open control; sleep .5
+busctl --user call -- org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify 'susssasa{sv}i' Calendar 0 '' 'Reunión a las 10' 'Con el equipo, en la sala grande' 0 0 9000 >/dev/null 2>&1; sleep 1; photo 5-notice
+ipc overview toggle; sleep 1; photo 6-overview; ipc overview toggle; sleep .4
+X
+    fi; cat <<'X'
+ipc theme status >"$OUT/$MODE-state.json"
+sed 's/\x1b\[[0-9;]*m//g' "$HOME/shell.log" | grep -E "WARN|ERROR|caused" | grep -F "$HOME/theme/" | sed "s#file://##; s#$HOME/theme/##g" | sort | uniq -c | head -20 >"$OUT/$MODE-notices.txt"
+X
+    } | systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec=${LIMIT:-60} -p TimeoutStopSec=3 "${environment[@]}" dbus-run-session -- bash -u -s 2>"$W/bus.log" || true
+    [[ -s $out/$mode-state.json ]] || cp "$W/bus.log" "$out/$mode-notices.txt"
+    chmod -R u+w "$W"; rm -rf -- "${W:?}"
+}
+
+test() {
+    local d=$1 out=$2 bad=0 m
+    windows=${NAKAR_WINDOWS:-$(nix build "$base/..#nakar-windows" --no-link --print-out-paths 2>/dev/null || true)}
+    mkdir -p "$out"; out=$(realpath "$out"); rm -f "$out"/{light,dark}-*
+    review "$d" || bad=1
+    local modes=(light); [[ $(jq 'has("dark")' "$d/theme.json") == true ]] && modes+=(dark)
+    for m in "${modes[@]}"; do turn "$d" "$out" "$m" & done; wait
+    for m in "${modes[@]}"; do
+        if [[ ! -s $out/$m-state.json ]]; then echo "✘ $m: test desktop did not start"; bad=1
+        elif jq -e '.error == "" and .fallen == []' "$out/$m-state.json" >/dev/null; then echo "✔ $m: loaded cleanly"
+        else echo "✘ $m: $(jq -r '[.error, (.fallen | if . == [] then empty else "failed to load: " + join(", ") end)] | map(select(. != "")) | join(". ")' "$out/$m-state.json")"; bad=1; fi
+        if [[ -s $out/$m-notices.txt ]]; then echo "✘ $m: errors in theme files"; sed 's/^/    /' "$out/$m-notices.txt"; bad=1; else rm -f "$out/$m-notices.txt"; fi
+        rm -f "$out/$m-state.json"
+    done
+    echo "Photos: $out ($(ls "$out" | grep -c '\\.png$' || true)). Inspect them: loading does not mean it looks right."
+    return $bad
+}
+
+case ${1:-} in
+    list) for f in "$factory"/*/theme.json "$themes"/*/theme.json; do [[ -f $f ]] && printf '%s\t%s\n' "$(basename "$(dirname "$f")")" "$(jq -r .name "$f")"; done; true ;;
+    new)
+        valid "${2:-}"; [[ ! -e $themes/$2 && ! -e $factory/$2 ]] || { echo "Theme $2 already exists" >&2; exit 1; }
+        mkdir -p "$themes"; cp -r "$base/template" "$themes/$2"; chmod -R u+w "$themes/$2"
+        jq --arg n "${3:-$2}" '.name = $n' "$base/template/theme.json" >"$themes/$2/theme.json"
+        echo "$themes/$2" ;;
+    use)
+        valid "${2:-}"; d=$themes/$2; [[ -f $d/theme.json ]] || d=$(realpath -m "$factory/$2")
+        [[ -f $d/theme.json ]] || { echo "Theme $2 does not exist" >&2; exit 1; }
+        ipc set "$d"; sleep 1; ipc status ;;
+    neutral) ipc reset ;;
+    state) ipc status ;;
+    icons) { echo mark; grep -ohE '\b[a-z][A-Za-z0-9]*: *(\[|[a-z]+\()' "$base"/../components/Nakar/Parts/{Strokes,Icons,Glyphs}.js | sed 's/:.*//'; } | sort -u | paste -sd' ' | fold -sw 110 ;;
+    review) d=$(at "${2:-}"); review "$d" ;;
+    test) d=$(at "${2:-}"); test "$d" "${3:-${XDG_CACHE_HOME:-$HOME/.cache}/nakar/tests/$(basename "$d")}" ;;
+    *) sed -n 2,6p "$0" | cut -c3- >&2; exit 2 ;;
+esac

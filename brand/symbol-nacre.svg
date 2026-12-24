@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NakarOS">
+<defs>
+<linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc9a3"/><stop offset=".26" stop-color="#ff6b4a"/><stop offset=".44" stop-color="#f2a3c0"/><stop offset=".58" stop-color="#b8a6f2"/><stop offset=".76" stop-color="#2fb9b5"/><stop offset="1" stop-color="#0b5f7d"/></linearGradient>
+<clipPath id="c"><path clip-rule="evenodd" d="M116 0H396A116 116 0 0 1 512 116V396A116 116 0 0 1 396 512H116A116 116 0 0 1 0 396V116A116 116 0 0 1 116 0Z M368 0H262C262 96 296 196 330 262C346 293 368 283 368 250Z M144 512H250C250 416 216 316 182 250C166 219 144 229 144 262Z"/></clipPath></defs>
+<path fill="url(#n)" fill-rule="evenodd" d="M116 0H396A116 116 0 0 1 512 116V396A116 116 0 0 1 396 512H116A116 116 0 0 1 0 396V116A116 116 0 0 1 116 0Z M368 0H262C262 96 296 196 330 262C346 293 368 283 368 250Z M144 512H250C250 416 216 316 182 250C166 219 144 229 144 262Z"/>
+<g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="3">
+<ellipse cx="-20" cy="560" rx="130" ry="70" transform="rotate(-38 -20 560)" stroke-opacity="0.14"/>
+<ellipse cx="-20" cy="560" rx="200" ry="140" transform="rotate(-38 -20 560)" stroke-opacity="0.17"/>
+<ellipse cx="-20" cy="560" rx="270" ry="210" transform="rotate(-38 -20 560)" stroke-opacity="0.21"/>
+<ellipse cx="-20" cy="560" rx="340" ry="280" transform="rotate(-38 -20 560)" stroke-opacity="0.24"/>
+<ellipse cx="-20" cy="560" rx="410" ry="350" transform="rotate(-38 -20 560)" stroke-opacity="0.28"/>
+<ellipse cx="-20" cy="560" rx="480" ry="420" transform="rotate(-38 -20 560)" stroke-opacity="0.31"/>
+<ellipse cx="-20" cy="560" rx="550" ry="490" transform="rotate(-38 -20 560)" stroke-opacity="0.35"/>
+<ellipse cx="-20" cy="560" rx="620" ry="560" transform="rotate(-38 -20 560)" stroke-opacity="0.38"/>
+<ellipse cx="-20" cy="560" rx="690" ry="630" transform="rotate(-38 -20 560)" stroke-opacity="0.42"/>
+</g></svg>

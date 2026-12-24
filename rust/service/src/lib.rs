@@ -1,0 +1,257 @@
+//! Local bridge between themes and desktop services.
+mod brightness;
+mod clipboard;
+mod desktop;
+mod network;
+mod notifications;
+mod power;
+use serde_json::{Value as Json, json};
+use std::{
+    env, fmt, fs,
+    io::{self, BufRead, BufReader, Read, Write},
+    os::unix::{
+        fs::{FileTypeExt, PermissionsExt},
+        net::{UnixListener, UnixStream},
+    },
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
+use zbus::blocking::{Connection, MessageIterator, Proxy};
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[derive(Debug)]
+struct UserError(String);
+impl fmt::Display for UserError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for UserError {}
+#[derive(Default, Clone)]
+struct Topic(Arc<Mutex<(Json, Vec<Arc<UnixStream>>)>>);
+impl Topic {
+    fn publish(&self, state: Json) {
+        let mut t = self.0.lock().unwrap();
+        if t.0 == state {
+            return;
+        }
+        let line = format!("{state}\n");
+        t.0 = state;
+        t.1.retain(|s| (&**s).write_all(line.as_bytes()).is_ok());
+    }
+    fn subscribe(&self, mut s: UnixStream) -> io::Result<()> {
+        let writer = Arc::new(s.try_clone()?);
+        {
+            let mut t = self.0.lock().unwrap();
+            writeln!(s, "{}", t.0)?;
+            t.1.push(writer.clone());
+        }
+        let _ = s.read(&mut [0]);
+        self.0
+            .lock()
+            .unwrap()
+            .1
+            .retain(|w| !Arc::ptr_eq(w, &writer));
+        Ok(())
+    }
+}
+struct Service {
+    system: Option<Connection>,
+    session: Option<Connection>,
+    net: Topic,
+    light: Topic,
+    clip: Topic,
+    bright: Topic,
+    awake: Topic,
+    sess: Topic,
+    backlight: brightness::Controller,
+    desk: Arc<Mutex<desktop::State>>,
+    history: Mutex<clipboard::History>,
+}
+fn signals(
+    bus: &Connection,
+    rule: &str,
+    mut update: impl FnMut(zbus::Message) + Send + 'static,
+) -> zbus::Result<()> {
+    let stream = MessageIterator::for_match_rule(rule, bus, Some(256))?;
+    thread::spawn(move || {
+        for msg in stream.flatten() {
+            update(msg)
+        }
+    });
+    Ok(())
+}
+impl Service {
+    fn call(&self, name: &str, a: &Json) -> Result<()> {
+        match name.split('.').next() {
+            Some("network") => network::call(self.system.as_ref().ok_or("red")?, name, a),
+            Some("clipboard") => self.history.lock().unwrap().call(name, a, &self.clip),
+            Some("brightness") if name == "brightness.set" => self.backlight.set(a),
+            _ => desktop::call(
+                self.session.as_ref(),
+                self.system.as_ref(),
+                &self.desk,
+                name,
+                a,
+                &self.light,
+            ),
+        }
+    }
+    fn client(self: Arc<Self>, s: UnixStream) -> io::Result<()> {
+        s.set_write_timeout(Some(Duration::from_millis(250)))?;
+        let mut reader = BufReader::new(s.try_clone()?);
+        let writer = Arc::new(Mutex::new(s.try_clone()?));
+        loop {
+            let mut line = String::new();
+            if reader.by_ref().take(65536).read_line(&mut line)? == 0 || !line.ends_with('\n') {
+                return Ok(());
+            }
+            let mut parts = line.trim().splitn(3, ' ');
+            let (verb, name) = (parts.next(), parts.next().unwrap_or(""));
+            if verb == Some("subscribe") {
+                return match name {
+                    "network" => &self.net,
+                    "nightlight" => &self.light,
+                    "clipboard" => &self.clip,
+                    "brightness" => &self.bright,
+                    "awake" => &self.awake,
+                    "session" => &self.sess,
+                    _ => return Ok(()),
+                }
+                .subscribe(s);
+            }
+            let a = serde_json::from_str::<Json>(parts.next().unwrap_or("{}")).unwrap_or_default();
+            let valid = verb == Some("call") && a.is_object();
+            let pending = valid && name == "network.wifiConnect";
+            let app = self.clone();
+            let name = name.to_owned();
+            let writer = writer.clone();
+            let respond = move || -> io::Result<()> {
+                let result = if valid {
+                    app.call(&name, &a)
+                } else {
+                    Err("request".into())
+                };
+                // Only our own messages. Bus errors could include credentials.
+                let error = match &result {
+                    Ok(()) => String::new(),
+                    Err(e) => e
+                        .downcast_ref::<network::Failure>()
+                        .map(ToString::to_string)
+                        .or_else(|| e.downcast_ref::<UserError>().map(ToString::to_string))
+                        .unwrap_or_else(|| {
+                            nakar_language::t("Couldn't complete the operation").into()
+                        }),
+                };
+                let mut reply = json!({"ok":result.is_ok(),"error":error});
+                if let Some(id) = a.get("id").filter(|v| v.is_number()) {
+                    reply["id"] = id.clone()
+                }
+                writeln!(writer.lock().unwrap(), "{reply}")
+            };
+            if pending {
+                thread::spawn(respond);
+            } else {
+                respond()?;
+            }
+        }
+    }
+}
+/// If the computer shut down without confirming a display change, reverts to the ones that worked.
+fn recover_screens() {
+    if let Ok(exe) = env::current_exe()
+        && let Ok(mut child) = std::process::Command::new(exe)
+            .args(["settings", "screens", "_recover"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+    {
+        thread::spawn(move || child.wait());
+    }
+}
+fn run(without_notices: bool) -> Result<()> {
+    let path = PathBuf::from(env::var("XDG_RUNTIME_DIR")?).join("ryoku-shell.sock");
+    let dir = env::var_os("XDG_STATE_HOME")
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or(PathBuf::from(env::var("HOME")?).join(".local/state"))
+        .join("ryoku");
+
+    let _lock = fs::File::create(path.with_extension("lock"))?;
+    _lock.try_lock()?;
+    if path
+        .symlink_metadata()
+        .is_ok_and(|m| m.file_type().is_socket())
+        && UnixStream::connect(&path).is_err_and(|e| e.kind() == io::ErrorKind::ConnectionRefused)
+    {
+        fs::remove_file(&path)?;
+    }
+    let listener = UnixListener::bind(&path)?;
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+    let history = clipboard::History::load(dir.join("clipboard"));
+    let usable = history.is_ok();
+    let system = Connection::system().ok();
+    let session = Connection::session().ok();
+    let net = Topic::default();
+    let light = Topic::default();
+    let clip = Topic::default();
+    let bright = Topic::default();
+    let awake = Topic::default();
+    let sess = Topic::default();
+    let backlight = brightness::Controller::start(system.as_ref(), bright.clone());
+    let desk = desktop::start(
+        session.as_ref(),
+        system.as_ref(),
+        light.clone(),
+        awake.clone(),
+        sess.clone(),
+        dir,
+    );
+    let app = Arc::new(Service {
+        system,
+        session,
+        net,
+        light,
+        clip,
+        bright,
+        awake,
+        sess,
+        backlight,
+        desk,
+        history: Mutex::new(history.unwrap_or_default()),
+    });
+    network::start(app.system.as_ref(), app.net.clone());
+    if !without_notices {
+        notifications::start(app.session.as_ref());
+    }
+    power::start(app.clone(), !without_notices);
+    recover_screens();
+    app.history.lock().unwrap().publish(&app.clip);
+    let worker = app.clone();
+    thread::spawn(move || {
+        if !usable || clipboard::watch(worker).is_err() {
+            eprintln!("Could not open the history or the Wayland clipboard");
+        }
+    });
+    for s in listener.incoming().flatten() {
+        let app = app.clone();
+        thread::spawn(move || {
+            let _ = app.client(s);
+        });
+    }
+    Ok(())
+}
+pub fn main(args: &[String]) -> i32 {
+    // New files, including temporary ones, are private from creation.
+    unsafe {
+        libc::umask(0o077);
+    }
+    let without_notices = args.iter().any(|a| a == "--no-notices");
+    if run(without_notices).is_err() {
+        eprintln!("Could not start the NakarOS service");
+        1
+    } else {
+        0
+    }
+}

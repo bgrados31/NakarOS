@@ -1,0 +1,48 @@
+begin; sleep .6
+check "starts on Home" '"page":"startup"'
+rule "startup-1400x860"
+
+# Colloquial search without accents
+search "la pantalla se ve borrosa"
+check "search finds screens" '"topResult":"screens:monitors"'
+probe openResult 0 >/dev/null; sleep .35
+check "navigates to screens:monitors" '"page":"screens","anchor":"monitors"'
+rule "screens-1400x860"
+
+search "no se oye"
+check "search finds sound" '"topResult":"sound:outputs"'
+probe openResult 0 >/dev/null; sleep .35
+check "navigates to sound:outputs" '"page":"sound","anchor":"outputs"'
+rule "sound-1400x860"
+
+# Back and forward
+act back .3
+check "back returns to displays" '"page":"screens"'
+act forward .3
+check "forward returns to sound" '"page":"sound"'
+
+# Walk the 21 pages with the automatic rule
+for p in network bluetooth screens sound themes appearance desktop windows notifications input shortcuts apps power storage printers datetime account privacy accessibility system about; do
+    ir "$p" .35
+    check "opens page $p" "\"page\":\"$p\""
+    rule "$p-1400x860"
+done
+
+# Verify direct IPC open (nakar app settings network:vpn)
+open "network:vpn" .4
+check "IPC open network:vpn" '"page":"network","anchor":"vpn"'
+
+# Content checks (no failures on pages 9–20)
+si "no false backup notification" test "$(probe ver 'JSON.stringify((win.be.startup.alerts||[]).filter(a=>a.id==="no_backup").length)')" = "0"
+ir apps .35
+si "default apps loaded" test "$(probe ver 'String(!!(win.be.apps.defaults && win.be.apps.defaults.browser))')" = "true"
+ir shortcuts .35
+si "shortcuts with group titles" test "$(probe ver 'String((win.be.shortcuts.groups||[]).every(g=>g.name && g.name.length>0))')" = "true"
+ir storage .4
+si "storage with total disk" test "$(probe ver 'String((win.be.space.disks||[]).some(d=>d.total>0))')" = "true"
+ir about .35
+si "about reads memory" test "$(probe ver 'String((win.be.diagnostic.machine && win.be.diagnostic.machine.ramMb)>0)')" = "true"
+si "diagnostics distinguishes absent from error" test "$(probe ver 'String((win.be.diagnostic.checks||[]).every(c=>c.status==="ok"||c.status==="absent"||c.status==="error"))')" = "true"
+
+# Close cleanly
+alive && ok "still alive after full tour"

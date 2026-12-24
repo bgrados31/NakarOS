@@ -1,0 +1,82 @@
+// Bar or dock: the base decides the window and the theme its edge and size, respecting Settings preferences when the theme allows them.
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+PanelWindow {
+    id: root
+    required property string name
+    required property var nakar
+    readonly property var basePlace: nakar.theme.layout(name)
+    readonly property var prefSlot: name === "bar" ? nakar.prefs.bar : name === "dock" ? nakar.prefs.dock : null
+    readonly property bool usePrefs: nakar.prefs.hasDesktopPrefs && prefSlot !== null
+    readonly property bool prefVisible: usePrefs && nakar.theme.supportsPref(name + ".visible") ? prefSlot.visible : true
+    readonly property string effectiveEdge: usePrefs && nakar.theme.supportsPref(name + ".edge") ? prefSlot.edge : basePlace.edge
+    readonly property int effectiveSize: usePrefs && nakar.theme.supportsPref(name + ".size") ? prefSlot.size : basePlace.size
+    readonly property bool autoHide: usePrefs && nakar.theme.supportsPref(name + ".autoHide") ? prefSlot.autoHide : false
+
+    readonly property var place: ({ edge: effectiveEdge, size: effectiveSize, reach: basePlace.reach ?? 0 })
+    readonly property bool upright: effectiveEdge === "left" || effectiveEdge === "right"
+    visible: prefVisible && effectiveSize > 0 && !nakar.theme.entry
+    // Where each item of the view sits (`places`: {name: item}), on screen. Without that name, the whole strip
+    function zone(what) {
+        const it = view.item?.places?.[what], W = screen?.width ?? width, H = screen?.height ?? height
+        const dx = effectiveEdge === "right" ? W - width : 0, dy = effectiveEdge === "bottom" ? H - height : 0
+        if (it) { const p = it.mapToItem(null, 0, 0); return Qt.rect(p.x + dx, p.y + dy, it.width, it.height) }
+        return Qt.rect(effectiveEdge === "right" ? W - effectiveSize : 0, effectiveEdge === "bottom" ? H - effectiveSize : 0, upright ? effectiveSize : W, upright ? H : effectiveSize)
+    }
+    Component.onCompleted: if (screen === Quickshell.screens[0]) nakar.tour.slots[name] = root
+    color: "transparent"
+    anchors {
+        top: root.upright || root.effectiveEdge === "top"
+        bottom: root.upright || root.effectiveEdge === "bottom"
+        left: !root.upright || root.effectiveEdge === "left"
+        right: !root.upright || root.effectiveEdge === "right"
+    }
+    // "reach" lets the view expand over windows. If the view declares "hit", only that area receives clicks.
+    readonly property int reach: place.reach
+    implicitWidth: Math.min(effectiveSize + reach, screen?.width ?? 9999)
+    implicitHeight: Math.min(effectiveSize + reach, screen?.height ?? 9999)
+
+    property bool revealed: false
+    readonly property bool keepShown: !autoHide || revealed || (name === "bar" && (nakar.panelOpen || nakar.notices.fresh.length > 0)) || (name === "dock" && nakar.launcherOpen)
+    Timer { id: hideTimer; interval: 450; onTriggered: root.revealed = false }
+
+    // the view asks for the keys while it has something open to type in: true takes them; "click" lets them go with a click outside
+    WlrLayershell.keyboardFocus: view.item?.keys === true || view.item?.keys === "now" ? WlrKeyboardFocus.Exclusive : view.item?.keys === "click" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    Region { id: edgeMask; item: edgeTrigger }
+    mask: autoHide && !keepShown ? edgeMask : (view.item?.hit ?? null)
+    exclusiveZone: autoHide ? 0 : effectiveSize
+
+    Item {
+        id: edgeTrigger
+        visible: root.autoHide
+        x: root.effectiveEdge === "right" ? parent.width - 4 : 0
+        y: root.effectiveEdge === "bottom" ? parent.height - 4 : 0
+        width: root.upright ? 4 : parent.width
+        height: root.upright ? parent.height : 4
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) { hideTimer.stop(); root.revealed = true }
+            }
+        }
+    }
+
+    View {
+        id: view
+        anchors.fill: parent
+        slot: root.name
+        nakar: root.nakar
+        active: root.visible
+        opacity: root.keepShown ? 1 : 0
+        enabled: root.keepShown
+        Behavior on opacity { enabled: root.nakar.prefs.animations && root.nakar.quality !== "light"; NumberAnimation { duration: 160 } }
+        HoverHandler {
+            enabled: root.autoHide && root.keepShown
+            onHoveredChanged: {
+                if (hovered) { hideTimer.stop(); root.revealed = true }
+                else hideTimer.restart()
+            }
+        }
+    }
+}

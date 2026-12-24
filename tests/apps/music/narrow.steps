@@ -1,0 +1,14 @@
+begin "" 1.5
+check "arranca lista" '"ready":true'
+probe lib local >/dev/null; sleep .5
+probe playFirst >/dev/null; sleep .5
+probe pause >/dev/null; sleep .2
+
+for x in 700x260 320x640 300x560; do
+    size $x
+    probe ir start >/dev/null; sleep .35; photo start-$x; rule start-$x
+    probe playing true >/dev/null; sleep .35; photo playing-$x; rule playing-$x
+    probe playing false >/dev/null
+    alive || ko "stays alive at $x" ""
+done
+close

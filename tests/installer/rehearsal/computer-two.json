@@ -1,0 +1,1 @@
+{"name": "Lagoon Studio 16", "processor": "Intel Core i7-13700H", "memory": 31900, "laptop": true, "cards": [{"name": "Intel Iris Xe", "maker": "Intel", "strong": false, "virtual": false}, {"name": "NVIDIA GeForce RTX 4060", "maker": "NVIDIA", "strong": true, "virtual": false}], "nvidia": true, "two": true}

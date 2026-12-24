@@ -1,0 +1,7 @@
+{
+  "api": 1,
+  "name": "Ventanas abiertas",
+  "description": "Widget de muestra de este tema",
+  "icon": "window",
+  "width": 300, "height": 90
+}

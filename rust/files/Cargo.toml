@@ -1,0 +1,20 @@
+[package]
+name = "nakar-files"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-language = { path = "../language" }
+anyhow = "1"
+crc32fast = "1"
+glib = "0.21"
+libc = "0.2"
+md5 = "0.8"
+percent-encoding = "2"
+roxmltree = "0.21"
+blocking = "1"
+rustix = { version = "1", features = ["fs", "process"] }
+serde_json.workspace = true
+signal-hook = "0.4"
+tempfile = "3"
+zbus.workspace = true

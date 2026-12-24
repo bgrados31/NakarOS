@@ -1,0 +1,6 @@
+begin "$P/Playa/IMG_20250610_121000.jpg"; check "an external file opens with its folder" '"home":false,"photo":"IMG_20250610_121000.jpg","i":1,"n":3.*"list":true'
+key 106; check "→ the next one" '"i":2'; key 23; check "I: datos" '"info":true'; sleep .4; photo datos; key 23
+key 32; check "D: favorita" '"favs":1'; key 1; sleep .6; si "Esc closes what was opened standalone" dead
+begin; list; check "remembers the favorite" '"favs":1'; section 4; key 108 28; check "the video plays automatically" '"plays":true' 6; key 57; check "Espacio: pausa" '"plays":false'; sleep .3; photo video
+ver 'win.openIn(l.items, l.items.find(i => i.name === "rota.jpg").path)' >/dev/null; sleep .8; si "a broken one does not close it" alive; photo rota
+key 18; check "a broken one is not edited" '"editor":false'

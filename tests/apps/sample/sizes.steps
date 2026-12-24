@@ -1,0 +1,2 @@
+begin "" 1
+for t in 1280x820 900x760 420x900; do size $t; photo $t; rule $t; done; close

@@ -1,0 +1,92 @@
+// Apps: search, open, pin, and group them with their windows for the bar.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Item {
+    id: root
+    property var windows: null
+    property bool showRunning: true
+    // Pinned to the bar and launcher: list of identifiers in ~/.config/nakar/pinned.json
+    property var pinnedIds: ["org.nakar.files", "brave-browser", "firefox", "org.nakar.store", "org.nakar.gallery", "org.nakar.music", "org.nakar.documents", "org.nakar.settings", "org.kde.konsole"]
+    readonly property var pinned: DesktopEntries.applications.values && pinnedIds.map(id => DesktopEntries.byId(id)).filter(a => a)
+    // KDE tools that already have a replacement here: listing them would only confuse users. They remain installed
+    readonly property var repeated: ["cups", "systemsettings", "kdesystemsettings", "org.kde.plasma.emojier", "org.kde.kmenuedit", "org.kde.drkonqi.coredump.gui", "org.kde.kinfocenter", "org.kde.kwalletmanager"]
+    readonly property var all: Array.from(DesktopEntries.applications.values).filter(a => !repeated.includes(a.id)).sort((a, b) => a.name.localeCompare(b.name))
+    // How often and when each one was used: {id: [count, last time]}
+    property var usage: ({})
+    readonly property var frequent: all.filter(a => usage[a.id]).sort((a, b) => weight(b.id) - weight(a.id))
+
+    FileView {
+        id: pins
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/nakar/pinned.json"
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) root.pinnedIds = l.filter(x => typeof x === "string") } catch (e) { console.warn("Pinned: file cannot be read") } }
+    }
+    FileView {
+        id: uses
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/uses.json"
+        printErrors: false
+        onLoaded: { try { const u = JSON.parse(text()); if (u && typeof u === "object") root.usage = u } catch (e) { console.warn("Usage: file cannot be read") } }
+    }
+
+    // ── fijar ──
+    function isPinned(id) { return pinnedIds.includes(id) }
+    function keep(list) { pinnedIds = list; pins.setText(JSON.stringify(list)) }
+    function pin(id) { if (!isPinned(id)) keep(pinnedIds.concat([id])) }
+    function unpin(id) { keep(pinnedIds.filter(p => p !== id)) }
+    // places it at index `to` among the visible ones (there may be pinned entries for uninstalled apps)
+    function movePin(id, to) {
+        const seen = pinned.map(a => a.id).filter(p => p !== id), before = seen[to], rest = pinnedIds.filter(p => p !== id)
+        rest.splice(before === undefined ? rest.length : rest.indexOf(before), 0, id)
+        keep(rest)
+    }
+
+    // ── buscar ──
+    function fold(text) { return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+    function weight(id) {       // used often and recently weighs more
+        const u = usage[id]
+        return u ? Math.log2(u[0] + 1) * 6 + Math.max(0, 14 - (Date.now() - u[1]) / 86400000) : 0
+    }
+    readonly property var index: all.map(app => ({app: app, name: fold(app.name), words: fold(app.name).split(/[\s\-_.]+/),
+        more: fold([app.genericName, app.keywords?.join(" "), app.id].join(" ")).split(/[\s\-_.;,]+/), about: fold(app.comment)}))
+    function score(it, token) {
+        if (it.name.startsWith(token)) return 120
+        if (it.words.some(w => w.startsWith(token))) return 95
+        if (it.more.some(w => w.startsWith(token))) return 55
+        if (it.name.includes(token)) return 45
+        return token.length > 2 && it.about.includes(token) ? 20 : 0
+    }
+    // letters in order even if some are missing: "frefox" also finds Firefox
+    function loose(name, token) { let at = 0; for (const c of token) { at = name.indexOf(c, at) + 1; if (!at) return false } return true }
+    function search(text) {
+        const tokens = fold(text.trim()).split(/\s+/).filter(t => t)
+        if (!tokens.length) return all
+        let found = index.map(it => { const s = tokens.map(t => score(it, t)); return {app: it.app, s: s.includes(0) ? 0 : s.reduce((a, b) => a + b) / s.length + weight(it.app.id) + (it.name === tokens.join(" ") ? 60 : 0)} }).filter(f => f.s)
+        if (!found.length && tokens.join("").length > 3) found = index.filter(it => loose(it.name, tokens.join(""))).map(it => ({app: it.app, s: weight(it.app.id)}))
+        return found.sort((a, b) => b.s - a.s || a.app.name.localeCompare(b.app.name)).map(f => f.app)
+    }
+    // Through `nakar run`: programs do not inherit what is only for our windows
+    // Games ask for the powerful card, when there are two; `strong` asks for it for anything else
+    function execute(entry, strong) { Quickshell.execDetached({command: [bin, "run"].concat(strong || entry.categories?.includes("Game") ? ["--strong"] : [], entry.command), workingDirectory: entry.workingDirectory}) }
+    function launch(app, strong) {
+        execute(app, strong)
+        const u = Object.assign({}, usage); u[app.id] = [(u[app.id]?.[0] ?? 0) + 1, Date.now()]
+        usage = u; uses.setText(JSON.stringify(u))
+    }
+
+    // ── the bar: pinned items in place, followed by other open apps ──
+    function entry(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id) }
+    function key(id) { return entry(id)?.id ?? id }
+    readonly property var groups: {
+        const g = {}
+        for (const w of windows?.list ?? []) { const k = key(w.app); (g[k] = g[k] || []).push(w) }
+        return g
+    }
+    readonly property var dock: { const p = pinned.map(a => a.id); return showRunning ? p.concat(Object.keys(groups).filter(k => !p.includes(k))) : p }
+    function info(id) {
+        const a = DesktopEntries.byId(id), w = groups[id] ?? []
+        return {id: id, app: a, name: a?.name ?? w[0]?.title ?? id, icon: a?.icon || w[0]?.icon || "application-x-executable", pinned: isPinned(id), windows: w, active: w.some(x => x.active), waiting: w.some(x => x.waiting)}
+    }
+}

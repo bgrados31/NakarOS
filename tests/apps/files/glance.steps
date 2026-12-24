@@ -1,0 +1,30 @@
+V=$HOME/rapida; mkdir -p "$V/carpeta/sub"; touch "$V/carpeta/a" "$V/carpeta/b" "$V/carpeta/.c" "$V/vacio.txt"
+magick -size 1600x900 xc:'#283c5a' -fill '#ff4655' -draw 'circle 800,450 800,150' "$V/1 foto.png"; magick -size 320x200 xc:red xc:blue xc:green -set delay 12 -loop 0 "$V/2 anima.gif"
+python3 - "$V" <<'P'
+import sys
+q=sys.argv[1]; o=[b"<</Type/Catalog/Pages 2 0 R>>",b"<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>"]+[b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 425 550]/Contents %d 0 R/Resources<</Font<</F 7 0 R>>>>>>"%n for n in (5,6)]
+o+=[b"<</Length %d>>stream\n%s\nendstream"%(len(s),s) for s in (b"BT /F 28 Tf 40 480 Td (Pagina uno) Tj ET",b"BT /F 28 Tf 40 480 Td (Pagina dos) Tj ET")]+[b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+d=b"%PDF-1.4\n"; pos=[]
+for i,x in enumerate(o,1): pos.append(len(d)); d+=b"%d 0 obj%s endobj\n"%(i,x)
+x=len(d); d+=b"xref\n0 %d\n0000000000 65535 f \n"%(len(o)+1)+b"".join(b"%010d 00000 n \n"%p for p in pos)+b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF"%(len(o)+1,x)
+open(q+"/3 informe ñ.pdf","wb").write(d)
+open(q+"/6 codigo.py","w").write("# ñandú\n"+"".join(f"def f{i}(x):\n    return x * {i}\n" for i in range(60)))
+open(q+"/7 grande.log","w").write("línea de registro\n"*12000); open(q+"/8 binario.bin","wb").write(bytes(range(256))*10); open(q+"/9 rota.png","w").write("esto no es una imagen")
+P
+ffmpeg -loglevel error -f lavfi -i sine=440:d=2 "$V/4 tono.wav"; ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -t 2 -pix_fmt yuv420p "$V/5 video.mp4"; (cd "$V" && bsdtar -a -cf comprimido.zip "6 codigo.py" carpeta); cp "$M/protegido.7z" "$V/"
+ver() { sel "$1"; presses 57; sleep "${2:-.4}"; }
+begin "$V" 1.5; sel; presses 57; check "Space with nothing selected: does not open" '"preview":""'
+ver "1 foto.png"; check "Space: the photo enlarged" '"preview":"1 foto.png|'; photo foto; presses 106; check "→ the next one, and selects it" '"sel":"2 anima.gif".*"preview":"2 anima.gif|'
+presses 106; check "a broken image does not hang it" '"preview":"9 rota.png|'; sleep .4; photo rota; presses 105; check "← the previous one" '"preview":"2 anima.gif|'; presses $ESC; check "Esc closes and stays selected" '"sel":"2 anima.gif".*"preview":""'
+ver "3 informe ñ.pdf"; check "PDF: its first page" '"preview":"3 informe ñ.pdf|pdf"'; sleep .4; photo pdf; presses $ESC
+ver "7 grande.log"; check "text" '"preview":"7 grande.log|text"'; photo text; presses $ESC; ver "6 codigo.py"; check "code" '"preview":"6 codigo.py|text"'; photo codigo; presses $ESC
+ver "4 tono.wav" 1; photo sound; check "sound" '"preview":"4 tono.wav|'; presses 57; check "Space again: closes" '"preview":""'
+ver "5 video.mp4" 1; photo video; check "video" '"preview":"5 video.mp4|'; presses $ESC
+ver "8 binario.bin"; check "what cannot be previewed, says so" '"preview":"8 binario.bin|none"'; photo binario; presses $ESC
+ver comprimido.zip; check "an archive: what it contains" '"preview":"comprimido.zip|archive"'; photo comprimido; presses $ESC
+ver protegido.7z; check "with password" '"preview":"protegido.7z|archive"'; photo protegido; presses $ESC
+ver carpeta; check "a folder" '"preview":"carpeta|dir"'; photo folder; presses $ESC
+ver vacio.txt; check "an empty file" '"preview":"vacio.txt|text"'; presses $ENTER; check "Enter: closes the preview" '"preview":""'; open "… and opens it with its app" "vacio.txt"
+echo x >"$V/se borra.txt"; check "one that appears" '"n":14,'; ver "se borra.txt"; check "… is visible" '"preview":"se borra.txt|'; rm "$V/se borra.txt"; check "if it disappears, the preview closes" '"preview":""'
+ver "1 foto.png"; presses $CTRL+30; presses $DEL; sleep .3; si "with the preview open, Del deletes nothing" [ -f "$V/1 foto.png" ]; presses $ESC
+ver "3 informe ñ.pdf"; for x in 700x640 420x700 320x640 1000x380 200x400; do size $x; sleep .4; photo $x; done; check "stays open at all sizes" '"preview":"3 informe ñ.pdf|pdf"'; close

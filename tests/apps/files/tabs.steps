@@ -1,0 +1,18 @@
+begin "$M" 1.5; check "one tab" '"tabs":"mezcla"'
+sel "a b c.txt"; presses $CTRL+20; check "Ctrl+T: another in the same folder, with nothing selected" '"sel":"".*"tabs":"mezcla|mezcla","which":1'
+cd_ "$M/sub carpeta"; sel otra
+presses $CTRL+15; check "Ctrl+Tab: the first one, with what it had selected" '"dir":"[^"]*/mezcla".*"sel":"a b c.txt".*"which":0'
+presses $CTRL+15; check "… and the second one, with its own" '"dir":"[^"]*/sub carpeta".*"sel":"otra".*"tabs":"mezcla|sub carpeta","which":1'
+presses $ALT+105; check "each with its own history" '"dir":"[^"]*/mezcla".*"which":1'
+probe search foto >/dev/null; sleep .4; presses $CTRL+$SHIFT+15; check "the search belongs to its tab" '"n":21.*"which":0'; presses $CTRL+15; check "… and comes back with it" '"n":1,'
+probe search "" >/dev/null; sleep .3; BUTTON=middle click $(at "sub carpeta"); check "middle click on a folder" '"tabs":"mezcla|mezcla|sub carpeta","which":2'
+sel otra; act openTab .6; check "\"Open in new tab\"" '"tabs":"mezcla|mezcla|sub carpeta|otra","which":3'
+presses $CTRL+2; check "Ctrl+1" '"which":0'; presses $CTRL+4; check "Ctrl+3" '"which":2'; presses $CTRL+10; check "Ctrl+9 without a ninth: nothing" '"which":2'
+probe closeTab 0 >/dev/null; check "closing another: stays on its own" '"dir":"[^"]*/sub carpeta".*"tabs":"mezcla|sub carpeta|otra","which":1'
+presses $CTRL+17; check "Ctrl+W: closes this one and shows the next one" '"dir":"[^"]*/otra".*"tabs":"mezcla|otra","which":1'
+presses $CTRL+$SHIFT+20; check "Ctrl+Shift+T reopens it" '"dir":"[^"]*/sub carpeta".*"tabs":"[^"]*sub carpeta'
+for i in 1 2 3; do presses $CTRL+20; done; photo six
+probe soltar "$M/LEEME" "$M/sub carpeta" 1 3 true false >/dev/null
+for x in 700x640 420x700 260x600; do size $x; sleep .3; photo $x; done; check "the six were still there" '"which":5'
+for i in 1 2 3 4 5; do presses $CTRL+17; done; check "closing down to one" '"tabs":"mezcla"'
+presses $CTRL+17; sleep .8; if alive; then ko "Ctrl+W on the last one closes the window" "follows"; close; else ok "Ctrl+W on the last one closes the window"; fi

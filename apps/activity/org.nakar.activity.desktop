@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Activity
+Comment=Open apps, computer performance, and startup programs
+Exec=nakar app activity
+Icon=org.nakar.activity
+Terminal=false
+Categories=System;Monitor;
+Keywords=task manager;processes;performance;cpu;memory;ram;disk;network;startup;activity;
+StartupWMClass=org.nakar.activity

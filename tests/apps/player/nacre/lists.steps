@@ -1,0 +1,11 @@
+begin; list; section 2; key 29+30; check "Ctrl+A: todas" '"chosen":9'; key 1; check "Esc: ninguna" '"chosen":0'
+key 108 108; ver 'c.list.toggle(1, false)' >/dev/null; ver 'c.list.toggle(3, true)' >/dev/null; check "from one to another" '"chosen":3'; key 1
+section 5; ver 'c.askList(l.albums[0].items.map(i => i.path))' >/dev/null; check "asks for the name" '"question":true'; key 47 23 30 36 18; key 28
+check "new list" '"lists":2'; si "saved as .m3u8" grep -q '^../A/1.mp3$' "$M/Listas/viaje.m3u8"
+ver 'l.addTo("viaje", [l.albums[1].items[0].path, l.albums[0].items[0].path])' >/dev/null; sleep .5; equal "adding does not duplicate" 4 grep -c '^\.\.' "$M/Listas/viaje.m3u8"
+ver 'c.show(l.lists.find(x => x.name === "viaje"))' >/dev/null; check "opens" '"open":"viaje".*"rows":4'; sleep .4; photo list
+drag 1238 348 1238 464; sleep .6; equal "dragging reorders it" "../A/2.mp3" sed -n 2p "$M/Listas/viaje.m3u8"
+ver 'l.renameList("viaje", "Para trabajar")' >/dev/null; check "does not overwrite another playlist" 'Ya hay una lista'; check "both remain" '"lists":2'
+ver 'l.dropList("viaje")' >/dev/null; check "is removed" '"lists":1'; si "without deleting songs" test -e "$M/A/1.mp3"
+ver 'win.setFav([l.items[0].path, l.items[1].path], true)' >/dev/null; equal "favorites" 2 ver 'l.lists[0].items.length'
+ver 'c.menu.close()' >/dev/null; section 2; BUTTON=right click 400 200; check "right click: menu" '"menu":true'; sleep .3; photo menu; key 1; check "Esc closes it" '"menu":false'

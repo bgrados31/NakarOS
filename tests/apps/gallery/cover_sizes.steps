@@ -1,0 +1,2 @@
+C=$HOME/Pictures/Screenshots; mkdir -p "$C"; cp "$F/a normal.png" "$C/2026_10_08_12_30_00_screenshot.png"
+for t in 1500x900 1100x640 900x640 700x640 700x260 1000x380 560x700 480x420 320x640 200x400 120x300 1080x1040 760x1000 400x900; do size $t; begin "" 1; photo $t; close; done

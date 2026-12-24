@@ -1,0 +1,49 @@
+begin "" 1.5
+check "arranca lista" '"ready":true'
+
+# Go to Library → On this computer and play the 4 local songs
+probe lib local >/dev/null; sleep .5
+check "finds local music" '"libN":4'
+probe playFirst >/dev/null; sleep .6
+check "local song plays" '"state":"playing"'
+check "queue loaded with 4 songs" '"queueN":4'
+check "loads embedded lyrics" '"lyricsN":5'
+
+# Open Now Playing view with lyrics and then with queue
+probe playing true >/dev/null; sleep .4
+photo playing-lyrics; rule playing-lyrics
+probe nowPlayingPanel queue >/dev/null; sleep .3
+photo playing-queue; rule playing-queue
+
+# Pause and verify it actually pauses
+probe pause >/dev/null; sleep .3
+check "pausa correctamente" '"state":"paused"'
+
+# Return to Home (with Continue listening card + Mixes + Radios)
+probe ir start >/dev/null; sleep .5
+photo start; rule start
+
+# Open daily mix
+probe openMix >/dev/null; sleep .4
+photo detail-mix; rule detail-mix
+
+# Radios and progressive search
+probe ir radios >/dev/null; sleep .5
+check "loads radios from Radio Browser" '"radiosN":2'
+photo radios; rule radios
+
+probe search Sol >/dev/null; sleep .6
+check "finds songs when searching" '"searchesN":'
+photo search; rule search
+probe search "" >/dev/null
+
+# Podcasts and sound settings
+probe ir podcasts >/dev/null; sleep .4
+photo podcasts; rule podcasts
+
+probe openAudio >/dev/null; sleep .3
+check "opens sound dialog" '"audioOpen":true'
+photo audio-dialog
+probe closeAudio >/dev/null; sleep .2
+
+close

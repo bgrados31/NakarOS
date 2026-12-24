@@ -1,0 +1,1 @@
+{"api":1,"name":"Mezcla","widgets":[{"use":"nakar:Clock","width":300,"height":100},{"use":"widgets/Bad.qml","width":90,"height":90,"x":"right"}]}

@@ -1,0 +1,12 @@
+mkdir "$HOME/cerrada"; echo x >"$HOME/cerrada/x"; chmod 0 "$HOME/cerrada"; mkdir "$HOME/lectura"; echo x >"$HOME/lectura/x"; chmod 555 "$HOME/lectura"; begin "$F"
+cd_ "$HOME/cerrada" 1; check "no permission: says so" '"empty":"SIN PERMISO"'; photo cerrada; probe menuDe folder >/dev/null; si "… without \"New folder\"" sh -c '! printf %s "$1" | grep -q "Nueva carpeta"' - "$(st)"; presses $ESC
+cd_ "$HOME/lectura" 1; check "a read-only one" '"can":false'; act mkdir; check "… cannot create, and says so" '"notice":"Aquí no se puede crear nada"'
+mkdir -p "$HOME/temporal/dentro"; cd_ "$HOME/temporal/dentro"; rm -r "$HOME/temporal"; check "the open folder disappears: goes to the remaining one" '"dir":"~"'
+cd_ "$F/vacia"; check "empty" '"empty":"CARPETA VACÍA"'; photo vacia
+# 3040 elementos
+cd_ "$F/muchos" 1.5; check "3040 elementos" '"n":3040,"ready":true'; a=$(probe redoMs); presses $CTRL+30; b=$(probe redoMs); echo "    lay out: $a ms; with all selected: $b ms"; si "selecting all does not stall" [ "$b" -lt $((a * 3 + 40)) ]; si "fast" [ "$a" -lt 400 ]
+sel; probe lower 60000 >/dev/null; sleep .6; photo down; check "lower" '"y":[1-9][0-9][0-9][0-9]'; presses 107; check "End: the last one" '"sel":"archivo_2995.xyz"'
+presses $CTRL+78; check "Ctrl++: larger" '"cards":"275x110"'; presses $CTRL+11; check "Ctrl+0: as before" '"cards":"250x100"'
+ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -t 2 -pix_fmt yuv420p "$F/Fotos/v.mp4"; magick -size 2000x2000 plasma: "$F/Fotos/grande.png"; cd_ "$F/Fotos" 1.5; check "a video and a large photo: with their thumbnail" '"minis":2' 8; photo thumbnails
+# what takes up space
+echo "lo mismo" >"$F/x1.txt"; cp "$F/x1.txt" "$F/mezcla/x2.txt"; cd_ "$F"; act space 1.5; check "what takes space here" '"space":"big|[5-9]|0"'; photo space; probe spaceMode same >/dev/null; check "the duplicates" '"space":"same|[0-9]' 8; sleep .5; photo repeated; presses $ESC; check "Esc closes it" '"space":""'; close; chmod 755 "$HOME/cerrada" "$HOME/lectura"

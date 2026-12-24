@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Calculations and unit conversion
+Exec=nakar app calculator
+Icon=org.nakar.calculator
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=calculate;math;sum;add;subtract;percent;units;convert;kilos;pounds;meters;inches;degrees;
+StartupWMClass=org.nakar.calculator

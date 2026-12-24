@@ -1,0 +1,10 @@
+begin "$X/Gastos.xlsx"; check opens '"family":"sheet"'; check "on the first cell" '"sheet":"0~A1~Gastos de la casa'
+key $DOWN $DOWN $DOWN $RIGHT; check "moves" '"sheet":"0~B4~04/01/2026'; key $RIGHT $RIGHT; check "with its format" '"sheet":"0~D4~19,75 €'
+key $SHIFT+$DOWN $SHIFT+$DOWN; check "selects and sums" '"sheet":"0~D4:D6~[^"]*Suma 81'; photo sum
+key $CTRL+46; copied "copies for another sheet" "$(printf '19,75 €\n27,00 €\n34,25 €')"
+key $CTRL+$END; check "at the end" '"sheet":"0~E62~'; key $CTRL+$START; check "at the start" '"sheet":"0~A1~'
+act sheet:1 .5; check "another sheet" '"sheet":"1~A1~Notas'; act home; doc "Gastos.xlsx"; check "remembers the sheet" '"sheet":"1~'; act sheet:0 .4
+ver 'win.find("luz")' >/dev/null; check "busca" '"hits":[1-9]'; check "and goes to it" '"sheet":"0~A4~Luz'; photo searches; key $ENTER; check "the next one" '"sheet":"0~A12~Luz'
+key $ESC; act zoomIn; act zoomIn; [ "$(ver 'win.table.mag')" = 1.2 ] && ok "larger" || ko "larger" "$(ver 'win.table.mag')"
+doc "Lecturas.csv" .3; key $CTRL+$END; check "twenty thousand rows, at the end" '"sheet":"0~D20001~\(Bahía\|Puerto\|Playa\)'; photo long
+act all .8; check "all selected, with their count" '"sheet":"0~A1:D20001~[^"]*80\.\?004 datos'

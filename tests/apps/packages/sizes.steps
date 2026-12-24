@@ -1,0 +1,5 @@
+begin "" 1
+for t in 320x640 420x760 700x260 700x700 1000x700 1500x950; do
+    size $t; act home; photo $t-start; rule $t-start; open "$D/viaje.zip"; photo $t-inside; rule $t-inside; sel leeme.txt datos.bin; sleep .2; photo $t-chosen; act extract 1; probe respond both true >/dev/null; sleep .7; photo $t-done; act view:list; sleep .2; photo $t-list; rule $t-list; act view:cards
+    act home; probe receive "$HOME/Documentos/Mis cosas|$D/uno.zip" >/dev/null; sleep .5; photo $t-create; rule $t-create; act home; open "$D/viaje.zip"; act convert; sleep .2; photo $t-convert; presses $ESC; check "a $t" '"convert":false.*"n":5'
+done; si "still open" alive; close

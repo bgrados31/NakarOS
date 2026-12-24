@@ -1,0 +1,25 @@
+{
+ "version": "0.1.0",
+ "date": "2026-12-24",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "The first version of NakarOS.",
+   "new": [
+    "A desktop of its own, light and dark, with themes you can swap whole",
+    "Twelve applications made for it: files, documents, gallery, music, store, and more",
+    "Nako, the crab that lives in the bar and lends a claw",
+    "An installer that leaves Windows where it is and chooses the right graphics driver"
+   ]
+  },
+  "es": {
+   "summary": "La primera versión de NakarOS.",
+   "new": [
+    "Un escritorio propio, claro y oscuro, con temas que se cambian enteros",
+    "Doce aplicaciones hechas para él: archivos, documentos, galería, música, tienda y más",
+    "Nako, el cangrejo que vive en la barra y echa una pinza",
+    "Un instalador que deja Windows en su sitio y elige el controlador adecuado para tu gráfica"
+   ]
+  }
+ }
+}

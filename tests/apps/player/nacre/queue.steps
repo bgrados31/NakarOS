@@ -1,0 +1,15 @@
+begin; list; section 3; click 100 190; sleep .4; key 108 28; check "plays the album" '"queue":\["Bruma","Cala"\]'
+ver 'win.queueNext(l.albums[1].items.slice(0, 1))' >/dev/null; check "up next" '"queue":\["Dársena","Bruma","Cala"\]'
+ver 'win.queueLast([l.byPath[win.curPath], l.albums[1].items[1], l.albums[0].items[1]])' >/dev/null; check "at the end: without duplicates and without touching what is playing" '"plays":"Alba".*"queue":\["Dársena","Cala","Espigón","Bruma"\]'
+key 46; check "C: opens what is coming" '"home":false,"panel":"queue"'; sleep .5
+drag 1225 148 1225 262; check "dragging reorders the queue" '"queue":\["Cala","Espigón","Dársena","Bruma"\]'
+click 800 200; check "a click jumps to that one" '"plays":"Espigón"'
+check "when finished, plays the next one" '"plays":"Dársena"' 6
+key 31; check "S: shuffle" '"chance":true'; equal "shuffle neither loses nor repeats" 5 ver 'win.order.filter((p, i, a) => a.indexOf(p) === i).length'
+ver 'win.queueNext([l.items.find(i => i.title === "Faro")])' >/dev/null; equal "up next also when shuffled" Faro ver 'win.upNext[0].title'
+key 109; check "PgDn: the next one is that" '"plays":"Faro"'
+key 31 57; check "Espacio: pausa" '"playing":false'; close
+begin; check "on reopen, the queue is still there paused" '"home":true.*"plays":"Faro","playing":false.*"de":"Orilla"'
+key 57; check "and keeps playing" '"playing":true'
+ver 'win.trash([win.curPath])' >/dev/null; check "to the trash" '"songs":8.*PAPELERA'
+si "the file is gone" test ! -e "$M/B/3.mp3"; sleep .5; key 29+44; check "Ctrl+Z: returns" '"songs":9' 6

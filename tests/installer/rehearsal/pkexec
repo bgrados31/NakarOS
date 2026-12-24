@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# No permission is needed for made-up disks
+[[ $1 != systemd-inhibit ]] || while [[ $2 == --* ]]; do set -- "$1" "${@:3}"; done
+[[ $1 != systemd-inhibit ]] || shift
+exec "$@"

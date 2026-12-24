@@ -1,0 +1,21 @@
+U=$HOME/deshacer; mkdir -p "$U/dentro"; echo uno >"$U/uno.txt"; echo dos >"$U/dos ñ.txt"; begin "$U"
+z() { presses $CTRL+44; sleep .4; }
+z; check "nothing done: says so" '"notice":"No hay nada que deshacer"'
+sel uno.txt; presses $CTRL+46; cd_ "$U/dentro"; presses $CTRL+47; check "paste a copy" '"n":1,'
+sel; probe menuDe folder >/dev/null; check "the menu offers to undo it" '"menu":"Deshacer copiar'; presses $ESC
+z; check "Ctrl+Z: the copy goes away" '"n":0,.*"notice":"Deshecho: copiar'; si "… and the original remains" [ -f "$U/uno.txt" ]
+presses $CTRL+21; check "Ctrl+Y: copies it again" '"n":1,.*"notice":"Rehecho'; z
+cd_ "$U"; sel "dos ñ.txt"; presses $CTRL+45; cd_ "$U/dentro"; presses $CTRL+47; has "relocate" "$U/dentro/dos ñ.txt"; z; has "undo move: returns to its folder" "$U/dos ñ.txt"
+cd_ "$U"; sel uno.txt; presses 60; write cambiado.txt; z; check "undo rename, and stays selected" '"sel":"uno.txt"'; none "… the other is gone" "$U/cambiado.txt"
+sel uno.txt "dos ñ.txt"; presses $DEL; check "Del two" '"n":1,'; z; check "both come back" '"n":3,.*"notice":"Deshecho: tirar 2 elementos'
+act mkdir; write Temporal; has "new folder" "$U/Temporal"; z; none "undo new folder" "$U/Temporal"
+sel uno.txt; presses $CTRL+32; has "duplicate" "$U/uno (copia).txt"; z; none "undo duplicate" "$U/uno (copia).txt"
+z; z; z; check "runs out: says so" '"notice":"No hay nada que deshacer"'
+sel uno.txt; presses 60; write otro.txt; echo nuevo >"$U/uno.txt"; z; check "the name was taken meanwhile: says so" '"notice":"No se pudo'
+si "… and overwrites none" [ "$(cat "$U/uno.txt" "$U/otro.txt" | tr '\n' ' ')" = "nuevo uno " ]
+# several names at once
+V=$HOME/varios; mkdir "$V"; touch "$V/IMG_20.png" "$V/IMG_3.png" "$V/IMG_7.png" "$V/otra.txt"; cd_ "$V" 1; sel IMG_3.png IMG_7.png IMG_20.png
+presses 60; check "F2 with three: suggests numbering them" '"several":"IMG 1.png|IMG 2.png|IMG 3.png"'; photo varios
+probe name number "Playa #" >/dev/null; presses $ENTER; sleep .4; order "… with another name" "Playa 1.png|Playa 2.png|Playa 3.png|otra.txt"; check "… stay selected and says so" '"notice":"3 '
+z; order "Ctrl+Z: the previous ones" "IMG_3.png|IMG_7.png|IMG_20.png|otra.txt"
+sel IMG_3.png IMG_7.png; presses 60; probe name replace "IMG_" >/dev/null; check "remove a piece" '"several":"3.png|7.png"'; probe name number "x/#" >/dev/null; check "an impossible name does not let you continue" '|CHOCAN"'; presses $ENTER; presses $ESC; si "… and did nothing" [ -f "$V/IMG_3.png" ]; close

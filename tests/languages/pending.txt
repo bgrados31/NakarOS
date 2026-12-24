@@ -1,0 +1,8 @@
+# Folders and files whose strings do not go through qsTr / t / tr! yet. Emptied over time; none remain at the end.
+apps/settings/tactical
+apps/files/tactical
+apps/documents/tactical
+apps/gallery/tactical
+apps/packages/tactical
+apps/player/tactical
+apps/store/tactical

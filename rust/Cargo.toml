@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["nakar", "service", "machine", "watchers", "images", "recorder", "language", "session", "update", "paste", "media", "desktop", "files", "library", "finder", "packages", "settings", "documents", "store", "music", "activity", "orders", "voice", "agent", "sky", "helpers", "installer"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"

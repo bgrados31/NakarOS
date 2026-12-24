@@ -1,0 +1,41 @@
+begin "" 1.2
+check "cover ready with catalog" '"ready":true.*"page":"start"'
+sleep .4; photo cover
+
+probe collection windows >/dev/null
+check "opens Newly arrived from Windows collection" '"collection":"windows"'
+sleep .3; photo collection
+key $ESC; sleep .2
+check "Esc returns to home" '"collection":""'
+
+probe ir explore >/dev/null
+check "pasa a Explorar" '"page":"explore"'
+probe cat Graphics >/dev/null
+check "filters Drawing and design category" '"catKey":"Graphics"'
+sleep .3; photo explore
+probe originCat nix >/dev/null
+check "switches to Nix source in Explore" '"catOrigin":"nix"'
+sleep .3; photo explore-nix
+probe originCat flathub >/dev/null
+
+# Search: Windows equivalence (Photoshop -> GIMP) and typo (frefox -> Firefox)
+probe search photoshop >/dev/null
+check "searching photoshop shows equivalence and GIMP" '"eq":"Photoshop".*"firstHit":"org.gimp.GIMP"'
+sleep .3; photo search-photoshop
+probe search winrar >/dev/null
+check "searching winrar points to NakarOS Packages" '"eqApp":"packages"'
+probe search frefox >/dev/null
+check "buscar frefox corrige a firefox" '"corrected":"firefox".*"firstHit":"org.mozilla.firefox"'
+
+# Full card + screenshot viewer
+probe entry org.gimp.GIMP flathub >/dev/null
+check "opens GIMP card with screenshots and permissions" '"entry":"org.gimp.GIMP","listEntry":true.*"entryShots":2.*"trust":"medium"'
+sleep .4; photo entry
+probe viewer >/dev/null
+check "opens screenshot viewer" '"viewer":true,"viewerIdx":0'
+sleep .3; photo viewer
+key $RIGHT; sleep .2
+check "flecha derecha avanza captura" '"viewer":true,"viewerIdx":1'
+key $ESC; sleep .2
+check "Esc closes the viewer" '"viewer":false'
+si "still alive" alive; close

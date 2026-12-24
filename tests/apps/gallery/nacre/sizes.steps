@@ -1,0 +1,5 @@
+begin; list
+for t in 320x480 360x640 700x400 900x600 1500x1000; do
+    size $t; ver 'win.goHome()' >/dev/null; section 1; sleep .4; photo $t-photos; rule $t-photos; section 2; sleep .4; photo $t-albums; rule $t-albums
+    ver 'win.openIn(l.items, l.items[1].path)' >/dev/null; sleep .5; photo $t-viewer; key 18; sleep .6; photo $t-editor; rule $t-editor; key 1; sleep .2
+done; si "still open" alive

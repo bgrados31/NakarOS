@@ -1,0 +1,14 @@
+F=$F/música
+for f in "03 tono.ogg" "01 Con carátula.mp3" "04 tono.WAV" "05 tono.m4a"; do begin "$F/$f" .5; check "plays \"$f\"" "\"name\":\"$f\",\"playing\":true"; close; done
+begin "$F/01 Con carátula.mp3"; check "title, artist and cover art from the file" '"n":6,.*"title":"Canción con carátula","artist":"Agente QA","cover":true'
+open "$F/02 Sin etiquetas, nombre larguísimo para ver cómo se recorta el título.flac"; check "without tags: the file name" '"title":"02 Sin etiquetas.*"cover":false'
+open "$F/sin_extension"; check "without extension: on top and plays" '"i":0,"name":"sin_extension","playing":true'
+open "$F/06 roto.mp3"; check "broken: says so and does not play" '"playing":false,"failed":true'
+open "$F/03 tono.ogg"; probe rep 2; sleep 4.8; check "repeat this file" '"name":"03 tono.ogg","playing":true'
+probe rep 0; check "when finished, the next one" '"name":"04 tono.WAV"' 6
+open "$F/05 tono.m4a"; check "without repeat: stops at the last one, which is broken" '"name":"06 roto.mp3","playing":false,"failed":true' 7
+probe rep 1; open "$F/05 tono.m4a"; check "repeat folder: skips the broken one" '"i":0,"name":"01 Con carátula.mp3","playing":true' 7
+probe rep 0; open "$F/04 tono.WAV"; key 109 109; check "manually: stays on the broken one and says so" '"name":"06 roto.mp3","playing":false,"failed":true'
+cp "$F/04 tono.WAV" "$F/07 temporal.wav"; sleep .6; open "$F/07 temporal.wav" 1; rm "${F:?}/07 temporal.wav"; check "borrado mientras suena" '"n":6'
+mkdir "$HOME/otra"; cp "$F/03 tono.ogg" "$HOME/otra/x.ogg"; open "$HOME/otra/x.ogg"; check "another folder" '"name":"x.ogg","playing":true,"failed":false,"n":1'
+open "$HOME/not-found/y.mp3"; check "folder that does not exist" '"name":"y.mp3","playing":false,"failed":true'; close

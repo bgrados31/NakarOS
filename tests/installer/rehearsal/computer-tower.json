@@ -1,0 +1,1 @@
+{"name": "", "processor": "AMD Ryzen 7 9800X3D", "memory": 31900, "laptop": false, "cards": [{"name": "NVIDIA GeForce RTX 5070 Ti", "maker": "NVIDIA", "strong": true, "virtual": false}, {"name": "AMD Radeon", "maker": "AMD", "strong": false, "virtual": false}], "nvidia": true, "two": true}

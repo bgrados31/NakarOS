@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stands in for `nakar` in the installer's screens: made-up disks, and an installation that only moves the bar. The rest goes to the real one.
+here=$(dirname "$0")
+case "$1 $2" in
+"installer places") "$REAL" "$@" | jq -c '.formats = ["en_GB", "en_US", "es_AR", "es_ES", "es_MX", "es_PE"] | .countries = {"es": {"US": "Estados Unidos", "MX": "México", "PE": "Perú", "ET": "Etiopía"}}' ;;
+"installer place") [[ -z ${NOWHERE:-} ]] && echo '{"zone":"America/Lima"}' || echo '{}' ;;
+"installer computer") exec cat "$here/computer-${COMPUTER:-two}.json" ;;
+"installer disks") sleep "${SLOW:-0}"; [[ -z ${BLIND:-} ]] && exec cat "$here/${DISKS:-laptop}.json"; exit 1 ;;
+"installer install")
+    cat >"$HOME/answers.json"
+    say() { printf '{"state":"%s","stage":"%s","done":%s,"pid":%s,"error":"%s","detail":"%s"}' "$1" "$2" "$3" $$ "${4:-}" "${5:-}" >"$HOME/run/i"; mv "$HOME/run/i" "$HOME/run/installer.json"; }
+    say working shrink 0.03; sleep .7; say working copy 0.42; sleep 1.2
+    if [[ -n ${FAILS:-} ]]; then say failed copy 0.42 copy 'nixos-install: error: writing to file: No space left on device'; exit 1; fi
+    say done finish 1 ;;
+*) exec "$REAL" "$@" ;;
+esac

@@ -1,0 +1,17 @@
+begin "" 1; check "at start, the archives in Downloads" '"mode":"home".*"n":8,"ready":true,"groups":"En Descargas:8"'; photo start
+sel viaje.zip; presses $ENTER; check "Enter opens it" '"mode":"open","convert":false,"file":"~/Descargas/viaje.zip","dir":"/","n":5,"ready":true'; check "… with its counts" '"info":"zip|9|3|false|1|true"'
+order "folders first" "Fotos|Textos|año ñandú.txt|datos.bin|leeme.txt"
+presses $BACKSPACE; check "Backspace returns to the start" '"mode":"home"'; check "… and is now in recents" '"groups":"Abierto hace poco:1,En Descargas:7"'
+open "$D/viaje.zip"; sel Fotos; presses $ENTER; check "Enter enters a folder" '"dir":"/Fotos","n":4'; check "photos inside have thumbnails" '"minis":3'
+sel verano; act open; check "… and in another" '"dir":"/Fotos/verano","n":1'; act up; check "going up leaves the previous one selected" '"dir":"/Fotos".*"sel":"verano"'; act home
+open "$D/viaje.zip"; probe search foto >/dev/null; check "search looks through the whole archive" '"n":4.*"searches":"foto"'; probe search NANDU >/dev/null; check "… without accents" '"n":1'; probe search zzz >/dev/null; check "… and if nothing matches, says so" '"empty":"SIN RESULTADOS"'
+probe search playa >/dev/null; sleep .2; sel playa.png; act parentOf; check "go to its folder from search" '"dir":"/Fotos/verano".*"sel":"playa.png".*"searches":""'
+probe enter / >/dev/null; act sort:size-desc; order "by size, counting what folders hold" "Fotos|Textos|datos.bin|leeme.txt|año ñandú.txt"; act sort:name; act view:list; photo list; act view:cards
+sel leeme.txt; act look .8; check "quick preview shows a file from inside" '"preview":"leeme.txt|list"'; photo glance; presses $ESC; check "Esc closes it" '"preview":""'
+act home; open "$D/linux.tar.gz"; check "a TAR.GZ" '"info":"tar.gz|9|3|false|1|true"'
+act home; open "$D/partes.zip.001"; check "a split one, from the first part" '"info":"zip|2|0|false|2|false"'; act mkdir; check "… is not modified, and says so" '"notice":"Un paquete en partes no se puede cambiar"'
+act home; open "$D/roto.zip"; check "a damaged one" '"bad":"damaged".*"empty":"ESTÁ DAÑADO"'; photo roto
+act home; echo hola >"$D/falso.zip"; open "$D/falso.zip"; check "one that is not an archive" '"bad":"[a-z]\+"'
+open "$D/no está.zip"; check "one that does not exist" '"bad":"[a-z]\+"'; si "still open" alive; close
+begin "$D/viaje.zip"; check "opening from outside goes straight to the archive" '"mode":"open".*"n":5'; close
+begin "$HOME/Documentos/Mis cosas"; check "a folder from outside is prepared for compression" '"mode":"make".*"create":"Mis cosas|~/Documentos|zip|1"'; close

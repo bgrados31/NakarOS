@@ -1,0 +1,23 @@
+[package]
+name = "nakar-music"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+fastrand = "2"
+glib = "0.21"
+gstreamer = "0.24"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff"] }
+libc = "0.2"
+md5 = "0.8"
+nakar-library = { path = "../library" }
+nakar-language = { path = "../language" }
+nakar-media = { path = "../media" }
+percent-encoding = "2"
+roxmltree = "0.21"
+rustix = { version = "1", features = ["fs", "process"] }
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+zbus.workspace = true

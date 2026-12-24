@@ -1,0 +1,14 @@
+A=$P/IMG_20260114_101500.jpg; before=$(md5sum <"$A")
+begin "$A"; check "open" '"list":true'; key 18; check "E: editar" '"editor":true'; sleep .6
+ver 'e.step({light: 0.3})' >/dev/null; ver 'e.filter(e.filters[1].v)' >/dev/null; check "a filter changes the controls" '"changes":{[^}]*"warm":-0.25.*"steps":2'
+key 29+44; check "Ctrl+Z: one step back" '"changes":{"light":0.3}'; key 29+44; check "and another: back to how it was" '"changes":{},'; key 29+21; check "Ctrl+Y: redo" '"changes":{"light":0.3}'; key 29+44
+ver 'void (e.tab = "crop")' >/dev/null; sleep .5; photo crop
+drag 18 121 280 300; equal "dragging the corner crops" true ver 'e.crop[0] > 0.1 && e.crop[1] > 0.1 && e.crop[2] < 0.9'; photo cropped
+ver 'e.set({crop: [0.1, 0.2, 0.5, 0.4]})' >/dev/null; key 19; equal "when rotating, the crop rotates with it" "0.4,0.1,0.4,0.5" ver 'e.crop.map(v => Math.round(v * 100) / 100)'
+key 42+19; equal "and returns" "0.1,0.2,0.5,0.4" ver 'e.crop.map(v => Math.round(v * 100) / 100)'; key 35; equal "volteada" "0.4,0.2,0.5,0.4" ver 'e.crop.map(v => Math.round(v * 100) / 100)'
+key 1; check "Esc with changes: asks" '"editor":true.*"question":true'; key 1; check "seguir editando" '"editor":true.*"question":false'
+[ "$before" = "$(md5sum <"$A")" ] && ok "the original stays the same" || ko "the original stays the same" ""
+key 42+29+31; check "guardar copia" '"photo":"IMG_20260114_101500 (editada).jpg".*"editor":false' 6
+equal "the copy, cropped" "600x320" identify -format %wx%h "$P/IMG_20260114_101500 (editada).jpg"; [ "$before" = "$(md5sum <"$A")" ] && ok "the original is untouched" || ko "the original is untouched" ""
+sleep .5; photo copy; key 18; sleep .5; ver 'e.step({sat: -1})' >/dev/null; key 29+31; check "guardar encima" '"editor":false' 6; equal "no color" true ver 'win.items.length > 0'
+key 29+44; sleep 1; si "the previous one was in the trash" test -e "$P/IMG_20260114_101500 (editada).jpg"

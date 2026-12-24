@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Explorer
+Comment=Your files and folders
+Exec=nakar app files %f
+Icon=org.nakar.files
+Terminal=false
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;file explorer;downloads;disk;trash;usb;
+MimeType=inode/directory;
+StartupWMClass=org.nakar.files

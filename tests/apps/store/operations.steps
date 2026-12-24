@@ -1,0 +1,73 @@
+begin "" 1.2
+check "arranca lista" '"ready":true'
+
+# Real permissions on card + reset + previous versions dialog
+probe entry org.gimp.GIMP flathub >/dev/null
+check "ficha GIMP cargada" '"entry":"org.gimp.GIMP","listEntry":true.*"trust":"medium"'
+probe permission fs:home false >/dev/null
+check "removing the home folder raises trust to high" '"trust":"high","hasChangesPerm":true'
+probe resetPermissions >/dev/null
+check "reset restores original permissions" '"trust":"medium","hasChangesPerm":false'
+probe versions >/dev/null
+check "versiones anteriores listadas" '"versionsN":2,"versionsOpen":true'
+sleep .3; photo versions
+key $ESC; check "Esc closes versions" '"versionsOpen":false'
+probe versions >/dev/null; check "and they can be reopened" '"versionsOpen":true'; key $ESC
+
+# Install a program and see the queue in Downloads
+probe entry org.kde.krita flathub >/dev/null
+check "ficha Krita cargada" '"entry":"org.kde.krita","listEntry":true'
+probe mainAction >/dev/null
+probe ir downloads >/dev/null
+sleep .2; photo downloads
+check "Krita install ends up in history" '"activeQueue":0.*"histN":[1-9]' 8
+
+# My programs: filters and sorting
+probe ir library >/dev/null
+check "My programs includes Flathub, Nix and NakarOS" '"page":"library".*"libN":[4-9]'
+probe orderLib size >/dev/null
+sleep .3; photo library
+probe filterLib system >/dev/null
+check "NakarOS filter shows the system program" '"libN":1,"libFilter":"system"'
+probe filterLib all >/dev/null
+
+# Updates + auto-update + sources
+probe ir updates >/dev/null
+check "GIMP has a pending update" '"page":"updates".*"upds":1'
+probe autoAct true >/dev/null
+check "enables auto-update" '"autoUpdate":true'
+sleep .3; photo updates
+probe origins >/dev/null
+check "sources dialog open" '"remotesN":1.*"originsOpen":true'
+sleep .3; photo origins
+probe addOrigin beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo >/dev/null
+check "adds new source" '"remotesN":2'
+probe closeDialog >/dev/null
+
+# Unfree Nix asks for explicit confirmation
+probe entry nix:unrar nix >/dev/null
+check "ficha nix:unrar cargada" '"entry":"nix:unrar","listEntry":true'
+probe mainAction >/dev/null
+check "unfree Nix shows confirmation dialog" '"question":"\(Programa no libre\|Non-free app\) (Nix)"'
+probe confirm >/dev/null
+check "after confirming installs nix:unrar" '"question":""' 6
+
+# Downloaded files: valid AppImage and rejected .exe with alternative
+probe file "$HOME/Descargas/ProbeDrawing-2.1.AppImage" >/dev/null
+check "inspects AppImage without running it" '"openFile":true,"kindFile":"appimage","fileOk":true'
+sleep .3; photo file-appimage
+probe installFile >/dev/null
+check "AppImage integrated into ~/Applications" '"openFile":false' 6
+
+probe file "$HOME/Descargas/PhotoshopSetup2026.exe" >/dev/null
+check ".exe explains why it does not work and offers alternatives" '"openFile":true,"kindFile":"exe","fileOk":false,"fileAlts":[1-9]'
+sleep .3; photo file-exe
+probe closeDialog >/dev/null
+
+# External appstream: link
+ipc open "appstream:org.videolan.VLC" >/dev/null
+check "appstream: opens VLC card" '"entry":"org.videolan.VLC","listEntry":true'
+ipc open "search:word" >/dev/null
+check "search: opens Word search" '"searches":"word".*"eq":"Microsoft Office"'
+
+si "still alive" alive; close

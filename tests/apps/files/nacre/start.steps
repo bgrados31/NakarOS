@@ -1,0 +1,19 @@
+# The home page, the views and the islands of the NakarOS look
+loose
+mkdir -p "$HOME"/{Escritorio,Descargas,Documentos,Imágenes,Música,Vídeos} "$HOME/.config/gtk-3.0"; echo "file://$M Mezcla" >"$HOME/.config/gtk-3.0/bookmarks"
+for n in "$M/LEEME" "$F/Fotos/foto 01.png" "$F/Fotos/foto 02.png"; do "$NAKAR_BIN" recent add "$n" collection; done
+begin "" 1.2; check "with nothing to open, the home page" '"dir":"home:","n":3'; check "… with recently opened items" '"groups":"ABIERTO HACE POCO:3"'; photo home; rule home
+y=$(probe rect LEEME | cut -d' ' -f2); si "files go below places and disks" [ "${y:-0}" -gt 300 ]
+probe search foto >/dev/null; check "also searchable there" '"n":2,'; probe search "" >/dev/null; sleep .3
+sel LEEME; presses $ENTER; open "Enter opens a recent item" "mezcla/LEEME"; presses $ESC
+cd_ "$F"; check "without grouping by type: folders then files" '"groups":":4"'
+act grouped; check "grouped by type" '"groups":"CARPETAS:4"'; act grouped
+cd_ "$M"; presses $CTRL+$SHIFT+38; check "Ctrl+Shift+L: list" '"preview_":"list"'; presses $CTRL+$SHIFT+38; check "… columnas" '"preview_":"columns"'
+sel "sub carpeta"; presses 106; check "→ enters" '"dir":"[^"]*/sub carpeta".*"sel":"otra"'; act view:columns; presses 106; act view:columns; check "… and again" '"dir":"[^"]*/otra".*"sel":"dentro.txt"'; photo columns; rule columns
+presses 105; check "← goes back, with the previous one selected" '"dir":"[^"]*/sub carpeta".*"sel":"otra"'; cd_ "$M"
+click $(at "sub carpeta"); check "a click on a folder opens it beside" '"dir":"[^"]*/sub carpeta"'
+act view:cards; cd_ "$M"; act view:cards; presses $ALT+102; check "Alt+Home: the home page" '"dir":"home:"'
+cd_ "$M"; act view:cards; sel LEEME "a b c.txt"; act gather .4; write Juntos 1; check "new folder with selected items" '"sel":"Juntos"'; has "… inside it" "$M/Juntos/LEEME"
+act undo 1; has "undo puts them back" "$M/LEEME"; act undo 1; none "… and again removes the folder" "$M/Juntos"
+sel LEEME; act copy; sel; sleep .4; photo tray; cd_ "$M/sub carpeta"; act paste 1; has "paste" "$M/sub carpeta/LEEME"
+close; NAKAR_CHOOSE=open NAKAR_CHOOSE_OUTPUT=$HOME/r.json begin "$F/Fotos"; sel "foto 01.png"; photo choose; rule choose; probe accept >/dev/null; sleep .5; si "the open dialog returns the file" grep -q "foto 01.png" "$HOME/r.json"; close

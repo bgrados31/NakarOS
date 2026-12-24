@@ -1,0 +1,6 @@
+begin; sleep .8
+for x in 1600x1050 1320x860 1000x700 760x700 420x700 300x560 760x420; do
+    size $x; act home .5; photo cover-$x; rule cover-$x
+    for d in "La marea.pdf" Gastos.xlsx Ideas.md; do doc "$d" .5; photo "${d%.*}-$x"; done
+    doc "La marea.pdf" .3; act annotate .3; photo annotate-$x; rule annotate-$x; act annotate; act arrange .5; photo sort-$x; act arrange; alive || ko "stays alive at $x" ""
+done

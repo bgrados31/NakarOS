@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+GenericName=Software Store
+Comment=Install and update apps from Flathub, Nix, and local files
+Exec=nakar app store %u
+Icon=org.nakar.store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;apps;software;install;update;flatpak;flathub;nix;appimage;games;
+MimeType=application/vnd.flatpak.ref;application/vnd.flatpak;application/vnd.flatpak.repo;application/x-iso9660-appimage;application/vnd.appimage;x-scheme-handler/appstream;x-scheme-handler/flatpak+https;x-scheme-handler/flatpak+http;
+StartupWMClass=org.nakar.store

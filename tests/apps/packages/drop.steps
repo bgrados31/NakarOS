@@ -1,0 +1,12 @@
+begin "$D/viaje.zip"
+drag $(at leeme.txt) $(at Textos); sleep 1; si "dragging onto a folder inside: moves it" inside Textos/leeme.txt "$D/viaje.zip"; check "… says so" '"notice":"1 elemento movido'
+presses $CTRL+44; sleep .6; si "Ctrl+Z brings it back" inside leeme.txt "$D/viaje.zip"
+equal "external items fit" true probe fits "$HOME/Documentos/Mis cosas/a.txt" /
+probe take /Fotos >/dev/null; check "what is dragged out is extracted with its folders" '"notice":"[^"]*/packages-view/[^"]*/Fotos"'; R=$(st | sed -n 's/.*"notice":"\([^"]*\)".*/\1/p'); si "… enteras" [ -f "$R/verano/playa.png" ]
+sel leeme.txt datos.bin; act copy 1; equal "copy leaves them ready to paste elsewhere" 2 eval 'wl-paste -t text/uri-list | grep -c file://'; F1=$(wl-paste -t text/uri-list | head -1 | tr -d '\r' | sed 's#^file://##'); si "… and they exist" [ -f "$F1" ]
+probe enter /Textos >/dev/null; act paste 1; si "paste adds them to this folder" inside Textos/datos.bin "$D/viaje.zip"
+act home; probe drop "$D/uno.zip" / >/dev/null; check "dropping an archive at the start opens it" '"mode":"open","convert":false,"file":"~/Descargas/uno.zip"'
+act home; probe drop "$D/uno.zip|$D/viaje.zip" / >/dev/null; check "dropping several: compresses them together" '"mode":"make".*|zip|2"'
+# a file opened from the archive and saved
+act home; mkdir -p "$HOME/.local/share/applications"; printf '[Desktop Entry]\nType=Application\nName=Nada\nExec=true %%f\nMimeType=text/plain;\n' >"$HOME/.local/share/applications/nothing.desktop"; printf '[Default Applications]\ntext/plain=nothing.desktop\n' >"$HOME/.config/mimeapps.list"
+open "$D/viaje.zip"; sel leeme.txt; act open 1; V=$(find "$HOME/.cache/nakar/packages-view" -name leeme.txt -printf '%C@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); chmod u+w "$V"; echo changed >"$V"; check "if saved, offers to put it in the archive" '"question":"«LEEME.TXT» HA CAMBIADO"' 5; photo save; probe write "" >/dev/null; sleep .9; equal "… and saves it" changed 7z e -so "$D/viaje.zip" leeme.txt; close

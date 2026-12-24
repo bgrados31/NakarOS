@@ -1,0 +1,11 @@
+begin; list
+ver 'c.grid.toggle(0, false)' >/dev/null; ver 'c.grid.toggle(2, true)' >/dev/null; check "from one to another" '"chosen":3'
+key 32; check "D: favoritas" '"favs":3'; key 32; check "D again: no longer" '"favs":0'
+ver 'c.newAlbum(Object.keys(c.grid.picked))' >/dev/null; check "asks for the name" '"question":true'; key 47 23 30 36 18 28; check "new album" '"albums":1'
+equal "with the selected ones" "viaje 3" ver 'l.albums[0].name + " " + l.albums[0].items.length'
+ver 'l.addTo("viaje", l.items.slice(0, 5).map(i => i.path))' >/dev/null; equal "adding does not duplicate" 5 ver 'l.albums[0].items.length'
+ver 'l.takeFrom("viaje", [l.items[0].path])' >/dev/null; equal "removing from album does not delete" "4 12" ver 'l.albums[0].items.length + " " + l.items.length'
+ver 'l.newAlbum("viaje", [])' >/dev/null; equal "does not overwrite another with that name" "viaje 2" ver 'l.albums[0].name'
+ver 'win.trashAll(l.items.slice(0, 2).map(i => i.path))' >/dev/null; check "two to the trash" '"photos":10.*PAPELERA'; sleep .6; key 29+44; check "Ctrl+Z: vuelven" '"photos":12' 6
+sleep .4; BUTTON=right click 200 500; check "right click: menu" '"menu":true'; sleep .3; photo menu; key 1; check "Esc closes it" '"menu":false'
+close; begin; check "remembers the albums" '"albums":2'

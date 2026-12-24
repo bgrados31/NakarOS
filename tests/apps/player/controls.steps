@@ -1,0 +1,20 @@
+L=$F/larga/larga.ogg; F=$F/música
+pos() { probe posNow; }
+posok() { local r; r=$(pos); if python3 -c "import json,sys; p=json.loads(sys.argv[1]); sys.exit(0 if ($2) else 1)" "$r"; then ok "$1"; else ko "$1" "$r"; fi; }
+begin "$L" 1.5; a=$(pos); sleep 1.2; b=$(pos)
+si "the clock advances" python3 -c "import json,sys; a,b=map(json.loads,sys.argv[1:3]); sys.exit(b['shown']-a['shown']<=700)" "$a" "$b"
+probe seekTo 20000; sleep .15; posok "seek forward: shown immediately" 'abs(p["shown"]-20000)<1000'
+probe seekTo 3000; sleep .15; posok "seek backward: shown immediately" 'abs(p["shown"]-3000)<1000'
+key 106; sleep .15; posok "→: 5 s adelante" '7800<p["shown"]<9800'
+key 57; sleep .4; posok "Space: pauses and clock shows where" 'not p["playing"] and abs(p["shown"]-p["real"])<2'
+probe seekTo 12000; sleep .4; posok "seek while paused: shown" 'abs(p["shown"]-12000)<300'
+key 57; sleep .8; posok "on resume, advances" 'p["playing"] and p["shown"]>12200'
+key 50; check "M: silencio" '"silence":true'; key 108 108; check "↓: lowers and restores sound" '"vol":70.*"silence":false'
+key 19; check "R: repetir" '"repeat":1'
+probe speedClick false; check "velocidad 1,25×, mismo tono" '"speed":1.25,"pitch":true'
+for i in 1 2 3 4; do probe speedClick false; done; check "a click on 2× goes back to 0.75×" '"speed":0.75'
+probe speedClick true; check "right click on 0.75×: 2×" '"speed":2'
+probe speedClick true; sleep .7; close
+begin "$F/03 tono.ogg"; check "remembers volume and speed" '"vol":70.*"speed":1.75'; close
+R=$HOME/rotos; mkdir "$R"; cp "$F/03 tono.ogg" "$R/0.ogg"; cp "$F/06 roto.mp3" "$R/a.mp3"; cp "$F/06 roto.mp3" "$R/b.mp3"
+begin "$R/0.ogg"; probe rep 1; sleep 1.5; rm "${R:?}/0.ogg"; sleep 2; si "all-broken folder with repeat: stops, no loop" alive; check "… parada" '"playing":false'; close

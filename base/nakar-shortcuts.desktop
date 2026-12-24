@@ -1,0 +1,152 @@
+# Desktop keyboard shortcuts. KWin registers them at startup; change them in shortcut settings.
+[Desktop Entry]
+Type=Application
+Name=NakarOS
+Exec=nakar desktop
+X-KDE-GlobalShortcutType=Service
+Actions=Start;Nako;Speak;Control;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
+
+[Desktop Action Start]
+Name=Start
+Exec=nakar desktop start
+X-KDE-Shortcuts=Meta
+
+[Desktop Action Nako]
+Name=Call Nako
+Exec=nakar nako
+X-KDE-Shortcuts=Meta+Space
+
+[Desktop Action Speak]
+Name=Talk to Nako
+Exec=nakar desktop listen
+X-KDE-Shortcuts=Meta+H
+
+[Desktop Action Control]
+Name=Control center
+Exec=nakar desktop control
+X-KDE-Shortcuts=Meta+A
+
+[Desktop Action Today]
+Name=Notifications & Calendar
+Exec=nakar desktop today
+X-KDE-Shortcuts=Meta+N
+
+[Desktop Action Clipboard]
+Name=Clipboard
+Exec=nakar desktop clipboard
+X-KDE-Shortcuts=Meta+V
+
+[Desktop Action Emojis]
+Name=Emoji and symbols
+Exec=nakar desktop emojis-panel
+X-KDE-Shortcuts=Meta+.
+
+[Desktop Action Capture]
+Name=Capture
+Exec=nakar desktop capture
+X-KDE-Shortcuts=Print
+
+[Desktop Action Area]
+Name=Capture area
+Exec=nakar desktop area
+X-KDE-Shortcuts=Meta+Shift+S
+
+[Desktop Action Screen]
+Name=Capture full screen
+Exec=nakar desktop screen
+X-KDE-Shortcuts=Shift+Print
+
+[Desktop Action Window]
+Name=Capture window
+Exec=nakar desktop window
+X-KDE-Shortcuts=Alt+Print,Meta+Print
+
+[Desktop Action RecordArea]
+Name=Record area
+Exec=nakar desktop record-area
+X-KDE-Shortcuts=Meta+Shift+R
+
+[Desktop Action Session]
+Name=Power & session
+Exec=nakar desktop session
+X-KDE-Shortcuts=Ctrl+Alt+Del
+
+[Desktop Action Windows]
+Name=See all windows
+Exec=nakar desktop windows
+X-KDE-Shortcuts=Meta+Tab
+
+[Desktop Action Switch]
+Name=Switch windows
+Exec=nakar desktop switch
+X-KDE-Shortcuts=Alt+Tab
+
+[Desktop Action SwitchBack]
+Name=Switch window backwards
+Exec=nakar desktop switch-back
+X-KDE-Shortcuts=Alt+Shift+Tab
+
+[Desktop Action VolumeUp]
+Name=Volume up
+Exec=nakar desktop volume-up
+X-KDE-Shortcuts=Volume Up
+
+[Desktop Action VolumeDown]
+Name=Volume down
+Exec=nakar desktop volume-down
+X-KDE-Shortcuts=Volume Down
+
+[Desktop Action Mute]
+Name=Mute volume
+Exec=nakar desktop mute
+X-KDE-Shortcuts=Volume Mute
+
+[Desktop Action Microphone]
+Name=Mute microphone
+Exec=nakar desktop microphone
+X-KDE-Shortcuts=Microphone Mute
+
+[Desktop Action BrightnessUp]
+Name=Brightness up
+Exec=nakar desktop brightness-up
+X-KDE-Shortcuts=Monitor Brightness Up
+
+[Desktop Action BrightnessDown]
+Name=Brightness down
+Exec=nakar desktop brightness-down
+X-KDE-Shortcuts=Monitor Brightness Down
+
+[Desktop Action Play]
+Name=Play or pause
+Exec=nakar desktop play
+X-KDE-Shortcuts=Media Play,Media Pause
+
+[Desktop Action Next]
+Name=Next track
+Exec=nakar desktop next
+X-KDE-Shortcuts=Media Next
+
+[Desktop Action Previous]
+Name=Previous track
+Exec=nakar desktop previous
+X-KDE-Shortcuts=Media Previous
+
+[Desktop Action Files]
+Name=Files
+Exec=nakar app files
+X-KDE-Shortcuts=Meta+E
+
+[Desktop Action Settings]
+Name=Settings
+Exec=nakar app settings
+X-KDE-Shortcuts=Meta+I
+
+[Desktop Action Calculator]
+Name=Calculator
+Exec=nakar app calculator
+X-KDE-Shortcuts=Calculator
+
+[Desktop Action Activity]
+Name=Activity
+Exec=nakar app activity
+X-KDE-Shortcuts=Ctrl+Shift+Esc

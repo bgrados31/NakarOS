@@ -1,0 +1,7 @@
+# How many times per second the window redraws: paused, nothing; playing, just enough
+measure_frames
+ffmpeg -v error -f lavfi -i anullsrc=r=44100:cl=mono -t 120 "$HOME/Música/larga.flac"; start "$HOME/Música/larga.flac"; sleep 8
+frames "on Home, playing" 16
+probe ir radios; sleep 1.5; frames "on another page, playing" 5
+probe playing true; sleep 1.5; frames "on Now Playing, with water" 40
+probe pause; sleep 1.5; frames "paused" 0

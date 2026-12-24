@@ -1,0 +1,14 @@
+begin
+make 'win.saveAlarm({hour:"06:30", days:[1,2,3,4,5], name:"Clase"})'; check "saves an alarm" '\["06:30","Clase","12345",true\]'
+equal "and puts it where the desktop reads it" 06:30 sed -n 's/.*"hour": *"\([^"]*\)".*/\1/p' "$R"
+make 'win.toggleAlarm(win.alarms[0])'; check "turns off" '"12345",false'; make 'win.toggleAlarm(win.alarms[0])'; check "and turns on" '"12345",true'
+make 'win.saveAlarm(Object.assign({}, win.alarms[0], {hour:"07:15"}))'; check "changing it does not duplicate it" '"alarmList":\[\["07:15","Clase","12345",true\]\]'
+# with the keyboard: Ctrl+N, 21, 05, Enter
+key 29+49; sleep .5; key 3; key 2; key 11; key 6; sleep .2; photo keyboard; key 28; check "is set by typing the time" '\["21:05","","",true\]'
+make 'win.alarms.forEach(a => win.removeAlarm(a.id))'; check "they get deleted" '"alarmList":\[\]'
+ipc open timer >/dev/null; make 'win.startTimer(1000, "Té")'; check "starts a timer" '\["Té",1000,true\]'
+make 'win.pauseTimer(win.timers[0].id)'; check "pauses" '\["Té",1000,false\]'; make 'win.moreTimer(win.timers[0].id)'; make 'win.pauseTimer(win.timers[0].id)'; check "one more minute and continues" 'true\]'
+equal "has more than a minute left" true probe make 'win.left(win.timers[0]) > 59000'
+ipc open stopwatch >/dev/null; key 57; check "Space starts it" '"runs":true'; sleep .3; key 28; check "Enter logs a lap" '"turns":1'
+close; sleep .5; begin; check "keeps counting while closed" '"runs":true,"turns":1'; ipc open stopwatch >/dev/null; key 57; check "and pauses" '"runs":false'
+equal "days are announced" "Lun, mié" probe make 'win.daysText([1,3])'

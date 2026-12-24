@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "Note",
+  "description": "A quick note to jot things down",
+  "icon": "note",
+  "width": 260,
+  "height": 240,
+  "options": [
+    {
+      "id": "big",
+      "label": "Large text",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "color",
+      "label": "Paper color",
+      "type": "choice",
+      "default": "paper",
+      "choices": [
+        {"id": "paper", "label": "Paper"},
+        {"id": "soft", "label": "Soft"},
+        {"id": "accent", "label": "Accent"}
+      ]
+    }
+  ]
+}

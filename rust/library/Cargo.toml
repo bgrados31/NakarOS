@@ -1,0 +1,18 @@
+[package]
+name = "nakar-library"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glib = "0.21"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff"] }
+inotify = { version = "0.11", default-features = false }
+kamadak-exif = "0.6"
+libc = "0.2"
+lofty = "0.22"
+md5 = "0.8"
+nakar-media = { path = "../media" }
+resvg = { version = "0.50", default-features = false, features = ["svgz"] }
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"

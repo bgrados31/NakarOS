@@ -1,0 +1,13 @@
+# long copies: progress is shown, the window stays usable and they can be stopped
+D=$HOME/traslados; mkdir "$D"; truncate -s 3G "$D/grande.bin"; echo x >"$D/chico.txt"; SH=$(mktemp -d /dev/shm/nakar-XXXX)
+begin "$D"; sel grande.bin; presses $CTRL+46; cd_ "$SH"; presses $CTRL+47
+check "a long copy: the bar" '"transfers":1,"carried":[1-9]'; photo bar; cd_ "$F/Fotos" .3; check "… and you can keep working" '"dir":"~/material/Fotos","n":12'
+probe cancelCopy >/dev/null; check "canceling it: says so" '"notice":"Copia cancelada"'; si "… no leftovers" [ -z "$(ls -A "$SH")" ]; check "… the bar goes away" '"transfers":0'
+# multiple conflicts: "apply to the rest"
+A=$HOME/uno; B=$HOME/dos; mkdir "$A" "$B"; for n in a b c; do echo nuevo >"$A/$n.txt"; echo viejo >"$B/$n.txt"; done; echo x >"$A/d.txt"
+cd_ "$A" 1; presses $CTRL+30; presses $CTRL+46; cd_ "$B"; presses $CTRL+47; check "three that conflict: asks about the first" '"collision":"a.txt"'; probe option skip >/dev/null; check "… and about the next" '"collision":"b.txt"'; photo rest
+probe rest >/dev/null; probe option replace >/dev/null; has "apply to the rest" "$B/d.txt"; equal "… one skipped and two replaced" "viejo nuevo nuevo " sh -c 'cat "$1"/a.txt "$1"/b.txt "$1"/c.txt | tr "\n" " "' - "$B"
+presses $CTRL+44; equal "Ctrl+Z: the previous ones return" "viejo viejo viejo " sh -c 'cat "$1"/a.txt "$1"/b.txt "$1"/c.txt | tr "\n" " "' - "$B"; none "… and what arrived goes away" "$B/d.txt"
+presses $CTRL+21; equal "Ctrl+Y: the new ones again" "viejo nuevo nuevo " sh -c 'cat "$1"/a.txt "$1"/b.txt "$1"/c.txt | tr "\n" " "' - "$B"; presses $CTRL+44; equal "… and Ctrl+Z the previous ones again" "viejo viejo viejo " sh -c 'cat "$1"/a.txt "$1"/b.txt "$1"/c.txt | tr "\n" " "' - "$B"
+# a lighter copy
+magick -size 1600x1200 plasma: -quality 100 "$D/foto.jpg"; cd_ "$D" 1; sel foto.jpg; act shrink 2; check "lighter copy of a photo" '"n":4,' 8; ls -la "$D" >"$OUT/ligera.txt"; close; rm -rf "$SH"

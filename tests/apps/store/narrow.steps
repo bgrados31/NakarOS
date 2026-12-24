@@ -1,0 +1,13 @@
+begin "" 1.2
+check "arranca lista" '"ready":true'
+for x in 700x260 320x640 300x560; do
+    size $x
+    probe ir start >/dev/null; sleep .3; photo cover-$x; rule cover-$x
+    probe entry org.gimp.GIMP flathub >/dev/null; sleep .35; photo entry-$x; rule entry-$x
+    probe ir library >/dev/null; sleep .3; photo library-$x; rule library-$x
+    probe ir explore >/dev/null; sleep .4; photo explore-$x; rule explore-$x
+    probe ir updates >/dev/null; sleep .3; photo news-$x; rule news-$x
+    probe search photoshop >/dev/null; sleep .4; photo search-$x; rule search-$x; probe search "" >/dev/null
+    alive || ko "stays alive at $x" ""
+done
+close

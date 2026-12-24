@@ -1,0 +1,6 @@
+module Nakar.Compat
+singleton Hyprland 1.0 Hyprland.qml
+singleton ToplevelManager 1.0 ToplevelManager.qml
+HyprlandFocusGrab 1.0 HyprlandFocusGrab.qml
+singleton Program 1.0 Program.qml
+Exits 1.0 Exits.qml

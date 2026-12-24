@@ -1,0 +1,38 @@
+Window.SetBackgroundTopColor(0.027, 0.149, 0.184);
+Window.SetBackgroundBottomColor(0.016, 0.090, 0.114);
+width = Window.GetWidth(); height = Window.GetHeight();
+size = Math.Int(height * 0.15);
+
+symbol = Sprite(Image("symbol.png").Scale(size, size));
+symbol.SetPosition(width / 2 - size / 2, height * 0.42 - size / 2, 1);
+
+length = Math.Int(height * 0.22); thick = Math.Max(3, Math.Int(height * 0.004));
+lighting = Image("lighting.png");
+bar = Sprite(); bar.SetPosition(width / 2 - length / 2, height * 0.62, 1);
+seen = 0; target = 0;
+
+fun progress(time, amount) { target = amount; }
+Plymouth.SetBootProgressFunction(progress);
+
+fun draws() {
+    if (target > seen) seen += (target - seen) * 0.06;
+    bar.SetImage(lighting.Scale(Math.Max(thick, Math.Int(length * seen)), thick));
+}
+Plymouth.SetRefreshFunction(draws);
+
+# The password of a protected disk. Whoever asks for it does so in English and with the disk's name: here it is said our way.
+prompt = Sprite(); dots = Sprite(); field = Sprite();
+high = Math.Int(height * 0.055); wide = Math.Int(high * 880 / 104);
+field.SetImage(Image("field.png").Scale(wide, high)); field.SetPosition(width / 2 - wide / 2, height * 0.69, 1); field.SetOpacity(0);
+letters = "Sans " + Math.Max(12, Math.Int(height / 60)); written = 0; wrong = 0;
+fun key(text, count) {
+    if (String(text).SubString(0, 12) == "Please enter") { if (wrong) text = "@wrong@"; else text = "@ask@"; }
+    t = Image.Text(text, 0.94, 0.97, 0.96, 1, letters); prompt.SetImage(t); prompt.SetPosition(width / 2 - t.GetWidth() / 2, height * 0.64 - t.GetHeight() / 2, 2);
+    mark = ""; for (i = 0; i < count && i < 24; i++) mark += "•";
+    p = Image.Text(mark, 1, 0.42, 0.29, 1, letters); dots.SetImage(p); dots.SetPosition(width / 2 - p.GetWidth() / 2, height * 0.69 + high / 2 - p.GetHeight() / 2, 2);
+    prompt.SetOpacity(1); dots.SetOpacity(1); field.SetOpacity(1); bar.SetOpacity(0); written = count;
+}
+Plymouth.SetDisplayPasswordFunction(key);
+# If it is asked again after writing something, that was not it
+fun normal() { if (written > 0) wrong = 1; written = 0; prompt.SetOpacity(0); dots.SetOpacity(0); field.SetOpacity(0); bar.SetOpacity(1); }
+Plymouth.SetDisplayNormalFunction(normal);

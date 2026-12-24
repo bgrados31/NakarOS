@@ -1,0 +1,172 @@
+// What the computer reports to the views: sound, brightness, battery, networks, bluetooth, music, tray, clipboard, and session.
+// Anything absent stays present: false. Lists hold simple objects: views do not know about the services.
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Networking
+import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
+
+Item {
+    id: root
+    required property var service
+    signal said(string text)             // something went wrong and is worth reporting
+
+    // ── sonido ──
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var source: Pipewire.defaultAudioSource
+    readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio)
+    readonly property var playing: nodes.filter(n => n.isStream && n.isSink)
+    PwObjectTracker { objects: [root.sink, root.source].concat(root.playing).filter(n => n) }
+    function nodeName(n) { return n.description || n.nickname || n.name }
+    function level(n, v) { if (n?.audio) { n.audio.muted = false; n.audio.volume = Math.max(0, Math.min(1, v)) } }
+    readonly property QtObject sound: QtObject {
+        readonly property bool present: !!root.sink?.audio
+        readonly property real volume: root.sink?.audio?.volume ?? 0
+        readonly property bool muted: root.sink?.audio?.muted ?? false
+        function setVolume(v) { root.level(root.sink, v) }
+        function toggleMute() { if (present) root.sink.audio.muted = !root.sink.audio.muted }
+        readonly property bool micPresent: !!root.source?.audio
+        readonly property real micVolume: root.source?.audio?.volume ?? 0
+        readonly property bool micMuted: root.source?.audio?.muted ?? false
+        readonly property bool micBusy: root.nodes.some(n => n.isStream && !n.isSink)      // some app is listening
+        function setMic(v) { root.level(root.source, v) }
+        function toggleMic() { if (micPresent) root.source.audio.muted = !root.source.audio.muted }
+        readonly property var outputs: root.nodes.filter(n => n.isSink && !n.isStream).map(n => ({id: n.id, name: root.nodeName(n), current: n === root.sink}))
+        readonly property var inputs: root.nodes.filter(n => !n.isSink && !n.isStream).map(n => ({id: n.id, name: root.nodeName(n), current: n === root.source}))
+        function pickOutput(id) { Pipewire.preferredDefaultAudioSink = root.nodes.find(n => n.id === id) ?? null }
+        function pickInput(id) { Pipewire.preferredDefaultAudioSource = root.nodes.find(n => n.id === id) ?? null }
+        // what is playing now, app by app
+        readonly property var streams: root.playing.map(n => ({id: n.id, name: n.properties?.["application.name"] || root.nodeName(n), icon: n.properties?.["application.icon-name"] || "", volume: n.audio?.volume ?? 0, muted: n.audio?.muted ?? false}))
+        function setStream(id, v) { root.level(root.playing.find(n => n.id === id), v) }
+    }
+    readonly property QtObject brightness: QtObject {
+        readonly property var data: root.service.state.brightness ?? ({})
+        readonly property bool present: data.present === true
+        readonly property real level: data.level ?? 0
+        function set(v) { root.service.call("brightness.set", {level: Math.max(0.01, Math.min(1, v))}) }
+    }
+
+    // ── power ──
+    readonly property QtObject battery: QtObject {
+        readonly property var device: UPower.displayDevice
+        readonly property bool present: device?.ready && device.isPresent && device.isLaptopBattery || false
+        readonly property real level: present ? device.percentage : 0
+        readonly property bool charging: present && !UPower.onBattery
+        readonly property real left: !present ? 0 : charging ? device.timeToFull : device.timeToEmpty       // seconds; 0 means unknown
+    }
+    readonly property QtObject power: QtObject {
+        readonly property bool present: root.battery.present || PowerProfiles.hasPerformanceProfile
+        readonly property string profile: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
+        readonly property var options: PowerProfiles.hasPerformanceProfile ? ["saver", "balanced", "performance"] : ["saver", "balanced"]
+        function set(p) { PowerProfiles.profile = p === "saver" ? PowerProfile.PowerSaver : p === "performance" ? PowerProfile.Performance : PowerProfile.Balanced }
+    }
+
+    // ── redes ──
+    readonly property var wifiCard: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property QtObject network: QtObject {
+        id: net
+        readonly property var device: Networking.devices.values.find(d => d.connected && d.type === DeviceType.Wired) ?? root.wifiCard
+        readonly property bool present: device !== null
+        readonly property bool wired: device?.type === DeviceType.Wired
+        readonly property bool connected: device?.connected ?? false
+        readonly property var current: wired ? null : device?.networks?.values.find(n => n.connected) ?? null
+        readonly property string name: wired ? qsTr("Wired") : current?.name ?? ""
+        readonly property real strength: wired ? 1 : current?.signalStrength ?? 0
+        readonly property bool hasWifi: root.wifiCard !== null
+        readonly property bool wifi: Networking.wifiEnabled
+        function setWifi(on) { Networking.wifiEnabled = on }
+        property bool scan: false       // the view sets this while showing the list
+        onScanChanged: if (root.wifiCard) root.wifiCard.scannerEnabled = scan
+        property string busy: ""        // the network being joined
+        property string wrong: ""       // the one that refused entry
+        readonly property var list: (root.wifiCard?.networks?.values ?? []).filter(n => n.name)
+            .map(n => ({name: n.name, strength: n.signalStrength, secure: n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe, known: n.known, connected: n.connected}))
+            .sort((a, b) => b.connected - a.connected || b.known - a.known || b.strength - a.strength)
+        function find(name) { return root.wifiCard?.networks?.values.find(n => n.name === name) ?? null }
+        function join(name, key) { const n = find(name); if (!n) return; wrong = ""; busy = name; if (key) n.connectWithPsk(key); else n.connect(); late.restart() }
+        function leave(name) { find(name)?.disconnect() }
+        function forget(name) { find(name)?.forget() }
+        readonly property Timer late: Timer { interval: 30000; onTriggered: net.busy = "" }
+        onConnectedChanged: if (connected) busy = ""
+        onNameChanged: if (name === busy) busy = ""
+    }
+    Connections {
+        target: root.network.busy ? root.network.find(root.network.busy) : null
+        ignoreUnknownSignals: true
+        function onConnectionFailed(reason) { root.network.wrong = root.network.busy; root.network.busy = "" }
+    }
+    readonly property QtObject bluetooth: QtObject {
+        readonly property var card: Bluetooth.defaultAdapter
+        readonly property bool present: !!card
+        readonly property bool on: card?.enabled ?? false
+        function set(v) { if (card) card.enabled = v }
+        property bool scan: false
+        onScanChanged: if (card && on) card.discovering = scan
+        function kind(icon) { return /head|audio/.test(icon) ? "headset" : /phone/.test(icon) ? "phone" : /mouse/.test(icon) ? "mouse" : /keyboard/.test(icon) ? "keyboard" : /gaming/.test(icon) ? "gamepad" : "bluetooth" }
+        readonly property var list: (card?.devices?.values ?? []).filter(d => d.paired || d.connected || d.name !== d.address.replace(/:/g, "-"))
+            .map(d => ({id: d.address, name: d.name, kind: kind(d.icon), connected: d.connected, paired: d.paired, battery: d.batteryAvailable ? d.battery : -1,
+                busy: d.pairing || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting}))
+            .sort((a, b) => b.connected - a.connected || b.paired - a.paired || a.name.localeCompare(b.name))
+        readonly property var connected: list.filter(d => d.connected)
+        function find(id) { return card?.devices?.values.find(d => d.address === id) ?? null }
+        function toggle(id) { const d = find(id); if (!d) return; if (d.connected) d.disconnect(); else if (d.paired) d.connect(); else { d.trusted = true; d.pair() } }
+        function forget(id) { find(id)?.forget() }
+    }
+
+    // ── music ──
+    readonly property QtObject media: QtObject {
+        readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
+        readonly property bool present: player !== null && player.trackTitle !== ""
+        readonly property bool playing: player?.isPlaying ?? false
+        readonly property string title: player?.trackTitle ?? ""
+        readonly property string artist: player?.trackArtist ?? ""
+        readonly property string cover: player?.trackArtUrl ?? ""
+        readonly property string app: player?.identity ?? ""
+        readonly property real length: player?.lengthSupported ? player.length : 0      // segundos
+        readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)
+        function position() { return player?.positionSupported ? player.position : 0 }  // queried: it does not emit updates on its own
+        function seek(s) { if (canSeek) player.position = s }
+        function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
+        function next() { if (player?.canGoNext) player.next() }
+        function previous() { if (player?.canGoPrevious) player.previous() }
+        function raise() { if (player?.canRaise) player.raise() }
+    }
+    readonly property var tray: SystemTray.items.values
+
+    // ── handled by `nakar service` ──
+    readonly property QtObject night: QtObject {
+        readonly property var data: root.service.state.nightlight ?? ({})
+        readonly property bool present: data.present === true
+        readonly property bool on: data.on === true
+        readonly property int temperature: data.temperature ?? 4500
+        function toggle() { root.service.call("nightlight.set", {on: !on}) }
+        function set(t) { root.service.call("nightlight.set", {on: true, temperature: Math.round(t)}) }
+    }
+    readonly property QtObject awake: QtObject {
+        readonly property bool present: root.service.state.awake?.present === true
+        readonly property bool on: root.service.state.awake?.on === true
+        function toggle() { root.service.call("session.awake", {on: !on}) }
+    }
+    readonly property QtObject clipboard: QtObject {
+        readonly property bool present: root.service.state.clipboard?.present === true
+        readonly property var entries: root.service.state.clipboard?.entries ?? []     // {id, kind, preview, thumb, starred, ts, size}
+        function copy(id) { root.service.call("clipboard.copy", {entry: id}) }
+        function star(id, on) { root.service.call("clipboard.star", {entry: id, starred: on}) }
+        function remove(id) { root.service.call("clipboard.delete", {entry: id}) }
+        function clear() { root.service.call("clipboard.clear", {}) }
+    }
+    readonly property QtObject session: QtObject {
+        readonly property var can: Object.assign({suspend: true, hibernate: false, lock: true}, root.service.state.session)
+        function go(what) { root.service.call("session." + what, {}) }      // lock, suspend, hibernate, logout, reboot, shutdown
+    }
+    Connections {
+        target: root.service
+        function onFailed(what, error) { root.said(what.startsWith("session.") ? qsTr("Couldn't do that: %1").arg(error || qsTr("not supported on this system")) : error) }
+    }
+    function snapshot() {
+        return {sound: sound.present, battery: battery.present, network: network.present, bluetooth: bluetooth.present, brightness: brightness.present, media: media.title}
+    }
+}

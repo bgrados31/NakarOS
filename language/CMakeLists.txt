@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.24)
+project(nakar-language LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml)
+add_library(nakarlanguage MODULE language.cpp)
+target_link_libraries(nakarlanguage PRIVATE Qt6::Core Qt6::Gui)
+install(TARGETS nakarlanguage LIBRARY DESTINATION lib/qt-6/plugins/generic)
+
+add_library(nakarlanguageqml MODULE lock.cpp)
+target_link_libraries(nakarlanguageqml PRIVATE Qt6::Core Qt6::Qml)
+install(TARGETS nakarlanguageqml LIBRARY DESTINATION lib/qt-6/qml/Nakar/Language)
+install(FILES qmldir DESTINATION lib/qt-6/qml/Nakar/Language)

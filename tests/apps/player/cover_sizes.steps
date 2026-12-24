@@ -1,0 +1,2 @@
+D=$HOME/Music/Disco; mkdir -p "$D"; cp "$F/música/01 Con carátula.mp3" "$F/música/03 tono.ogg" "$D/"
+for t in 1500x900 1100x640 900x640 700x640 700x260 1000x220 560x700 480x420 320x640 200x400 120x300; do size $t; begin "" 1; photo $t; close; done

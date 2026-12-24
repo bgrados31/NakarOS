@@ -1,0 +1,4 @@
+begin; list; ver 'c.play(l.albums[0])' >/dev/null
+for t in 320x260 320x640 480x420 700x260 760x1000 900x600 1500x900; do
+    size $t; ver 'win.home = true' >/dev/null; section 1; sleep .3; photo $t-listen; rule $t-listen; section 2; sleep .3; photo $t-songs; rule $t-songs; section 3; sleep .2; photo $t-albums; rule $t-albums; key 46; sleep .5; photo $t-playing; rule $t-playing
+done; si "still open" alive

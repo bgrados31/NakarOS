@@ -1,0 +1,17 @@
+[package]
+name = "nakar-packages"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-files = { path = "../files" }
+nakar-language = { path = "../language" }
+anyhow = "1"
+glib = "0.21"
+libc = "0.2"
+serde_json.workspace = true
+tempfile = "3"
+crc32fast = "1"
+
+[build-dependencies]
+pkg-config = "0.3"

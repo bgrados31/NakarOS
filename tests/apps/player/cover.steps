@@ -1,0 +1,13 @@
+cd "$F/música"; begin "" 1.5; check "empty: does not read the working folder" '"name":"","playing":false,"failed":false,"n":0.*"home":true,"back":false,"tiles":0,"feat":""'; close
+D=$HOME/Music/Disco; mkdir -p "$D"; cp "01 Con carátula.mp3" "03 tono.ogg" "$D/"
+begin "" 1.5; check "recents and featured NEW" '"tiles":2,"feat":"NUEVO"'; photo cover
+key 28; check "Enter: plays the featured one" '"playing":true.*"home":false,"back":true'
+key 1; check "Esc: to cover, without stopping" '"playing":true.*"home":true.*"feat":"SONANDO"'; sleep .6
+# a single window: the second file goes to the existing one
+"$NAKAR_BIN" app player "$F/larga/larga.ogg"; si "opening another: exits cleanly" [ $? = 0 ]; check "… plays in the same window" '"name":"larga.ogg","playing":true'; close
+begin "" 1.5; check "on return: the last played" '"feat":"ÚLTIMO ESCUCHADO"'; close
+# search in the folder
+B=$HOME/muchas; mkdir "$B"; for n in Ámbar Bruma Cobre Duna Eco Faro Gris Humo Ícaro; do cp 03\ tono.ogg "$B/$n.ogg"; done
+begin "$B/Bruma.ogg"; key 29+33 35 22 50; equal "Ctrl+F: busca" '["Humo.ogg"]' probe filter; photo search
+key 28; check "Enter: plays what was found" '"name":"Humo.ogg","playing":true'; key 57; check "… and keys return" '"playing":false'
+key 29+33 30 50 48; equal "without accents too" '["Ámbar.ogg"]' probe filter; key 1; sleep .3; si "Esc: lista entera" [ "$(probe filter | tr , '\n' | wc -l)" = 9 ]; close

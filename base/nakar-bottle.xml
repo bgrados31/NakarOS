@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-nakar-bottle">
+    <comment>Carta en botella</comment>
+    <comment xml:lang="en">Message in a bottle</comment>
+    <icon name="application-x-nakar-bottle"/>
+    <glob pattern="*.bottle"/>
+  </mime-type>
+</mime-info>

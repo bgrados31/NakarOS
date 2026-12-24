@@ -1,0 +1,29 @@
+# Themes and widgets: the gallery, a theme inside, sharing a widget and the global ones
+W=$XDG_CONFIG_HOME/nakar/widgets.json
+ver() { probe ver "$1"; }
+alm='win.look.page.store'
+T() { ver "JSON.stringify(($alm.theme('$1')||{widgets:[]}).widgets.map(w=>[w.use,w.enabled,w.above===true,w.options||{}]))"; }
+has() { local i; for i in $(seq 30); do T "$2" | grep -qF -- "$3" && { ok "$1"; return; }; sleep .1; done; ko "$1" "$(T "$2")"; }
+none() { local i; for i in $(seq 30); do T "$2" | grep -qF -- "$3" || { ok "$1"; return; }; sleep .1; done; ko "$1" "$(T "$2")"; }
+
+begin; sleep .5
+search "widgets"; check "search finds them" '"topResult":"themes:widgets"'
+open themes .8; check "opens the page" '"page":"themes"'
+equal "both themes show up" 2 ver "String($alm.themes.length)"
+rule gallery; photo gallery
+ir themes:night .7; check "enters a theme" '"anchor":"night"'
+has "sees its own" night '"theme:night/Welcome",true'
+rule theme; photo theme
+act back .4; check "Back returns to the gallery" '"page":"themes","anchor":""'
+ir themes:tide .7; photo empty; rule empty
+probe ver "$alm.put('tide','theme:night/Welcome',{enabled:true})" >/dev/null; has "Tide uses Night's" tide '"theme:night/Welcome",true'
+probe ver "$alm.put('tide','nakar:Clock',{enabled:true,x:'left'})" >/dev/null; has "and the clock" tide '"nakar:Clock",true'
+probe ver "win.look.page.chosen='nakar:Clock'" >/dev/null; sleep .5; photo options; rule options
+none "nothing changes for Night" night '"nakar:Clock",false'
+"$NAKAR_BIN" desktop widgets put tide nakar:Clock '{"above":true}' >/dev/null; has "what changes outside shows up here" tide '"nakar:Clock",true,true'
+probe ver "$alm.remove('tide','theme:night/Welcome')" >/dev/null; none "is removed" tide 'Welcome'
+open widgets .7; check "all widgets" '"anchor":"widgets"'; rule globals; photo globals
+si "was saved" grep -q 'nakar:Clock' "$W"
+mode dark .4; photo globals-dark; ir themes .5; photo gallery-dark; ir themes:tide .5; photo theme-dark
+size 420x760; sleep .5; for a in themes themes:tide themes:widgets; do ir $a .5; rule "$a estrecho"; photo "narrow-${a#themes:}"; done
+alive && ok "still alive"

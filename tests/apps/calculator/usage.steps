@@ -1,0 +1,23 @@
+begin
+probe keys "1 2 , 5 × 2" >/dev/null; check "gives the result while typing" '"answer":"25"'
+probe keys "=" >/dev/null; check "= leaves it written" '"expr":"25","before":"12,5×2"'
+probe keys "+ 5" >/dev/null; check "an operator continues with it" '"expr":"25+5"'
+probe keys "=" >/dev/null; check "and adds" '"expr":"30"'
+probe keys "7" >/dev/null; check "a number starts a new one" '"expr":"7","before":""'
+probe keys "C 5 ÷ 0 =" >/dev/null; check "division by zero says so" 'No se puede dividir entre cero'
+probe keys "< 4 =" >/dev/null; check "and gets corrected" '"expr":"1,25"'
+probe keys "C () 2 + 3 () × 2 =" >/dev/null; check "a single parenthesis button" '"expr":"10","before":"(2+3)×2"'
+probe keys "C 8 ×" >/dev/null; probe make 'win.reuse(win.prefs.list[2])' >/dev/null; check "from the list inserts the result" '"expr":"8×30"'
+probe make 'win.press("C")' >/dev/null; probe make 'win.reuse(win.prefs.list[0])' >/dev/null; check "or the whole calculation" '"expr":"(2+3)×2"'
+probe make 'win.press("C")' >/dev/null
+# with the real keyboard: 9 8 / 7 Enter
+key 10; key 9; key 98; key 8; check "types with the keyboard" '"expr":"98÷7","before":"","answer":"14"'
+key 28; check "Intro" '"expr":"14","before":"98÷7"'
+key 78; key 2; check "and the operator continues" '"expr":"14+1"'
+key 1; check "Esc clears" '"expr":""'
+probe make "win.write('15% de 240', 99)" >/dev/null; check "with words" '"answer":"36"'
+probe make "win.write('10 km en millas', 99)" >/dev/null; probe keys "=" >/dev/null; check "also units" '"answer":"6,21 millas"'
+ipc open measures >/dev/null; probe make 'win.setKind("temperature")' >/dev/null
+probe make 'win.amount = "30"' >/dev/null; equal "30 degrees is 86" 86 probe make 'win.measured.f.text'
+probe make 'win.setUnit("f")' >/dev/null; equal "and the other way around" "-1,11111111" probe make 'win.measured.c.text'
+close; begin; check "remembers unit and list" '"list":6,"unit":"f"'

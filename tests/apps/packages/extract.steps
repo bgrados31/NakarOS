@@ -1,0 +1,17 @@
+begin "$D/viaje.zip"; act extract 1; has "extract all: into a folder with its name" "$D/viaje/Fotos/verano/playa.png"; check "… says so and offers to view it" '"done":"Extraído en «viaje»","path":"~/Descargas/viaje"'; photo done
+si "with its accents" [ -f "$D/viaje/año ñandú.txt" ]; si "and its date" [ "$(stat -c %Y "$D/viaje/leeme.txt")" = "$(stat -c %Y "$F/inside/leeme.txt")" ]
+echo mine >"$D/viaje/leeme.txt"; act extract .8; check "again: asks about the first conflict" '"collision":"[^"]\+"'; photo collision; probe respond skip true >/dev/null; sleep .8; check "skip all" '"collision":"","menu"'; si "… does not touch what was there" [ "$(<"$D/viaje/leeme.txt")" = mine ]
+act rule:both; act extract 1; has "keep both, without asking" "$D/viaje (copia)/leeme.txt"; si "… mine remains" [ "$(<"$D/viaje/leeme.txt")" = mine ]
+act rule:replace; act extract 1; si "replace" grep -q Hola "$D/viaje/leeme.txt"; act rule:ask
+sel leeme.txt; act dest:"$HOME/Escritorio"; check "to another place" '"destination":"~/Escritorio"'; act extract .8; has "one selected: loose, without folder" "$HOME/Escritorio/leeme.txt"; none "… only that one" "$HOME/Escritorio/datos.bin"; check "… says so" '"done":"1 elemento extraído en «Escritorio»"'
+probe enter /Fotos >/dev/null; sel verano "foto 1.jpg"; act extract .8; has "several from a folder: from that folder" "$HOME/Escritorio/viaje/verano/playa.png"; si "… without repeating the parent" [ ! -e "$HOME/Escritorio/viaje/Fotos" ]
+act toggle:smart; act extract .8; has "without a new folder, if preferred" "$HOME/Escritorio/verano/playa.png"; act toggle:smart
+mkdir "$HOME/solo leer"; chmod 555 "$HOME/solo leer"; act dest:"$HOME/solo leer"; act extract .8; check "where writing is not allowed, says so" '"notice":"No tienes permiso'; act dest:
+act home; open "$D/uno.zip"; act extract .8; has "if it contains only one thing, makes no folder" "$D/leeme.txt"
+act home; open "$D/partes.zip.001"; act extract 1; cmp -s "$F/inside/datos.bin" "$D/partes/datos.bin" && ok "a split archive, whole" || ko "a split archive, whole" "$(st)"
+act home; open "$D/linux.tar.gz"; act extract 1; has "a TAR.GZ" "$D/linux/Textos/notas.md"
+act home; open "$D/viaje.zip"; act test .8; check "check" '"done":"El paquete está bien'
+cp "$D/uno.zip" "$D/tirar.zip"; act home; open "$D/tirar.zip"; act toggle:trashAfter; act dest:"$HOME/Documentos"; act extract 1; none "trash the archive when done" "$D/tirar.zip"; has "… after extracting it" "$HOME/Documentos/leeme.txt"; check "… and returns to start saying so" '"mode":"home".*"done":"Extraído'; close
+# canceling halfway leaves no leftovers
+mkdir "$HOME/g"; for i in 1 2 3 4; do head -c 90000000 /dev/urandom >"$HOME/g/$i.bin"; done; (cd "$HOME/g"; 7z a -bso0 -mx1 "$D/grande.7z" .); rm -r "$HOME/g"
+begin "$D/grande.7z"; act toggle:trashAfter; act extract .15; presses $ESC; check "Esc cancela" '"notice":"Cancelado: no quedó nada a medias"'; none "… and leaves nothing" "$D/grande"; si "… not even hidden" without_hidden "$D"; close

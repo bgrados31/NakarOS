@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "name": "Desktop clock",
+  "description": "The time and date over the wallpaper",
+  "icon": "clock",
+  "width": 420, "height": 130,
+  "options": [
+    {"id": "format", "label": "Hour", "type": "choice", "default": "", "choices": [{"id": "", "label": "Same as the system"}, {"id": "HH:mm", "label": "24 h"}, {"id": "h:mm ap", "label": "12 h"}]},
+    {"id": "date", "label": "Show the date", "type": "toggle", "default": true}
+  ]
+}

@@ -1,0 +1,21 @@
+# What does not go as expected
+DISKS=asleep; export DISKS; begin; check "a sleeping Windows: nothing chosen for the person" '"way":"","drive":"/dev/nvme0n1"'; ipc open disk >/dev/null; sleep .6; rule "asleep"; photo asleep; close
+export DISKS=several NOWHERE=1; begin; check "without a connection, it asks for the city" '"problem":"","tongue"'; ipc open place >/dev/null; check "and waits for it" 'Elige tu ciudad'
+ipc open disk >/dev/null; check "two disks" '"disks":2'; ipc pick /dev/nvme1n1 >/dev/null; check "on the empty one everything" '"way":"erase"'; sleep .5; rule "several"; photo several; close; unset NOWHERE
+# Windows and another system: each can be replaced, and it is always said which one
+export DISKS=systems; begin; ipc open disk >/dev/null; sleep .5; rule "systems"; make 'win.way = "replace"' >/dev/null; check "with two systems it does not guess" '"problem":"[^"]'
+make 'win.piece = "/dev/nvme0n1p5"' >/dev/null; sleep .4; check "the other system leaves with its start-up" '"gb":146'; si "and Windows is still there" test "$(make 'win.anyWindows')" = true; rule "systems chosen"; photo systems
+fill; rm -f "$HOME/answers.json"; ipc open summary >/dev/null; sleep .4; ipc next >/dev/null; sleep .5; photo systems-ask; key 28; check "done" '"page":"done"' 8; si "it is the chosen one" answer '"way":"replace","piece":"/dev/nvme0n1p5"'; close
+export DISKS=none; begin; ipc open disk >/dev/null; check "no disk" 'No hay ning'; sleep .4; rule "none"; photo none; close
+export DISKS=laptop BLIND=1; begin; ipc open disk >/dev/null; check "it could not look" 'No se pudieron leer'; sleep .4; rule "blind"; photo blind; close; unset BLIND
+export SLOW=3; begin; ipc open disk >/dev/null; check "looking" '"disks":-1'; ipc next >/dev/null; check "nobody goes on meanwhile" '"page":"disk"'; check "until it knows" '"disks":1'; close; unset SLOW
+export FAILS=1; begin; fill; ipc open summary >/dev/null; sleep .4; ipc next >/dev/null; check "it says so when it fails" '"page":"failed"' 8; check "and what it was" '"error":"copy"'; sleep .6; rule "failed"; photo failed
+unset FAILS; ipc next >/dev/null; check "trying again goes back to the disk, looking again" '"page":"disk"'; check "with the disks read" '"disks":1'
+close
+# Other computers
+export COMPUTER=one; begin; ipc open computer >/dev/null; check "with one card there is nothing to choose" '"computer":"false false"'; sleep .4; rule "one card"; photo one; close
+export COMPUTER=tower; begin; ipc open computer >/dev/null; check "without a battery, always the powerful one" '"computer":"true true"'; sleep .4; rule "tower"; photo tower
+make 'win.nvidia = false' >/dev/null; make 'win.power = false' >/dev/null; fill; ipc open summary >/dev/null; sleep .4; ipc next >/dev/null; check "done" '"page":"done"' 8; si "and it is done the way that was chosen" eval 'answer "\"nvidia\":false,\"power\":false"'; unset COMPUTER
+# Closed halfway: it opens where the work is
+printf '{"state":"working","stage":"copy","done":0.5,"pid":%s,"error":"","detail":""}' $$ >"$HOME/run/installer.json"; close; begin; check "it comes back to the work in progress" '"page":"install"'
+printf '{"state":"done","stage":"finish","done":1,"later":true,"pid":%s,"error":"","detail":""}' $$ >"$HOME/run/installer.json"; check "and sees the end" '"page":"done"'; check "with what was left for later" '"later":true'; sleep .5; rule "later"; photo later

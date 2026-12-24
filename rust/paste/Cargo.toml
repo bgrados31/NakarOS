@@ -1,0 +1,11 @@
+[package]
+name = "nakar-paste"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-language = { path = "../language" }
+anyhow = "1"
+rustix = { version = "1", features = ["event"] }
+wayland-client = "0.31"
+wayland-protocols-plasma = { version = "0.3.12", features = ["client"] }

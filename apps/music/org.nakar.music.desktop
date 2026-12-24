@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Music
+GenericName=Player and online music
+Comment=Listen to your library, online music, radio, and podcasts
+Exec=nakar app music %U
+Icon=org.nakar.music
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;songs;radio;podcast;lyrics;playlists;player;audio;
+MimeType=audio/mpeg;audio/mp3;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/x-opus+ogg;audio/wav;audio/vnd.wave;audio/x-wav;audio/mp4;audio/x-m4a;audio/aac;audio/webm;audio/x-mpegurl;application/vnd.apple.mpegurl;
+StartupWMClass=org.nakar.music

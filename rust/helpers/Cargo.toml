@@ -1,0 +1,14 @@
+[package]
+name = "nakar-helpers"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-finder = { path = "../finder" }
+nakar-language = { path = "../language" }
+anyhow = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff"] }
+libc = "0.2"
+serde_json.workspace = true
+tempfile = "3"

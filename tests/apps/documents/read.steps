@@ -1,0 +1,17 @@
+begin "$X/La marea.pdf"; check opens '"pages":40'
+key $PAGEDOWN $PAGEDOWN; check "advances pages" '"page":3'; key $END; check "to the last" '"page":40'; key $START; check "to the first" '"page":1,'
+act goto; write 17; check "go to a page" '"page":17'; act goto; write 99; check "one that does not exist" '"notice":"Este documento va de la página 1 a la 40"'
+key 25; check "whole page" '"setting":"page"'; key 17; check "fit width" '"setting":"width"'; act zoom:100; check "at 100" '"zoom":100'; act zoomIn; act zoomOut; check "plus and minus" '"zoom":100'
+key 32; check "two pages" '"two":true'; key 32; key 49; check night '"night":true'; sleep .6; photo night; key 49
+act goto:12 .5; double $(en 11 0.2 0.1); check "double click selects the word" '"sel":"guardó"'; key $CTRL+46; copied "copies" "guardó"
+sleep .5; triple $(en 11 0.2 0.1); check "triple, the line" '"sel":"La niña guardó en el bolsillo'; photo chosen
+sleep .5; drag $(en 11 0.13 0.1) $(en 11 0.6 0.14); check "dragging, a piece" '"sel":"[^"]\{30,\}'; key $ESC; check "Esc clears it" '"sel":""'
+act all; act copy; sleep .3; [ "$(wl-paste -n | wc -m)" -gt 500 ] && ok "copies the whole page" || ko "copies the whole page" "$(wl-paste -n | wc -m)"
+key $CTRL+33; key 49 30 46 30 19 $ENTER; check "searches without accents or case" '"searches":"nacar","hits":[1-9][0-9]'; photo searches
+a=$(st | grep -o '"hit":[0-9]*'); act hit:1; [ "$a" != "$(st | grep -o '"hit":[0-9]*')" ] && ok "the next one" || ko "the next one" "$a"
+key $CTRL+33; key $CTRL+30; key 45 45 45; check "what is not there" '"hits":0'; key $ESC; check "Esc clears it" '"searches":""'
+act goto:2 .5; click $(en 1 0.2 0.523); check "a link inside the document" '"page":10'
+act goto:2 .5; click $(en 1 0.2 0.495); check "an external one asks" '"question":"ABRIR UN ENLACE"'; photo enlace; key $ESC; check "and can be dismissed" '"question":""'
+act side:index .4; check "the outline" '"side":"index"'; photo index; [ "$(ver 'doc.outline.length')" = 15 ] && ok "with its 15 parts" || ko "with its 15 parts" "$(ver 'doc.outline.length')"
+key $F5; check "presents" '"presents":true'; key $RIGHT $SPACE; check "passes" '"diapo":[34]'; photo presents; key $ESC; check "Esc termina" '"presents":false'
+cp "$X/Plan de viaje.pdf" "$X/nuevo"; mv "$X/nuevo" "$X/La marea.pdf"; check "if changed outside, reloads" '"pages":6' 6

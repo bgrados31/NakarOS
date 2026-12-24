@@ -1,0 +1,424 @@
+// NakarOS base. Behavior lives here; appearance comes from views (neutral/ or a theme's).
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    id: root
+
+    // Contract v1: the only thing a view receives. Do not remove or rename anything without bumping theme.api.
+    readonly property QtObject nakar: QtObject {
+        readonly property alias theme: theme
+        readonly property alias prefs: prefs                // live preferences written by settings (no polling)
+        readonly property alias widgets: widgets            // the ones placed in this theme: list, put, edit…
+        readonly property alias windows: windows
+        readonly property alias desktops: desktops
+        readonly property alias apps: apps
+        readonly property alias clock: clock
+        readonly property alias system: system
+        readonly property alias spareCard: device.spare  // there is a powerful graphics card programs can ask for
+        readonly property alias quality: device.quality     // "complete", "balanced", or "light"
+        readonly property alias effort: effort              // resting: hold decorative motion (saver, low battery, nobody there, covered)
+        readonly property alias notices: notices            // notices: list, fresh, dismiss, act…
+        readonly property alias alarms: alarms              // Clock's items: upcoming, timers, reminders
+        readonly property alias sky: sky                    // current weather: now, icon, word, find, choose
+        readonly property alias orders: orders              // run natural-language requests: ask(text, cb)
+        readonly property alias mascot: mascot              // Nako: come, home, say, ask, nest
+        readonly property alias tour: tour                  // the tour: start, stop, slots
+        readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
+        readonly property alias mode: mode                  // light, dark, or by time of day
+        readonly property alias finder: finder              // launcher search: text, results, open…
+        readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
+        property bool panelOpen: false                      // a panel is open
+        property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook"
+        onPanelChanged: panelOpen = panel !== ""
+        onPanelOpenChanged: if (!panelOpen) panel = ""; else if (!panel) panel = "control"
+        property string panelPage: ""                       // what to open it to: "wifi", "bluetooth", "sound", "screen" in control; "shutdown", "reboot"… in session; "write", "list" in letters; "beach", "showcase" in nook
+        function show(name, page) {
+            launcherOpen = false; switcherOpen = false; overviewOpen = false
+            panelPage = page ?? ""; panel = panel === name && !page ? "" : name
+        }
+        property bool launcherOpen: false
+        function toggleLauncher() { panel = ""; switcherOpen = false; overviewOpen = false; launcherOpen = !launcherOpen }
+
+        // ── quick window switcher (Alt+Tab) ──
+        property bool switcherOpen: false
+        property bool switcherFromAlt: false
+        property var switcherList: []
+        property int switcherIndex: 0
+        function stepSwitcher(delta, fromAlt) {
+            const d = delta < 0 ? -1 : 1
+            if (!switcherOpen) {
+                const m = windows.mru
+                if (!m.length) return
+                panel = ""; launcherOpen = false; overviewOpen = false
+                switcherFromAlt = fromAlt === true
+                switcherList = m
+                switcherIndex = m.length > 1 ? (d > 0 ? 1 : m.length - 1) : 0
+                switcherOpen = true
+                windows.requestThumbs(m.map(w => w.uuid))
+            } else {
+                const n = switcherList.length
+                if (!n) { switcherOpen = false; return }
+                switcherIndex = (switcherIndex + d + n) % n
+            }
+        }
+        function commitSwitcher() {
+            const it = switcherList[switcherIndex]
+            switcherOpen = false
+            switcherFromAlt = false
+            switcherList = []
+            if (it) windows.activateUuid(it.uuid)
+        }
+        function cancelSwitcher() {
+            switcherOpen = false
+            switcherFromAlt = false
+            switcherList = []
+        }
+        function closeSwitcherItem(uuid) {
+            if (!uuid) return
+            windows.closeUuid(uuid)
+            const rest = switcherList.filter(w => w.uuid !== uuid)
+            switcherList = rest
+            if (!rest.length) switcherOpen = false
+            else switcherIndex = Math.min(switcherIndex, rest.length - 1)
+        }
+
+        // ── overview with virtual desktops (Meta+Tab) and tiling suggestions ──
+        property bool overviewOpen: false
+        property string snapAssistSide: ""
+        function toggleOverview() {
+            panel = ""; launcherOpen = false; switcherOpen = false; snapAssistSide = ""
+            overviewOpen = !overviewOpen
+            if (overviewOpen) windows.requestThumbs(windows.list.map(w => w.uuid))
+        }
+
+        // captures: "zone", "window", "screen", or "record" (with custom UI, delay, and recording).
+        function capture(what, delaySec) { captureCtrl.start(what || "zone", delaySec) }
+        function captureDirect(what) { captureCtrl.start(what || "screen", 0, true) }
+        function paste(id) { system.clipboard.copy(id); panel = ""; Quickshell.execDetached([bin, "paste"]) }
+        function insertText(ch) {
+            if (!ch) return
+            panel = ""
+            Quickshell.execDetached(["sh", "-c", '"$1" desktop emojis use "$2" --copy >/dev/null 2>&1 && "$1" paste', "sh", bin, ch]) // untranslated
+        }
+        // one of our apps, and where: launch("settings", "appearance")
+        function launch(app, where) { launcherOpen = false; panel = ""; Quickshell.execDetached([bin, "app", app].concat(where ? [where] : [])) }
+        readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
+    }
+
+    Theme { id: theme }
+    // Curve, border, shadow, and title bar of all windows
+    readonly property string frame: JSON.stringify(theme.windows)
+    onFrameChanged: reframe.restart()
+    Timer { id: reframe; interval: 250; running: true; onTriggered: if (!theme.error) shape.running = true }
+    Process { id: shape; command: [root.nakar.bin, "settings", "frame"]; stdinEnabled: true; onStarted: { write(root.frame + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }
+    Prefs { id: prefs }
+    Widgets { id: widgets; theme: theme; bin: root.nakar.bin }
+    Scenery { id: scenery; theme: theme; prefs: prefs }
+    Windows {
+        id: windows
+        onOverviewRequested: root.nakar.toggleOverview()
+        onSnapAssistRequested: side => root.nakar.snapAssistSide = side
+    }
+    Desktops { id: desktops; windows: windows }
+    Apps { id: apps; windows: windows; showRunning: !prefs.hasDesktopPrefs || !theme.supportsPref("dock.showRunning") || prefs.dock.showRunning }
+    Finder { id: finder; nakar: root.nakar }
+    Service { id: service }
+    System { id: system; service: service }
+    Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops }
+    Alarms { id: alarms; notices: notices; clock: clock; bin: root.nakar.bin }
+    Mode { id: mode; clock: clock }
+    Effort { id: effort; system: system; windows: windows; desktops: desktops }
+    Sky { id: sky; bin: root.nakar.bin; online: system.network.connected }
+    Orders { id: orders; nakar: root.nakar }
+    Mascot { id: mascot; nakar: root.nakar }
+    Tour { id: tour; nakar: root.nakar }
+    LazyLoader { active: tour.active; TourSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
+    LazyLoader { active: mascot.out && !mascot.hosted; MascotSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
+    LazyLoader { active: mascot.seaway !== 0; SeaSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
+    Device { id: device; prefs: prefs }
+    Capture { id: captureCtrl; nakar: root.nakar }
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+
+    // Syncs the active look (theme, mode, and wallpaper) for the lock screen (`kscreenlocker`) via Rust with no shell or polling
+    readonly property var lockCfg: ({
+        dark: theme.night ? "true" : "false",
+        font: theme.font,
+        radius: String(theme.radius),
+        surface: String(theme.colors.surface),
+        raised: String(theme.colors.raised),
+        text: String(theme.colors.text),
+        muted: String(theme.colors.muted),
+        accent: String(theme.colors.accent),
+        onAccent: String(theme.colors.onAccent),
+        danger: theme.night ? "#ff7a75" : "#c02a2a",
+        wallpaper: scenery.still || scenery.file || "",
+        showNotices: prefs.notifications.showOnLock !== "off" ? "true" : "false"
+    })
+    property string lastLockJson: ""
+    property string pendingLockJson: ""
+    function syncLockConfig() {
+        const payload = JSON.stringify(lockCfg)
+        if (payload === lastLockJson && !lockSyncProc.running) return
+        pendingLockJson = payload
+        if (lockSyncProc.running) return
+        flushLockConfig()
+    }
+    function flushLockConfig() {
+        if (!pendingLockJson || pendingLockJson === lastLockJson) {
+            pendingLockJson = ""
+            return
+        }
+        const payload = pendingLockJson
+        pendingLockJson = ""
+        lockSyncProc.inFlight = payload
+        lockSyncProc.command = [root.nakar.bin, "desktop", "lock-look"]
+        lockSyncProc.running = true
+    }
+    Process {
+        id: lockSyncProc
+        property string inFlight: ""
+        stdinEnabled: true
+        onStarted: { write(inFlight); stdinEnabled = false }
+        onExited: code => {
+            stdinEnabled = true
+            if (code === 0) root.lastLockJson = inFlight
+            inFlight = ""
+            if (root.pendingLockJson && root.pendingLockJson !== root.lastLockJson) {
+                Qt.callLater(root.flushLockConfig)
+            }
+        }
+    }
+    onLockCfgChanged: syncLockConfig()
+    Component.onCompleted: syncLockConfig()
+
+    Variants {
+        model: Quickshell.screens
+        Scope {
+            id: display
+            required property var modelData
+            Wallpaper { nakar: root.nakar; screen: display.modelData; onMenu: (x, y) => desktopMenu.openAt(x, y) }
+            DesktopMenu { id: desktopMenu; nakar: root.nakar; screen: display.modelData }
+            // space left free for widgets
+            function taken(edge) { return [bar, dock].reduce((n, s) => n + (s.visible && s.effectiveEdge === edge ? s.exclusiveZone : 0), 0) }
+            readonly property rect free: Qt.rect(taken("left"), taken("top"), modelData.width - taken("left") - taken("right"), modelData.height - taken("top") - taken("bottom"))
+            WidgetEditor { nakar: root.nakar; screen: display.modelData; free: display.free }
+            Slot { id: bar; name: "bar"; nakar: root.nakar; screen: display.modelData }
+            Slot { id: dock; name: "dock"; nakar: root.nakar; screen: display.modelData }
+            Variants {
+                model: widgets.uses
+                WidgetSlot {
+                    required property string modelData
+                    use: modelData; nakar: root.nakar; screen: display.modelData; free: display.free
+                    onMenu: (use, x, y) => { const p = widgets.spot(place, free.width, free.height); desktopMenu.openWidget(use, p.x + x + free.x, p.y + y + free.y) }
+                }
+            }
+        }
+    }
+    // A theme with "entry" draws everything in its own process. If it crashes, the neutral look returns.
+    Process {
+        running: theme.entry !== ""
+        command: ["quickshell", "-p", theme.source + "/" + theme.entry]
+        onExited: code => { if (theme.entry) { console.warn("Theme: theme desktop exited with code", code); theme.viewFailed("entry") } }
+    }
+    // Brightness, night light, clipboard, and session. With a theme that draws the whole desktop it also receives notifications.
+    Process {
+        id: helper
+        running: true
+        command: [root.nakar.bin, "service"].concat(theme.entry ? [] : ["--no-notices"])
+        onCommandChanged: if (running) running = false; else helperRetry.restart()
+        onExited: helperRetry.start()
+    }
+    Timer { id: helperRetry; interval: 2000; onTriggered: helper.running = true }
+    PanelsSlot { nakar: root.nakar }
+    LauncherSlot { id: launcher; nakar: root.nakar }
+    SwitcherSlot { id: switcher; nakar: root.nakar }
+    OverviewSlot { id: overviewSlot; nakar: root.nakar }
+    SnapAssistSlot { id: snapAssistSlot; nakar: root.nakar }
+    CaptureSlot { id: captureSlot; nakar: root.nakar }
+
+    IpcHandler {
+        target: "prefs"
+        function status(): string {
+            return JSON.stringify(Object.assign({}, prefs.snapshot(), {
+                quality: device.quality,
+                effort: effort.snapshot(),
+                supports: theme.supports,
+                activeWidgets: widgets.uses,
+                quiet: notices.quiet,
+                noticePosition: notices.position,
+                noticeTimeoutMs: notices.timeoutMs
+            }))
+        }
+        function rotateNext(): void { scenery.nextWallpaper() }
+    }
+    IpcHandler {
+        target: "theme"
+        function set(path: string): void { theme.select(path) }
+        function reset(): void { theme.select("") }
+        function status(): string {
+            return JSON.stringify({name: theme.name, error: theme.error, fallen: Object.keys(theme.fallen), panels: theme.ownPanels ? "theme" : "base", accent: theme.colors.accent, revision: theme.revision})
+        }
+    }
+    IpcHandler {
+        target: "alarms"
+        function status(): string { return JSON.stringify({sound: String(alarms.playing).split("/").pop(), ringing: alarms.ringing.map(r => r.id), later: alarms.later.length, next: alarms.upcoming ? alarms.upcoming.at : 0}) }
+    }
+    IpcHandler {
+        target: "sky"
+        function refresh(): void { sky.reload() }
+        function status(): string { return JSON.stringify(sky.now) }
+    }
+    IpcHandler {
+        target: "wallpaper"
+        function set(what: string): void { scenery.set(what) }
+        function status(): string { return JSON.stringify({chosen: scenery.chosen, file: scenery.file, still: scenery.still, list: scenery.list.map(w => w.id)}) }
+    }
+    IpcHandler {
+        target: "windows"
+        function list(): string { return JSON.stringify(windows.snapshot()) }
+        function toggle(row: int): void { windows.toggle(row) }
+        function close(row: int): void { windows.close(row) }
+        function arrange(how: string): void { windows.arrange(how) }
+        function pip(): void { windows.togglePip(-1) }
+        function minimizeOthers(): void { windows.minimizeOthers(-1) }
+        function snapStatus(): string { return JSON.stringify({ side: root.nakar.snapAssistSide }) }
+        function thumbs(): string { return JSON.stringify(windows.thumbs) }
+    }
+    IpcHandler {
+        target: "desktops"
+        function list(): string { return JSON.stringify(desktops.snapshot()) }
+        function switchTo(id: string): void { desktops.switchTo(id) }
+        function create(name: string): void { desktops.create(name) }
+        function remove(id: string): void { desktops.remove(id) }
+        function rename(id: string, name: string): void { desktops.rename(id, name) }
+        function moveWindow(row: int, id: string): void { desktops.moveWindow(row, id) }
+    }
+    IpcHandler {
+        target: "switcher"
+        function next(): void { root.nakar.stepSwitcher(1, false) }
+        function prev(): void { root.nakar.stepSwitcher(-1, false) }
+        function nextAlt(): void { root.nakar.stepSwitcher(1, true) }
+        function prevAlt(): void { root.nakar.stepSwitcher(-1, true) }
+        function commit(): void { root.nakar.commitSwitcher() }
+        function cancel(): void { root.nakar.cancelSwitcher() }
+        function status(): string {
+            return JSON.stringify({
+                open: root.nakar.switcherOpen,
+                index: root.nakar.switcherIndex,
+                count: root.nakar.switcherList.length,
+                titles: root.nakar.switcherList.map(w => w.title)
+            })
+        }
+    }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { root.nakar.toggleOverview() }
+        function open(): void { if (!root.nakar.overviewOpen) root.nakar.toggleOverview() }
+        function close(): void { root.nakar.overviewOpen = false }
+        function status(): string { return JSON.stringify({open: root.nakar.overviewOpen, desktops: desktops.snapshot(), windows: windows.list.length}) }
+    }
+    IpcHandler {
+        target: "apps"
+        function pin(id: string): void { apps.pin(id) }
+        function unpin(id: string): void { apps.unpin(id) }
+        function move(id: string, to: int): void { apps.movePin(id, to) }
+        function dock(): string { return JSON.stringify(apps.dock.map(id => { const i = apps.info(id); return {id: id, name: i.name, pinned: i.pinned, windows: i.windows.length, active: i.active} })) }
+    }
+    IpcHandler {
+        target: "widgets"
+        function status(): string { return JSON.stringify(widgets.snapshot()) }
+        function edit(use: string): void { widgets.edit(use) }
+        function done(): void { widgets.editing = false }
+    }
+    IpcHandler {
+        target: "panel"
+        function toggle(): void { root.nakar.show("control") }
+        function open(name: string): void { root.nakar.show(name) }
+        function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel, quality: device.quality, system: system.snapshot()}) }
+    }
+    IpcHandler {
+        target: "notices"
+        function status(): string { return JSON.stringify({count: notices.count, fresh: notices.fresh.length, unseen: notices.unseen, quiet: notices.quiet, sound: notices.lastSound, titles: notices.list.map(n => n.title), ids: notices.list.map(n => String(n.id))}) }
+        function quiet(on: bool): void { notices.setQuiet(on) }
+        function clear(): void { notices.clear() }
+        function press(id: string, key: string): void { notices.act(id, key) }
+    }
+    IpcHandler {
+        target: "capture"
+        function start(what: string): void { captureCtrl.start(what || "zone") }
+        function direct(what: string): void { captureCtrl.start(what || "screen", 0, true) }
+        function delay(sec: int): void { captureCtrl.delay = Math.max(0, Math.min(10, sec)) }
+        function repeat(): void { captureCtrl.repeatLastZone() }
+        function cancel(): void { captureCtrl.cancel() }
+        function save(): void { captureCtrl.saveToast() }
+        function copy(): void { captureCtrl.copyToast() }
+        function annotate(): void { captureCtrl.annotateToast() }
+        function dismiss(): void { captureCtrl.dismissToast() }
+        function stopRecording(): void { captureCtrl.stopRecording() }
+        function status(): string { return JSON.stringify(captureCtrl.status()) }
+    }
+    IpcHandler {
+        target: "orders"        // what hardware keys and shortcuts request
+        function run(name: string): void {
+            const s = system, n = root.nakar
+            const all = {
+                volumeUp: () => s.sound.setVolume(s.sound.volume + .05), volumeDown: () => s.sound.setVolume(s.sound.volume - .05), mute: () => s.sound.toggleMute(), mic: () => s.sound.toggleMic(),
+                brighter: () => s.brightness.set(s.brightness.level + .05), dimmer: () => s.brightness.set(s.brightness.level - .05),
+                play: () => s.media.toggle(), next: () => s.media.next(), previous: () => s.media.previous(),
+                shotArea: () => n.capture("zone"), shotScreen: () => n.captureDirect("screen"), shotWindow: () => n.captureDirect("window"),
+                recordArea: () => n.capture("record"),
+                pip: () => windows.togglePip(-1),
+                minimizeOthers: () => windows.minimizeOthers(-1),
+                lock: () => s.session.go("lock"), overview: () => n.toggleOverview(), mode: () => mode.toggle(), quiet: () => notices.setQuiet(!notices.quiet)
+            }
+            if (all[name]) all[name](); else console.warn("Orden desconocida:", name)
+        }
+        function ask(text: string): void { orders.ask(text, r => orders.last = r) }      // in plain words: "open the gallery"
+        function answer(): string { return JSON.stringify(orders.last) }
+    }
+    IpcHandler {
+        target: "mascot"
+        function call(): void { mascot.summon() }
+        function hear(): void { mascot.listen() }
+        function refresh(): void { mascot.voice.look() }      // a voice was downloaded or removed
+        function ask(text: string): void { mascot.summon(text) }
+        function home(): void { mascot.home() }
+        function quiet(): void { mascot.quietDown() }
+        function press(id: string): void { mascot.press(id) }
+        function say(text: string): void { if (mascot.come("umbrella")) mascot.after(1500, () => mascot.say(text)) }
+        function moment(kind: string, what: string): string { return String(mascot.moment(kind, [what], {come: true, need: 0, every: 0})) }
+        function news(): void { mascot.agent.look() }                    // check PRs now
+        function drop(paths: string): void { mascot.errands.take(paths.split("\n")) }      // as if dropped onto it
+        function found(id: string): string { return mascot.treasures.found(id) }
+        function returned(ms: int): void { mascot.awaySince = Date.now() - ms; mascot.goneFor = ms; mascot.welcome() }      // as if returning now
+        function hurry(): void { const f = mascot.focus; f.keep(f.on ? {until: Date.now()} : {rest: Date.now()}); f.over() }       // the session ends now
+        function letter(path: string): void { mascot.bottles.openFile(path) }      // a .bottle file
+        function send(json: string): void { mascot.bottles.send(JSON.parse(json), () => {}) }
+        function prank(name: string): void { mascot.prank(name) }
+        function status(): string { return JSON.stringify(mascot.snapshot()) }
+    }
+    IpcHandler {
+        target: "tour"
+        function start(): string { return tour.start() ? "ok" : "no" }      // "no": the theme brings its own entry
+        function next(): void { tour.next() }
+        function back(): void { tour.back() }
+        function stop(): void { tour.stop() }
+        function status(): string { return JSON.stringify(tour.snapshot()) }
+    }
+    IpcHandler {
+        target: "mode"
+        function set(what: string): void { mode.set(what) }
+        function toggle(): void { mode.toggle() }
+        function status(): string { return JSON.stringify({chosen: mode.chosen, dark: mode.dark, from: mode.from, to: mode.to}) }
+    }
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { root.nakar.toggleLauncher() }
+        function search(text: string): string { return JSON.stringify(apps.search(text).map(a => a.name)) }
+        function type(text: string): void { finder.text = text }
+        function results(): string { return JSON.stringify(finder.results.map(r => [r.kind, r.title])) }
+        function status(): string { return root.nakar.launcherOpen ? "open" : "closed" }
+    }
+}

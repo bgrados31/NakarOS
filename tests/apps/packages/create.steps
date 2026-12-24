@@ -1,0 +1,16 @@
+C="$HOME/Documentos/Mis cosas"; begin "$C"; sleep .4; check "a folder: its name and next to it" '"create":"Mis cosas|~/Documentos|zip|1","total":"3|'; photo folder
+act create 1; has "compress" "$HOME/Documentos/Mis cosas.zip"; si "… with the folder inside" inside "Mis cosas/a.txt" "$HOME/Documentos/Mis cosas.zip"; check "… says so" '"done":"«Mis cosas.zip» creado'; photo done
+act create 1; check "if it already exists, asks" '"collision":"Mis cosas.zip"'; probe respond both false >/dev/null; has "… and keeps both" "$HOME/Documentos/Mis cosas (2).zip"
+act openLast .8; check "open what was created" '"mode":"open".*"n":1'; act home; check "going back to the start forgets the list" '"create":"||zip|0"'
+probe receive "$C/a.txt|$C/b.txt|$C/foto 1.jpg" >/dev/null; sleep .6; check "several files: the name of their folder" '"mode":"make".*"create":"Mis cosas|~/Documentos/Mis cosas|zip|3"'
+sel b.txt; act remove; check "remove one from the list" '"create":"[^"]*|2"'; si "… does not touch the file" [ -f "$C/b.txt" ]
+probe drop "$C/b.txt|$C/a.txt" / >/dev/null; check "drop more: without duplicates" '"create":"[^"]*|3"'
+probe puts name "Con/barra" >/dev/null; probe puts format 7z >/dev/null; act create 1; has "a name with a slash is fixed" "$C/Con-barra.7z"
+for f in tar tar.gz tar.xz tar.bz2 tar.zst; do probe puts name one >/dev/null; probe puts format $f >/dev/null; act create .9; done; for f in tar tar.gz tar.xz tar.bz2 tar.zst; do has "$f" "$C/one.$f"; done
+probe puts format zip >/dev/null; probe puts separate true >/dev/null; act create 1.6; has "one archive per item" "$C/a.zip"; has "… the other one" "$C/foto 1.zip"; check "… says so" '"done":"3 paquetes creados'
+probe puts separate false >/dev/null; act makeIn:"$HOME/Escritorio"; probe puts name fuera >/dev/null; act create .8; has "save it somewhere else" "$HOME/Escritorio/fuera.zip"
+probe puts name tirados >/dev/null; probe puts trashAfter true >/dev/null; act create 1.2; has "trash the originals when done" "$HOME/Escritorio/tirados.zip"; none "… they are gone" "$C/a.txt"
+act home; mkdir "$HOME/trozos"; head -c 60000000 /dev/urandom >"$HOME/trozos/x.bin"; probe receive "$HOME/trozos/x.bin" >/dev/null; sleep .5; act split:25; act level:1; probe puts verify true >/dev/null; act create 4; has "in parts" "$HOME/trozos/x.zip.003"
+act home; probe receive "$HOME/no está" >/dev/null; check "something that does not exist" '"notice":"No se encontraron esos archivos"'
+# what another app sends
+close; "$NAKAR_BIN" app packages --with "$HOME/trozos/x.bin" "$D/uno.zip" >>"$OUT/app.log" 2>&1 & Q=$!; sleep 2; check "what Files sends to compress" '"mode":"make".*|2"'; si "… and the list does not linger" eval '! ls "$XDG_RUNTIME_DIR" | grep -q json'; close

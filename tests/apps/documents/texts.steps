@@ -1,0 +1,14 @@
+begin "$X/Compras.txt"; check opens '"family":"text"'; check "words and position" '"text":"23,1,1"'
+key $CTRL+$END; key 35 24 38 30; check "writes" '"dirty":true'; key $CTRL+31; check "saves" '"dirty":false'; equal "in the file" "hola" tail -n1 "$X/Compras.txt"
+key 45; act home; check "asks on exit" '"question":"save?"'; photo question; respond no; check "and can keep editing" '"mode":"open".*"dirty":true'
+act home; respond drop; check "or not save" '"mode":"home"'; equal "was not saved" "hola" tail -n1 "$X/Compras.txt"
+doc "Compras.txt"; check "nor recovered" '"dirty":false'
+key $CTRL+$END; key 21; sleep 3; kill -9 $Q; wait $Q 2>/dev/null; begin "$X/Compras.txt"; check "if closed abruptly, recovers" '"dirty":true.*"notice":"Se recuperó'
+key $CTRL+31; equal "and saves" "holay" tail -n1 "$X/Compras.txt"
+ver 'win.find("PAN")' >/dev/null; check "busca" '"hits":3'; act replace; photo change; ver 'win.writer.swapAll("arroz")' >/dev/null; check "replaces all" '"notice":"3 cambios hechos'; key $ESC; act undo; check "undoes in one step" '"dirty"'; grep -q "Pan" <<<"$(ver 'win.writer.text')" && ok "and the previous text returns" || ko "and the previous text returns" "$(ver 'win.writer.text')"
+act save; echo "otra cosa" >"$X/Compras.txt"; sleep 1.2; equal "changed outside: reloads" "otra cosa" ver 'win.writer.text.trim()'
+key 45; sleep .2; echo "tercera" >"$X/Compras.txt"; check "with local changes, asks" '"question":"change?"'; photo change; respond keep; act save .6; equal "keeps local changes" 1 grep -c "otra cosa" "$X/Compras.txt"
+chmod 444 "$X/Ideas.md"; doc "Ideas.md"; check "read-only" '"family":"text"'; key 45; check "cannot write" '"dirty":false'; act preview .4; photo mounted
+act newText; check "a new one" '"family":"text"\|"mode":"open"'; key 35 24; act home; respond drop; check "that was discarded" '"mode":"home"'
+printf 'a\r\nb\r\n' >"$X/win.txt"; printf 'ca\361a\n' >"$X/latin.txt"; doc win.txt; key $CTRL+$END; key 45; act save .5; equal "Windows line endings remain" 2 grep -c $'\r' "$X/win.txt"
+doc latin.txt; equal "reads old encoding" "caña" ver 'win.writer.text.trim()'

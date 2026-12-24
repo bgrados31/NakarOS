@@ -1,0 +1,7 @@
+begin
+for q in "1250×12" "300×19%" "√(2)" "10 km en millas"; do probe make "win.write('$q', 99)" >/dev/null; sleep .1; probe make 'win.solve()' >/dev/null; sleep .2; done
+probe make "win.write('(1250+300)×12', 99)" >/dev/null
+for t in 820x640 360x620 300x260 700x300 1500x960 560x520; do
+    size $t
+    for s in sums measures; do ipc open $s >/dev/null; sleep .5; rule "$t $s"; photo "$t-$s"; done
+done

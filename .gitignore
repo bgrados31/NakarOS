@@ -1,0 +1,12 @@
+target/
+result
+result-*
+
+.env
+.env.*
+*.pem
+*.key
+*.qcow2
+*.iso
+__pycache__/
+rust/target*/

@@ -1,0 +1,24 @@
+module Nakar.Panels
+NoticeCard 1.0 NoticeCard.qml
+Bluetooth 1.0 Bluetooth.qml
+Calendar 1.0 Calendar.qml
+CapturePanel 1.0 CapturePanel.qml
+Letter 1.0 Letter.qml
+Control 1.0 Control.qml
+Emojis 1.0 Emojis.qml
+QuickTile 1.0 QuickTile.qml
+ItemRow 1.0 ItemRow.qml
+Background 1.0 Background.qml
+PanelSheet 1.0 PanelSheet.qml
+Today 1.0 Today.qml
+Toggler 1.0 Toggler.qml
+Music 1.0 Music.qml
+PanelPage 1.0 PanelPage.qml
+Display 1.0 Display.qml
+Clipboard 1.0 Clipboard.qml
+Networks 1.0 Networks.qml
+Nook 1.0 Nook.qml
+Session 1.0 Session.qml
+Sound 1.0 Sound.qml
+Gauge 1.0 Gauge.qml
+WindowPanel 1.0 WindowPanel.qml

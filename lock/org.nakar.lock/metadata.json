@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NakarOS"
+            }
+        ],
+        "Description": "Pantalla de bloqueo propia de NakarOS",
+        "Id": "org.nakar.lock",
+        "License": "MIT",
+        "Name": "NakarOS Bloqueo",
+        "Version": "1.0"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-APIVersion": "2"
+}

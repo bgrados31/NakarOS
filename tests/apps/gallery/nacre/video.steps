@@ -1,0 +1,18 @@
+# A movie: external and embedded subtitles, dual-language audio, seek, volume and resume position
+V=$HOME/Videos/Cine; mkdir -p "$V"
+printf '1\n00:00:00,000 --> 00:01:00,000\n<i>Buenos días, marea</i>\n\n2\n00:01:00,500 --> 00:09:00,000\nLa niña\nvolvió\n' | iconv -t latin1 >"$V/peli.es.srt"
+for i in $(seq 0 104); do printf '%d\n00:0%d:%02d,000 --> 00:0%d:%02d,900\nInside %d\n\n' $((i + 1)) $((i * 4 / 60)) $((i * 4 % 60)) $(((i * 4 + 3) / 60)) $(((i * 4 + 3) % 60)) $i; done >"$HOME/dentro.srt"
+ffmpeg -loglevel error -nostdin -y -f lavfi -i color=c=0x1c4a5a:s=320x180:r=15:d=420 -f lavfi -i sine=f=300:d=420 -f lavfi -i sine=f=500:d=420 -i "$HOME/dentro.srt" -map 0 -map 1 -map 2 -map 3 -c:v mpeg4 -c:a aac -c:s srt \
+    -metadata:s:a:0 title=Español -metadata:s:a:1 title=English -metadata:s:s:0 title=English "$V/peli.mkv"
+S='win.stage.subs.line'; en() { local v; v=$(ver 'Math.round(win.stage.player.position / 1000)'); [ "$v" -ge "$1" ] && [ "$v" -le "$2" ]; }
+begin "$V/peli.mkv"; check "plays" '"plays":true' 6
+equal "external subtitles load automatically" "Buenos días, marea" ver "$S"; sleep 1.5; photo subtitles
+equal "also offers embedded ones" 3 ver 'win.stage.subs.options.length'; ver 'JSON.stringify(win.stage.subs.options.map(o => o.label))'; equal "and dual-language audio" 2 ver 'win.stage.player.audioTracks.length'
+ver 'win.stage.controls && 0' >/dev/null; key 106 106 106 106 106 106 106; sleep .5; si "→ skips forward 10 s each time" en 70 76
+equal "with accents from an old file" "La niña volvió" eval "ver '$S' | tr '\n' ' ' | sed 's/ $//'"
+key 105; sleep .3; si "← rewinds 10 s" en 60 68
+key 108 108; equal "↓ lowers the volume" 0.7 ver 'win.stage.audio.volume.toFixed(1)'
+key 31; equal "S switches to embedded ones" 0 ver 'win.stage.player.activeSubtitleTrack'; sleep 5; photo inside
+key 31; equal "and removes them" -1 ver 'win.stage.player.activeSubtitleTrack'; equal "completely" "" ver "$S"
+sleep 1; key 57; check "Espacio: pausa" '"plays":false'; key 33; sleep .8; key 57; sleep 3.5; equal "in fullscreen the controls hide" false ver "c.stage.parent.awake"; photo complete; key 33; sleep .4; close
+begin "$V/peli.mkv"; sleep 1; si "resumes where it left off" en 60 80; equal "and with its volume" 0.7 ver 'win.stage.audio.volume.toFixed(1)'

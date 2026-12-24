@@ -1,0 +1,48 @@
+# Full Activity usage: grouping, expanding, search, sorting, safe close, protection, Computer, and Startup.
+begin
+check "loads grouped applications" '"Firefox",3,false,false'
+make 'win.showSystem = true' >/dev/null
+check "protege kwin_wayland" '"Ventanas",1,true,false'
+check "marks unresponsive process" '"Exportador",1,false,true'
+check "reads computer and battery data" '"battery":78'
+
+# Expanding Firefox adds its 3 processes as child rows
+n_before=$(st | grep -o '"rows":[0-9]*' | cut -d: -f2)
+make 'win.toggleExpand("app:firefox")' >/dev/null
+check "expanding Firefox adds 3 child rows" "\"rows\":$((n_before + 3))"
+make 'win.toggleExpand("app:firefox")' >/dev/null
+
+# Search and sorting
+make 'win.query = "fire"' >/dev/null
+check "buscar filtra a Firefox" '"rows":1'
+make 'win.query = ""' >/dev/null
+make 'win.setSort("mem")' >/dev/null
+check "sorts by memory" '"sortBy":"mem"'
+
+# Trying to close a protected process (kwin_wayland, PID 1001) should fail with a notification
+make 'win.sendClose("Ventanas", [1001], false)' >/dev/null
+check "blocks closing kwin_wayland" 'Mantiene las ventanas y el escritorio'
+
+# Closing a normal test app (Terminal, PID 2201) removes it from the fake list
+make 'win.sendClose("Terminal", [2201], false)' >/dev/null
+check "closes test Terminal" 'Se pidió cerrar Terminal'
+sleep 1
+if st | grep -q '"Terminal"'; then ko "Terminal disappears after closing" "$(st)"; else ok "Terminal disappears after closing"; fi
+
+# Force quit on a process ignoring SIGTERM (PID 3001)
+make 'win.sendClose("Exportador", [3001], false)' >/dev/null
+sleep 0.8
+check "Exportador stays alive after SIGTERM" '"Exportador"'
+make 'win.requestClose("Exportador", [3001], true)' >/dev/null
+make 'win.confirmPendingForce()' >/dev/null
+check "force quit closes Exportador" 'Se forzó el cierre de Exportador'
+sleep 1
+if st | grep -q '"Exportador"'; then ko "Exportador disappears after force quit" "$(st)"; else ok "Exportador disappears after force quit"; fi
+
+# Computer and Startup tabs
+open machine 0.6
+check "opens Computer tab" '"page":"machine"'
+open startup 0.8
+check "loads startup programs" '"Notas rápidas",true'
+make 'win.toggleStartup(win.visibleStartup.find(x => x.name === "Notas rápidas"))' >/dev/null
+check "disables Quick Notes autostart" '"Notas rápidas",false'

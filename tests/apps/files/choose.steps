@@ -1,0 +1,8 @@
+RES=$HOME/respuesta.json; request() { rm -f "$RES"; NAKAR_CHOOSE_OUTPUT=$RES begin "${1:-$F/Fotos}"; }
+NAKAR_CHOOSE=open NAKAR_CHOOSE_FILTERS='[{"name":"Imágenes","globs":["*.png"]},{"name":"Todo","globs":["*"]}]' request "$M"; check "\"Open\": folders and only requested types" '"n":3,'; photo open
+act pickFilter:1; check "another filter: everything" '"n":2[01],'; sel "foto 01.png"; presses $ENTER; equal "Enter returns the selected item" "$M/foto 01.png" sh -c "grep -o '$M/foto 01.png' '$RES'"; sleep .4; if alive; then ko "… and closes" alive; close; else ok "… and closes"; fi
+NAKAR_CHOOSE=open NAKAR_CHOOSE_SEVERAL=1 request; sel "foto 01.png" "foto 02.png"; photo varios; presses $ENTER; sleep .5; equal "varios" 2 sh -c "grep -o 'foto 0[12].png' '$RES' | wc -l"; close
+NAKAR_CHOOSE=save NAKAR_CHOOSE_NAME="nuevo.png" request; photo save; presses $ENTER; sleep .6; equal "\"Save as\": the suggested name" "$F/Fotos/nuevo.png" sh -c "grep -o '$F/Fotos/nuevo.png' '$RES'"; close
+NAKAR_CHOOSE=save NAKAR_CHOOSE_NAME="foto 01.png" request; presses $ENTER; sleep .5; si "if it already exists, not on the first try" [ ! -s "$RES" ]; photo replace; presses $ENTER; sleep .5; si "on the second, yes" grep -q "foto 01.png" "$RES"; close
+NAKAR_CHOOSE=folder request "$F"; check "\"Choose a folder\": folders only" '"groups":"CARPETAS:4"'; photo folder; sel vacia; probe accept >/dev/null; sleep .5; si "… the highlighted one" grep -q "material/vacia" "$RES"; close
+NAKAR_CHOOSE=open request; presses $ESC $ESC; sleep .5; si "Esc: cancel, no response" sh -c "! grep -q foto '$RES' 2>/dev/null"; close

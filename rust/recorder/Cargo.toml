@@ -1,0 +1,17 @@
+[package]
+name = "nakar-recorder"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+gstreamer = "0.24"
+libc = "0.2"
+nakar-language = { path = "../language" }
+serde_json.workspace = true
+signal-hook = "0.4"
+tempfile = "3"
+wayland-backend = "0.3"
+wayland-client = "0.31"
+wayland-scanner = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }

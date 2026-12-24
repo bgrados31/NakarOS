@@ -1,0 +1,10 @@
+[package]
+name = "nakar-sky"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-language = { path = "../language" }
+anyhow = "1"
+serde_json.workspace = true
+tempfile = "3"

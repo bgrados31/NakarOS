@@ -1,0 +1,18 @@
+E=$HOME/editar; mkdir "$E"; ART=$F/art.png; T=$HOME/.local/share/Trash/files
+cp "$F/música/01 Con carátula.mp3" "$E/a.mp3"; cp "$F/música/04 tono.WAV" "$E/d.wav"; cp "$F/música/06 roto.mp3" "$E/e.mp3"
+ffmpeg -loglevel error -nostdin -f lavfi -i sine=f=600:d=30 "$E/b.flac"; ffmpeg -loglevel error -nostdin -f lavfi -i sine=f=500:d=30 -c:a libopus "$E/c.opus"
+tags() { local i; for i in $(seq 50); do probe tagsSt | grep -q -- "$2" && { ok "$1"; return; }; sleep .1; done; ko "$1" "$(probe tagsSt)"; }
+begin "$E/a.mp3" 2.5; key 18; tags "E: opens with file tags" '"shown":true,"ok":true,"cover":true,"coverOk":true,"title":"Canción con carátula"'; photo labels
+key 30 48; tags "types into title, not player" 'ab"'; check "… and keeps playing" '"playing":true'
+probe tagsSet title "Título nuevo ñ «2»"; probe tagsSet artist "Otra artista"; key 28; tags "Enter: saves and closes" '"shown":false'
+check "… is shown and keeps playing" '"playing":true.*"title":"Título nuevo ñ «2»","artist":"Otra artista"'
+p=$(probe tagsSt | python3 -c 'import json,sys; print(json.load(sys.stdin)["pos"])'); si "… without going back to the start ($p s)" [ "$p" -ge 3 ]
+si "… the previous one, in the trash" [ "$(ls "$T" | wc -l)" = 1 ]
+key 18; tags "reopens" '"ok":true,"cover":true'; probe tagsCover -; probe tagsSave; tags "removing cover: saves" '"shown":false'
+key 18; tags "… is no longer there" '"shown":true,"ok":true,"cover":false'; key 1; tags "Esc: closes the editor" '"shown":false'; key 57; check "… and keys return to the player" '"playing":false'
+open "$E/b.flac" 1; key 18; tags "FLAC" '"ok":true'; probe tagsCover "$ART"; probe tagsSave; tags "… guarda" '"shown":false'; check "… and shows the set cover art" '"cover":true'
+open "$E/c.opus" 1; key 18; tags "Opus" '"ok":true'; probe tagsCover "$ART"; probe tagsSave; tags "… guarda" '"shown":false'
+key 18; tags "… with cover art" '"shown":true,"ok":true,"cover":true'; probe tagsSet title "Solo el título"; si "Esc while saving: waits" [ "$(probe tagsSaveEsc)" = true ]; tags "… and closes when done" '"shown":false'
+key 18; tags "Opus: changing the title keeps the cover art" '"shown":true,"ok":true,"cover":true,"coverOk":true,"title":"Solo el título"'; key 1
+open "$E/d.wav" 1; key 18; tags "WAV: no cover art possible" '"ok":true.*"coverOk":false'; probe tagsSet title "Wav con título"; probe tagsSave; tags "… guarda" '"shown":false'; check "… the title" '"title":"Wav con título"'
+open "$E/e.mp3"; check "roto" '"failed":true'; key 18; sleep .4; tags "broken: does not open the editor" '"shown":false'; close

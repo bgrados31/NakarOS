@@ -1,0 +1,14 @@
+[package]
+name = "nakar-activity"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nakar-settings = { path = "../settings" }
+nakar-language = { path = "../language" }
+libc = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

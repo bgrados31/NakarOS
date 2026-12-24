@@ -1,0 +1,16 @@
+# Colección serving other apps: "show in folder", properties, and open and save dialogs
+"$NAKAR_BIN" files manager >"$OUT/gestor.log" 2>&1 & G=$!
+"$NAKAR_BIN" files picker >"$OUT/selector.log" 2>&1 & E=$!
+fresh() { local i; Q=; for i in $(seq 60); do Q=$(pgrep -fn "$NAKAR_DATA/apps/files") && quickshell ipc --pid $Q show >/dev/null 2>&1 && { sleep .8; return; }; sleep .1; done; ko "opens the window" "did not appear"; }
+end() { local p=$Q i; for i in $(seq 30); do kill -0 $p 2>/dev/null || return 0; sleep .1; done; kill $p; return 1; }
+sleep .5; "$NAKAR_BIN" show "$M/canción ñandú.mp3"; fresh; check "\"show in folder\"" '"dir":"[^"]*/mezcla".*"sel":"canción ñandú.mp3"'; presses $CTRL+16; si "Ctrl+Q closes it" end
+busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItemProperties ass 1 "file://$F/vacia" "" >/dev/null; fresh; check "its properties" '"props":"vacia|'; close; end
+asks() { busctl --user --timeout=60 call org.freedesktop.impl.portal.desktop.nakar /org/freedesktop/portal/desktop org.freedesktop.impl.portal.FileChooser "$@" >"$OUT/respuesta" 2>&1 & B=$!; fresh; }
+R=/org/freedesktop/portal/desktop/request/x
+asks OpenFile "osssa{sv}" $R/1 probe "" "Elige una foto" 1 current_folder ay $((${#F} + 7)) $(printf '%s/Fotos\0' "$F" | od -An -tu1 -v); check "another app asks to open: in the folder it specifies" '"dir":"~/material/Fotos"'; photo open
+sel "foto 03.png"; presses $ENTER; si "… closes on selection" end; wait $B; si "… and receives the file" grep -q 'ua{sv} 0 .*Fotos/foto%2003.png' "$OUT/respuesta"
+asks SaveFile "osssa{sv}" $R/2 probe "" "Guardar" 2 current_name s "carta.txt" current_folder ay $((${#F} + 7)) $(printf '%s/vacia\0' "$F" | od -An -tu1 -v); photo save; presses $ENTER; end; wait $B; si "save: the path with the suggested name" grep -q 'ua{sv} 0 .*vacia/carta.txt' "$OUT/respuesta"
+asks OpenFile "osssa{sv}" $R/3 probe "" "Elige" 0; presses $CTRL+16; end; wait $B; si "close without choosing: canceled" grep -q 'ua{sv} 1 ' "$OUT/respuesta"
+kill $G $E
+begin "$F/Fotos"; sel "foto 01.png" "foto 02.png"; act pack; P=; for i in $(seq 40); do P=$(pgrep -fn "$NAKAR_DATA/apps/packages") && break; sleep .1; done; si "compress with options opens Paquetes" [ -n "$P" ]; sleep 1; photo compress; kill $P; close
+begin "$F/Fotos"; sel "foto 01.png" "foto 02.png"; act pack; P=; for i in $(seq 40); do P=$(pgrep -fn "$NAKAR_DATA/apps/packages") && break; sleep .1; done; si "compress with options opens Paquetes" [ -n "$P" ]; sleep 1; photo compress; kill $P; close

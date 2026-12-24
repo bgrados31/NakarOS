@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Gallery
+GenericName=Photo and video viewer
+Comment=Photos and videos
+Exec=nakar app gallery %f
+Icon=org.nakar.gallery
+Terminal=false
+Categories=Graphics;Viewer;AudioVideo;Player;
+Keywords=photos;pictures;images;videos;viewer;gallery;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;image/avif;image/heic;image/heif;image/svg+xml;image/tiff;image/jxl;video/mp4;video/webm;video/x-matroska;video/quicktime;video/x-msvideo;video/x-m4v;video/x-ms-wmv;video/x-flv;video/mpeg;video/ogg;video/3gpp;video/mp2t;
+StartupWMClass=org.nakar.gallery

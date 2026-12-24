@@ -1,0 +1,36 @@
+begin "$M" 1.5
+check "the folder, by groups" '"groups":"CARPETAS:2,IMÁGENES:1,AUDIO:1,DOCUMENTOS:9,CÓDIGO:1,COMPRIMIDOS:3,OTROS:4"'
+check "the card: the folder" '"entry":"CARPETA|mezcla"'
+# broken links: Qt hides them
+sel "enlace roto"; check "a broken link is shown and says so" '"entry":"ENLACE ROTO|enlace roto"'
+presses $ENTER; check "opening it says where it pointed" '"notice":"[^"]*enlace roto[^"]*not-found'
+ln -s "/tmp/tampoco existe" "$M/otro roto"; check "a new one appears on its own" '"n":22'
+sel "otro roto"; presses $DEL; check "Del sends it to the trash" '"n":21'; si "… no longer there" [ ! -L "$M/otro roto" ]
+presses $CTRL+44; check "Ctrl+Z brings it back" '"n":22'; rm "$M/otro roto"; check "deleted externally: disappears on its own" '"n":21'
+# navigating, history and typed paths
+cd_ "$M/sub carpeta"; check "enter a folder" '"dir":"[^"]*/sub carpeta","n":1'
+presses $ALT+103; check "Alt+↑ goes up and selects where it came from" '"dir":"[^"]*/mezcla".*"sel":"sub carpeta"'
+presses $ALT+105; check "Alt+← goes back" '"dir":"[^"]*/sub carpeta"'; presses $ALT+106; check "Alt+→ goes forward" '"dir":"[^"]*/mezcla"'
+presses $ALT+102; check "Alt+Home: the home page" '"dir":"home:"'; act "go:$M"
+probe path "sub carpeta" >/dev/null; check "ruta escrita, relativa" '"dir":"[^"]*/mezcla/sub carpeta"'
+probe path "$M/a b c.txt" >/dev/null; check "a file path: its folder with it selected" '"dir":"[^"]*/mezcla".*"sel":"a b c.txt"'
+probe path "~/material/Fotos" >/dev/null; check "with ~" '"dir":"~/material/Fotos"'; probe path "$M" >/dev/null
+probe path "/no/existe" >/dev/null; check "nonexistent one: notification and stays" '"dir":"[^"]*/mezcla".*"notice":"[^"]*[Nn]o existe'
+presses $CTRL+38; presses $ESC; check "Ctrl+L and Esc: stays where it was" '"dir":"[^"]*/mezcla"'
+# selecting with the keyboard
+sel; presses 102; check "Home: the first one" '"sel":"enlace a carpeta"'
+presses 106; check "→ the next one" '"sel":"sub carpeta"'; presses 108; check "↓ goes down to the row below" '"sel":"foto 01.png"'
+presses 102; presses $SHIFT+106; check "Shift extends" '"sel":"enlace a carpeta|sub carpeta"'
+presses $CTRL+30; check "Ctrl+A: all" '21 elegidos'; presses $ESC; check "Esc: nada" '"sel":""'
+sel "LEEME"; presses $CTRL+23; check "Ctrl+I: the others" '20 elegidos'; presses $ESC
+# with the mouse
+click $(at "foto 01.png"); check "click selects" '"sel":"foto 01.png"'; click $(at "sub carpeta"); click $(at "sub carpeta"); check "double click enters" '"dir":"[^"]*/sub carpeta"'
+presses 14; check "Backspace goes back" '"dir":"[^"]*/mezcla"'
+BUTTON=right click $(at "bueno.zip" 2>/dev/null || echo 1 1); presses $ESC
+BUTTON=right click $(at "foto 01.png"); check "right click: its menu" '"menu":"Abrir|.*Poner de fondo.*Mover a la papelera"'; presses $ESC; check "Esc closes it" '"menu":""'
+sel; click $(at "foto 01.png"); BUTTON=right click $(at "canción ñandú.mp3"); check "right click on another: selects that one" '"sel":"canción ñandú.mp3"'; presses $ESC
+sel "bueno.zip"; probe menuDe chosen >/dev/null; check "menu of an archive" 'Extraer aquí|Extraer en «bueno»'; presses $ESC
+sel; probe menuDe folder >/dev/null; check "menu of the folder" '"menu":"[^"]*Nueva carpeta|Nuevo documento…|Pegar'; presses $ESC
+presses 67; presses 67; si "F9 twice: stays alive" alive
+touch "$M/nuevo.txt"; presses 63; check "F5: refreshes and says so" '"n":22.*"notice":"Actualizado"'
+si "without touching anything in the original" [ -f "$M/a b c.txt" ]; close

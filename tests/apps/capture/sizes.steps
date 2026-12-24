@@ -1,0 +1,5 @@
+begin
+for t in 300x560 700x260 1120x740 1500x960; do
+    size $t; sleep .4; rule $t; photo $t
+done
+si "stays open across all sizes" alive
