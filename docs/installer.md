@@ -51,4 +51,4 @@ tests/apps/run.sh installer themes/tide OUTPUT    # the screens, with made-up di
 tests/installer/run.sh OUTPUT                     # real installations in virtual machines, without a connection, and starting them afterwards
 ```
 
-The second one takes a few minutes and up to 9 GB for each case: `look`, `beside`, `erase`, `replace`, `other`, `old`. `update` tries going to a newer version ([updates](updates.md)). Neither touches this computer.
+The second one takes a few minutes and up to 9 GB for each case: `look`, `beside`, `erase`, `replace`, `other`, `tight`, `old`. `update` tries going to a newer version ([updates](updates.md)). Neither touches this computer.

@@ -14,4 +14,4 @@ one() {
     cat "$output/$1.txt"; if ((r == 0)); then rm -f -- "${output:?}/$1.qcow2" "${output:?}/$1.qcow2.vars"; fi; return "$r"
 }
 export output live; export -f one
-printf '%s\n' "${@:-look beside erase replace other old}" | tr ' ' '\n' | xargs -P "${PARALLEL:-2}" -I{} bash -c 'one {}'
+printf '%s\n' "${@:-look beside erase replace other tight old}" | tr ' ' '\n' | xargs -P "${PARALLEL:-2}" -I{} bash -c 'one {}'

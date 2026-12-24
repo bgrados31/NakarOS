@@ -5,6 +5,7 @@
   erase      the whole disk, encrypted
   replace    in place of Windows, keeping the other partitions, from the screens, with the keyboard and the mouse
   other      in place of another Linux that has its own start-up, with Windows on the same disk, which is not touched
+  tight      in the least room it accepts, 20 GB, and what is left of it
   old        the whole disk of a computer without UEFI
   update     what is installed learns of a newer version, puts it on without compiling anything, and goes back. It needs
              internet and RELEASE, the folder of an invented version (tests/versions/invented.sh)"""
@@ -199,6 +200,19 @@ def other():
         started(pc, "other"); menu = pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"); check("the menu offers both, and nothing else", "Windows" in menu and "NakarOS" in menu and "NixOS" not in menu, menu)
 
 
+def tight():
+    d = f"{output}/tight.qcow2"; blank(d, 60)
+    with Computer(d, f"{output}/tight", live) as pc:
+        pc.connect(); pc.says(WINDOWS % ("30GiB", ""), 90)
+        pc.says("printf 'size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4\\n' | sfdisk -q -a /dev/vdb; udevadm settle; mkfs.ext4 -Fq /dev/vdb5; udevadm trigger --settle /dev/vdb*"); w = disks(pc)[0]
+        check("a piece of 20 GB", w["parts"][-1]["size"] == 20 * G, str(w))
+        if install(pc, w, way="piece", piece="/dev/vdb5")["state"] != "done": return
+    with Computer(d, f"{output}/tight") as pc:
+        started(pc, "tight"); size, used, free = map(int, pc.says("df -B1 --output=size,used,avail / | tail -1").split()); print(f"    {used / 1e9:.1f} GB used and {free / 1e9:.1f} free of {size / 1e9:.1f}")
+        check("another whole version fits beside it", free > used, f"{free} {used}")
+        pc.write(ANA["password"] + "\n"); pc.until("pgrep -u ana quickshell", 60); check("the desktop opens", True)
+
+
 def old():
     d = f"{output}/old.qcow2"; blank(d, 60)
     with Computer(d, f"{output}/old", live, efi=False) as pc:
@@ -244,7 +258,7 @@ def again(pc):
 
 for c in cases:
     print(f"── {c}"); t = time.monotonic()
-    try: {"look": look, "beside": beside, "erase": erase, "replace": replace, "other": other, "old": old, "update": update}[c]()
+    try: {"look": look, "beside": beside, "erase": erase, "replace": replace, "other": other, "tight": tight, "old": old, "update": update}[c]()
     except Exception as e: check(c, False, f"{type(e).__name__}: {e}")
     print(f"   {time.monotonic() - t:.0f} s")
 sys.exit(bool(bad))
