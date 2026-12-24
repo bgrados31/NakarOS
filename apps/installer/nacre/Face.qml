@@ -69,9 +69,9 @@ Shell {
             hibernated: { title: qsTr("Windows is only half turned off"), text: qsTr("To keep it, start Windows, choose Restart (not Shut down), and start again from the USB.") },
             dirty: { title: qsTr("Windows needs to check its disk"), text: qsTr("To keep it, start Windows once, let it finish, choose Restart, and come back.") },
             bitlocker: { title: qsTr("Windows has this disk locked with BitLocker"), text: qsTr("To keep it, turn off device encryption in Windows (Settings, Privacy and security), wait until it finishes, and come back.") },
-            room: { title: qsTr("There is not enough room to keep what you have"), text: qsTr("NakarOS needs 40 GB. You can free up space in Windows and come back.") },
+            room: { title: qsTr("There is not enough room to keep what you have"), text: qsTr("NakarOS needs 20 GB. You can free up space in Windows and come back.") },
             old: { title: qsTr("From here it can only use the whole disk"), text: qsTr("The computer started in its old mode. To keep Windows, restart, open the boot menu, and choose the USB that says UEFI.") },
-            small: { title: qsTr("This disk is too small"), text: qsTr("NakarOS needs 40 GB.") }
+            small: { title: qsTr("This disk is too small"), text: qsTr("NakarOS needs 20 GB.") }
         })[app.ways.reason] || null;
     }
     // How the disk will be

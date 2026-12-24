@@ -92,7 +92,7 @@ fn look() -> Result<V> {
             v
         })
         .collect();
-    Ok(json!({"efi": efi, "tight": plan::TIGHT, "disks": list}))
+    Ok(json!({"efi": efi, "tight": plan::LEAST, "disks": list}))
 }
 
 #[derive(Default, Deserialize)]

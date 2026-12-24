@@ -74,10 +74,31 @@ in {
   services.desktopManager.plasma6.enable = true;
   # Two weights nobody uses: the sound backend of old KDE players (all of VLC, with Java) and the robotic voices for a second
   # reading engine. The screen reader keeps its own, which covers the same languages.
-  nixpkgs.overlays = [ (final: prev: { kdePackages = prev.kdePackages.overrideScope (_: _: { phonon-vlc = final.emptyDirectory; }); }) ];
+  nixpkgs.overlays = [ (final: prev: { kdePackages = prev.kdePackages.overrideScope (_: was: {
+    phonon-vlc = final.emptyDirectory;
+    # Plasma's own widgets and its page about the computer: ours are others, and these two bring a whole browser and 3D demos
+    kdeplasma-addons = final.emptyDirectory; kinfocenter = final.emptyDirectory;
+    # Another whole browser, for the sign-in page of a kind of company VPN that is not included either
+    plasma-nm = was.plasma-nm.overrideAttrs (o: { cmakeFlags = (o.cmakeFlags or [ ]) ++ [ "-DBUILD_OPENCONNECT=OFF" ]; buildInputs = lib.filter (p: !lib.elem (lib.getName p) [ "qtwebengine" "openconnect" ]) o.buildInputs; });
+  });
+    # The drivers' firmware without what never goes in a PC: phones and boards (Qualcomm keeps its modems), switches, and routers.
+    # It starts from the official piece, already compressed, so each computer can make its own without downloading it from us
+    microcode-amd = prev.microcode-amd.override { inherit (prev) linux-firmware; };
+    linux-firmware = final.runCommandLocal "nakaros-firmware-${prev.linux-firmware.version}" { inherit (prev.linux-firmware) version meta; passthru.compressFirmware = false; } ''
+      mkdir -p $out/lib; cp -r --no-preserve=mode ${final.compressFirmwareZstd prev.linux-firmware}/lib/firmware $out/lib/; cd $out/lib/firmware
+      find qcom -mindepth 1 -maxdepth 1 ! -name 'sdx*' -exec rm -r {} +
+      rm -r mellanox mrvl/prestera netronome dpaa2 mediatek/mt7996 mediatek/mt8*
+      find . -xtype l -delete
+    '';
+  }) ];
+  # The usual fonts, without a second Chinese and Japanese one, and another made of dots
+  fonts.enableDefaultPackages = lib.mkForce false;
+  fonts.packages = with pkgs; [ dejavu_fonts freefont_ttf gyre-fonts liberation_ttf noto-fonts-cjk-sans noto-fonts-color-emoji ];
+  # Every language of the C library, once more, only for AppImage programs: with ours is enough
+  programs.appimage.package = let less = pkgs // { inherit (config.i18n) glibcLocales; }; in pkgs.appimage-run.override { buildFHSEnv = pkgs.buildFHSEnv.override { callPackage = lib.callPackageWith (less // { pkgs = less; }); }; };
   services.speechd.package = pkgs.speechd.override { espeak = pkgs.espeak.override { mbrolaSupport = false; }; };
   # The manual of every option is on the web; building it again with each change takes longer than the change
-  documentation.nixos.enable = lib.mkDefault false;
+  documentation = { nixos.enable = lib.mkDefault false; doc.enable = lib.mkDefault false; info.enable = lib.mkDefault false; };
   # Identical files are kept once, each week, plugged in and with the lowest priority
   nix.optimise = { automatic = lib.mkDefault true; dates = lib.mkDefault [ "weekly" ]; };
   # Things our apps already do are not included twice. Console and KDE's advanced settings stay.

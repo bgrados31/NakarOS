@@ -3,9 +3,8 @@ use serde::{Deserialize, Serialize};
 
 pub const MIB: u64 = 1 << 20;
 pub const GIB: u64 = 1 << 30;
-/// What NakarOS needs to live comfortably, and the least accepted when choosing by hand.
-pub const LEAST: u64 = 40 * GIB;
-pub const TIGHT: u64 = 20 * GIB;
+/// The least it accepts: the system, a whole second version beside it while updating, and some room for the person (tests/installer, `tight`).
+pub const LEAST: u64 = 20 * GIB;
 const ESP: u64 = 512 * MIB;
 const BOOT: u64 = GIB;
 
@@ -209,7 +208,7 @@ impl Disk {
         w.replace = self
             .parts
             .iter()
-            .filter(|p| matches!(p.kind, Kind::Windows | Kind::Linux) && p.size >= TIGHT)
+            .filter(|p| matches!(p.kind, Kind::Windows | Kind::Linux) && p.size >= LEAST)
             .filter_map(|p| {
                 let (_, size, remove) = self.place_of(p)?;
                 Some(Replace {
@@ -294,7 +293,7 @@ fn carve(
         // The boot menu cannot open an encrypted disk: kernels stay outside
         from = put(Role::Boot, BOOT);
     }
-    if end < from + TIGHT - 2 * GIB {
+    if end < from + LEAST - 2 * GIB {
         return Err("small");
     }
     put(Role::Root, end - from);
@@ -495,7 +494,7 @@ mod tests {
         let b = w.beside.unwrap();
         assert_eq!((b.from.as_str(), b.least), ("/dev/x3", LEAST));
         assert_eq!(b.most, 470 * GIB - 100 * GIB - 15 * GIB);
-        for size in [0, 40 * GIB, 100 * GIB + 12345, u64::MAX] {
+        for size in [0, 20 * GIB, 100 * GIB + 12345, u64::MAX] {
             let p = plan(std::slice::from_ref(&d), true, &choose(&d, "beside", size)).unwrap();
             sound(&d, &p);
             let (path, number, keeps) = p.shrink.clone().unwrap();
@@ -666,7 +665,7 @@ mod tests {
         full.parts[2].low = Some(440 * GIB);
         assert_eq!(full.ways(true).reason, "room");
         let mut tiny = laptop();
-        tiny.size = 30 * GIB;
+        tiny.size = 16 * GIB;
         assert!(!tiny.ways(true).erase);
         let mut blank = laptop();
         blank.parts.clear();
