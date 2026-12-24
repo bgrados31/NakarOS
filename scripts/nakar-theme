@@ -62,7 +62,7 @@ turn() {
     { cat "$factory/tide/schemes/Nakar${mode^}.colors"; printf '\n[Icons]\nTheme=nakar\n'; } >"$W/.config/kdeglobals"
     if [[ -d $base/../brand/icons ]]; then      # from source: icons and names are not installed yet
         mkdir -p "$W/.local/share"/{applications,icons/hicolor/scalable/apps}
-        cp "$base"/../apps/*/*.desktop "$W/.local/share/applications/"; cp "$base"/../brand/icons/*.svg "$W/.local/share/icons/hicolor/scalable/apps/"; cp "$base/../brand/symbol-nacre.svg" "$W/.local/share/icons/hicolor/scalable/apps/org.nakar.welcome.svg"
+        cp --update=none "$base"/../apps/*/*.desktop "$W/.local/share/applications/"; cp "$base"/../brand/icons/*.svg "$W/.local/share/icons/hicolor/scalable/apps/"; cp "$base/../brand/symbol-nacre.svg" "$W/.local/share/icons/hicolor/scalable/apps/org.nakar.welcome.svg"
         cp -r --no-preserve=mode "$base/../brand/icons/theme" "$W/.local/share/icons/nakar"
     fi
     echo "$mode" >"$W/.local/state/nakar/mode-now"; echo "{\"mode\":\"$mode\"}" >"$W/.local/state/nakar/mode"; printf %s "$W/theme" >"$W/.local/state/nakar/theme"
