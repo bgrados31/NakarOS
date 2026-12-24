@@ -1,11 +1,17 @@
 // A fake computer with everything, to test the desktop without touching the real one. Same contract as base/System.qml.
 import QtQuick
+import Quickshell.Io
 
 Item {
     id: root
     property var service
     signal said(string text)
     property var log: []                 // what the views have requested
+    // Any state from a test: `ipc fake set battery.level 0.12`, `ipc fake set sound.micBusy true`
+    IpcHandler {
+        target: "fake"
+        function set(what: string, value: string): void { const [part, name] = what.split("."); root[part][name] = JSON.parse(value) }
+    }
     function did(...a) { log = log.concat([a.join(" ")]) }
     readonly property QtObject sound: QtObject {
         property bool present: true; property real volume: .62; property bool muted: false
@@ -21,7 +27,7 @@ Item {
         function setStream(id, v) { streams = streams.map(s => s.id === id ? Object.assign({}, s, {volume: v}) : s) }
     }
     readonly property QtObject brightness: QtObject { property bool present: true; property real level: .7; function set(v) { level = Math.max(.01, Math.min(1, v)) } }
-    readonly property QtObject battery: QtObject { property bool present: true; property real level: .64; property bool charging: false; property real left: 9300 }
+    readonly property QtObject battery: QtObject { property bool present: true; property real level: .64; property bool charging: false; property bool filling: charging; property real left: 9300 }
     readonly property QtObject power: QtObject { property bool present: true; property string profile: "balanced"; property var options: ["saver", "balanced", "performance"]; function set(p) { profile = p } }
     readonly property QtObject network: QtObject {
         id: net
@@ -41,7 +47,7 @@ Item {
         function toggle(id) { all = all.map(d => d.id === id ? Object.assign({}, d, {connected: !d.connected, paired: true}) : d) } function forget(id) { all = all.filter(d => d.id !== id) }
     }
     readonly property QtObject media: QtObject {
-        property bool present: true; property bool playing: true; property string title: "Primera luz"; property string artist: "Marina"; property string cover: ""; property string app: "Reproductor"; property real length: 214; property bool canSeek: true; property real at: 61
+        property bool present: true; property bool playing: true; property string title: "Primera luz"; property string artist: "Marina"; property string cover: ""; property string app: "Reproductor"; property real length: 214; property bool canSeek: true; property bool canToggle: true; property bool canNext: true; property bool canPrevious: true; property real at: 61
         function position() { return at } function seek(s) { at = s } function toggle() { playing = !playing } function next() { title = "Bruma" } function previous() { title = "Alba" } function raise() { root.did("raise") }
     }
     property var tray: []

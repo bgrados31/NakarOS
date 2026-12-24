@@ -55,6 +55,7 @@ Item {
         readonly property bool present: device?.ready && device.isPresent && device.isLaptopBattery || false
         readonly property real level: present ? device.percentage : 0
         readonly property bool charging: present && !UPower.onBattery
+        readonly property bool filling: charging && [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(device.state)      // false: plugged in, but held at its limit
         readonly property real left: !present ? 0 : charging ? device.timeToFull : device.timeToEmpty       // seconds; 0 means unknown
     }
     readonly property QtObject power: QtObject {
@@ -127,6 +128,9 @@ Item {
         readonly property string app: player?.identity ?? ""
         readonly property real length: player?.lengthSupported ? player.length : 0      // segundos
         readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)
+        readonly property bool canToggle: player?.canTogglePlaying ?? false
+        readonly property bool canNext: player?.canGoNext ?? false
+        readonly property bool canPrevious: player?.canGoPrevious ?? false
         function position() { return player?.positionSupported ? player.position : 0 }  // queried: it does not emit updates on its own
         function seek(s) { if (canSeek) player.position = s }
         function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
