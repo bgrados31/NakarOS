@@ -138,6 +138,7 @@ Scope {
             if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
         for (const w of t.wallpapers ?? [])
             if (!/^[\w-]+$/.test(w.id ?? "") || !w.name || [w.day, w.night ?? w.day].some(f => !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp|mp4|webm)$/.test(f ?? ""))) return qsTr("Invalid wallpaper: %1").arg(w.name ?? w.id)
+        if (t.wallpaperId !== undefined && !(t.wallpapers ?? []).some(w => w.id === t.wallpaperId)) return qsTr("Invalid wallpaper: %1").arg(t.wallpaperId)
         for (const f of t.fonts ?? []) if (!/^([\w-]+\/)*[\w-]+\.(ttf|otf)$/.test(f)) return qsTr("Invalid font: %1").arg(f)
         if (t.entry !== undefined && !/^[\w-]+\.qml$/.test(t.entry)) return qsTr("Invalid entry")
         for (const kind in t.moments ?? {})

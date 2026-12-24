@@ -66,6 +66,7 @@ To share it with everyone, see [The gallery](gallery.md).
 | `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
 | `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
+| `wallpaperId` | Optional: the `id` of the one in `wallpapers` that is there until the person picks another. It is how a theme starts with a video; `wallpaper` is still the image shown in the lists of themes |
 | `windows` | Frame styling for all windows: see [Windows](#windows) |
 | `mascot` | How Nako appears in this theme: see [The mascot](#the-mascot) |
 | `moments` | What fills the screen when signing in, loading, and leaving: see [Moments](#moments) |

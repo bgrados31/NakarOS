@@ -10,7 +10,9 @@ Scope {
     property var prefs: null
     property string chosen: ""
     readonly property var list: theme.wallpapers         // [{id, name, day, night}] with full paths
-    readonly property var own: chosen.startsWith("theme:") ? list.find(w => w.id === chosen.slice(6)) ?? null : null
+    // The one picked among those of the theme and, while nobody has picked anything, the one the theme starts with (`wallpaperId`)
+    readonly property var own: (chosen.startsWith("theme:") ? list.find(w => w.id === chosen.slice(6)) : null)
+        ?? (chosen === "" || chosen.startsWith("theme:") ? list.find(w => w.id === theme.raw.wallpaperId) : null) ?? null
     readonly property string setDir: chosen.startsWith("set:") && /^[a-z0-9-]+$/.test(chosen.slice(4)) ? (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/nakar/wallpapers/" + chosen.slice(4) : ""
     property var pair: null              // the user's own: { day, night }, as file names
     readonly property string paired: { const f = setDir && pair ? String(theme.night && pair.night || pair.day || "") : ""; return /^[\w-][\w.-]*$/.test(f) ? url(setDir + "/" + f) : "" }
