@@ -1,9 +1,22 @@
 # Night light: what was chosen is what the page shows (the answer of the engine and the page must use the same names)
-echo '{"on":true,"temperature":3500,"mode":"schedule","from":"21:30","to":"06:45"}' | "${NAKAR_BIN:-nakar}" settings screens lighting >/dev/null
 begin; sleep .6
+"${NAKAR_BIN:-nakar}" settings screens lighting >/dev/null <<<'{"on":true,"temperature":3500,"mode":"schedule","from":"21:30","to":"06:45"}'
 ir screens:lighting 1
 photo night
 ver() { probe ver "JSON.stringify($1)"; }
-night=$(ver "win.be.screens.nightlight")
-[[ $night == *'"on":true'* && $night == *'"temperature":3500'* && $night == *'"from":"21:30"'* ]] && ok "night light as it was chosen" || ko "night light as it was chosen" "$night"
+night() { ver win.be.screens.nightlight; }
+says() { local n; for i in $(seq 25); do n=$(night); [[ $n == *"$2"* ]] && { ok "$1"; return; }; sleep .1; done; ko "$1" "$n"; }
+says "the tone" '"temperature":3500'
+says "its hours" '"from":"21:30"'
 rule night-light
+# Its hours are written by hand
+hour=1228,709
+click ${hour/,/ }; key 29+30 3 3 2 6 28; sleep .4      # Ctrl A, 2215, Enter
+says "an hour written by hand" '"from":"22:15"'
+click ${hour/,/ }; key 29+30 3 10 11 11 28; sleep .4    # 2900
+says "one that does not exist changes nothing" '"from":"22:15"'
+photo hours
+# To the right, warmer
+click 1360 612; sleep .5
+says "as warm as it gets" '"temperature":2500'
+photo warm

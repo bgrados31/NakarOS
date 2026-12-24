@@ -200,6 +200,23 @@ fn tell(session: Option<&Connection>, file: &str, edits: &[(&str, &str, Option<S
     );
 }
 
+/// How the screen would look, without saving anything. KWin takes it back by itself after a while.
+pub fn lighting_preview(opt: &V, session: Option<&Connection>) -> Result<V> {
+    if let Some(bus) = session {
+        let p = Proxy::new(
+            bus,
+            "org.kde.KWin",
+            "/org/kde/KWin/NightLight",
+            "org.kde.KWin.NightLight",
+        )?;
+        let _ = match opt["temperature"].as_u64() {
+            Some(t) => p.call::<_, _, ()>("preview", &(t.clamp(1700, 6500) as u32)),
+            None => p.call::<_, _, ()>("stopPreview", &()),
+        };
+    }
+    Ok(json!({"ok": true}))
+}
+
 pub fn lighting_apply(opt: &V, session: Option<&Connection>) -> Result<V> {
     let (kwin, hours) = (config::config_dir().join("kwinrc"), hours_path());
     let mut edits: Vec<(&str, &str, Option<String>)> = Vec::new();

@@ -206,30 +206,46 @@ Column {
             }
             FieldRow {
                 visible: !!root.night.on
-                text: qsTr("Temperature")
-                value: qsTr("%1 K").arg(Math.round(root.night.temperature || 4500))
+                text: qsTr("Warmth")
+                value: qsTr("%1 · %2 K").arg(warmth.kelvin >= 5000 ? qsTr("Soft") : warmth.kelvin >= 3700 ? qsTr("Warm") : qsTr("Very warm")).arg(warmth.kelvin)
                 Vessel {
+                    id: warmth
+                    // To the right, warmer. The whole screen shows it while it moves, even by day
+                    readonly property int kelvin: Math.round((6000 - shown * 3500) / 100) * 100
+                    property int seen: 0
+                    function save(k) {
+                        root.app.applyChange("screens", "lighting", { temperature: k }, null, qsTr("Night light: %1 K").arg(k), () => root.app.be.call("screens", "lighting_preview", { stop: true }));
+                    }
+                    Accessible.role: Accessible.Slider; Accessible.name: qsTr("Warmth")
                     width: 140
-                    value: Math.max(0, Math.min(1, ((Number(root.night.temperature) || 4500) - 2500) / 4000))
-                    live: false
-                    onMoved: v => {
-                        var k = Math.round((2500 + v * 4000) / 100) * 100;
-                        root.app.applyChange("screens", "lighting", { temperature: k }, null, qsTr("Night light: %1 K").arg(k));
+                    value: Math.max(0, Math.min(1, (6000 - (Number(root.night.temperature) || 4500)) / 3500))
+                    onMoved: v => { if (!dragging) save(Math.round((6000 - v * 3500) / 100) * 100); }
+                    onReleased: { calm.stop(); save(kelvin); }
+                    Timer {
+                        id: calm
+                        interval: 90; repeat: true; running: warmth.dragging; triggeredOnStart: true
+                        onTriggered: if (warmth.seen !== warmth.kelvin) { warmth.seen = warmth.kelvin; root.app.be.call("screens", "lighting_preview", { temperature: warmth.kelvin }); }
+                        onRunningChanged: if (running) warmth.seen = 0
                     }
                 }
             }
             FieldRow {
                 visible: !!root.night.on
-                text: qsTr("Schedule")
+                text: qsTr("When")
                 Segments {
                     even: true; pad: 10
                     options: [
-                        { id: "schedule", label: qsTr("%1–%2").arg(root.night.from || "20:00").arg(root.night.to || "07:00") },
+                        { id: "schedule", label: qsTr("Scheduled") },
                         { id: "always", label: qsTr("Always") }
                     ]
                     current: root.night.mode === "always" ? "always" : "schedule"
                     onPicked: id => root.app.applyChange("screens", "lighting", id === "always" ? { mode: "always" } : { mode: "schedule", from: root.night.from || "20:00", to: root.night.to || "07:00" }, null, qsTr("Night light schedule updated"))
                 }
+            }
+            HoursRow {
+                visible: !!root.night.on && root.night.mode !== "always"
+                from: root.night.from || "20:00"; to: root.night.to || "07:00"
+                onChose: (from, to) => root.app.applyChange("screens", "lighting", { mode: "schedule", from: from, to: to }, null, qsTr("Night light schedule updated"))
             }
         }
 

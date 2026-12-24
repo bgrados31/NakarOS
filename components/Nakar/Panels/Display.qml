@@ -23,11 +23,9 @@ PanelPage {
     }
     Row {
         visible: root.mode?.chosen === "auto"; x: 14; spacing: 10
-        component Hour: TextField { width: 92; input.horizontalAlignment: Text.AlignHCenter; input.inputMask: "99:99"; onAccepted: root.mode.hours(night.text, day.text) }
         Say { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Dark from") }
-        Hour { id: night; text: root.mode?.from ?? "" }
+        HourField { id: night; name: qsTr("Dark from"); hour: root.mode?.from ?? ""; onChose: h => root.mode.hours(h, day.hour) }
         Say { anchors.verticalCenter: parent.verticalCenter; text: qsTr("to") }
-        Hour { id: day; text: root.mode?.to ?? "" }
-        RoundButton { anchors.verticalCenter: parent.verticalCenter; icon: "check"; tip: qsTr("Save"); onClicked: root.mode.hours(night.text, day.text) }
+        HourField { id: day; name: qsTr("to"); hour: root.mode?.to ?? ""; onChose: h => root.mode.hours(night.hour, h) }
     }
 }

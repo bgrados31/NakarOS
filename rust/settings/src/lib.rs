@@ -142,6 +142,7 @@ fn dispatch(
         ("screens", "confirm") => screens::confirm(),
         ("screens", "undo") => screens::undo(session),
         ("screens", "lighting") => screens::lighting_apply(opt, session),
+        ("screens", "lighting_preview") => screens::lighting_preview(opt, session),
         ("screens", "brightness") => screens::brightness_apply(opt, system),
         ("screens", "restore") => screens::restore(session),
 

@@ -32,6 +32,7 @@ Section 1.0 Section.qml
 Pairs 1.0 Pairs.qml
 ThemeGallery 1.0 ThemeGallery.qml
 FieldRow 1.0 FieldRow.qml
+HourField 1.0 HourField.qml
 KeyCaps 1.0 KeyCaps.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 WidgetOptions 1.0 WidgetOptions.qml

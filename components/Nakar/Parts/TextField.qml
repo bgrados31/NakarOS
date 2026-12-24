@@ -17,7 +17,7 @@ Rectangle {
     VIcon { id: sign; visible: root.icon !== ""; x: 12; anchors.verticalCenter: parent.verticalCenter; name: root.icon || "search"; size: 14; color: Theme.creamA(0.6) }
     TextInput {
         id: input
-        anchors.left: parent.left; anchors.leftMargin: sign.visible ? 34 : 12; anchors.right: tail.left; anchors.rightMargin: 8
+        anchors.left: parent.left; anchors.leftMargin: sign.visible ? 34 : 12; anchors.right: tail.left; anchors.rightMargin: root.suffix ? 8 : 0
         anchors.verticalCenter: parent.verticalCenter
         clip: true; selectByMouse: true; activeFocusOnTab: true
         color: Theme.cream; selectionColor: Theme.red; selectedTextColor: Theme.redText

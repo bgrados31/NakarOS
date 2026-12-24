@@ -476,6 +476,11 @@ Column {
                 on: !!root.ntf.scheduleEnabled
                 onToggled: root.app.applyChange("notifications", "apply", { scheduleEnabled: !root.ntf.scheduleEnabled }, null, qsTr("Schedule updated"))
             }
+            HoursRow {
+                visible: !!root.ntf.scheduleEnabled
+                from: root.ntf.scheduleFrom || "22:00"; to: root.ntf.scheduleTo || "08:00"
+                onChose: (from, to) => root.app.applyChange("notifications", "apply", { scheduleFrom: from, scheduleTo: to }, null, qsTr("Schedule updated"))
+            }
             Toggle {
                 width: parent.width
                 text: qsTr("Mute in fullscreen")
