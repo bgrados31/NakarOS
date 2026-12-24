@@ -316,7 +316,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `activate(row)`, `activateUuid(uuid)`, `close(row)`, `closeUuid(uuid)`, `moveToDesktop(row, id)`, `arrange("left")` and other positions, `overview()`, `showDesktop()`, `activeTitle`, `activeIcon`.
   `thumb` is a component that previews a window (pass `uuid` and `nakar`; uses live PipeWire or on-demand capture, with zero idle cost)
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
-- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)`, `pin(id)`, `unpin(id)`, `movePin(id, place)`. For the
+- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)`, `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`. For the
   dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting}` for each; `windows` contains
   entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
 - `nakar.finder`: the launcher search engine. Write to `text` and read `results`; `open(result)`, `reveal(result)`, `recent`
@@ -343,11 +343,11 @@ Always check `present`: not every computer has every device. Levels range from 0
 |---|---|---|
 | `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)` |
 | `brightness` | `present`, `level` | `set(v)` |
-| `battery` | `present`, `level`, `charging`, `left` (seconds; 0 if unknown) | |
+| `battery` | `present`, `level`, `charging` (plugged in), `filling` (and gaining charge, not held at its limit), `left` (seconds; 0 if unknown) | |
 | `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options` | `set(profile)` |
 | `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong` | `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
 | `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `forget(id)`, set `scan = true` just like network |
-| `media` | `present`, `playing`, `title`, `artist`, `cover`, `app`, `length`, `canSeek`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()` |
+| `media` | `present`, `playing`, `title`, `artist`, `cover`, `app`, `length`, `canSeek`, `canToggle`, `canNext`, `canPrevious`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()` |
 | `night` (night light) | `present`, `on`, `temperature`, `from` and `to` (its hours; empty if it is on all the time) | `toggle()`, `set(temperature)` |
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |

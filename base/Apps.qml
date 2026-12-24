@@ -7,6 +7,7 @@ Item {
     id: root
     property var windows: null
     property bool showRunning: true
+    readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
     // Pinned to the bar and launcher: list of identifiers in ~/.config/nakar/pinned.json
     property var pinnedIds: ["org.nakar.files", "brave-browser", "firefox", "org.nakar.store", "org.nakar.gallery", "org.nakar.music", "org.nakar.documents", "org.nakar.settings", "org.kde.konsole"]
     readonly property var pinned: DesktopEntries.applications.values && pinnedIds.map(id => DesktopEntries.byId(id)).filter(a => a)
@@ -74,6 +75,24 @@ Item {
         execute(app, strong)
         const u = Object.assign({}, usage); u[app.id] = [(u[app.id]?.[0] ?? 0) + 1, Date.now()]
         usage = u; uses.setText(JSON.stringify(u))
+    }
+
+    // The one the person uses for something ("browser", "terminal", "mail", "music"…), as chosen in Settings: cb(app), or null if there is none
+    function usual(what, cb) { asked = asked.concat([{what: what, cb: cb}]); if (!chosen.running) chosen.running = true }
+    property var asked: []
+    Process {
+        id: chosen
+        command: [root.bin, "settings", "apps", "defaults"]
+        stdinEnabled: true
+        onStarted: stdinEnabled = false      // it waits for options until the input is closed
+        stdout: StdioCollector { id: answer }
+        onExited: {
+            stdinEnabled = true
+            let d = {}
+            try { d = JSON.parse(answer.text).defaults ?? {} } catch (e) {}
+            const l = root.asked; root.asked = []
+            for (const a of l) a.cb(DesktopEntries.byId(String(d[a.what]?.current ?? "").replace(/\.desktop$/, "")))
+        }
     }
 
     // ── the bar: pinned items in place, followed by other open apps ──
