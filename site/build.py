@@ -30,13 +30,19 @@ QUESTIONS = [
     ("Does my graphics card work?", "Intel and AMD work from the start. For NVIDIA, the installer offers the maker’s own driver, and needs the internet to download it."),
     ("What does it cost?", "Nothing. It is free software: use it, study it, change it, and share it."),
 ]
+# Measured on the Intel card: docs/performance-desktop.md
+RACE = [("Control Center", 31), ("All your windows at once", 49), ("Start", 70)]
+MEMORY, DISK = 158 * 1.048576, 7.629
+PAINTS = [("#ff6b4a", "Coral"), ("#1f8fb8", "Sea"), ("#7a5cff", "Violet"), ("#2f9e6b", "Seaweed"), ("#e0568f", "Pink")]
+TIDE = '<div class="tide" aria-hidden="true"><svg viewBox="0 0 2880 64" preserveAspectRatio="none"><path d="M0 34C240 4 480 4 720 34S1200 64 1440 34 1920 4 2160 34 2640 64 2880 34V0H0Z"/></svg></div>'
 # What Nako says while you read, and what it answers
 LINES = {
     "hello": "Hi! I’m Nako. Poke me, I don’t bite.", "tickle": ["Hey!", "That tickles!", "Easy, that’s my good side", "Again? All right"], "dizzy": "Stop, stop… everything is spinning",
     "night": "Shh… good night", "sun": "So much sun!", "down": "Wheee!",
-    "apps": "Pick one from the dock. My favorite is Music.", "themes": "I change color with the theme too.", "windows": "Your Windows stays where it is. I only ask it for some room.",
+    "apps": "Pick one from the dock. My favorite is Music.", "themes": "Pick a color and look at me.", "why": "Go on, start it. Nothing breaks here.", "fast": "When you play in full screen, I hold still.", "saved": "Good as new!", "painted": "This one suits me!", "windows": "Your Windows stays where it is. I only ask it for some room.",
     "download": "All you need is a USB stick.", "questions": "Any doubts? Poke me and ask.", "got": "It’s on its way! Meanwhile, look for a USB stick.", "copied": "Copied!",
     "what": "What would you like to know?", "home": "I’m off home. See you on the desktop!", "close": "Close", "leave": "Send Nako home", "back": "Call Nako", "poke": "Talk to Nako", "copy": "Copy",
+    "boot": {"menu": "Pick yesterday’s, and see what happens.", "today": "Only a black screen. Restart it and pick yesterday’s.", "yesterday": "Everything is as it was. Your files never moved."},
     "ask": [["Will it erase Windows?", "Only if you ask me to. I can live next to it.", "#windows"], ["How do I install it?", "Download, USB stick, restart. The steps are here.", "#download"], ["Is it safe to try?", "From the USB stick I don’t touch your disk at all.", "#download"], ["Do a somersault", "", ""]],
     "clock": "Done! I’ll tell you in 20 minutes: water the plants.", "rain": "Yes, around five. Take the umbrella!", "study": "I’ll read by your side. Notifications can wait 25 minutes.", "key": "You told me: in the blue drawer.", "letter": "Into the water it goes. Ana will find it on her beach.", "music": "Here goes one I love!",
 }
@@ -73,11 +79,12 @@ def build(out):
             used.add(t)
             if t not in spanish: missing.append(t); return t
             return spanish[t]
-        def all(v): return say(v) if isinstance(v, str) and v and v[0] != "#" else [all(x) for x in v] if isinstance(v, list) else v
+        def all(v): return say(v) if isinstance(v, str) and v and v[0] != "#" else [all(x) for x in v] if isinstance(v, list) else {k: all(x) for k, x in v.items()} if isinstance(v, dict) else v
         size = lambda b: f"{b / 1e9:.1f} GB".replace(".", "." if lang == "en" else ",")
         parts = get["files"]; iso = get["name"]; one = len(parts) == 1
         if not parts: files = '<p class="note">[[The file is being uploaded. Come back in a while.]]</p>'
-        elif one: files = f'<p class="files"><a class="button main" data-get href="{parts[0]["url"]}">[[Download]]<small>{size(get["size"])}</small></a></p>'
+        elif one: files = f'<p class="files"><a class="button main" data-get href="{parts[0]["url"]}">[[Download]]<small>{size(get["size"])}</small></a></p>' + \
+            (f'<p class="note">[[The download starts on SourceForge. If it does not, it is also]] <a href="{get["mirror"]}">[[on GitHub, in parts]]</a>.</p>' if get.get("mirror") else "")
         else:
             names = [p["url"].rsplit("/", 1)[1] for p in parts]
             files = '<p class="files">' + "".join(f'<a class="button main" data-get href="{p["url"]}">[[Part]] {i}<small>{size(p["size"])}</small></a>' for i, p in enumerate(parts, 1)) + "</p>" + \
@@ -91,15 +98,21 @@ def build(out):
             "asks": "".join(f'<li><button type="button" data-ask="{i}">[[{t}]]</button></li>' for i, t in ASK),
             "steps": "".join(f"<li><h3>[[{t}]]</h3><p>{d if d.startswith('{') else f'[[{d}]]'}</p></li>" for t, d in STEPS).replace("{first}", first),
             "answers": "".join(f"<details><summary>[[{q}]]</summary><p>[[{a}]]</p></details>" for q, a in QUESTIONS),
+            "tide": TIDE, "bars": "".join(f'<i style="--h:{h}%"></i>' for h in (22, 46, 78, 38, 92, 60, 100, 52, 84, 34, 66, 26)),
+            "bubbles": "".join(f'<i style="--x:{x}%;--s:{s}px;--t:{t}s;--d:-{d}s"></i>' for x, s, t, d in ((4, 14, 19, 3), (13, 8, 14, 9), (31, 10, 17, 1), (52, 18, 23, 12), (63, 8, 15, 6), (78, 12, 18, 15), (90, 20, 25, 8), (97, 9, 16, 2))),
+            "race": "".join(f'<div style="--ms:{ms}"><dt>[[{n}]]</dt><dd><u><i></i></u><b><span>{ms}</span> ms</b></dd></div>' for n, ms in RACE),
+            "paints": "".join(f'<button type="button" data-paint="{c}" aria-pressed="{"true" if not k else "false"}" style="--c:{c}" aria-label="[[{n}]]" title="[[{n}]]"></button>' for k, (c, n) in enumerate(PAINTS)),
+            "memory": str(round(MEMORY)), "disk": f"{DISK:.1f}".replace(".", "." if lang == "en" else ","),
             "lines": json.dumps({k: all(v) for k, v in LINES.items()}, ensure_ascii=False).replace("<", "\\u003c"), "repo": REPO,
         }
         page = (HERE / "page.html").read_text()
-        page = re.sub(r"\{(dock|shots|asks|steps|answers|files)\}", lambda m: put[m[1]], page)
+        page = re.sub(r"\{(dock|shots|asks|steps|answers|files|tide|bars|bubbles|race|paints)\}", lambda m: put[m[1]], page)
         page = re.sub(r"\[\[(.+?)\]\]", lambda m: say(m[1]), page)
         page = re.sub(r"\{(\w+)\}", lambda m: put.get(m[1], m[0]), page)
         folder = out / put["path"]; folder.mkdir(exist_ok=True); (folder / "index.html").write_text(page)
     if missing: sys.exit("Missing in es.json:\n" + json.dumps(dict.fromkeys(missing, ""), ensure_ascii=False, indent=1))
-    sometimes = {"Download", "It is a single file.", "The file is being uploaded. Come back in a while."}      # what it says depends on download.json
+    sometimes = {"Download", "It is a single file.", "The file is being uploaded. Come back in a while.", "Part", "In Linux or Mac:", "Get all the parts and join them.", "The download starts on SourceForge. If it does not, it is also", "on GitHub, in parts",
+        "It comes in parts because GitHub does not accept files this big. Download them all into the same folder. To join them in Windows, open Terminal in that folder and write:"}      # what it says depends on download.json
     if old := set(spanish) - used - sometimes: print("No longer used in es.json:", *sorted(old), sep="\n  ")
 
 build(pathlib.Path(sys.argv[1]))

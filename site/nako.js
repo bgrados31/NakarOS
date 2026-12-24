@@ -121,7 +121,7 @@ void main() { qt_TexCoord0 = at; vec2 p = box.xy + at * box.zw - vec2(0, turn.y)
       play(name) { refresh(); play(name) },
       set(o) {
         const was = mood;
-        ({mood = mood, pace = pace, facing = facing, gaze = gaze, talking = talking, hidden = hidden, aloft = aloft, wear = wear, shadow = shadow} = o);
+        ({mood = mood, pace = pace, facing = facing, gaze = gaze, talking = talking, hidden = hidden, aloft = aloft, wear = wear, shadow = shadow, tone = tone} = o);
         if (mood !== was) { if (act.name && moods[act.name]) act.name = ""; gestureMood = ""; hint(feeling[mood]) }
         if (!talking) chatter = 0; wake();
       },

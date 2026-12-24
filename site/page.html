@@ -27,7 +27,7 @@
   <header class="bar wrap">
     <a class="island brand" href="{home}"><img src="{root}img/symbol.svg" width="24" height="24" alt="">NakarOS</a>
     <nav class="island links" aria-label="[[Sections]]">
-      <a href="#apps">[[Apps]]</a><a href="#nako">Nako</a><a href="#windows">[[With Windows]]</a><a href="#questions">[[Questions]]</a>
+      <a href="#why">[[Why]]</a><a href="#apps">[[Apps]]</a><a class="wide" href="#nako">Nako</a><a class="wide" href="#fast">[[Speed]]</a><a href="#windows">[[With Windows]]</a><a href="#questions">[[Questions]]</a>
     </nav>
     <div class="island links end">
       <a href="{other}" hreflang="{otherlang}" lang="{otherlang}">[[Español]]</a>
@@ -61,6 +61,45 @@
 </div>
 
 <main id="main">
+<section class="wrap" id="why">
+  <div class="heading">
+    <h2>[[Why NakarOS]]</h2>
+    <p>[[Because the computer is yours. It should be quick, keep your things to itself, and let you make mistakes.]]</p>
+  </div>
+  <div class="undo">
+    <div class="screen" id="undo" data-at="menu">
+      <img class="after" src="{root}img/{lang}/desk-light.webp" width="1600" height="1000" loading="lazy" alt="[[The desktop, back as it was yesterday]]">
+      <div class="menu">
+        <img src="{root}img/symbol.svg" width="64" height="64" alt="">
+        <button type="button" data-boot="today"><img src="{root}img/symbol.svg" width="24" height="24" alt="">[[NakarOS, today]]</button>
+        <button type="button" data-boot="yesterday"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 4 13M12 8v5l3 2"/></svg>[[NakarOS, yesterday]]</button>
+      </div>
+      <p class="fault">[[The update went wrong and there is nothing here.]]</p>
+      <i class="turning" aria-hidden="true"></i>
+    </div>
+    <div class="told">
+      <h3>[[Yesterday is one restart away]]</h3>
+      <p>[[Every change to the system keeps the version before it. If something goes wrong, you pick the earlier one when the computer starts, and your files stay where they are.]]</p>
+      <p class="aside" id="undo-says" role="status">[[Imagine today’s update went wrong. Start the computer on the screen.]]</p>
+      <p><button type="button" class="button" id="undo-again" hidden>[[Restart]]</button></p>
+    </div>
+  </div>
+  <ul class="gains">
+    <li>
+      <div class="scene never" aria-hidden="true"><span>[[Create an account]]</span><span>[[Accept personalized ads]]</span><span>[[Send usage reports]]</span></div>
+      <h3>[[Nobody asks who you are]]</h3><p>[[No account, no ads, and no usage reports. The code is open, so anyone can check it.]]</p>
+    </li>
+    <li>
+      <div class="scene hears" aria-hidden="true"><b>{bars}</b><span>[[“Remind me to call Ana”]]</span></div>
+      <h3>[[What you say stays with you]]</h3><p>[[Nako understands your voice and answers out loud inside your computer. Its microphone is off until you turn it on.]]</p>
+    </li>
+    <li>
+      <div class="scene asks-first" aria-hidden="true"><img src="{root}img/nako.webp" width="480" height="520" loading="lazy" alt=""><div><b>[[There is a new version]]</b><span>[[See what changes]]</span></div></div>
+      <h3>[[Updates that ask first]]</h3><p>[[Nako tells you there is a new version and what it changes. Nothing is installed until you say yes.]]</p>
+    </li>
+  </ul>
+</section>
+
 <section class="wrap" id="apps">
   <div class="heading">
     <h2>[[The apps you need are already there]]</h2>
@@ -74,6 +113,7 @@
 </section>
 
 <section class="field" id="nako">
+  {tide}
   <div class="wrap with">
     <div>
       <h2>[[Nako lives in the bar at the top]]</h2>
@@ -90,11 +130,33 @@
   </div>
 </section>
 
+<section class="fast" id="fast">
+  {tide}
+  <div class="wrap">
+    <div class="heading">
+      <h2>[[It opens before you notice]]</h2>
+      <p>[[Up to a tenth of a second feels instant. NakarOS stays under it, and spends nothing on what you are not looking at.]]</p>
+    </div>
+    <div class="race">
+      <dl>{race}</dl>
+      <div class="ruler" aria-hidden="true"><span>0</span><span>[[100 ms: it stops feeling instant]]</span></div>
+      <button type="button" class="button" id="slow">[[Watch it 30 times slower]]</button>
+    </div>
+    <ul class="figures">
+      <li><b>0 %</b><p>[[is what Nako takes from your game. In full screen it holds still, and video wallpapers pause.]]</p></li>
+      <li><b>{memory} MB</b><p>[[of memory for the whole desktop at rest: bar, dock, widgets, and Nako.]]</p></li>
+      <li><b>{disk} GB</b><p>[[on the disk for the whole system, with all its apps.]]</p></li>
+    </ul>
+    <p class="small">[[Measured on December 23, 2026, on a laptop with Intel graphics. Yours will give other figures.]] <a href="{repo}/blob/main/docs/performance-desktop.md">[[How we measure it]]</a></p>
+  </div>
+</section>
+
 <section class="wrap" id="themes">
   <div class="beside">
     <div>
       <h2>[[One color, and the whole desktop follows]]</h2>
       <p>[[Choose a color or a photo and NakarOS works out the rest, by day and by night, always easy to read. Windows, bar, dock, and apps change together.]]</p>
+      <div class="paint" role="group" aria-label="[[Colors]]" hidden><p>[[Try it on this page:]]</p>{paints}<label class="own" title="[[Another color]]"><input type="color" value="#0c9a8d" aria-label="[[Another color]]"></label></div>
       <p>[[A theme can go wrong. The desktop goes back to a plain look on its own, and everything you had open stays open.]]</p>
       <p><a href="{repo}/blob/main/docs/create-a-theme.md">[[How to make your own theme]]</a></p>
     </div>
@@ -111,14 +173,11 @@
     </div>
     <img class="window" src="{root}img/{lang}/installer.webp" width="1040" height="760" loading="lazy" alt="[[The installer, sharing the disk between Windows and NakarOS]]">
   </div>
-  <ul class="calm">
-    <li><h3>[[Yesterday is one restart away]]</h3><p>[[Every change to the system keeps the version before it. If something goes wrong, pick the previous one from the boot menu.]]</p></li>
-    <li><h3>[[Updates that ask first]]</h3><p>[[Nako tells you there is a new version and what it changes. Nothing is installed until you say yes.]]</p></li>
-    <li><h3>[[Your things are yours]]</h3><p>[[No account and no ads. The code is open for anyone to read, change, and share.]]</p></li>
-  </ul>
 </section>
 
 <section class="deep" id="download">
+  {tide}
+  <div class="bubbles" aria-hidden="true">{bubbles}</div>
   <div class="wrap">
     <div class="get">
       <div>
@@ -129,7 +188,7 @@
       <dl class="needs">
         <div><dt>[[Computer]]</dt><dd>[[PC with a 64-bit Intel or AMD processor]]</dd></div>
         <div><dt>[[Memory]]</dt><dd>[[8 GB recommended]]</dd></div>
-        <div><dt>[[Disk]]</dt><dd>[[40 GB free]]</dd></div>
+        <div><dt>[[Disk]]</dt><dd>[[40 GB free]]<small>[[The system takes about 8. The rest is for your things and for the earlier versions.]]</small></dd></div>
         <div><dt>[[Graphics]]</dt><dd>[[Intel, AMD, or NVIDIA]]</dd></div>
         <div><dt>[[USB stick]]</dt><dd>[[8 GB or more; it will be erased]]</dd></div>
       </dl>

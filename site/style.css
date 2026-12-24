@@ -8,8 +8,8 @@
   color-scheme: light dark;
   --page: light-dark(#eef8f5, #000); --raised: light-dark(#fff, #1c1c1f); --ink: light-dark(#07262f, #f4f4f5); --soft: light-dark(#41626b, #a3a3aa);
   --accent: light-dark(#ff6b4a, #f2ede6); --on: light-dark(#2b0a02, #17130f); --link: light-dark(#b93a1e, #fff); --line: light-dark(#07262f24, #3d3d42);
-  --glass: light-dark(#f4fbf9e6, #131316e6); --rim: light-dark(#fff, #3d3d42); --field: light-dark(#ffd9c2, #1b1a1d); --lift: light-dark(#07262f40, #000);
-  --round: 22px;
+  --glass: light-dark(#f4fbf9e6, #131316e6); --rim: light-dark(#fff, #3d3d42); --field: light-dark(#ffd9c2, #1b1a1d); --pill: light-dark(color-mix(in srgb, var(--raised) 86%, var(--field)), color-mix(in srgb, var(--raised) 90%, var(--ink))); --lift: light-dark(#07262f40, #000);
+  --mark: #ff6b4a; --on-mark: #2b0a02; --night: light-dark(#07262f, #0d1517); --round: 22px;
 }
 * { box-sizing: border-box; min-width: 0 }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
@@ -35,6 +35,7 @@ section { padding-block: clamp(56px, 8vw, 104px) }
 .brand { padding: 0 16px 0 12px }
 .links { gap: 0 }
 .links a { white-space: nowrap; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px }
+.links a, .button, .asks button, .dock button { transition: background-color .15s, transform .15s }
 .links a:hover { background: light-dark(#07262f12, #ffffff1a) }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 27vw, 340px); gap: 32px; align-items: end; padding-top: clamp(40px, 7vh, 80px) }
@@ -44,7 +45,10 @@ section { padding-block: clamp(56px, 8vw, 104px) }
 .actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px }
 .button { display: inline-flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 28px; border-radius: 28px; background: var(--glass); border: 1px solid var(--rim); color: var(--ink); font-weight: 600; font-size: 18px; line-height: 1.25; text-decoration: none; box-shadow: 0 4px 16px -4px var(--lift) }
 .button.main { background: var(--accent); border-color: transparent; color: var(--on) }
-.button:hover { filter: brightness(1.05) }
+.button:hover { transform: translateY(-2px) }
+.button:active { transform: none }
+button.button { font-family: inherit; cursor: pointer }
+.button[hidden] { display: none }
 .button small { font-weight: 500; font-size: 14px }
 
 /* Nako: the canvas is drawn by nako.js; without it, the picture stays */
@@ -102,28 +106,101 @@ figcaption { margin-top: 24px; text-align: center; font-weight: 600; font-size: 
 .dock { display: flex; justify-content: center; gap: 8px; width: max-content; max-width: 100%; margin: 0 0 32px; padding: 8px; background: var(--glass); border: 1px solid var(--rim); border-radius: 24px; box-shadow: 0 8px 24px -8px var(--lift) }
 .dock button { appearance: none; border: 0; background: none; color: var(--ink); font: 600 14px/1.2 Figtree, sans-serif; display: grid; justify-items: center; gap: 8px; padding: 12px 16px; min-width: 92px; border-radius: 16px; cursor: pointer }
 .dock button:hover { background: light-dark(#07262f0d, #ffffff12) }
-.dock button[aria-selected=true] { background: light-dark(#ffd9c2, #3a3a3f) }
-.dock img { width: 48px; height: 48px }
+.dock button[aria-selected=true] { background: light-dark(var(--field), #3a3a3f) }
+.dock img { width: 48px; height: 48px; transform-origin: 50% 100%; transition: transform .18s cubic-bezier(.3, 1.4, .5, 1) }
+@media (hover: hover) { .dock button:hover img { transform: scale(1.3) } .dock button:has(+ :hover) img, .dock button:hover + button img { transform: scale(1.12) } }
 
 /* Nako's part of the beach */
 .field { background: var(--field) }
 .with { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 64px); align-items: center }
-.with p { margin-top: 16px; font-size: 18px; color: light-dark(#4a2a1f, #b5b5bb) }
+.with p { margin-top: 16px; font-size: 18px; color: color-mix(in srgb, var(--ink) 78%, var(--field)) }
 .asks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; color: var(--ink) }
-.asks button { height: 100%; min-height: 56px; border-radius: 20px; background: light-dark(#fff8f2, #2a2a2e); border-color: transparent }
-.asks button:hover { background: light-dark(#fff, #36363b) }
+.asks button { height: 100%; min-height: 56px; border-radius: 20px; background: var(--pill); border-color: transparent }
+.asks button:hover { background: light-dark(var(--raised), color-mix(in srgb, var(--raised) 82%, var(--ink))); transform: translateY(-2px) }
 .asks button[aria-pressed=true] { background: var(--accent); color: var(--on) }
 #act { width: min(100%, 400px); margin: 72px auto 0 }
 
 .beside { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 64px); align-items: center }
 .turned > :first-child { order: 2 }
 .turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) }
-#windows { padding-top: 0 }
-.calm { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 32px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px }
-.calm p { margin-top: 8px; color: var(--soft) }
+
+/* Why: a computer that can be broken and brought back, and three small scenes */
+.undo { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 64px); align-items: center; margin-top: 40px }
+.told h3 { font: 400 30px/1.1 Nakar, Figtree, sans-serif }
+.told p { margin-top: 16px; color: var(--soft); font-size: 18px }
+.told .aside { color: var(--ink); font-weight: 600; min-height: 3.2em }
+.screen { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: clamp(14px, 2vw, var(--round)); background: #000; color: #f4f4f5; border: 8px solid light-dark(#07262f, #2a2a2e); box-shadow: 0 24px 56px -20px var(--lift) }
+.screen > * { position: absolute; inset: 0 }
+.screen .after { width: 100%; height: 100% }
+.menu { display: grid; align-content: center; justify-items: center; gap: 8px; padding: 16px; background: #000 url(img/shell-dark.webp) center / cover }
+.menu > img { margin-bottom: 8px }
+.menu button { display: flex; align-items: center; gap: 16px; width: min(340px, 100%); min-height: 52px; padding: 8px 16px; border: 1px solid #3d3d42; border-radius: 16px; background: #18181bf2; color: #d9d9de; font: 600 16px/1.2 Figtree, sans-serif; text-align: start; cursor: pointer }
+.menu button:hover, .menu button:focus-visible { background: #f2ede6; border-color: #f2ede6; color: #17130f }
+.menu svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.fault { display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 500; color: #a3a3aa }
+.screen .turning { inset: 0; margin: auto; width: 40px; height: 40px; border: 4px solid #fff3; border-top-color: #fff; border-radius: 50% }
+.screen > :not(.menu) { visibility: hidden }
+.screen[data-at=turning] .turning, .screen[data-at=today] .fault, .screen[data-at=yesterday] .after { visibility: visible }
+.screen:not([data-at=menu]) .menu { visibility: hidden }
+.gains { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px }
+.gains h3 { margin-top: 24px }
+.gains p { margin-top: 8px; color: var(--soft) }
+.scene { height: 208px; border-radius: var(--round); background: var(--field); overflow: hidden; padding: 24px; font-weight: 600; font-size: 16px; line-height: 1.3 }
+.never { display: grid; align-content: center; justify-items: start; gap: 8px }
+.never span { position: relative; padding: 8px 16px; border-radius: 20px; background: var(--pill); color: var(--soft) }
+.never span::after { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 3px; margin-top: -1px; border-radius: 2px; background: light-dark(var(--mark), #fff); transform-origin: 0 50% }
+.hears { display: grid; align-content: center; justify-items: center; gap: 24px }
+.hears b { display: flex; align-items: center; gap: 6px; height: 72px }
+.hears i { width: 8px; height: var(--h); border-radius: 4px; background: light-dark(var(--mark), var(--accent)) }
+.hears span { padding: 8px 16px; border-radius: 20px; background: var(--pill) }
+.asks-first { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; align-items: end; padding: 24px 16px 0 8px }
+.asks-first img { margin-bottom: -4px }
+.asks-first div { align-self: center; padding: 16px 12px; border-radius: 18px; background: var(--pill) }
+.asks-first span { display: inline-block; white-space: nowrap; margin-top: 12px; padding: 8px 14px; border-radius: 18px; background: var(--accent); color: var(--on); font-size: 15px }
+
+/* The figures, at night in both lights */
+.fast { color-scheme: dark; background: var(--night); color: var(--ink); --night: #07262f; --glass: #ffffff1f; --rim: #ffffff40; --soft: #c3d8d8 }
+@media (prefers-color-scheme: dark) { .fast { --night: #131316; --soft: #b5b5bb } }
+.race { margin-top: 40px }
+.race dl { margin: 0; display: grid; gap: 16px }
+.race dl > div { display: grid; grid-template-columns: 176px minmax(0, 1fr) 88px; gap: 16px; align-items: center }
+.race dt { font-weight: 600; line-height: 1.3 }
+.race dd { margin: 0; grid-column: 2 / 4; display: grid; grid-template-columns: subgrid; align-items: center }
+.race dd u { height: 48px; border-radius: 16px; background: #ffffff14; overflow: hidden }
+.race dd i { display: block; height: 100%; width: calc(var(--ms) * 1%); border-radius: 16px; background: var(--mark); transform-origin: 0 50% }
+.race dd b { font: 400 28px/1 Nakar, Figtree, sans-serif; white-space: nowrap }
+.ruler { display: flex; justify-content: space-between; margin: 8px 104px 0 192px; color: var(--soft); font-size: 15px }
+#slow { margin-top: 24px }
+.figures { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px }
+.figures b { display: block; font: 400 clamp(48px, 6vw, 76px)/1 Nakar, Figtree, sans-serif; white-space: nowrap }
+.figures p { margin-top: 12px; color: var(--soft); max-width: 34ch }
+.fast .small { margin-top: 40px }
+.fast .small a { display: inline-block; padding-block: 8px }
+
+/* The tide that ends a part and starts another; it only moves while it is in sight, and rests after a while */
+.tide { position: absolute; left: 0; top: -1px; width: 100%; height: clamp(24px, 4vw, 56px); overflow: hidden; fill: var(--page); pointer-events: none }
+.tide svg { display: block; width: 200%; height: 100% }
+.fast .tide, .deep .tide { color-scheme: light dark }      /* it is the color of the part above */
+.fast .tide { fill: var(--field) }
+.field, .fast, .deep { padding-top: clamp(96px, 12vw, 160px) }
+.bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+.bubbles i { position: absolute; left: var(--x); bottom: -24px; width: var(--s); height: var(--s); border-radius: 50%; border: 1.5px solid #ffffff59; opacity: 0 }
+.deep > .wrap { position: relative }
+
+/* One color for everything */
+.paint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px }
+.paint[hidden] { display: none }
+.paint p { flex: 1 0 100%; margin: 0; color: var(--ink); font-weight: 600 }
+.paint button, .own { width: 48px; height: 48px; padding: 0; border: 4px solid var(--page); border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--line); cursor: pointer; transition: transform .15s }
+.paint button:hover, .own:hover { transform: scale(1.1) }
+.paint button[aria-pressed=true], .own.on { box-shadow: 0 0 0 3px var(--ink) }
+.own { position: relative; overflow: hidden; background: conic-gradient(#e0568f, #ff6b4a, #e8b13a, #2f9e6b, #1f8fb8, #7a5cff, #e0568f) }
+.own:focus-within { outline: 3px solid var(--link); outline-offset: 3px }
+.own input { position: absolute; inset: -8px; width: 64px; height: 64px; opacity: 0; cursor: pointer }
 
 /* The download, at the bottom of the sea in both lights */
-.deep { color-scheme: dark; background: #07262f url(img/deep.webp) center / cover; --ink: #f2faf8; --soft: #c3d8d8; --link: #fff; --line: #ffffff33; --accent: #ff6b4a; --on: #2b0a02; --glass: #07262fd9; --rim: #ffffff40; --lift: #0008; color: var(--ink) }
+.deep, .fast, .field { position: relative }
+.deep { color-scheme: dark; background: #07262f url(img/deep.webp) center / cover; --ink: #f2faf8; --soft: #c3d8d8; --link: #fff; --line: #ffffff33; --accent: var(--mark); --on: var(--on-mark); --glass: #07262fd9; --rim: #ffffff40; --lift: #0008; color: var(--ink) }
 .get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 64px); align-items: start }
 .get p { margin-top: 16px; color: var(--soft); font-size: 18px; max-width: 58ch }
 .files { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px }
@@ -133,6 +210,7 @@ figcaption { margin-top: 24px; text-align: center; font-weight: 600; font-size: 
 .needs div + div { border-top: 1px solid var(--line) }
 .needs dt { color: var(--soft) }
 .needs dd { margin: 0; font-weight: 600 }
+.needs small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--soft) }
 .steps { list-style: none; counter-reset: s; margin: clamp(40px, 5vw, 64px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px }
 .steps li { counter-increment: s; border-top: 2px solid #ffffff59; padding-top: 16px }
 .steps h3::before { content: counter(s) ". " }
@@ -160,12 +238,18 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 
 @media (prefers-color-scheme: dark) { .top { background-image: url(img/shell-dark.webp) } }
 @media (max-width: 1000px) {
+  .undo { grid-template-columns: minmax(0, 1fr) }
+  .gains { grid-template-columns: minmax(0, 1fr) }
+  .gains li { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); column-gap: 32px; align-content: center }
+  .scene { grid-row: 1 / 3 }
+  .gains h3 { margin-top: 0; align-self: end }
   footer { padding-bottom: 148px }      /* room for Nako, so it never stands on a link */
   .shot { grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .beside, .turned, .get, .with { grid-template-columns: minmax(0, 1fr) }
   .turned > :first-child { order: 0 }
 }
+@media (max-width: 1000px) { .links .wide { display: none } }
 @media (max-width: 860px) { .links a { padding: 0 11px } }
 @media (max-width: 720px) {
   .links:not(.end) { display: none }
@@ -177,8 +261,7 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
   .guide { width: 132px }
   .asks { grid-template-columns: minmax(0, 1fr) }
   .actions .button { flex: 1 1 100%; text-align: center }
-  .calm, .steps, .answers { grid-template-columns: minmax(0, 1fr) }
-  .calm { gap: 24px }
+  .gains, .figures, .steps, .answers { grid-template-columns: minmax(0, 1fr) }
   .dock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px }
   .dock button { min-width: 0; padding: 12px 4px }
   .needs { padding: 8px 16px }
@@ -190,3 +273,51 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 .coded pre { margin: 0 }
 .copy { min-width: 92px; min-height: 44px; border: 1px solid var(--rim); border-radius: 14px; background: var(--glass); color: var(--ink); font: 600 15px Figtree, sans-serif; cursor: pointer }
 @media (max-width: 720px) { .coded { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 720px) {
+  .race dl > div { grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 12px }
+  .race dt { grid-column: 1 / 3 }
+  .race dd { grid-column: 1 / 3 }
+  .ruler { margin: 8px 92px 0 0; justify-content: end }
+  .ruler span:first-child { display: none }
+  .paint { gap: 8px 4px }
+  .paint button, .own { width: 44px; height: 44px }
+  .menu > img { display: none }
+  .menu button { min-height: 44px }
+  .scene { height: 184px }
+  .gains li { grid-template-columns: minmax(0, 1fr) }
+  .scene { grid-row: auto }
+  .gains h3 { margin-top: 16px }
+  .told .aside { min-height: 0 }
+}
+
+/* Life. Nothing waits for a movement to be read: without it, everything is already in its place */
+@media (prefers-reduced-motion: no-preference) {
+  .pitch > * { animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards }
+  .pitch > :nth-child(2) { animation-delay: .08s } .pitch > :nth-child(3) { animation-delay: .16s }
+  .js .shot:not([hidden]) .window { animation: slide .45s cubic-bezier(.2, .8, .2, 1) }
+  .dock button.hop img { animation: hop .6s }
+  .on > .tide svg { animation: drift 26s linear 2 }
+  .deep.on .bubbles i { animation: float var(--t) linear var(--d) 4 }
+  .turning { animation: turn .8s linear infinite }
+  .screen[data-at=yesterday] .after { animation: wake .6s cubic-bezier(.2, .8, .2, 1) }
+  .on.hears i { animation: voice .5s ease-in-out 8 alternate } .on.hears i:nth-child(3n) { animation-duration: .38s } .on.hears i:nth-child(3n + 1) { animation-duration: .62s }
+  .on.never span::after { animation: strike .5s .3s cubic-bezier(.6, 0, .2, 1) backwards } .on.never span:nth-child(2)::after { animation-delay: .7s } .on.never span:nth-child(3)::after { animation-delay: 1.1s }
+  .on.asks-first div { animation: pop .5s .3s cubic-bezier(.3, 1.5, .5, 1) backwards; transform-origin: 0 100% }
+  @supports (animation-timeline: view()) {
+    .heading, .undo, .gains li, .beside > *, .figures li, .steps li { animation: come linear both; animation-timeline: view(); animation-range: entry 0% entry 90% }
+  }
+}
+@keyframes rise { from { transform: translateY(24px) } }
+@keyframes come { from { transform: translateY(24px) } }
+@keyframes slide { from { transform: translateX(-32px) } }
+@keyframes hop { 30% { transform: translateY(-20px) } 55% { transform: none } 75% { transform: translateY(-7px) } }
+@keyframes drift { to { transform: translateX(-50%) } }
+@keyframes float { 0% { transform: none; opacity: 0 } 12%, 80% { opacity: 1 } 100% { transform: translate(24px, -900px); opacity: 0 } }
+@keyframes turn { to { transform: rotate(1turn) } }
+@keyframes wake { from { transform: scale(1.06); opacity: 0 } }
+@keyframes voice { to { transform: scaleY(.35) } }
+@keyframes strike { from { transform: scaleX(0) } }
+@keyframes pop { from { transform: scale(.7) } }
+/* The new color spreads from the button that was pressed */
+::view-transition-old(root) { animation: none }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal }

@@ -83,8 +83,8 @@
     watch.observe(hello.place); watch.observe(acts.place);
     for (const [w, what] of [[document, "scrollend"], [document, "visibilitychange"], [window, "pageshow"]]) w.addEventListener(what, check);
     // One line for each part, the first time
-    const close = new Set(), parts = new IntersectionObserver(es => es.forEach(e => { const id = e.target.id; close[e.isIntersecting ? "add" : "delete"](id); if (!e.isIntersecting || told.has(id) || leaving) return; const speaks = () => { if (!out || menu || told.has(id) || !close.has(id)) return; if (me.n.gesture === "emerge") return setTimeout(speaks, 300); told.add(id); tells(say[id]); me.n.play(id === "download" ? "celebrate" : id === "questions" ? "curious" : "point" + (innerWidth > 720 ? "L" : "")) }; setTimeout(speaks, 900) }), {rootMargin: "-45% 0px -45% 0px"});
-    ["apps", "themes", "windows", "download", "questions"].forEach(id => parts.observe(document.getElementById(id)));
+    const close = new Set(), parts = new IntersectionObserver(es => es.forEach(e => { const id = e.target.id; close[e.isIntersecting ? "add" : "delete"](id); if (!e.isIntersecting || told.has(id) || leaving || innerWidth <= 720 && (id === "download" || id === "fast")) return; const speaks = () => { if (!out || menu || told.has(id) || !close.has(id)) return; if (me.n.gesture === "emerge") return setTimeout(speaks, 300); told.add(id); tells(say[id]); me.n.play(id === "download" ? "celebrate" : id === "questions" ? "curious" : "point" + (innerWidth > 720 ? "L" : "")) }; setTimeout(speaks, 900) }), {rootMargin: "-45% 0px -45% 0px"});
+    ["why", "apps", "fast", "themes", "windows", "download", "questions"].forEach(id => parts.observe(document.getElementById(id)));
 
     // Picked up and dropped: it falls, and walks back to its corner
     let from = null, x = 0, y = 0, speed = 0, loop = 0;
@@ -111,7 +111,7 @@
     body.addEventListener("pointerup", () => { dragged = !!from?.far; drops() }); body.addEventListener("pointercancel", drops);
     body.addEventListener("click", () => { if (dragged) { dragged = false; return } if (menu) { closes(); me.n.play("nod") } else offers() });
     $$("[data-get]").forEach(a => a.addEventListener("click", () => { if (out) { me.dress("suitcase"); tells(say.got, 9000); me.n.play("celebrate") } }));
-    addEventListener("nako", e => { if (out && !menu) { me.dress(...(e.detail.wear || [])); if (e.detail.play) me.n.play(e.detail.play) } });
+    addEventListener("nako", e => { if (out && !menu) { me.dress(...(e.detail.wear || [])); if (e.detail.play) me.n.play(e.detail.play); if (e.detail.say) tells(e.detail.say, 3000) } });
   }
 
   // ── light and dark ──
@@ -124,7 +124,7 @@
 
   // ── the apps, from the dock ──
   const tabs = $$(".dock button"), shots = $$(".shot"), wears = {music: {wear: ["headphones"], play: "dance"}, player: {wear: ["control"], play: "nod"}, documents: {wear: ["glasses_read", "book"]}, files: {wear: ["magnifier"], play: "nod"}, gallery: {play: "charm"}, settings: {play: "nod"}};
-  const show = (i, tell) => { tabs.forEach((t, j) => { t.setAttribute("aria-selected", i === j); t.tabIndex = i === j ? 0 : -1 }); shots.forEach((s, j) => { s.hidden = i !== j }); if (tell) dispatchEvent(new CustomEvent("nako", {detail: wears[tabs[i].id.slice(4)] || {}})) };
+  const show = (i, tell) => { tabs.forEach((t, j) => { t.setAttribute("aria-selected", i === j); t.tabIndex = i === j ? 0 : -1 }); shots.forEach((s, j) => { s.hidden = i !== j }); if (tell) { const t = tabs[i]; t.classList.remove("hop"); t.offsetWidth; t.classList.add("hop") } if (tell) dispatchEvent(new CustomEvent("nako", {detail: wears[tabs[i].id.slice(4)] || {}})) };
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => show(i, true));
     t.addEventListener("keydown", e => {
@@ -134,6 +134,59 @@
     });
   });
   show(0);
+
+  // ── what only moves while it is in sight ──
+  const alive = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)), {threshold: 0}), once = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); once.unobserve(e.target) } }), {threshold: .6});
+  $$("section:has(> .tide)").forEach(s => alive.observe(s)); $$(".scene").forEach(s => once.observe(s));
+  const nako = detail => dispatchEvent(new CustomEvent("nako", {detail}));
+
+  // ── the computer that went wrong ──
+  const screen = $("#undo"), told = $("#undo-says"), again = $("#undo-again"); let boot = 0;
+  const at = (where, text) => { screen.dataset.at = where; if (text) told.textContent = text };
+  $$("[data-boot]", screen).forEach(b => b.addEventListener("click", () => {
+    const where = b.dataset.boot; clearTimeout(boot); at("turning"); again.hidden = false; again.focus({preventScroll: true});
+    boot = setTimeout(() => { at(where, say.boot[where]); nako(where === "today" ? {play: "scare"} : {play: "celebrate", say: say.saved}) }, calm ? 0 : 1300);
+  }));
+  again.addEventListener("click", () => { clearTimeout(boot); at("menu", say.boot.menu); $("[data-boot=yesterday]", screen).focus({preventScroll: true}); again.hidden = true });
+
+  // ── thirty times slower ──
+  const race = $(".race"), laps = $$("dl > div", race).map(d => [$("i", d), $("span", d), +d.style.getPropertyValue("--ms")]); let lap = 0;
+  const runs = () => {
+    cancelAnimationFrame(lap); const from = performance.now();
+    const tick = now => { const t = (now - from) / 30; laps.forEach(([bar, n, ms]) => { const done = Math.max(0, Math.min(ms, t)); n.textContent = Math.round(done); bar.style.transform = `scaleX(${done / ms})` }); if (t < 70) lap = requestAnimationFrame(tick) }; lap = requestAnimationFrame(tick);
+  };
+  if (calm) $("#slow").hidden = true; else { $("#slow").addEventListener("click", runs); const sees = new IntersectionObserver(es => { if (es.at(-1).isIntersecting) { sees.disconnect(); runs() } }, {threshold: .7}); sees.observe($("dl", race)) }
+
+  // ── one color for the whole page: the same sums as rust/desktop/src/color.rs ──
+  const line = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, curve = x => x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055;
+  const read = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), hex = c => "#" + c.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")).join("");
+  const lch = c => { const [r, g, b] = c.map(line), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459949 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b), a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, d = .0259040371 * l + .7827717662 * m - .808675766 * s; return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, d), Math.atan2(d, a)] };
+  const mix = (l, c, h) => { for (;; c *= .96) { const a = c * Math.cos(h), b = c * Math.sin(h), x = (l + .3963377774 * a + .2158037573 * b) ** 3, m = (l - .1055613458 * a - .0638541728 * b) ** 3, s = (l - .0894841775 * a - 1.291485548 * b) ** 3, r = [4.0767416621 * x - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * x + 2.6097574011 * m - .3413193965 * s, -.0041960863 * x - .7034186147 * m + 1.707614701 * s]; if (c < .002 || r.every(v => v >= -.001 && v <= 1.001)) return r.map(v => curve(Math.max(0, Math.min(1, v)))) } };
+  const shine = c => { const [r, g, b] = c.map(line); return .2126 * r + .7152 * g + .0722 * b }, contrast = (a, b) => { const x = shine(a), y = shine(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) };
+  const legible = (c, on, least) => { let [l, v, h] = lch(c), x = c; const up = shine(on[0]) < .18; while (on.some(f => contrast(x, f) < least) && l >= 0 && l <= 1) { l += up ? .01 : -.01; x = mix(Math.max(0, Math.min(1, l)), v, h) } return x };
+  const atop = c => { const h = lch(c)[2], n = mix(.17, .03, h), b = mix(.985, .008, h); return contrast(c, n) >= contrast(c, b) ? n : b };
+  const palette = (accent, night) => {
+    const [l, v, h] = lch(accent), tint = Math.min(.014, v * .09), page = night ? [0, 0, 0] : mix(.968, tint, h), raised = night ? mix(.225, tint * .6, h) : [1, 1, 1];
+    const ink = night ? mix(.965, tint * .5, h) : mix(.25, Math.min(.03, v * .3), h), mark = legible(night && l < .6 ? mix(.72, v, h) : !night && l > .9 ? mix(.85, v, h) : accent, [page], night ? 2.2 : 1.3);
+    let link = legible(mark, [page, raised], 4.6); if (night && lch(link)[0] < .75) link = legible(mix(.75, v, h), [page, raised], 4.6);
+    return {page, raised, ink, soft: legible(night ? mix(.72, tint * 1.5, h) : mix(.48, Math.min(.03, v * .3), h), [page, raised], 4.6), accent: mark, on: atop(mark), link, field: night ? mix(.21, .016, h) : mix(.89, Math.min(.07, v * .45), h)};
+  };
+  const root = document.documentElement, paints = $$("[data-paint]"), own = $(".own"), first = paints[0].dataset.paint; $(".paint").hidden = false;
+  const paint = (color, from) => {
+    const wears = () => {
+      paints.forEach(b => b.setAttribute("aria-pressed", b.dataset.paint === color)); own.classList.toggle("on", !paints.some(b => b.dataset.paint === color));
+      const day = palette(read(color), false), dark = palette(read(color), true), plain = color === first;      // the first one is the theme as it comes
+      for (const k in day) if (plain) root.style.removeProperty("--" + k); else root.style.setProperty("--" + k, `light-dark(${hex(day[k])}, ${hex(dark[k])})`);
+      if (plain) ["--mark", "--on-mark"].forEach(k => root.style.removeProperty(k)); else { root.style.setProperty("--mark", hex(dark.accent)); root.style.setProperty("--on-mark", hex(dark.on)) }
+      const [l, v, h] = lch(read(color)); every.forEach(m => m.n.set({tone: l < .55 ? mix(.55, v, h) : read(color)}));
+    };
+    const told = () => nako({play: "charm", say: say.painted});
+    if (calm || !from || !document.startViewTransition) { wears(); if (from) told(); return }
+    const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const change = document.startViewTransition(wears); change.ready.then(() => root.animate({clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`]}, {duration: 700, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)"})).catch(() => {}); change.finished.then(told).catch(() => {});
+  };
+  paints.forEach(b => b.addEventListener("click", () => paint(b.dataset.paint, b)));
+  $("input", own).addEventListener("input", e => paint(e.target.value)); $("input", own).addEventListener("change", e => paint(e.target.value, own));
 
   // ── copy what has to be written ──
   if (navigator.clipboard) $$("pre").forEach(p => {
