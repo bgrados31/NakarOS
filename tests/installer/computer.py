@@ -26,7 +26,7 @@ def tool(package, program):
 
 
 class Computer:
-    """`disk`: the qcow2 to install on. `live`: the disc's machine (`probe-installer`); without it, it starts from the disk. `share`: a folder of this computer, to read."""
+    """`disk`: the qcow2 to install on. `live`: the disc's machine (`probe-installer`), or a disc image (.iso), which goes in as a USB stick; without it, it starts from the disk. `share`: a folder of this computer, to read."""
 
     def __init__(self, disk, folder, live=None, efi=True, internet=False, memory=4096, share=None):
         self.dir = tempfile.mkdtemp(prefix="nk", dir="/tmp"); self.folder = folder; os.makedirs(folder, exist_ok=True)
@@ -44,7 +44,8 @@ class Computer:
             "-device", "virtio-serial-pci", "-chardev", f"socket,id=sh,path={self.dir}/shell,server=on,wait=off", "-device", "virtserialport,chardev=sh,name=probe",
             "-qmp", f"unix:{self.dir}/control,server=on,wait=off", "-display", "none", "-serial", f"file:{os.path.abspath(folder)}/{'live' if live else 'installed'}.log"]
         env = dict(os.environ, TMPDIR=self.dir)
-        if live:
+        image = live and str(live).endswith(".iso")
+        if live and not image:
             script = next(f"{live}/bin/{f}" for f in os.listdir(f"{live}/bin") if f.startswith("run-"))
             net = "restrict=" + ("off" if internet else "on")
             env |= {"NIX_DISK_IMAGE": f"{self.dir}/root.qcow2", "NIX_EFI_VARS": self.vars, "QEMU_NET_OPTS": net}
@@ -56,6 +57,10 @@ class Computer:
         else:
             order = [tool("qemu_kvm", "bin/qemu-system-x86_64"), "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", str(memory), "-vga", "none", "-device", "virtio-vga,xres=1280,yres=800",
                 "-nic", f"user,restrict={'off' if internet else 'on'},model=virtio-net-pci", "-device", "qemu-xhci", "-device", "usb-tablet"] + common
+            if image: # the first disk is the probe's own in the other machine: here an empty one keeps the names
+                blank = f"{self.dir}/blank"; open(blank, "wb").truncate(16 << 20)
+                order = order[:-len(common)] + ["-drive", f"file={blank},format=raw,if=none,id=no", "-device", "virtio-blk-pci,drive=no", *common, "-drive", f"file={live},format=raw,if=none,id=stick,readonly=on", "-device", "usb-storage,drive=stick,removable=on,bootindex=0"]
+                order[order.index("-m") + 1] = "5120"
             if share: order += ["-virtfs", f"local,path={os.path.abspath(share)},mount_tag=share,security_model=none,readonly=on"]
             if efi: order += ["-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}", "-drive", f"if=pflash,format=raw,file={self.vars}"]
         self.log = open(f"{folder}/qemu.log", "a")

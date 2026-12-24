@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Installs NakarOS for real on pretend computers (QEMU with KVM) and starts them afterwards. It never touches this one.
+# LIVE=disc.iso tries the real image, plugged in as a USB stick, instead of a machine that is quicker to make.
 # `update` goes on its own: RELEASE=folder of an invented version (tests/versions/invented.sh).
 # Usage: run.sh OUTPUT [CASE…]     Without cases, all of them, two at a time. Each one leaves up to 9 GB in OUTPUT, deleted when it passes.
 set -euo pipefail
