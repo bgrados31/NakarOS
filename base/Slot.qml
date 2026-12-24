@@ -7,7 +7,9 @@ PanelWindow {
     id: root
     required property string name
     required property var nakar
-    readonly property var basePlace: nakar.theme.layout(name)
+    readonly property var drawn: nakar.theme.layout(name)
+    readonly property real scaling: nakar.theme.scaling(screen)
+    readonly property var basePlace: scaling === 1 ? drawn : Object.assign({}, drawn, {size: Math.ceil(drawn.size * scaling), reach: Math.ceil((drawn.reach ?? 0) * scaling)})
     readonly property var prefSlot: name === "bar" ? nakar.prefs.bar : name === "dock" ? nakar.prefs.dock : null
     readonly property bool usePrefs: nakar.prefs.hasDesktopPrefs && prefSlot !== null
     readonly property bool prefVisible: usePrefs && nakar.theme.supportsPref(name + ".visible") ? prefSlot.visible : true

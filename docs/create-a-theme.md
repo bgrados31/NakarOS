@@ -60,6 +60,7 @@ To share it with everyone, see [The gallery](gallery.md).
 | `colors` | `surface` (bar and panel background), `raised` (cards), `text`, `muted` (secondary text), `accent`, `onAccent` (text over accent), and `line` (borders). Only these seven, formatted as `#rrggbb` |
 | `font`, `fonts` | Font family name, and any `.ttf` or `.otf` files bundled with the theme |
 | `radius` | Corner radius, from 0 to 40 |
+| `design` | Optional: the width of the screen the theme was drawn for, such as `1920`. On any other screen the `size` and `reach` of `layout` grow or shrink with it, and the views scale what they draw by `nakar.theme.scaling(screen)`. Without it, sizes are the same everywhere |
 | `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
 | `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`: a `.qml` file at the theme root |
 | `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
@@ -298,7 +299,7 @@ The user can set a custom image or video with `nakar background FILE` or from Ga
 
 A view declares `required property var nakar`. A `Widget` receives it automatically; a standalone widget also declares `required property var options`.
 
-- `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme
+- `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme, `scaling(screen)` when the theme declares `design` (1 otherwise)
 - `nakar.prefs`: live Settings preferences (`bar`, `dock`, `desktop`, `appearance`, `notifications`, `level`, `animations`, `fontScale`, `transparency`, `rotateEnabled`). In `theme.json`, `"supports": [...]` declares which preferences the theme honors so Settings hides unsupported ones
 - `nakar.windows`: `list` (each with `row`, `app`, `title`, `icon`, `active`, `minimized`, `waiting`, `uuid`, `desktops`, `allDesktops`), `mru`, `toggle(row)`,
   `activate(row)`, `activateUuid(uuid)`, `close(row)`, `closeUuid(uuid)`, `moveToDesktop(row, id)`, `arrange("left")` and other positions, `overview()`, `showDesktop()`, `activeTitle`, `activeIcon`.

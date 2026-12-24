@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The desktop in a virtual KWin, with a fake home folder and a fake computer (rehearsal/System.qml).
-# Usage: session.sh OUTPUT <<<steps    MODE=dark|light THEME=folder LEVEL=complete|balanced|light SIZE=1400x860 REAL=1 (real computer)
+# Usage: session.sh OUTPUT <<<steps    MODE=dark|light THEME=folder LEVEL=complete|balanced|light SIZE=1400x860 SCALE=1 REAL=1 (real computer)
 #   MEDIA=1: real music (MPRIS) with the rest of the computer faked. NAKAR_LANGUAGE and NAKAR_LANGUAGE_QT: in another language, as in tests/apps.
 #   ENTERS=1: as if the person had just signed in.
 #   VOICE=1: a fake ear (rehearsal/voice.sh) that "hears" whatever is in ~/said.
@@ -39,9 +39,9 @@ systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec="${LIMIT:-55
     QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-e LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL="${LEVEL:-complete}" ${ENTERS:+NAKAR_SESSION=1} ${VOICE:+NAKAR_VOICE_ENGINE="$repo/tests/base/rehearsal/voice.sh"} ${NAKAR_VOICE:+NAKAR_VOICE="$NAKAR_VOICE" NAKAR_VOICE_MICRO="${NAKAR_VOICE_MICRO:-}" NAKAR_VOICE_SPEAKER="${NAKAR_VOICE_SPEAKER:-}"} \
     NAKAR_DATA="$data" QML2_IMPORT_PATH="$data/components:${NAKAR_QML:+$NAKAR_QML:}/run/current-system/sw/lib/qt-6/qml" \
     LANG="$NAKAR_LANGUAGE" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" QT_PLUGIN_PATH="$NAKAR_QT_PLUGINS" \
-    OUT="$out" WIDTH="${size%x*}" HEIGHT="${size#*x}" REPO="$repo" dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'
+    OUT="$out" SCALE="${SCALE:-1}" WIDTH="${size%x*}" HEIGHT="${size#*x}" REPO="$repo" dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'
 ulimit -c 0
-kwin_wayland --virtual --width $WIDTH --height $HEIGHT --socket $WAYLAND_DISPLAY >$OUT/kwin.log 2>&1 & K=$!
+kwin_wayland --virtual --width $WIDTH --height $HEIGHT --scale $SCALE --socket $WAYLAND_DISPLAY >$OUT/kwin.log 2>&1 & K=$!
 trap 'kill -9 $K 2>/dev/null' EXIT
 for i in $(seq 100); do [ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ] && break; sleep .1; done
 python3 "$REPO/tests/apps/control.py" hold >"$HOME/plugged" 2>/dev/null &     # see control.py

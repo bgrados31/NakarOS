@@ -2559,6 +2559,7 @@
  "Invalid color: {k}": "Color inválido: {k}",
  "Invalid command": "Orden no válida",
  "invalid data": "datos no válidos",
+ "Invalid design width": "Ancho de diseño inválido",
  "Invalid device ID": "Identificador de dispositivo no válido",
  "Invalid DNS address: {address}": "Dirección DNS no válida: {address}",
  "Invalid emblem": "Emblema inválido",

@@ -59,6 +59,14 @@ Scope {
         return path
     }
 
+    // Drawn for a screen this wide (`design`): on any other, the bar and the dock keep their proportions. A portrait or square
+    // screen does not go by its width, which would leave everything tiny, but by its shorter side
+    readonly property int design: raw.design ?? 0
+    function scaling(screen) {
+        if (!design || !(screen?.width > 0)) return 1
+        const side = design * 9 / 16
+        return Math.max(screen.width / design, .75 * Math.min(1, screen.width / side, screen.height / side))
+    }
     function layout(slot) { return Object.assign({}, base.layout[slot], data.layout?.[slot]) }
     function asset(path) { return "file://" + source + "/" + path }
     function view(slot) {
@@ -117,6 +125,7 @@ Scope {
         if (a.shape !== undefined && !["angular", "round"].includes(a.shape)) return qsTr("Invalid shape")
         if (a.mark !== undefined && !/^[MLHVCSQTAZ0-9 .,-]+$/i.test(a.mark)) return qsTr("Invalid emblem")
         if (t.panels !== undefined && typeof t.panels !== "boolean" && !(Array.isArray(t.panels) && t.panels.every(x => typeof x === "string"))) return qsTr("“panels” can only be true, false or a list of panels")
+        if (t.design !== undefined && !(t.design >= 800 && t.design <= 7680)) return qsTr("Invalid design width")
         if (t.radius !== undefined && !(t.radius >= 0 && t.radius <= 40)) return qsTr("Invalid radius")
         return ""
     }
@@ -129,7 +138,7 @@ Scope {
         } else if (folder) error = qsTr("theme.json not found")
         if (error) { console.warn("Tema:", error); next = {} }
         // The studio changes a color of the active theme: what is drawn stays and only changes color
-        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments])
+        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.design])
         if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
         held = null
         if (!error && source && next.api && gate?.(next, folder)) { held = next; return }
