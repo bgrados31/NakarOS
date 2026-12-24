@@ -42,6 +42,17 @@ Item {
     readonly property string wallpaperUrl: hasCfg && config.wallpaper ? String(config.wallpaper) : ""
     readonly property bool showNoticePill: hasCfg && config.showNotices !== undefined ? Boolean(config.showNotices) : true
 
+    // The person's style (Themes app). Whatever is odd, or doesn't fit in the window, is drawn as the classic one
+    readonly property bool roomy: !compactLayout && width >= 760 && height >= 560
+    readonly property string clockPlace: roomy && hasCfg && ["top", "left", "corner"].indexOf(String(config.clockPlace)) >= 0 ? String(config.clockPlace) : "center"
+    readonly property real clockSize: { const n = hasCfg ? Number(config.clockSize) : 1; return n >= 0.6 && n <= 1.8 ? n : 1 }
+    readonly property bool clockStack: roomy && hasCfg && config.clockStack === true
+    readonly property color clockColor: hasCfg && config.clockAccent === true ? accentColor : "#ffffff"
+    readonly property real veil: { const n = hasCfg ? Number(config.veil) : -1; return n >= 0 && n <= 0.8 ? n : dark ? 0.42 : 0.16 }
+    readonly property bool bare: hasCfg && config.bare === true
+    // On the bare photo everything is written in white
+    readonly property color overText: bare ? "#ffffff" : textColor
+
     // Authentication state
     property string statusMsg: ""
     property bool statusError: false
@@ -326,7 +337,7 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        color: root.dark ? Qt.rgba(0, 0, 0, 0.42) : Qt.rgba(0, 0, 0, 0.16)
+        color: Qt.rgba(0, 0, 0, root.veil)
     }
 
     // ── top bar: notifications without private content, Caps Lock, keyboard layout, and on-screen keyboard ──
@@ -411,43 +422,63 @@ Item {
         }
     }
 
+    // ── the clock away from the card, if the style asks for it ──
+    component Clock: Column {
+        id: clock
+        property int align: Text.AlignHCenter
+        spacing: 4
+        readonly property string hour: Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
+        Text {
+            width: parent.width
+            horizontalAlignment: clock.align
+            text: root.clockStack ? clock.hour.replace(/[^\d]*$/, "").replace(/[^\d]+/, "\n") : clock.hour
+            lineHeight: root.clockStack ? 0.86 : 1
+            color: root.clockColor
+            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+            font { family: root.fontName; pixelSize: root.compactLayout ? 40 : Math.round(76 * root.clockSize * (root.clockStack ? 1.3 : 1)); weight: Font.Bold }
+        }
+        Text {
+            visible: !root.compactLayout
+            width: parent.width
+            horizontalAlignment: clock.align
+            text: { const d = Qt.locale().toString(root.now, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) }
+            color: "#ffffff"
+            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
+            font { family: root.fontName; pixelSize: Math.round(18 * Math.max(1, root.clockSize * 0.85)); weight: Font.Medium }
+        }
+    }
+    Loader {
+        id: apart
+        active: root.clockPlace !== "center"
+        readonly property bool side: root.clockPlace === "left" || root.clockPlace === "corner"
+        x: side ? 64 : Math.round((parent.width - width) / 2)
+        y: root.clockPlace === "top" ? 96 : root.clockPlace === "corner" ? parent.height - height - 64 : Math.round((parent.height - height) / 2)
+        width: side ? Math.round(parent.width / 2) - 96 : parent.width - 128
+        sourceComponent: Component { Clock { align: apart.side ? Text.AlignLeft : Text.AlignHCenter } }
+    }
+
     // ── center: clock, date, and unlock card (adapts to short windows and open keyboard) ──
     readonly property bool compactLayout: height < 420 || vkbOpen
     readonly property real availBottom: vkbOpen ? (height - 236) : height
 
     Column {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(root.compactLayout ? 12 : 68, Math.round((root.availBottom - height) / 2))
+        x: apart.side ? parent.width - width - Math.max(64, Math.round((parent.width / 2 - width) / 2)) : Math.round((parent.width - width) / 2)
+        y: root.clockPlace === "top" ? Math.min(parent.height - height - 64, Math.max(apart.y + apart.height + 24, Math.round(parent.height * 0.72 - height / 2)))
+            : Math.max(root.compactLayout ? 12 : 68, Math.round((root.availBottom - height) / 2))
         width: Math.min(380, parent.width - 32)
         spacing: root.compactLayout ? 8 : 24
 
-        Column {
-            visible: !root.vkbOpen || root.height >= 540
+        Clock {
+            visible: root.clockPlace === "center" && (!root.vkbOpen || root.height >= 540)
             width: parent.width
-            spacing: 4
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
-                color: "#ffffff"
-                font { family: root.fontName; pixelSize: root.compactLayout ? 40 : 76; weight: Font.Bold }
-            }
-            Text {
-                visible: !root.compactLayout
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: { const d = Qt.locale().toString(root.now, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) }
-                color: Qt.rgba(1, 1, 1, 0.92)
-                font { family: root.fontName; pixelSize: 18; weight: Font.Medium }
-            }
         }
 
         Rectangle {
             width: parent.width
             implicitHeight: cardCol.implicitHeight + (root.compactLayout ? 24 : 48)
             radius: root.cardRadius
-            color: Qt.alpha(root.surfaceColor, 0.92)
-            border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+            color: root.bare ? "transparent" : Qt.alpha(root.surfaceColor, 0.92)
+            border { width: root.bare ? 0 : 1; color: Qt.alpha(root.textColor, 0.16) }
 
             Column {
                 id: cardCol
@@ -472,14 +503,14 @@ Item {
                             anchors.centerIn: parent
                             visible: !root.userImage
                             text: root.userName.slice(0, 1).toUpperCase()
-                            color: root.textColor
+                            color: root.overText
                             font { family: root.fontName; pixelSize: 18; weight: Font.Bold }
                         }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.userName
-                        color: root.textColor
+                        color: root.overText
                         font { family: root.fontName; pixelSize: 18; weight: Font.DemiBold }
                     }
                 }
@@ -490,7 +521,7 @@ Item {
                     width: parent.width
                     height: 44
                     radius: Math.min(22, root.cardRadius)
-                    color: root.raisedColor
+                    color: Qt.alpha(root.raisedColor, root.bare ? 0.9 : 1)
                     border {
                         width: pwdField.activeFocus ? 2 : 1
                         color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
@@ -562,14 +593,20 @@ Item {
                     }
                 }
 
-                Text {
+                Rectangle {
                     visible: root.statusMsg !== ""
+                    width: parent.width; height: said.implicitHeight + (root.bare ? 16 : 0); radius: 12
+                    color: root.bare ? Qt.alpha(root.surfaceColor, 0.9) : "transparent"
+                Text {
+                    id: said
+                    anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     text: root.statusMsg
                     color: root.statusError ? root.dangerColor : root.mutedColor
                     font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                }
                 }
             }
         }

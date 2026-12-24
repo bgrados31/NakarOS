@@ -69,6 +69,10 @@ def used():
         d = json.loads(f.read_text())
         for x in [d.get("name")] + [w.get("name") for w in d.get("wallpapers", [])]:
             if x: all.setdefault(x, set()).add("")
+    # The lock screens that come with NakarOS: the same function
+    for f in files(["lock/styles"], "json"):
+        d = json.loads(f.read_text())
+        for x in (d["name"], d["about"]): all.setdefault(x, set()).add("")
     # The launcher names, written into each .desktop by scripts/desktop-texts.py
     for f in files(["apps", "base", "installer"], "desktop"):
         for m in re.finditer(r"^(?:Name|GenericName|Comment|Keywords)=(.+)$", f.read_text(), re.M): all.setdefault(m[1], set()).add("")

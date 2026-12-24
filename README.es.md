@@ -38,9 +38,10 @@ Está pensado para que alguien que viene de Windows lo use sin aprender nada ant
 
 ## Qué trae
 
-- **Aplicaciones propias**: Colección (archivos), Galería, Reproductor, Música, Documentos, Paquetes (comprimidos), Tienda, Actividad, Reloj, Calculadora, Captura, Ajustes y Bienvenida.
+- **Aplicaciones propias**: Colección (archivos), Galería, Reproductor, Música, Documentos, Paquetes (comprimidos), Tienda, Actividad, Reloj, Calculadora, Captura, Ajustes, Temas y Bienvenida.
 - **Una sola forma para todas las ventanas**, también las de programas de fuera: la misma curva, la misma barra y los mismos botones.
 - **Temas completos**: colores, letra, barra, dock, Inicio, widgets y hasta la cara de cada aplicación. Si un tema falla, el escritorio vuelve a uno neutro y todo sigue abierto.
+- **Una galería de temas, fondos y pantallas de bloqueo**: mira cómo queda cada uno de día y de noche, consíguelo con un clic y comparte los tuyos desde la misma aplicación. [Más](docs/gallery.md)
 - **Nako, un cangrejito que vive en la barra**: pasea, juega, avisa de alarmas, batería, descargas o lluvia, y hace lo que se le pide, escrito o hablado, sin internet. Se le suelta una foto y la achica, acompaña a estudiar, recuerda dónde está la llave, manda cartas en botella y guarda en su playa lo que encuentra. Con las cuentas de cada uno también pregunta a un agente de IA y avisa de GitHub. [Más](docs/mascot.md)
 - **Widgets por tema**: cada tema recuerda los suyos, y uno puede tomar los de otro y darles su estilo.
 - **Creador de temas**: de un color o de una foto salen todos los demás, de día y de noche, siempre legibles. Sin escribir código.

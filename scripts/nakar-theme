@@ -53,7 +53,7 @@ turn() {
     local d=$1 out=$2 mode=$3 W; W=$(mktemp -d); mkdir -p "$out"
     mkdir -m700 "$W/run"; mkdir -p "$W"/{.config/nakar,.cache,.local/share,.local/state/nakar,Documentos,data}
     cp -r --no-preserve=mode "$base" "$W/data/base"; cp --no-preserve=mode "$rehearsal" "$W/data/base/System.qml"
-    for x in components themes apps; do ln -s "$(realpath "$base/../$x")" "$W/data/$x"; done
+    for x in components themes apps lock; do ln -s "$(realpath "$base/../$x")" "$W/data/$x"; done
     cp -r --no-preserve=mode "$d" "$W/theme"
     [[ -d $themes/../widgets ]] && { mkdir -p "$W/.local/share/nakar"; cp -r --no-preserve=mode "$themes/../widgets" "$W/.local/share/nakar/widgets"; }
     [[ -z ${NAKAR_HOME:-} ]] || cp -r --no-preserve=mode "$NAKAR_HOME/." "$W/"

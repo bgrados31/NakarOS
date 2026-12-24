@@ -11,6 +11,7 @@ APPS = {  # stroke, light, mid, and deep color
     "store": ("store", "#c0edbb", "#48b56c", "#16703f"), "settings": ("sliders", "#c9d8dd", "#6d8c98", "#2f4d59"),
     "calculator": ("calc", "#c9cdfb", "#6f7ae0", "#3a3f9e"),
     "clock": ("clock", "#ffd9b8", "#f0894f", "#b1461f"),
+    "themes": ("palette", "#ffd0e8", "#c78bf0", "#4a7fe0"),
     "capture": ("shot", "#f8c4ea", "#c76ac0", "#7c3190"),
     "/utilities-terminal": ("terminal", "#9fb4bd", "#3f5a66", "#10262f"),       # third-party ones go into the system icon theme (theme/)
 }

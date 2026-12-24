@@ -79,7 +79,7 @@ Column {
                     if (paths && paths.length) importThemeFile(paths[0]);
                 }, {
                     title: qsTr("Import theme"),
-                    filters: [{ name: qsTr("NakarOS themes"), globs: ["*.nakartheme"] }]
+                    filters: [{ name: qsTr("NakarOS themes"), globs: ["*.nakartheme", "*.zip"] }]
                 });
             },
             qsTr("Import")
@@ -95,7 +95,7 @@ Column {
     function exportTheme(id, destPath) {
         if (!app || themeOpProc.running) return;
         var out = String(destPath || "");
-        if (out && !out.endsWith(".nakartheme")) out += ".nakartheme";
+        if (out && !/\.(nakartheme|zip)$/i.test(out)) out += ".nakartheme";
         themeOpProc.op = "export";
         themeOpProc.errText = "";
         themeOpProc.command = app.nakar("desktop", "themes", "export", id, out);
@@ -116,7 +116,7 @@ Column {
                     if (dest) root.exportTheme(t.id, dest);
                 }, {
                     title: qsTr("Export theme"),
-                    filters: [{ name: qsTr("NakarOS themes"), globs: ["*.nakartheme"] }]
+                    filters: [{ name: qsTr("NakarOS themes"), globs: ["*.nakartheme", "*.zip"] }]
                 });
             } },
             { sep: true },
@@ -255,6 +255,7 @@ Column {
             : root.view === "widgets" ? qsTr("Choose which themes show each widget. Each theme remembers its own and gives them its style.")
             : qsTr("Open a theme to look inside, use it and choose its widgets.")
         extra: [
+            RoundButton { visible: root.view === "themes"; size: 36; soft: true; icon: "palette"; label: root.slim ? "" : qsTr("Find more"); tip: qsTr("Themes, wallpapers, and lock screens from people"); onClicked: Quickshell.execDetached(root.app.nakar("app", "themes", "theme")) },
             RoundButton { visible: root.view === "themes"; size: 36; soft: true; icon: "download"; label: root.slim ? "" : qsTr("Import"); tip: qsTr("Import theme"); onClicked: root.startImport() },
             RoundButton { visible: !!root.inside; size: 36; soft: true; icon: "grid"; label: root.slim ? "" : qsTr("All themes"); tip: root.slim ? qsTr("All themes") : ""; onClicked: root.app.go("themes", "", true) },
             RoundButton { visible: !!root.inside && root.insideOwn; size: 36; soft: true; icon: "brush"; label: root.slim ? "" : qsTr("Edit"); tip: qsTr("Edit theme"); onClicked: root.app.go("themes", "edit:" + root.inside.id, true) },

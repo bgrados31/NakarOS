@@ -53,6 +53,7 @@ let
     documents = [ "application/pdf" "text/plain" "text/markdown" "text/csv" ];
     packages = [ "application/zip" "application/x-7z-compressed" "application/vnd.rar" "application/x-tar" "application/x-compressed-tar" "application/gzip" ];
     bottle = [ "application/x-nakar-bottle" ];
+    themes = [ "application/x-nakar-theme" ];
     store = [ "application/vnd.flatpak" "application/vnd.flatpak.ref" "application/vnd.appimage" ];
   };
   # Every way of writing dates and numbers in the languages NakarOS speaks. They are always the same ones, whatever the person

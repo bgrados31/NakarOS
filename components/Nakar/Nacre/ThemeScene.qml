@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Nakar.Parts
-import Nakar.Nacre
 import Nakar.Nako
 
 // A theme's desktop in miniature, with its wallpaper and widgets in place.
@@ -95,11 +94,11 @@ Item {
     Item {
         id: barArea
         readonly property real gap: Math.max(6, 10 * scene.k)
-        x: gap; y: gap; width: parent.width - 2 * gap; height: Math.max(18, 38 * scene.k)
+        x: gap; y: gap; width: parent.width - 2 * gap; height: Math.max(scene.studio || !scene.islands ? 18 : 10, 38 * scene.k)
 
         // Full-width bar (themes without islands or gallery view)
         Rectangle {
-            visible: !scene.studio || !scene.islands
+            visible: !scene.islands
             anchors.fill: parent
             radius: scene.square ? 2 : Math.min(height / 2, scene.uiRadius * 0.6)
             color: Theme.fade(scene.pal.raised || "#ffffff", 0.86)
@@ -123,7 +122,7 @@ Item {
 
         // Three islands (Tide and derivatives): left, clock in center, status on right
         Item {
-            visible: scene.studio && scene.islands
+            visible: scene.islands
             anchors.fill: parent
             readonly property real pillR: height / 2
             readonly property color pillBg: Theme.fade(scene.pal.raised || "#ffffff", 0.88)
@@ -131,9 +130,10 @@ Item {
 
             // Isla izquierda
             Rectangle {
-                height: parent.height; width: Math.max(46, Math.round(leftLbl.implicitWidth + 18)); radius: parent.pillR
+                height: parent.height; width: scene.studio ? Math.max(46, Math.round(leftLbl.implicitWidth + 18)) : 260 * scene.k; radius: parent.pillR
                 color: parent.pillBg; border { width: 1; color: parent.pillBorder }
                 Row {
+                    visible: scene.studio
                     anchors.centerIn: parent; spacing: 4
                     Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: scene.pal.accent || Theme.red }
                     Text {
@@ -147,10 +147,11 @@ Item {
             // Isla central: hora actual
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                height: parent.height; width: Math.max(54, Math.round(timeLbl.implicitWidth + 22)); radius: parent.pillR
+                height: parent.height; width: scene.studio ? Math.max(54, Math.round(timeLbl.implicitWidth + 22)) : 300 * scene.k; radius: parent.pillR
                 color: parent.pillBg; border { width: 1; color: parent.pillBorder }
                 Text {
                     id: timeLbl
+                    visible: scene.studio
                     anchors.centerIn: parent
                     text: scene.nowTime
                     color: scene.pal.text || "#1b1b1b"
@@ -160,10 +161,11 @@ Item {
             // Right island: computer status
             Rectangle {
                 anchors.right: parent.right
-                height: parent.height; width: Math.max(58, statusRow.implicitWidth + 16); radius: parent.pillR
+                height: parent.height; width: scene.studio ? Math.max(58, statusRow.implicitWidth + 16) : 260 * scene.k; radius: parent.pillR
                 color: parent.pillBg; border { width: 1; color: parent.pillBorder }
                 Row {
                     id: statusRow
+                    visible: scene.studio
                     anchors.centerIn: parent; spacing: 5
                     VIcon { name: "wifi"; size: Math.max(9, Math.round(barArea.height * 0.52)); color: scene.pal.text || "#1b1b1b" }
                     VIcon { name: "speaker"; size: Math.max(9, Math.round(barArea.height * 0.52)); color: scene.pal.text || "#1b1b1b" }

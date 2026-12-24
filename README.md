@@ -38,10 +38,11 @@ It is designed so someone coming from Windows can use it right away without a le
 
 ## What's included
 
-- **Built-in apps**: Files, Gallery, Player, Music, Documents, Archives, Store, Activity, Clock, Calculator, Capture, Settings, and Welcome.
+- **Built-in apps**: Files, Gallery, Player, Music, Documents, Archives, Store, Activity, Clock, Calculator, Capture, Settings, Themes, and Welcome.
 - **One consistent look for every window**, including third-party apps: the same corner curve, the same title bar, and the same buttons.
 - **Full themes**: colors, font, bar, dock, launcher, widgets, and even the visual face of every app. If a theme breaks, the desktop falls back to a neutral look and everything stays open.
 - **Nako, a little crab living in the bar**: strolls around, plays, notifies you about alarms, battery, downloads, or rain, and carries out typed or spoken requests offline. Drop a photo on it to resize it, study together in focus mode, remember where you left your keys, send messages in a bottle, and keep what it finds on its beach. With your own accounts, it can also ask an AI agent and watch GitHub. [More](docs/mascot.md)
+- **A gallery of themes, wallpapers, and lock screens**: see how each one looks by day and by night, get it with one click, and share your own from the same app. [More](docs/gallery.md)
 - **Per-theme widgets**: each theme remembers its own widgets, and any theme can borrow another theme's widgets and give them its own look.
 - **Theme creator**: generate a full, always-legible light and dark palette from a single color or photo. No coding required.
 - **Updates that explain themselves**: Nako tells you when there's a new version and what it brings, and warns you first if it changes something important. Nothing is installed until you say yes, and you can always roll back from Settings or from the boot menu. [More](docs/updates.md)

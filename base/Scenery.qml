@@ -1,4 +1,4 @@
-// Active wallpaper: one from the theme (with its night version), a user image or video, or the theme's default if none chosen.
+// Active wallpaper: one from the theme or the user's own (both with a night version), a user image or video, or the theme's default.
 // Also rotates automatically if Settings enables `rotateEnabled` in `appearance.json`.
 import QtQuick
 import Quickshell
@@ -11,8 +11,11 @@ Scope {
     property string chosen: ""
     readonly property var list: theme.wallpapers         // [{id, name, day, night}] with full paths
     readonly property var own: chosen.startsWith("theme:") ? list.find(w => w.id === chosen.slice(6)) ?? null : null
+    readonly property string setDir: chosen.startsWith("set:") && /^[a-z0-9-]+$/.test(chosen.slice(4)) ? (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/nakar/wallpapers/" + chosen.slice(4) : ""
+    property var pair: null              // the user's own: { day, night }, as file names
+    readonly property string paired: { const f = setDir && pair ? String(theme.night && pair.night || pair.day || "") : ""; return /^[\w-][\w.-]*$/.test(f) ? url(setDir + "/" + f) : "" }
     readonly property string path: chosen.startsWith("/") ? chosen : ""
-    readonly property string file: own ? (theme.night ? own.night : own.day) : path ? url(path) : theme.wallpaper
+    readonly property string file: own ? (theme.night ? own.night : own.day) : path ? url(path) : paired || theme.wallpaper
     readonly property bool moving: film(file)
     function film(f) { return /\.(mp4|webm|mkv|mov|avi|m4v|wmv|flv|mpe?g|ogv|3gp|ts)$/i.test(f) }
     property string still: ""            // still frame for glass: theme videos have theirs beside them
@@ -33,6 +36,13 @@ Scope {
     readonly property real tone: mean.r * .3 + mean.g * .59 + mean.b * .11
     function fog(veil) { return veil + (.8 - veil) * Math.max(0, Math.min(1, theme.night ? (tone - .25) / .35 : (.72 - tone) / .35)) }
     ColorQuantizer { id: quantizer; source: root.still; depth: 0; rescaleSize: 32 }
+    FileView {
+        path: root.setDir ? root.setDir + "/wallpaper.json" : ""
+        blockLoading: true; printErrors: false
+        onPathChanged: root.pair = null
+        onLoaded: { try { root.pair = JSON.parse(text()) } catch (e) { root.pair = null } }
+        onLoadFailed: root.pair = null
+    }
     function url(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
     function set(what) { chosen = what; record.setText(what) }
     function refresh() {

@@ -1,7 +1,7 @@
 import QtQuick
 import Nakar.Parts
 
-// A Store page: starts below the bar, runs line to line, and scrolls with the wheel.
+// An app page: starts below the bar, runs line to line, and scrolls with the wheel.
 Item {
     id: page
     default property alias content: body.data

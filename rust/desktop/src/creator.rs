@@ -1,9 +1,9 @@
-//! The theme creator: `nakar desktop themes create|read|edit|palette|colors|export|import|delete`.
+//! The theme creator: `nakar desktop themes create|read|edit|palette|colors|export|inspect|import|delete`.
 //!
 //! A new theme comes from another. It symlinks parts from built-in themes so it gets their improvements with each version; it only owns
 //! `theme.json` and whatever is added to it. Built-in themes are never modified.
 use super::{
-    color,
+    color, pack,
     themes::{data_dir, write_atomic},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -18,17 +18,15 @@ use std::{
 };
 
 /// Where the latest system version always lives: a link to the store would break when old generations are cleaned.
-const FIXED: &str = "/run/current-system/sw/share/nakar/themes";
+pub(super) const FIXED: &str = "/run/current-system/sw/share/nakar/themes";
 const COLORS: &[&str] = &[
     "surface", "raised", "text", "muted", "accent", "onAccent", "line",
 ];
-/// Maximum size of an imported theme once unpacked
-const LIMIT: u64 = 600 << 20;
 
-fn my_dir() -> PathBuf {
+pub(super) fn my_dir() -> PathBuf {
     data_dir().join("nakar/themes")
 }
-fn id_valid(s: &str) -> bool {
+pub(super) fn id_valid(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 60
         && s.as_bytes()[0].is_ascii_lowercase()
@@ -44,7 +42,7 @@ fn at(id: &str) -> Result<PathBuf> {
         .find(|d| d.join("theme.json").is_file())
         .with_context(|| tr!("There is no theme “{id}”", id = id))
 }
-fn own_dir(id: &str) -> Result<PathBuf> {
+pub(super) fn own_dir(id: &str) -> Result<PathBuf> {
     let d = at(id)?;
     ensure!(
         d.starts_with(my_dir()),
@@ -52,13 +50,13 @@ fn own_dir(id: &str) -> Result<PathBuf> {
     );
     Ok(d)
 }
-fn entry(d: &Path) -> Result<V> {
+pub(super) fn entry(d: &Path) -> Result<V> {
     let v: V = serde_json::from_slice(&fs::read(d.join("theme.json"))?)
         .context(t("Couldn't read theme.json"))?;
     ensure!(v.is_object(), t("Couldn't read theme.json"));
     Ok(v)
 }
-fn save(d: &Path, v: &V) -> Result<()> {
+pub(super) fn save(d: &Path, v: &V) -> Result<()> {
     write_atomic(
         &d.join("theme.json"),
         (serde_json::to_string_pretty(v)? + "\n").as_bytes(),
@@ -66,7 +64,7 @@ fn save(d: &Path, v: &V) -> Result<()> {
 }
 
 /// "Mi tema ñ 2" → `mi-theme-n-2`, without overwriting any existing one.
-fn id_fresh(name: &str) -> String {
+pub(super) fn id_fresh(kind: pack::Kind, name: &str) -> String {
     let mut s = String::new();
     for c in name.to_lowercase().chars() {
         let c = match c {
@@ -87,9 +85,11 @@ fn id_fresh(name: &str) -> String {
     let s = if s.starts_with(|c: char| c.is_ascii_lowercase()) {
         s
     } else {
-        format!("theme-{s}").trim_end_matches('-').to_string()
+        format!("{}-{s}", kind.name())
+            .trim_end_matches('-')
+            .to_string()
     };
-    let busy = |x: &str| at(x).is_ok() || my_dir().join(x).exists();
+    let busy = |x: &str| kind.dir().join(x).exists() || kind == pack::Kind::Theme && at(x).is_ok();
     let mut id = s.clone();
     let mut n = 2;
     while busy(&id) {
@@ -98,7 +98,7 @@ fn id_fresh(name: &str) -> String {
     }
     id
 }
-fn valid_name(n: &str) -> Result<String> {
+pub(super) fn valid_name(n: &str) -> Result<String> {
     let n = n.trim();
     ensure!(
         (1..=40).contains(&n.chars().count()) && !n.chars().any(char::is_control),
@@ -107,7 +107,7 @@ fn valid_name(n: &str) -> Result<String> {
     Ok(n.to_string())
 }
 
-fn copy(de: &Path, a: &Path) -> Result<()> {
+pub(super) fn copy(de: &Path, a: &Path) -> Result<()> {
     let ok = Command::new("cp")
         .args(["-rL", "--no-preserve=mode,ownership", "--"])
         .arg(de)
@@ -120,7 +120,7 @@ fn copy(de: &Path, a: &Path) -> Result<()> {
 
 fn create(base: &str, name: &str) -> Result<V> {
     let (de, name) = (at(base)?, valid_name(name)?);
-    let id = id_fresh(&name);
+    let id = id_fresh(pack::Kind::Theme, &name);
     let place = my_dir().join(&id);
     fs::create_dir_all(my_dir())?;
     let work = my_dir().join(format!(".{id}"));
@@ -142,6 +142,12 @@ fn create(base: &str, name: &str) -> Result<V> {
             }
         }
         v["name"] = json!(name);
+        // A copy is a new theme: neither the one in the gallery nor by the same person
+        if let Some(o) = v.as_object_mut() {
+            for k in ["gallery", "author", "about"] {
+                o.remove(k);
+            }
+        }
         save(&work, &v)?;
         Ok(fs::rename(&work, &place)?)
     })();
@@ -153,7 +159,7 @@ fn create(base: &str, name: &str) -> Result<V> {
 }
 
 /// What the creator shows and lets you change.
-fn read(id: &str) -> Result<V> {
+pub(super) fn read(id: &str) -> Result<V> {
     let d = at(id)?;
     let v = entry(&d)?;
     let path = |r: &V| {
@@ -235,7 +241,7 @@ fn put_photo(d: &Path, photo: &str) -> Result<String> {
     while place.join(format!("background-{n}.{ext}")).exists() {
         n += 1;
     }
-    fs::copy(f, place.join(format!("background-{n}.{ext}")))?;
+    super::photo::copy(f, &place.join(format!("background-{n}.{ext}")))?;
     Ok(format!("own/background-{n}.{ext}"))
 }
 
@@ -371,86 +377,18 @@ fn background(v: &mut V, f: &str, night: bool) {
 }
 
 fn export(id: &str, a: &str) -> Result<V> {
-    let d = at(id)?;
-    let a = PathBuf::from(a);
-    ensure!(a.is_absolute(), t("Choose where to save it"));
-    let ok = Command::new("bsdtar")
-        // With real files, not symlinks: it must open on another computer
-        .args(["-c", "-L", "--zstd", "-f"])
-        .arg(&a)
-        .arg("-C")
-        .arg(d.parent().context("theme")?)
-        .arg(id)
-        .status()?
-        .success();
-    ensure!(ok, t("Couldn’t save the theme"));
+    pack::pack(pack::Kind::Theme, &at(id)?, id, Path::new(a))?;
     Ok(json!({"ok": true, "path": a}))
 }
 
-/// Opens a theme from someone else. A theme contains QML, which is code: so Settings warns first and this checks that it does not
-/// write outside its folder or contain symlinks.
+/// Opens a theme from someone else. Settings asks first with `inspect`, and warns if it carries code.
 fn import(f: &str) -> Result<V> {
-    let list = Command::new("bsdtar").args(["-tvf", f]).output()?;
-    ensure!(list.status.success(), t("That file isn’t a theme"));
-    let mut total = 0u64;
-    for l in String::from_utf8_lossy(&list.stdout).lines() {
-        ensure!(
-            l.starts_with('-') || l.starts_with('d'),
-            t("The theme contains something that isn’t a file, so it wasn’t opened")
-        );
-        total += l
-            .split_whitespace()
-            .nth(4)
-            .and_then(|n| n.parse::<u64>().ok())
-            .unwrap_or(0);
-    }
-    ensure!(total <= LIMIT, t("The theme is too big"));
-    fs::create_dir_all(my_dir())?;
-    let work = tempfile::Builder::new()
-        .prefix(".imports-")
-        .tempdir_in(my_dir())?;
-    let ok = Command::new("bsdtar")
-        .args([
-            "-x",
-            "--no-same-owner",
-            "--no-same-permissions",
-            "--no-acls",
-            "--no-xattrs",
-            "-f",
-        ])
-        .arg(f)
-        .arg("-C")
-        .arg(work.path())
-        .status()?
-        .success();
-    ensure!(ok, t("That file isn’t a theme"));
-    // The theme folder, or the loose theme
-    let root = std::iter::once(work.path().to_path_buf())
-        .chain(
-            fs::read_dir(work.path())?
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.is_dir()),
-        )
-        .find(|p| p.join("theme.json").is_file())
-        .context(t("That file isn’t a theme"))?;
-    let v = entry(&root)?;
+    let theme = pack::unpack(Path::new(f))?;
     ensure!(
-        v["api"] == 1,
-        t("That theme is for another version of NakarOS and can’t be used here")
+        theme.kind == pack::Kind::Theme,
+        t("That file isn’t a theme")
     );
-    let name = valid_name(v["name"].as_str().unwrap_or(""))?;
-    let id = id_fresh(&name);
-    let place = my_dir().join(&id);
-    if root == work.path() {
-        fs::create_dir(&place)?;
-        for e in fs::read_dir(&root)?.flatten() {
-            fs::rename(e.path(), place.join(e.file_name()))?;
-        }
-    } else {
-        fs::rename(&root, &place)?;
-    }
-    read(&id)
+    read(&theme.keep(None)?)
 }
 
 fn delete(id: &str) -> Result<V> {
@@ -487,6 +425,7 @@ pub fn order(op: &str, rest: &[String]) -> Result<Option<V>> {
             json!({"ok": true, "colors": color::from_a_photo(f).context(t("That image can’t be found"))?})
         }
         ("export", [id, a]) => export(id, a)?,
+        ("inspect", [f]) => pack::unpack(Path::new(f))?.about(),
         ("import", [f]) => import(f)?,
         ("delete", [id]) => delete(id)?,
         _ => return Ok(None),

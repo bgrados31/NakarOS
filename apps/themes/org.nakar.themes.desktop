@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Themes
+Comment=Themes, wallpapers, and lock screens
+Exec=nakar app themes %f
+Icon=org.nakar.themes
+Terminal=false
+Categories=Settings;DesktopSettings;
+MimeType=application/x-nakar-theme;
+Keywords=theme;wallpaper;lock screen;gallery;appearance;background;customize;
+StartupWMClass=org.nakar.themes

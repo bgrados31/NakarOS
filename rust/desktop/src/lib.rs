@@ -7,8 +7,11 @@ mod creator;
 mod desktop;
 pub(crate) mod desktops;
 pub(crate) mod emojis;
+mod gallery;
 pub mod lean;
 mod mode;
+mod pack;
+mod photo;
 pub use mode::mode;
 pub(crate) mod screenshot2;
 pub(crate) mod themes;
@@ -88,7 +91,7 @@ fn state() -> Result<PathBuf> {
 
 fn set_background(args: &[String]) -> Result<()> {
     let [which] = args else {
-        bail!("Usage: nakar background FILE | theme | theme:NAME")
+        bail!("Usage: nakar background FILE | theme | theme:NAME | set:NAME")
     };
     if which == "theme" {
         return save_background("");
@@ -98,6 +101,18 @@ fn set_background(args: &[String]) -> Result<()> {
         ensure!(
             !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'),
             nakar_language::t("That wallpaper is not from this theme")
+        );
+        return save_background(which);
+    }
+    // one of the person's own, which can also have a photo for the night
+    if let Some(id) = which.strip_prefix("set:") {
+        ensure!(
+            !id.is_empty()
+                && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                && pack::Kind::Wallpaper
+                    .read(&pack::Kind::Wallpaper.dir().join(id))
+                    .is_ok(),
+            nakar_language::t("That wallpaper is not here")
         );
         return save_background(which);
     }

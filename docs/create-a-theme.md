@@ -37,12 +37,17 @@ It runs the same commands below, which an agent can use as well:
     nakar desktop themes colors ~/photo.jpg                # extracts the dominant colors
     echo '{"accent": "#7a4dff"}' | nakar desktop themes edit my-theme     # regenerates light and dark palettes, always legible
     nakar desktop themes export my-theme ~/my-theme.nakartheme
-    nakar desktop themes import ~/my-theme.nakartheme
+    nakar desktop themes import ~/my-theme.nakartheme       # or a .zip: the same content
     nakar desktop themes delete my-theme                    # moves to trash
 
 `edit` accepts `name`, `font`, `radius`, `accent`, `colors`, `windows`, `mascot` (`look`, `color`), `wallpaper` (a photo, copied
 inside the theme), `dark` (`colors`, `wallpaper`), and `all` (the object returned by `read`, for reverting). Built-in themes cannot be modified. To customize a view on a derived theme,
 replace its symlink with your own file.
+
+The file only carries what the theme changed. What it took as it was from a built-in theme is listed under `parts` (`from` and `list`),
+with `api: 2`, and is taken from the computer that opens it. That is how a theme with its own photo takes about 1 MB instead of 17.
+
+To share it with everyone, see [The gallery](gallery.md).
 
 **A theme can contain code**: only import themes from someone you trust. Imported themes are not activated until you explicitly select them.
 

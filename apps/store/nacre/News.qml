@@ -5,7 +5,7 @@ import ".."
 import "../FormatStore.js" as FS
 
 // What is in progress, what can be updated, and what was done last.
-Page {
+ScrollPage {
     id: page
     required property var app
     readonly property var d: app.updatesData

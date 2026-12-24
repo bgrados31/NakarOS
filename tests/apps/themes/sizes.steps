@@ -1,0 +1,7 @@
+begin; check "asks the gallery" '"reached":true'; make "win.get(win.all.find(p => p.id === 'sunset'))"; check "and has one" 'wallpaper:sunset'
+for t in 1240x820 360x620 320x260 700x300 1500x960 560x520; do
+    size $t
+    for s in discover theme wallpaper lock; do open $s .4; rule "$t $s"; photo "$t-$s"; done
+    see lock tall; rule "$t entry"; photo "$t-entry"
+    make 'win.go("lock")'; make 'make.begin("lock")'; sleep .4; rule "$t making"; photo "$t-making"; make 'make.close()'; sleep .2
+done

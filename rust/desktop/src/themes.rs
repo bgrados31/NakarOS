@@ -113,6 +113,9 @@ fn read_theme(dir: &Path) -> Option<V> {
         "name": name,
         "path": dir.to_string_lossy(),
         "own": own,
+        "author": raw["author"].as_str().unwrap_or(""),
+        "about": raw["about"].as_str().unwrap_or(""),
+        "gallery": raw["gallery"]["id"].as_str().unwrap_or(""),
         "angular": angular,
         "radius": raw["radius"].as_u64().unwrap_or(if angular { 0 } else { 18 }),
         "hasDark": has_dark,
@@ -223,7 +226,7 @@ fn value_to_save(path_or_id: &str, dir_factory: Option<&Path>) -> Result<(String
 pub fn order(args: &[String]) -> Result<()> {
     let Some((op, rest)) = args.split_first() else {
         bail!(
-            "Usage: nakar desktop themes list|apply|rotation|create|read|edit|palette|colors|export|import|delete"
+            "Usage: nakar desktop themes list|apply|rotation|create|read|edit|palette|colors|export|inspect|import|delete"
         );
     };
     match op.as_str() {

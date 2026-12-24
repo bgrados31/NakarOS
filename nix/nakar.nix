@@ -42,6 +42,8 @@ runCommand "nakar-${lib.fileContents ../VERSION}" { nativeBuildInputs = [ makeWr
   ${lib.concatMapStringsSep "\n  " (f: ''cp ${f} "$out/share/nakar/agents/nakaros/references/${baseNameOf f}"'') guide}
   cp --no-preserve=mode ${../apps}/*/*.desktop "$out/share/applications/"
   python3 ${../scripts/desktop-texts.py} ${../languages} "$out"/share/applications/*.desktop
+  # The lock screens to choose from, beside the one that draws them
+  mkdir "$out/share/nakar/lock"; cp -r ${../lock/styles} "$out/share/nakar/lock/styles"
   mkdir -p "$out/share/plasma/shells"
   cp -r ${../lock/org.nakar.lock} "$out/share/plasma/shells/org.nakar.lock"
   chmod -R u+w "$out/share/plasma/shells/org.nakar.lock"
@@ -60,6 +62,7 @@ EOF
   cp --no-preserve=mode ${../base/nakar-bottle.desktop} "$out/share/applications/org.nakar.bottle.desktop"
   python3 ${../scripts/desktop-texts.py} ${../languages} "$out/share/applications/org.nakar.bottle.desktop"
   install -Dm644 ${../base/nakar-bottle.xml} "$out/share/mime/packages/nakar-bottle.xml"
+  install -Dm644 ${../base/nakar-theme.xml} "$out/share/mime/packages/nakar-theme.xml"
   install -Dm644 ${../brand/icons/bottle.png} "$out/share/icons/hicolor/256x256/mimetypes/application-x-nakar-bottle.png"
   install -Dm644 ${../brand/icons/nako.png} "$out/share/icons/hicolor/256x256/apps/org.nakar.nako.png"
   # Theme colors for KDE apps, and window styling for GTK apps

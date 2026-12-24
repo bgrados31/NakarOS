@@ -1,0 +1,24 @@
+begin; check "asks the gallery" '"reached":true'; check "and shows what there is" '"people":4'; photo discover
+open lock; photo lock
+see wallpaper sunset; photo entry; make 'win.get(win.piece)'; check "gets a wallpaper" '"mine":\["wallpaper:sunset"\]'
+si "with its two photos" test -f "$OWN/wallpapers/sunset/night.jpg"
+see wallpaper sunset true; make 'win.use(win.piece)'; check "and puts it on" '"on":\["theme:tide","wallpaper:sunset"'
+make 'win.remove(win.piece)'; check "what is in use is not deleted" 'Lo estás usando'
+see wallpaper broken; make 'win.get(win.piece)'; check "what does not arrive whole is not opened" 'No llegó entero'; si "nor left behind" test ! -e "$OWN/wallpapers/broken"
+see wallpaper sneaky; make 'win.get(win.piece)'; check "nor what is not what it says" 'no se abrió'; si "nor that one" test ! -e "$OWN/wallpapers/sneaky"
+see lock tall; make 'win.get(win.piece)'; check "gets a lock screen" '"mine":[^]]*lock:tall'; see lock tall true; make 'win.use(win.piece)'; check "and it will be the next one" '"on":\[.*"lock:tall"\]'
+si "the desktop finds it where it looks" grep -q '"left"' "$HOME/.config/nakar/lock.json"
+# from a file
+make "win.bring('$F/gift.zip')"; check "opens one from a file" '"mine":[^]]*wallpaper:gift'
+make "win.bring('$F/escape.zip')"; check "what wants out is not opened" 'no se abrió'; si "nothing gets out of its folder" test ! -e "$OWN/out.txt" -a ! -e "$HOME/.local/share/out.txt" -a ! -e "$OWN/wallpapers/escape"
+# making one
+make 'win.go("lock")'; make 'make.begin("lock")'; make 'make.place="corner"'; make 'make.accepted()'; check "makes a lock screen" 'lock:mi-pantalla-de-bloqueo'
+make 'win.go("wallpaper")'; make 'make.begin("wallpaper")'; make "make.day='$F/day.jpg'"; sleep .2; photo making; key 1; sleep .3; check "Esc closes it" '"make":false'
+# sharing it
+see wallpaper gift true; make 'share.begin(win.piece)'; sleep .3; photo share; equal "asks for what is missing before sharing" false probe make 'share.canAccept'
+make 'share.accepted()'; check "leaves the file ready" '"share":"done"'; photo ready; si "in its folder" test -f "$(find "$HOME" -name 'gift*.zip' -not -path '*/material/*' | head -1)"; make 'share.close()'; make 'win.remove(win.piece)'; check "asks before deleting" '"ask":"Borrar'; key 28; check "and deletes" 'En la papelera'; si "it is no longer there" test ! -e "$OWN/wallpapers/gift"
+# the keyboard
+make 'win.go("discover")'; key 31+42; key 22; key 49; check "typing searches" '"found":1'; photo search; key 1; key 1; check "Esc clears it" '"found":0'
+key 29+15; check "Ctrl+Tab changes the page" '"page":"theme"'
+close; mv "$F/gallery" "$F/off"; begin; ipc act refresh >/dev/null; check "without internet, what there was" '"offline":true'; check "is still seen" '"people":4'; photo offline
+close; rm -r "$HOME/.cache/nakar/gallery"; begin; check "and never having seen it, says so" '"trouble":"[A-Z]'; photo nothing

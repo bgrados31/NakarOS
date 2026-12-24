@@ -4,7 +4,7 @@ import Nakar.Nacre
 import ".."
 
 // Entry page: a featured app, starter collections, sections, and most searched.
-Page {
+ScrollPage {
     id: page
     required property var app
     readonly property var home: app.homeData

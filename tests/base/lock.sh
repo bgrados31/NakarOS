@@ -60,6 +60,7 @@ showNotices=true
 INI
 fi
 
+printf '%s\n' ${STYLE:-} >>"$W/.config/kscreenlockerrc"    # STYLE="clockPlace=left veil=0.2": how the person wants it
 GREET=$(command -v kscreenlocker_greet 2>/dev/null || echo /run/current-system/sw/libexec/kscreenlocker_greet)
 [ -x "$GREET" ] || { echo "✘ kscreenlocker_greet not found"; exit 1; }
 

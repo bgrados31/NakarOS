@@ -16,7 +16,7 @@ printf %s "$theme" >"$W/.local/state/nakar/theme"
 [[ -n ${FONTS:-} ]] && ln -s "$(realpath "$FONTS")" "$W/.local/share/fonts"
 size=${SIZE:-1480x900}; data=$repo
 if [[ -n ${HOOK:-} ]]; then
-    data=$W/data; mkdir "$data"; cp -r "$repo/apps" "$repo/components" "$data/"; ln -s "$repo/themes" "$data/themes"
+    data=$W/data; mkdir "$data"; cp -r "$repo/apps" "$repo/components" "$data/"; ln -s "$repo/themes" "$data/themes"; ln -s "$repo/lock" "$data/lock"
     [[ $theme != "$repo"/themes/* ]] || printf %s "$data/themes/${theme##*/}" >"$W/.local/state/nakar/theme"
     [[ ! -f $repo/tests/apps/$app/shell.qml ]] || cp -r "$repo/tests/apps/$app" "$data/apps/"    # the component sample
     text=$(<"$data/apps/$app/shell.qml"); mark=$'    IpcHandler {\n        target: "'"$app"'"'

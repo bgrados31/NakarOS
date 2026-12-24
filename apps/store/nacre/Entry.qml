@@ -6,7 +6,7 @@ import "../Menus.js" as Menus
 import "../FormatStore.js" as FS
 
 // Everything about an app: what it is, screenshots, what it can access on your computer, what is new, and similar apps.
-Page {
+ScrollPage {
     id: page
     required property var app
     readonly property var d: app.detail || app.detailCard || ({})

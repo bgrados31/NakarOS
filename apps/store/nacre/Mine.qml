@@ -5,7 +5,7 @@ import "../Menus.js" as Menus
 import "../FormatStore.js" as FS
 
 // What is installed: how much space it uses, when it was used, and how to remove it.
-Page {
+ScrollPage {
     id: page
     required property var app
     readonly property var d: app.installedData

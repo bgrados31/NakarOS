@@ -18,7 +18,7 @@ if [[ -n ${MODE:-} ]]; then echo "$MODE" >"$W/.local/state/nakar/mode-now"; echo
 [[ -n ${THEME:-} ]] && printf %s "$(realpath "$THEME")" >"$W/.local/state/nakar/theme"
 cp "$repo/base/nakar-shortcuts.desktop" "$W/.local/share/kglobalaccel/"
 python3 "$repo/scripts/desktop-texts.py" "$repo/languages" "$W"/.local/share/{applications/org.nakar.*,kglobalaccel/nakar-shortcuts}.desktop
-data=$W/.data; mkdir "$data"; cp -r "$repo"/{base,components,themes,apps} "$data/"
+data=$W/.data; mkdir "$data"; cp -r "$repo"/{base,components,themes,apps,lock} "$data/"
 [[ -n ${REAL:-} ]] || cp "$repo/tests/base/rehearsal/System.qml" "$data/base/System.qml"
 if [[ -n ${MEDIA:-} ]]; then
     chunk() { awk '/readonly property QtObject media:/ {d=1} d {print} d && /^    }$/ {exit}' "$1"; }

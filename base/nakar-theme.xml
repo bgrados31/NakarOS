@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-nakar-theme">
+    <comment>NakarOS theme, wallpaper, or lock screen</comment>
+    <comment xml:lang="es">Tema, fondo o pantalla de bloqueo de NakarOS</comment>
+    <icon name="org.nakar.themes"/>
+    <glob pattern="*.nakartheme"/>
+  </mime-type>
+</mime-info>

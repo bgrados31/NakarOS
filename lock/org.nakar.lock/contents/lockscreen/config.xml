@@ -16,6 +16,12 @@
     <entry name="onAccent" type="String"><default>#2b0a02</default></entry>
     <entry name="danger" type="String"><default>#c02a2a</default></entry>
     <entry name="wallpaper" type="String"><default></default></entry>
+    <entry name="clockPlace" type="String"><default>center</default></entry>
+    <entry name="clockSize" type="Double"><default>1</default></entry>
+    <entry name="clockStack" type="Bool"><default>false</default></entry>
+    <entry name="clockAccent" type="Bool"><default>false</default></entry>
+    <entry name="veil" type="Double"><default>-1</default></entry>
+    <entry name="bare" type="Bool"><default>false</default></entry>
     <entry name="showNotices" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

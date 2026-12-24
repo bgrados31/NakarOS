@@ -35,3 +35,6 @@ FieldRow 1.0 FieldRow.qml
 KeyCaps 1.0 KeyCaps.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 WidgetOptions 1.0 WidgetOptions.qml
+ScrollPage 1.0 ScrollPage.qml
+ThemeScene 1.0 ThemeScene.qml
+LockScene 1.0 LockScene.qml

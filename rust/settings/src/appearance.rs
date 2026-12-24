@@ -431,7 +431,7 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
     }
 
     if let Some(wp) = opt["wallpaper"].as_str() {
-        if !wp.is_empty() && !wp.starts_with("theme:") {
+        if !wp.is_empty() && !wp.starts_with("theme:") && !wp.starts_with("set:") {
             ensure!(
                 Path::new(wp).is_file(),
                 failure("format", t("Wallpaper file not found"))
