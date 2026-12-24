@@ -8,3 +8,5 @@ probe lib local >/dev/null; sleep .5; check "and does not enter the library" '"l
 "$NAKAR_BIN" app music "$HOME/Descargas/tres.mp3" "$HOME/Música/01_sol.mp3" "$HOME/Música/04_brisa.mp3" >/dev/null 2>&1; check "several at once" '"queueN":3'
 "$NAKAR_BIN" app music "$HOME/Descargas/lista.m3u" >/dev/null 2>&1; check "a playlist, without missing ones" '"title":"Mar de Plata","queueN":2'
 [ -z "$(ls "$XDG_RUNTIME_DIR" | grep 'nakar-music-.*json')" ] && ok "leaves no stray files" || ko "leaves no stray files" "$(ls "$XDG_RUNTIME_DIR")"
+# the music service outlives the window: it must not keep the app from opening again
+close; start "$HOME/Descargas/tres.mp3"; check "closed and opened again" '"title":"Bosque Vivo"' 8

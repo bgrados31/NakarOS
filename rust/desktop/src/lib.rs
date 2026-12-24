@@ -16,7 +16,7 @@ pub(crate) mod widgets;
 mod window;
 use anyhow::{Context, Result, bail, ensure};
 use rustix::{
-    fs::{FlockOperation, flock},
+    fs::{FlockOperation, fcntl_lock},
     io::{FdFlags, fcntl_setfd},
 };
 use std::{
@@ -283,7 +283,9 @@ fn open(args: &[String]) -> Result<()> {
             .create(true)
             .truncate(false)
             .open(PathBuf::from(mutex).join(format!("nakar-{name}.lock")))?;
-        if flock(&mutex, FlockOperation::NonBlockingLockExclusive).is_err() {
+        // A lock of this process and nobody else: the programs an app leaves running (the music service, whatever the store
+        // opened) inherit its files, and with `flock` they would keep it locked after its window is closed.
+        if fcntl_lock(&mutex, FlockOperation::NonBlockingLockExclusive).is_err() {
             let mut shipment = file.to_string();
             if let Some(paths) = list {
                 let resolved = paths
