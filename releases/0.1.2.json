@@ -1,0 +1,21 @@
+{
+ "version": "0.1.2",
+ "date": "2026-12-24",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "NakarOS recognizes more new laptops.",
+   "better": [
+    "Wi-Fi works with newer cards, such as the MediaTek MT7902, which NakarOS did not recognize before",
+    "A newer Linux kernel, with support for this year’s hardware"
+   ]
+  },
+  "es": {
+   "summary": "NakarOS reconoce más portátiles nuevos.",
+   "better": [
+    "El wifi funciona con tarjetas más nuevas, como la MediaTek MT7902, que antes no se reconocía",
+    "Un núcleo de Linux más nuevo, compatible con los equipos de este año"
+   ]
+  }
+ }
+}
