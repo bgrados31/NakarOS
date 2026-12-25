@@ -389,6 +389,12 @@ pub fn order(args: &[String]) -> Result<()> {
             };
             super::screens::keep(who)?;
         }
+        "screens-left" => {
+            let [picture] = rest else {
+                bail!("Usage: nakar desktop themes screens-left PICTURE");
+            };
+            println!("{}", super::screens::left(Path::new(picture))?);
+        }
         "rotation" => {
             let ap_path = config_dir().join("nakar/appearance.json");
             let mut ap = fs::read_to_string(&ap_path)

@@ -135,6 +135,7 @@ starts, once the disk is open, and `off` continues after `leave` until the compu
 | `color` | Background, `#rrggbb`. Black if missing |
 | `hold` | Seconds the desktop may wait for the scene to finish: 0 to 4 |
 | `layers` | From back to front, 40 at most. Each one has `image`, `pick` (one at random; lists of the same length choose the same position), or `frames` (one after another) |
+| `from` | `"leave"`, only in `off`: what the `leave` view was showing when it emitted `done()`, so that it goes on. With `image`, that one until there is one |
 | `fit` | `cover` fills the screen; `none`, the default, keeps the size drawn for a 1080-line screen |
 | `x`, `y` | Where the center goes, from 0 to 1 |
 | `at`, `until`, `fade` | Seconds: when it appears, when it goes, and how long it takes to appear |

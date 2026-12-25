@@ -25,6 +25,8 @@ const MOST_TOTAL: u64 = 80 << 20;
 const MOST_SIDE: u32 = 4096;
 /// Seconds the desktop can wait for the screen to finish
 const MOST_HOLD: f64 = 4.0;
+/// A layer that is still empty
+const NOTHING: &str = "nothing";
 const PLACE: &str = "/var/lib/nakar/screens";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,6 +49,8 @@ struct Layer {
     play: f64,
     repeat: bool,
     zoom: f64,
+    /// It is what the `leave` moment was showing when it finished; until there is one, its own picture or nothing
+    left: bool,
 }
 #[derive(Clone, Debug)]
 struct Scene {
@@ -72,7 +76,7 @@ fn known(v: &V, keys: &[&str]) -> Result<()> {
 }
 
 impl Scene {
-    fn read(v: &V) -> Result<Self> {
+    fn read(kind: &str, v: &V) -> Result<Self> {
         known(v, &["color", "hold", "layers"])?;
         let c = v["color"].as_str().unwrap_or("#000000");
         let hex = c.strip_prefix('#').filter(|h| h.len() == 6 && h.is_ascii());
@@ -85,6 +89,10 @@ impl Scene {
             "`layers`: 1..{MOST_LAYERS}"
         );
         let layers = layers.iter().map(Layer::read).collect::<Result<Vec<_>>>()?;
+        ensure!(
+            layers.iter().filter(|l| l.left).count() <= usize::from(kind == "off"),
+            "`from`"
+        );
         let mut picks = layers
             .iter()
             .filter(|l| l.many == Many::Pick && l.images.len() > 1)
@@ -112,9 +120,14 @@ impl Layer {
             v,
             &[
                 "image", "pick", "frames", "fit", "x", "y", "at", "until", "fade", "play",
-                "repeat", "zoom",
+                "repeat", "zoom", "from",
             ],
         )?;
+        let left = match v.get("from") {
+            None => false,
+            Some(f) if f == "leave" => true,
+            _ => bail!("`from`: leave"),
+        };
         let (many, what) = if v["frames"].is_array() {
             (Many::Frames, &v["frames"])
         } else if v["pick"].is_array() {
@@ -122,8 +135,13 @@ impl Layer {
         } else {
             (Many::Pick, &v["image"])
         };
+        ensure!(
+            !left || v["frames"].is_null() && v["pick"].is_null(),
+            "`from`"
+        );
         let images: Vec<String> = match what {
             V::String(s) => vec![s.clone()],
+            V::Null if left => vec![NOTHING.into()],
             V::Array(a) => a
                 .iter()
                 .map(|x| x.as_str().map(str::to_owned).context("a picture"))
@@ -153,15 +171,26 @@ impl Layer {
             play: number(v, "play", 1.0, 0.02, 60.0)?,
             repeat: v["repeat"] == true,
             zoom: number(v, "zoom", 1.0, 0.2, 4.0)?,
+            left,
         })
     }
     fn plain(&self, first: usize) -> V {
         let list: Vec<_> = (first..first + self.images.len())
             .map(|n| format!("{n}.img"))
             .collect();
-        json!({if self.many == Many::Frames { "frames" } else { "pick" }: list, "fit": if self.cover { "cover" } else { "none" },
+        let what = match self.many {
+            Many::Frames => "frames",
+            Many::Pick if self.left => "image",
+            Many::Pick => "pick",
+        };
+        let mut v = json!({what: list, "fit": if self.cover { "cover" } else { "none" },
             "x": self.x, "y": self.y, "at": self.at, "until": self.until, "fade": self.fade, "play": self.play,
-            "repeat": self.repeat, "zoom": self.zoom})
+            "repeat": self.repeat, "zoom": self.zoom});
+        if self.left {
+            v["image"] = v["image"][0].take();
+            v["from"] = "leave".into();
+        }
+        v
     }
 }
 
@@ -184,9 +213,9 @@ pub(super) fn check(raw: &V, dir: &Path) -> Result<()> {
         if v.is_null() {
             continue;
         }
-        let s = Scene::read(v).with_context(|| format!("moments.{kind}"))?;
+        let s = Scene::read(kind, v).with_context(|| format!("moments.{kind}"))?;
         for i in s.layers.iter().flat_map(|l| &l.images) {
-            ensure!(dir.join(i).is_file(), "moments.{kind}: {i}");
+            ensure!(i == NOTHING || dir.join(i).is_file(), "moments.{kind}: {i}");
         }
     }
     Ok(())
@@ -232,7 +261,7 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
         if !v.is_null() && !off.iter().any(|o| o == switch) {
             scenes.push((
                 kind,
-                Scene::read(v).with_context(|| format!("moments.{kind}"))?,
+                Scene::read(kind, v).with_context(|| format!("moments.{kind}"))?,
             ));
         }
     }
@@ -245,10 +274,7 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
     if new == there.trim() {
         return Ok(json!({"ok": true, "changed": false}));
     }
-    let room = waiting_room()?;
-    let _ = fs::remove_dir_all(&room);
-    fs::create_dir(&room)?;
-    fs::set_permissions(&room, fs::Permissions::from_mode(0o700))?;
+    let room = clean_room()?;
     let mut all = json!({"mark": new, "scenes": {}});
     let mut n = 0;
     for (kind, s) in &scenes {
@@ -256,8 +282,12 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
         for l in &s.layers {
             layers.push(l.plain(n));
             for i in &l.images {
-                fs::copy(dir.join(i), room.join(format!("{n}.img")))
-                    .with_context(|| i.to_string())?;
+                let to = room.join(format!("{n}.img"));
+                if i == NOTHING {
+                    DynamicImage::new_rgba8(1, 1).save_with_format(&to, ImageFormat::Png)?;
+                } else {
+                    fs::copy(dir.join(i), &to).with_context(|| i.to_string())?;
+                }
                 n += 1;
             }
         }
@@ -265,18 +295,42 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
         all["scenes"][*kind] = json!({"color": format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]), "hold": s.hold, "layers": layers});
     }
     fs::write(room.join("scenes.json"), serde_json::to_vec(&all)?)?;
+    hand_over(&room)?;
+    Ok(json!({"ok": true, "changed": true, "on": scenes.iter().map(|s| s.0).collect::<Vec<_>>()}))
+}
+
+fn clean_room() -> Result<PathBuf> {
+    let room = waiting_room()?;
+    let _ = fs::remove_dir_all(&room);
+    fs::create_dir(&room)?;
+    fs::set_permissions(&room, fs::Permissions::from_mode(0o700))?;
+    Ok(room)
+}
+
+fn hand_over(room: &Path) -> Result<()> {
     let who = std::env::var("USER").context("USER")?;
     let done = Command::new("systemctl")
         .args(["start", "--no-ask-password"])
         .arg(format!("nakar-screens@{who}.service"))
         .stdout(Stdio::null())
         .output()?;
-    let _ = fs::remove_dir_all(&room);
+    let _ = fs::remove_dir_all(room);
     ensure!(
         done.status.success(),
         nakar_language::t("Couldn't prepare the startup screen")
     );
-    Ok(json!({"ok": true, "changed": true, "on": scenes.iter().map(|s| s.0).collect::<Vec<_>>()}))
+    Ok(())
+}
+
+/// `nakar desktop themes screens-left PICTURE`: what the `leave` moment left on screen goes on while the computer turns off.
+pub(super) fn left(picture: &Path) -> Result<V> {
+    if !installed().join("left").is_file() {
+        return Ok(json!({"ok": true, "changed": false}));
+    }
+    let room = clean_room()?;
+    fs::copy(picture, room.join("left.img"))?;
+    hand_over(&room)?;
+    Ok(json!({"ok": true, "changed": true}))
 }
 
 // ── the system's side ──
@@ -426,18 +480,28 @@ pub(super) fn keep(who: &str) -> Result<()> {
 fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
     let d = fs::symlink_metadata(room)?;
     ensure!(d.is_dir() && d.uid() == uid, "{}", room.display());
+    // Only the last picture of the desktop, over the one that was there
+    if !room.join("scenes.json").exists() {
+        let b = theirs(&room.join("left.img"), uid, MOST_BYTES)?;
+        let to = place.join("theme/nakaros-theme");
+        let name = fs::read_to_string(place.join("left"))?;
+        ensure!(path_ok(&name) && !name.contains('/'), "left");
+        redraw(&b, true, &to.join("left.new"))?;
+        fs::rename(to.join("left.new"), to.join(name))?;
+        return Ok(());
+    }
     let all: V = serde_json::from_slice(&theirs(&room.join("scenes.json"), uid, 1 << 20)?)?;
     let mut scenes = Vec::new();
     for kind in KINDS {
         if !all["scenes"][kind].is_null() {
-            scenes.push((kind, Scene::read(&all["scenes"][kind])?));
+            scenes.push((kind, Scene::read(kind, &all["scenes"][kind])?));
         }
     }
     fs::create_dir_all(place)?;
     let conf = place.join("plymouthd.conf");
     if scenes.is_empty() {
         // First the one that points to the rest
-        for f in [&conf, &place.join("mark")] {
+        for f in [&conf, &place.join("mark"), &place.join("left")] {
             if f.exists() {
                 fs::remove_file(f)?;
             }
@@ -468,6 +532,7 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
     ensure!(!text.is_empty(), "nakaros.script");
     text.push_str("\n\n");
     let mut total = 0;
+    let mut left = None;
     for (kind, s) in &scenes {
         let mut n = 0;
         for l in &s.layers {
@@ -477,6 +542,9 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
                 total += b.len() as u64;
                 ensure!(total <= MOST_TOTAL, "> {} MB", MOST_TOTAL >> 20);
                 redraw(&b, l.cover, &to.join(format!("{kind}-{n}.png")))?;
+                if l.left {
+                    left = Some(format!("{kind}-{n}.png"));
+                }
                 n += 1;
             }
         }
@@ -510,6 +578,11 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
     let _ = fs::remove_dir_all(place.join("theme"));
     fs::rename(&new, place.join("theme"))?;
     fs::write(place.join("hold"), format!("{hold}\n"))?;
+    match left {
+        Some(name) => fs::write(place.join("left"), name)?,
+        None if place.join("left").exists() => fs::remove_file(place.join("left"))?,
+        None => {}
+    }
     super::themes::write_atomic(&place.join("mark"), mark.as_bytes())?;
     super::themes::write_atomic(
         &conf,
@@ -549,6 +622,8 @@ mod tests {
             (json!({"layers": [{"image": "a\".png"}]}), "a\""),
             (json!({"layers": [{"image": "a.png", "x": 9}]}), "x"),
             (json!({"layers": [{"image": "a.png", "run": 1}]}), "run"),
+            (json!({"layers": [{"from": "leave"}]}), "from"),
+            (json!({"layers": [{"from": "/etc/x"}]}), "from"),
             (
                 json!({"color": "red", "layers": [{"image": "a.png"}]}),
                 "color",
@@ -558,10 +633,23 @@ mod tests {
                 "pick",
             ),
         ] {
-            let e = format!("{:#}", Scene::read(&bad).unwrap_err());
+            let e = format!("{:#}", Scene::read("boot", &bad).unwrap_err());
             assert!(e.contains(why), "{bad}: {e}");
         }
-        assert!(Scene::read(&json!({"layers": [{"image": "boot/a-1.png", "fade": 0.3}]})).is_ok());
+        assert!(
+            Scene::read(
+                "boot",
+                &json!({"layers": [{"image": "boot/a-1.png", "fade": 0.3}]})
+            )
+            .is_ok()
+        );
+        assert!(
+            Scene::read(
+                "off",
+                &json!({"layers": [{"from": "leave", "fit": "cover"}]})
+            )
+            .is_ok()
+        );
     }
 
     #[test]
@@ -608,12 +696,30 @@ mod tests {
         assert!(keep_from(&room, me(), &ours, &place).is_err());
         assert!(place.join("plymouthd.conf").is_file());
 
+        // The picture that the desktop leaves takes its place, and nothing else changes
+        picture(&room.join("3.img"), 9, 9);
+        let s = Scene::read(
+            "off",
+            &json!({"layers": [{"image": "x.png"}, {"from": "leave", "fit": "cover"}]}),
+        )
+        .unwrap();
+        let layers = json!([s.layers[0].plain(2), s.layers[1].plain(3)]);
+        let all = json!({"mark": "0123456789abcdef", "scenes": {"off": {"layers": layers}}});
+        fs::write(room.join("scenes.json"), all.to_string()).unwrap();
+        keep_from(&room, me(), &ours, &place).unwrap();
+        fs::remove_file(room.join("scenes.json")).unwrap();
+        picture(&room.join("left.img"), 320, 180);
+        keep_from(&room, me(), &ours, &place).unwrap();
+        let of = |n| image::image_dimensions(d.join(format!("off-{n}.png"))).unwrap();
+        assert_eq!((of(0), of(1)), ((40, 40), (320, 180)));
+
         fs::write(room.join("scenes.json"), r#"{"mark":"","scenes":{}}"#).unwrap();
         keep_from(&room, me(), &ours, &place).unwrap();
         assert!(
             !place.join("plymouthd.conf").exists()
                 && !place.join("theme").exists()
                 && !place.join("mark").exists()
+                && !place.join("left").exists()
         );
     }
 }

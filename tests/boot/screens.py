@@ -3,7 +3,7 @@ import time
 from PIL import Image
 
 PLACE = "/var/lib/nakar/screens"
-BACK, ONE, TWO, BYE = (200, 30, 120), (30, 200, 80), (30, 80, 200), (30, 180, 200)
+BACK, ONE, TWO, BYE, LEFT = (200, 30, 120), (30, 200, 80), (30, 80, 200), (30, 180, 200), (200, 180, 30)
 
 
 def near(a, b):
@@ -50,10 +50,14 @@ with subtest("The person's theme leaves them prepared, without a password"):
     print(machine.succeed(f"ls -lR {PLACE}; cat {PLACE}/plymouthd.conf"))
     assert '"changed":false' in ask("nakar desktop themes screens"), "the second time there is nothing to do"
     machine.fail("test -e /run/user/1000/nakar-screens")
-with subtest("Turning off shows the theme's"):
-    machine.execute("systemctl poweroff --no-block", check_return=False)
-    seen = watch("off", 12, lambda s: sum(near(a, BYE) for a, _ in s) > 2)
-    assert any(near(a, BYE) for a, _ in seen)
+with subtest("The last picture of the desktop is kept over the theme's"):
+    machine.succeed(f"cat {PLACE}/left | grep -qx off-1.png")
+    assert '"changed":true' in ask("nakar desktop themes screens-left /etc/probe/left.png"), machine.succeed("journalctl -u 'nakar-screens@*' | tail -20")
+with subtest("Turning off shows what the desktop was showing"):
+    # A moment later: asked for directly, the answer comes back when it is already off
+    machine.succeed("systemd-run --on-active=1 systemctl poweroff")
+    seen = watch("off", 12, lambda s: sum(near(a, LEFT) for a, _ in s) > 2)
+    assert any(near(a, LEFT) for a, _ in seen)
     machine.wait_for_shutdown()
 with subtest("And turning on"):
     machine.start(allow_reboot=True)

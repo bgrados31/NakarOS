@@ -44,8 +44,17 @@ Scope {
         if (!now || over) return
         over = true
         if (theme.held) theme.release()
-        if (now === "leave" && !trying) nakar.system.session.go(what, true)
+        if (now === "leave" && !trying) { if (stays && what !== "logout" && !leaving) { leaving = true; hurry.restart(); photo() } else go() }
     }
+    // What it was showing stays on screen while the computer turns off, if the theme wants: a picture of it, for whoever draws that. It is quick or it is not done
+    readonly property bool stays: signedIn && (theme.raw.moments?.off?.layers ?? []).some(l => l.from === "leave")
+    readonly property string picture: Quickshell.env("XDG_RUNTIME_DIR") + "/nakar-left.png"
+    property bool leaving: false
+    signal photo()
+    function taken(well) { if (!leaving) return; if (well) left.running = true; else go() }
+    function go() { leaving = false; hurry.stop(); nakar.system.session.go(what, true) }
+    Process { id: left; command: [root.nakar.bin, "desktop", "themes", "screens-left", root.picture]; onExited: if (root.leaving) root.go() }
+    Timer { id: hurry; interval: 1800; onTriggered: root.go() }
     function close() { if (theme.held) theme.release(); opening = false; now = ""; what = ""; trying = false; over = false; ready = false }
     function failed() {
         console.warn("Theme: could not draw the moment", now) // untranslated

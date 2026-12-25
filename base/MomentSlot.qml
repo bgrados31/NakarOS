@@ -47,5 +47,12 @@ PanelWindow {
         target: root.moments
         function onOverChanged() { if (root.moments.over && (root.moments.now !== "leave" || root.moments.trying)) { if (!root.curtain) all.opacity = 0; gone.start() } }
     }
+    Connections {
+        target: root.moments; enabled: root.main
+        function onPhoto() {
+            const v = view.item, done = v && v.width > 0 && v.grabToImage(p => root.moments.taken(p.saveToFile(root.moments.picture)), Qt.size(Math.round(v.width * 1080 / v.height), 1080))
+            if (!done) root.moments.taken(false)
+        }
+    }
     Timer { id: gone; interval: root.fade + 40; onTriggered: if (root.main) root.moments.close() }
 }

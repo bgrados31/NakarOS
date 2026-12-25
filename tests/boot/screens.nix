@@ -8,11 +8,12 @@ let
     magick -size 200x200 xc:'#1ec850' $out/boot/one.png
     magick -size 200x200 xc:'#1e50c8' $out/boot/two.png
     magick -size 640x360 xc:'#1eb4c8' $out/boot/bye.png
+    magick -size 640x360 xc:'#c8b41e' $out/left.png
     cp ${writeText "theme.json" (builtins.toJSON {
       api = 1; name = "Probe";
       moments = {
         boot = { color = "#000000"; hold = 4; layers = [ { image = "boot/back.png"; fit = "cover"; } { frames = [ "boot/one.png" "boot/two.png" ]; play = 2; } ]; };
-        off = { layers = [ { image = "boot/bye.png"; fit = "cover"; fade = 0.2; } ]; };
+        off = { layers = [ { image = "boot/bye.png"; fit = "cover"; fade = 0.2; } { from = "leave"; fit = "cover"; } ]; };
       };
     })} $out/theme.json
   '';
