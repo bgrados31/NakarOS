@@ -177,7 +177,8 @@ Item {
         readonly property string title: player?.trackTitle ?? ""
         readonly property string artist: player?.trackArtist ?? ""
         readonly property string album: player?.trackAlbum ?? ""
-        readonly property string cover: player?.trackArtUrl ?? ""
+        // some players give the smallest picture there is: the same one, of a size that can be shown
+        readonly property string cover: (player?.trackArtUrl ?? "").replace(/(i\.scdn\.co\/image\/ab67616d0000)(4851|1e02)/, "$1b273").replace(/(i\.ytimg\.com\/.*\/)(default|mqdefault|sddefault)\.jpg/, "$1hqdefault.jpg")
         readonly property string app: player?.identity ?? ""
         readonly property real length: player?.lengthSupported ? player.length : 0      // segundos
         readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)

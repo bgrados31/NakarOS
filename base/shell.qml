@@ -349,7 +349,7 @@ ShellRoot {
         target: "panel"
         function toggle(): void { root.nakar.show("control") }
         function open(name: string): void { root.nakar.show(name) }
-        function page(name: string, page: string): void { root.nakar.show(name, page) }
+        function page(name: string, page: string): void { if (root.nakar.panel === name) root.nakar.panelPage = page; else root.nakar.show(name, page) }
         function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel, page: root.nakar.panelPage, quality: device.quality, system: system.snapshot()}) }
     }
     IpcHandler {
