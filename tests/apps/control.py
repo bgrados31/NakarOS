@@ -1,5 +1,5 @@
 """Real keys and mouse for tests: control.py key 29+46 105 · control.py click X Y · control.py move X Y ·
-control.py drag X Y X2 Y2 [KEY…] (with those keys held down) · BUTTON=right|middle for another button.
+control.py drag X Y X2 Y2 [KEY…] (with those keys held down; HOLD=0.5, that long before moving) · BUTTON=right|middle for another button.
 control.py wheel X Y STEPS (negative, up)
 control.py hold: leaves the keyboard and mouse plugged in for the whole session. Without it each order plugs them in and
 out, and on a busy computer a window learns about them too late and misses the click."""
@@ -89,6 +89,7 @@ with socket.socket(socket.AF_UNIX) as sock:
             key(c, 1)
         time.sleep(0.1)
         button(1)
+        time.sleep(float(os.environ.get("HOLD", "0")))
         for i in range(1, 13):
             mouse(x + (x2 - x) * i / 12, y + (y2 - y) * i / 12)
             time.sleep(0.03)
