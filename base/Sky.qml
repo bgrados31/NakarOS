@@ -53,7 +53,9 @@ Scope {
         onLoaded: { root.placed = true; root.look() }
         onLoadFailed: { root.placed = false; root.now = {}; root.error = "" }
     }
+    readonly property bool busy: ask.running
     function look() { if (placed) ask.exec([bin, "sky", "now"]) }
+    function refresh() { if (placed && !busy) ask.exec([bin, "sky", "now", "--fresh"]) }      // asked for by the person: even if it was just looked at
     onOnlineChanged: if (online) soon.restart()
     Timer { id: soon; interval: 5000; onTriggered: root.look() }
     // Half an hour; if it failed, a little sooner

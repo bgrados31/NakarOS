@@ -16,7 +16,7 @@ Item {
     function makes(t) { const m = Math.floor((nakar.clock.date.getTime() - t) / 60000); return m < 1 ? qsTr("Just now") : m < 60 ? qsTr("%1 min ago").arg(m) : m < 1440 ? qsTr("%1 h ago").arg(Math.floor(m / 60)) : Qt.locale().toString(new Date(t), qsTr("MMM d")) }
     Rectangle { anchors.fill: parent; radius: 22; color: Theme.fade(Theme.panel, zone.containsMouse ? .75 : root.brief ? 0 : .45); Behavior on color { ColorAnimation { duration: 120 } } }
     Rectangle { visible: root.it.urgent; x: 4; y: 14; width: 3; height: parent.height - 28; radius: 1.5; color: root.it.own ? Theme.red : Theme.danger }
-    MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: root.it.main ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.n.open(root.it.id) }
+    MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: root.n.opens(root.it) ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.n.open(root.it.id) }
     Item {
         x: 12; y: 10; width: 40; height: 40
         RoundImage { visible: root.it.image !== ""; anchors.fill: parent; radius: 12; source: root.it.image }

@@ -12,7 +12,8 @@ Scope {
     property var clock: null
     property var windows: null
     property var desktops: null
-    property var list: []                // newest to oldest: {id, app, appId, icon, title, body, image, time, urgent, actions, reply, sound}
+    property var apps: null
+    property var list: []                // newest to oldest: {id, app, appId, icon, title, body, image, time, urgent, actions, reply, sound, ms (how long it pops up; 0 until it is answered)}
     property var fresh: []               // currently popping up
     readonly property int count: list.length
     property bool manualQuiet: false     // manual state in state/nakar/notices
@@ -51,15 +52,25 @@ Scope {
     function hide(id) { fresh = fresh.filter(it => it.id !== id) }
     // A desktop notification (an alarm): {id, title, body, urgent, actions}. `answer` receives the clicked button, "default" or "closed"
     function raise(it, answer) {
-        const full = Object.assign({app: qsTr("Clock"), appId: "org.nakar.clock", icon: "org.nakar.clock", image: "", time: Date.now(), main: true, reply: false, sound: false, own: true}, it)
+        const full = Object.assign({app: qsTr("Clock"), appId: "org.nakar.clock", icon: "org.nakar.clock", image: "", time: Date.now(), main: true, reply: false, sound: false, own: true, ms: it.urgent ? 0 : timeoutMs}, it)
         mine[it.id] = answer
         list = [full].concat(list.filter(o => o.id !== it.id)); unseen++
         if (!quiet || full.urgent) fresh = [full].concat(fresh.filter(o => o.id !== it.id)).slice(0, 3)
-        if (!full.urgent) timers.model = timers.model.filter(t => t.id !== it.id).concat([{id: it.id, ms: timeoutMs}])
+        if (!full.urgent) waits.values = waits.values.filter(t => t.id !== it.id).concat([{id: it.id, ms: timeoutMs}])
     }
     function act(id, key) { const own = mine[id]; if (own) { delete mine[id]; drop(id); return own(key) } const a = find(id)?.actions.find(a => a.identifier === key); hide(id); if (a) a.invoke(); if (!find(id)?.resident) dismiss(id) }
     function answer(id, text) { find(id)?.sendInlineReply(text); dismiss(id) }
-    function open(id) { const it = list.find(i => i.id === id); if (it?.main) act(id, "default"); else hide(id) }
+    // A click on one: what the app wants or, if it did not say, the app itself: its window, or it starts
+    function sender(it) { return it && !it.own && it.appId && apps ? apps.entry(it.appId) : null }
+    function opens(it) { return it?.main === true || sender(it) !== null }
+    function open(id) {
+        const it = list.find(i => i.id === id) ?? fresh.find(i => i.id === id), entry = it?.main ? null : sender(it)
+        if (it?.main) return act(id, "default")
+        if (!entry) return hide(id)
+        const w = apps.info(apps.key(entry.id)).windows
+        if (w.length) windows.activate((windows.mru.find(m => w.some(x => x.uuid === m.uuid)) ?? w[0]).row); else apps.launch(entry)
+        dismiss(id)
+    }
     function seen() { unseen = 0; fresh = [] }
     // Silence, for as long as the person says or until it is turned off
     property double until: 0             // when a silence with an end is over, in milliseconds
@@ -120,7 +131,8 @@ Scope {
             main: n.actions.some(a => a.identifier === "default"),
             actions: n.actions.filter(a => a.identifier !== "default").map(a => ({id: a.identifier, text: a.text})),
             reply: n.hasInlineReply,
-            sound: wantSound
+            sound: wantSound,
+            ms: n.urgency === NotificationUrgency.Critical ? 0 : n.expireTimeout > 0 ? Math.max(2000, n.expireTimeout) : timeoutMs
         }
         live[n.id] = n
         n.closed.connect(() => root.drop(n.id))
@@ -131,19 +143,25 @@ Scope {
         if (!n.transient) { list = [it].concat(rest).sort((a, b) => b.time - a.time).slice(0, 100); if (!kept && (!rest.length || rest.length === list.length - 1)) unseen++ }
         if (!kept && !calm && (!quiet || it.urgent)) {
             fresh = [it].concat(fresh.filter(o => o.id !== it.id)).slice(0, 3)
-            if (!it.urgent) {
-                const ms = n.expireTimeout > 0 ? Math.max(2000, n.expireTimeout) : root.timeoutMs
-                timers.model = timers.model.filter(t => t.id !== it.id).concat([{id: it.id, ms: ms}])
-            }
+            if (it.ms) waits.values = waits.values.filter(t => t.id !== it.id).concat([{id: it.id, ms: it.ms}])
             if (wantSound) { lastSound = soundFor(n, entry); Sound.play(lastSound) }
         }
     }
     onQuietChanged: if (quiet) fresh = fresh.filter(it => it.urgent)
-    property bool held: false            // pointer is hovering over it: do not dismiss
+    property bool held: false            // the pointer is over them: they wait, and then go on with the time they had left
     Instantiator {
         id: timers
-        model: []
-        Timer { required property var modelData; interval: modelData.ms; running: !root.held; onTriggered: { const id = modelData.id; root.hide(id); timers.model = timers.model.filter(t => t.id !== id) } }
+        model: ScriptModel { id: waits }
+        Timer {
+            id: timer
+            required property var modelData
+            property real end: Date.now() + modelData.ms
+            property real left: modelData.ms
+            readonly property bool held: root.held
+            onHeldChanged: if (held) { stop(); left = Math.max(400, end - Date.now()) } else { end = Date.now() + left; interval = left; start() }
+            Component.onCompleted: { interval = left; if (!held) start() }
+            onTriggered: { const id = modelData.id; root.hide(id); waits.values = waits.values.filter(t => t.id !== id) }
+        }
     }
     FileView {
         id: keep

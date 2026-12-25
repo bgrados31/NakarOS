@@ -13,3 +13,13 @@ ipc notices silence Firefox true; check "an app can be silenced" '"silent":\["Fi
 notifies Firefox firefox "Otra descarga" "foto.jpg"; check "what it sends goes to the list without popping up" '"count":1,"fresh":0' ipc notices status
 ipc notices silence Firefox false; check "until it is allowed again" '"silent":\[\]' ipc notices status
 sleep 1.3; check "the list is kept for after a restart" 'Otra descarga' cat "$XDG_STATE_HOME/nakar/notices-list.json"
+
+# A click on one that says nothing of where to go: the app that sent it; and they wait while the pointer is over them
+cat >"$HOME/.local/share/applications/org.test.Radio.desktop" 2>/dev/null <<X || true
+[Desktop Entry]
+Type=Application
+Name=Radio de prueba
+Exec=touch $HOME/radio-open
+X
+ipc notices clear; sleep 1; notifies org.test.Radio '' 'En directo' 'Empieza ahora'; check "it pops up" '"fresh":1' ipc notices status
+ID=$(ipc notices status | jq -r '.ids[0] // empty'); ipc notices open "$ID" >/dev/null; check "a click opens the app that sent it" . ls "$HOME/radio-open"; check "and the notice is over" '"count":0' ipc notices status

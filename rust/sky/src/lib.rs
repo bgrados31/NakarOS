@@ -245,7 +245,7 @@ fn now(ya: bool) -> Result<V> {
             ("latitude", &lat.to_string()),
             ("longitude", &lon.to_string()),
             ("current", "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,pressure_msl,wind_direction_10m,wind_gusts_10m,visibility,uv_index"),
-            ("hourly", "temperature_2m,precipitation_probability,weather_code,is_day"),
+            ("hourly", "temperature_2m,precipitation_probability,weather_code,is_day,cloud_cover"),
             ("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset"),
             ("forecast_hours", "24"),
             ("forecast_days", "6"),
@@ -285,6 +285,19 @@ fn sky(code: u64) -> &'static str {
     }
 }
 
+/// The models announce a drizzle for every wisp of cloud, above all in the tropics: a rain that is not falling, or that is more likely
+/// not to, is told as the clouds it comes from. What is not known is believed.
+fn honest(code: u64, falls: bool, cover: &V) -> &'static str {
+    if falls || !matches!(code, 51..=67 | 80..=82 | 95..=99) {
+        return sky(code);
+    }
+    match cover.as_f64().unwrap_or(100.) {
+        x if x < 38. => "clear",
+        x if x < 76. => "lights",
+        _ => "clouds",
+    }
+}
+
 fn count(v: &V) -> Option<V> {
     let degrees = |x: &V| x.as_f64().map(|n| n.round() as i64);
     let c = &v["current"];
@@ -298,7 +311,7 @@ fn count(v: &V) -> Option<V> {
             let s = x.as_i64()?;
             // Local time there, not here
             Some(json!({"when": s, "hour": (s + offset).rem_euclid(86400) / 3600, "degrees": degrees(&h["temperature_2m"][i])?,
-                        "sky": sky(h["weather_code"][i].as_u64()?), "rain": h["precipitation_probability"][i].as_u64().unwrap_or(0),
+                        "sky": honest(h["weather_code"][i].as_u64()?, h["precipitation_probability"][i].as_u64().is_none_or(|p| p >= 50), &h["cloud_cover"][i]), "rain": h["precipitation_probability"][i].as_u64().unwrap_or(0),
                         "night": h["is_day"][i] == 0}))
         })
         .collect();
@@ -308,8 +321,10 @@ fn count(v: &V) -> Option<V> {
         .enumerate()
         .filter_map(|(i, x)| {
             let day = (x.as_i64()? + offset).div_euclid(86400);
+            let likely = d["precipitation_probability_max"][i].as_u64().is_none_or(|p| p >= 50);
+            let enough = d["precipitation_sum"][i].as_f64().is_none_or(|mm| mm >= 2.);
             // January 1, 1970, Thursday; Sunday is 0, like in JavaScript
-            Some(json!({"day": (day + 4).rem_euclid(7), "sky": sky(d["weather_code"][i].as_u64()?),
+            Some(json!({"day": (day + 4).rem_euclid(7), "sky": honest(d["weather_code"][i].as_u64()?, likely && enough, &json!(50)),
                         "max": degrees(&d["temperature_2m_max"][i])?, "min": degrees(&d["temperature_2m_min"][i])?,
                         "rain": d["precipitation_probability_max"][i].as_u64().unwrap_or(0), "falls": d["precipitation_sum"][i].as_f64().unwrap_or(0.)}))
         })
@@ -327,7 +342,7 @@ fn count(v: &V) -> Option<V> {
     });
     Some(
         json!({"degrees": degrees(&c["temperature_2m"])?, "sensation": degrees(&c["apparent_temperature"])?,
-               "sky": sky(c["weather_code"].as_u64()?), "night": c["is_day"] == 0,
+               "sky": honest(c["weather_code"].as_u64()?, c["precipitation"].as_f64().is_none_or(|mm| mm >= 0.1), &c["cloud_cover"]), "night": c["is_day"] == 0,
                "wind": degrees(&c["wind_speed_10m"]), "humidity": degrees(&c["relative_humidity_2m"]),
                "rain": rain, "hours": hours, "days": days,
                "dew": degrees(&c["dew_point_2m"]), "falling": c["precipitation"], "cover": degrees(&c["cloud_cover"]), "pressure": degrees(&c["pressure_msl"]),
@@ -377,5 +392,14 @@ mod tests {
         );
         assert_eq!((&r["sunrise"], &r["dew"]), (&json!(511), &V::Null));
         assert!(count(&json!({"error": true})).is_none());
+    }
+
+    #[test]
+    fn a_drizzle_that_does_not_fall_is_a_cloud() {
+        assert_eq!(honest(61, true, &json!(20)), "rain");
+        assert_eq!(honest(51, false, &json!(20)), "clear");
+        assert_eq!(honest(80, false, &json!(60)), "lights");
+        assert_eq!(honest(95, false, &V::Null), "clouds");
+        assert_eq!(honest(73, false, &json!(10)), "snow");
     }
 }

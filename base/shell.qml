@@ -22,6 +22,7 @@ ShellRoot {
         readonly property alias effort: effort              // resting: hold decorative motion (saver, low battery, nobody there, covered)
         readonly property alias notices: notices            // notices: list, fresh, dismiss, act…
         readonly property alias alarms: alarms              // Clock's items: upcoming, timers, reminders
+        readonly property alias agenda: agenda              // events with reminders, and public holidays
         readonly property alias sky: sky                    // current weather: now, icon, word, find, choose
         readonly property alias orders: orders              // run natural-language requests: ask(text, cb)
         readonly property alias mascot: mascot              // Nako: come, home, say, ask, nest
@@ -133,8 +134,9 @@ ShellRoot {
     Service { id: service }
     System { id: system; service: service }
     AppSound { id: appSound; sound: system.sound; apps: apps }
-    Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops }
+    Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops; apps: apps }
     Alarms { id: alarms; notices: notices; clock: clock; bin: root.nakar.bin }
+    Agenda { id: agenda; notices: notices; clock: clock; onOpenRequested: if (root.nakar.panel !== "today") root.nakar.show("today", "calendar") }
     Mode { id: mode; clock: clock }
     Effort { id: effort; system: system; windows: windows; desktops: desktops }
     Sky { id: sky; bin: root.nakar.bin; online: system.network.connected }
@@ -275,6 +277,15 @@ ShellRoot {
         }
     }
     IpcHandler {
+        target: "agenda"
+        function status(): string { return JSON.stringify({events: agenda.events, country: agenda.country, place: agenda.place, later: agenda.later.length}) }
+        function save(event: string): string { return agenda.save(JSON.parse(event)) }
+        function remove(id: string): void { agenda.remove(id) }
+        function choose(country: string): void { agenda.choose(country) }
+        function on(date: string): string { const d = agenda.day(date); return JSON.stringify({holiday: agenda.holiday(d), events: agenda.on(d).map(e => e.title)}) }
+        function check(): void { agenda.check() }
+    }
+    IpcHandler {
         target: "alarms"
         function status(): string { return JSON.stringify({sound: String(alarms.playing).split("/").pop(), ringing: alarms.ringing.map(r => r.id), later: alarms.later.length, next: alarms.upcoming ? alarms.upcoming.at : 0}) }
     }
@@ -360,6 +371,7 @@ ShellRoot {
         function silence(app: string, on: bool): void { notices.silence(app, on) }
         function clear(): void { notices.clear() }
         function press(id: string, key: string): void { notices.act(id, key) }
+        function open(id: string): void { notices.open(notices.list.find(n => String(n.id) === id)?.id) }
     }
     IpcHandler {
         target: "capture"
