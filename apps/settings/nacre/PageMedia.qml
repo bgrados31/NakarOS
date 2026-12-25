@@ -23,8 +23,85 @@ Column {
     property string selectedOut: ""
     property var draftOutputs: []
     property bool dirtyDisplays: false
-    property real micLevel: 0.0
+
+    // ── sound ──
+    readonly property var sinks: snd.outputs || []
+    readonly property var mics: snd.inputs || []
+    readonly property var playing: snd.streams || []
+    readonly property var sink: sinks.find(o => o.default) ?? ({})
+    readonly property var mic: mics.find(o => o.default) ?? ({})
+    property real micLevel: 0
+    property real heard: 0                  // the loudest of the last while
     property bool testingMic: false
+    function change(action, what, said) { app.applyChange("sound", action, what, null, said) }
+    function tryOut(channel, said) { app.be.call("sound", "test_speaker", { channel: channel }, r => app.toast.show(r.ok ? said : r.error, !r.ok)) }
+    function modeName(id) { return id === "calls" ? qsTr("Calls (with microphone)") : qsTr("Music (best sound)") }
+    function brief(text, most) { return text.length > most ? text.slice(0, most - 1).trim() + "…" : text }
+
+    // While the page is open, what changes outside shows up by itself; the microphone is only heard during its test
+    readonly property bool followed: !!app && app.pageId === "sound"
+    property int followJob: 0
+    property int micJob: 0
+    onFollowedChanged: {
+        if (followJob) app.be.talk.cancel(followJob);
+        followJob = followed ? app.be.talk.ask("sound.follow", {}, null, line => { if (line.chunk) app.be.setArea("sound", line.chunk); }) : 0;
+        if (!followed) testingMic = false;
+    }
+    onTestingMicChanged: {
+        if (micJob) app.be.talk.cancel(micJob);
+        micJob = 0; micLevel = 0; heard = 0;
+        if (testingMic) micJob = app.be.talk.ask("sound.listen", {}, r => { micJob = 0; testingMic = false; if (!r.ok && r.error) app.toast.show(r.error, true); },
+            line => { if (line.chunk === undefined) return; micLevel = Number(line.chunk) || 0; heard = Math.max(micLevel, heard - 3); });
+    }
+    Component.onDestruction: { if (followJob) app?.be?.talk.cancel(followJob); if (micJob) app?.be?.talk.cancel(micJob); }
+
+    // A speaker or a microphone: silence it, its volume, and use it
+    component Device: FieldRow {
+        id: device
+        required property int index
+        property var it: ({})
+        property string action
+        property string sign
+        property real most: 1
+        property bool several: false
+        text: it.description || it.name || ""
+        value: qsTr("%1%").arg(Math.round((tube.dragging ? tube.held * most : Number(it.volume) || 0) * 100))
+        RoundButton {
+            size: 30; on: !!device.it.default; icon: device.sign
+            tip: device.it.muted ? qsTr("Turn on") : qsTr("Mute")
+            onClicked: root.change(device.action, { id: device.it.id, muted: !device.it.muted }, "")
+        }
+        Vessel {
+            id: tube
+            anchors.verticalCenter: parent.verticalCenter
+            width: 120; live: false
+            value: Math.max(0, Math.min(1, (Number(device.it.volume) || 0) / device.most))
+            onMoved: v => root.change(device.action, { id: device.it.id, volume: Math.round(v * device.most * 100) / 100 }, "")
+        }
+        // The one in use keeps the space of the button, so that every slider stays in the same column
+        Item {
+            visible: device.several
+            width: use.width; height: 30
+            RoundButton {
+                id: use
+                visible: !device.it.default
+                size: 30; soft: true; label: qsTr("Use")
+                onClicked: root.change(device.action, { id: device.it.id, default: true }, device.action === "input" ? qsTr("Microphone changed") : qsTr("Output changed"))
+            }
+            VIcon { visible: !!device.it.default; anchors.centerIn: parent; name: "check"; size: 18; color: Theme.accentText }
+        }
+    }
+    // Speakers or headphones, when both are sockets of the same device
+    component PortRow: PickRow {
+        id: port
+        property var it: ({})
+        property string action
+        readonly property var all: it.ports || []
+        visible: all.length > 1
+        text: qsTr("Connector")
+        value: all.find(p => p.id === it.port)?.name ?? ""
+        onOpened: from => root.app.openPick(from, all.map(p => ({ label: p.name, on: p.id === it.port, fn: () => root.change(port.action, { port: p.id }, p.name) })))
+    }
 
     onOutputsChanged: {
         draftOutputs = JSON.parse(JSON.stringify(outputs || []));
@@ -295,39 +372,52 @@ Column {
         visible: !root.isDisplays
         width: parent.width
 
-        // Fila 1 izquierda: Salidas
+        // Row 1 left: outputs
         ASection {
             app: root.app; anchorId: "outputs"
             title: qsTr("Audio outputs")
             FieldRow {
-                visible: !(root.snd.outputs && root.snd.outputs.length)
+                visible: !root.sinks.length
                 text: qsTr("No audio outputs")
             }
             Repeater {
-                model: root.snd.outputs || []
+                model: root.sinks.length      // by position: a new list must not take away what is being dragged
+                delegate: Device {
+                    it: root.sinks[index] ?? ({})
+                    action: "output"
+                    several: root.sinks.length + (root.snd.elsewhere || []).length > 1
+                    most: root.snd.overAmplify ? 1.5 : 1
+                    sign: it.muted ? "mute" : it.kind === "headphones" || it.kind === "bluetooth" ? "headset" : it.kind === "screen" ? "desktop" : "speaker"
+                }
+            }
+            // Plugged in, but its card is busy with another one
+            Repeater {
+                model: root.snd.elsewhere || []
                 delegate: FieldRow {
                     required property var modelData
-                    text: modelData.description || modelData.name
-                    value: qsTr("%1%").arg(Math.round((Number(modelData.volume) || 0) * 100))
-                    RoundButton {
-                        size: 30; on: !!modelData.default; icon: modelData.muted ? "mute" : "speaker"
-                        tip: modelData.muted ? qsTr("Turn on") : qsTr("Mute")
-                        onClicked: root.app.applyChange("sound", "output", { id: modelData.id, muted: !modelData.muted }, null, modelData.muted ? qsTr("Sound unmuted") : qsTr("Sound muted"))
-                    }
-                    Vessel {
-                        width: 120
-                        value: Math.max(0, Math.min(1, (Number(modelData.volume) || 0) / (root.snd.overAmplify ? 1.5 : 1.0)))
-                        live: false
-                        onMoved: v => {
-                            var vol = Math.round(v * (root.snd.overAmplify ? 1.5 : 1.0) * 100) / 100;
-                            root.app.applyChange("sound", "output", { id: modelData.id, volume: vol }, null, qsTr("Volume set to %1%").arg(Math.round(vol * 100)));
-                        }
-                    }
-                    RoundButton {
-                        visible: !modelData.default
-                        size: 30; soft: true; label: qsTr("Use")
-                        onClicked: root.app.applyChange("sound", "output", { id: modelData.id, default: true }, null, qsTr("Output changed"))
-                    }
+                    text: modelData.description
+                    RoundButton { size: 30; soft: true; label: qsTr("Use"); onClicked: root.change("output", { card: modelData.card, profile: modelData.profile, port: modelData.port }, qsTr("Output changed")) }
+                }
+            }
+            PortRow { it: root.sink; action: "output" }
+            PickRow {
+                visible: (root.sink.modes || []).length > 1
+                text: qsTr("Headset mode")
+                value: root.modeName(root.sink.mode)
+                onOpened: from => root.app.openPick(from, root.sink.modes.map(m => ({ label: root.modeName(m.id), on: m.id === root.sink.mode, fn: () => root.change("output", { mode: m.id }, root.modeName(m.id)) })))
+            }
+            FieldRow {
+                visible: !!root.sink.balances
+                readonly property real at: balance.dragging ? balance.held : Number(root.sink.balance) || 0
+                text: qsTr("Balance")
+                value: Math.abs(at) < .02 ? qsTr("Centered", "balance") : at < 0 ? qsTr("Left %1%").arg(Math.round(-at * 100)) : qsTr("Right %1%").arg(Math.round(at * 100))
+                Vessel {
+                    id: balance
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 120; center: true; live: false
+                    value: Number(root.sink.balance) || 0
+                    onMoved: v => root.change("output", { balance: Math.round(v * 100) / 100 }, "")
+                    onReset: root.change("output", { balance: 0 }, "")
                 }
             }
             Toggle {
@@ -335,87 +425,111 @@ Column {
                 text: qsTr("Allow volume above 100%")
                 hint: qsTr("Useful on laptops with quiet speakers")
                 on: !!root.snd.overAmplify
-                onToggled: root.app.applyChange("sound", "options", { overAmplify: !root.snd.overAmplify }, null, qsTr("Volume boost updated"))
+                onToggled: root.change("options", { overAmplify: !root.snd.overAmplify }, qsTr("Volume boost updated"))
             }
             FieldRow {
-                visible: !!(root.snd.outputs && root.snd.outputs.length)
+                visible: root.sinks.length > 0
                 text: qsTr("Test speakers")
-                RoundButton { size: 30; soft: true; label: qsTr("Left", "short"); onClicked: root.app.be.call("sound", "test_speaker", { channel: "left" }, function() { root.app.toast.show(qsTr("Testing left channel")); }) }
-                RoundButton { size: 30; soft: true; label: qsTr("Right", "short"); onClicked: root.app.be.call("sound", "test_speaker", { channel: "right" }, function() { root.app.toast.show(qsTr("Testing right channel")); }) }
-                RoundButton { size: 30; soft: true; label: qsTr("Both"); onClicked: root.app.be.call("sound", "test_speaker", { channel: "stereo" }, function() { root.app.toast.show(qsTr("Testing both speakers")); }) }
+                RoundButton { size: 30; soft: true; label: qsTr("Left", "short"); onClicked: root.tryOut("left", qsTr("Testing left channel")) }
+                RoundButton { size: 30; soft: true; label: qsTr("Right", "short"); onClicked: root.tryOut("right", qsTr("Testing right channel")) }
+                RoundButton { size: 30; soft: true; label: qsTr("Both"); onClicked: root.tryOut("both", qsTr("Testing both speakers")) }
             }
         }
 
-        // Row 1 right: Microphone and inputs
+        // Row 1 right: microphones
         ASection {
             app: root.app; anchorId: "inputs"
             title: qsTr("Microphone & inputs")
             FieldRow {
-                visible: !(root.snd.inputs && root.snd.inputs.length)
+                visible: !root.mics.length
                 text: qsTr("No microphones detected")
             }
             Repeater {
-                model: root.snd.inputs || []
-                delegate: FieldRow {
-                    required property var modelData
-                    text: modelData.description || modelData.name
-                    value: qsTr("%1%").arg(Math.round((Number(modelData.volume) || 0) * 100))
-                    RoundButton {
-                        size: 30; on: !!modelData.default; icon: modelData.muted ? "micoff" : "mic"
-                        onClicked: root.app.applyChange("sound", "input", { id: modelData.id, muted: !modelData.muted }, null, modelData.muted ? qsTr("Microphone unmuted") : qsTr("Microphone muted"))
-                    }
-                    Vessel {
-                        width: 120
-                        value: Math.max(0, Math.min(1, Number(modelData.volume) || 0))
-                        live: false
-                        onMoved: v => root.app.applyChange("sound", "input", { id: modelData.id, volume: Math.round(v * 100) / 100 }, null, qsTr("Microphone set to %1%").arg(Math.round(v * 100)))
+                model: root.mics.length
+                delegate: Device {
+                    it: root.mics[index] ?? ({})
+                    action: "input"
+                    several: root.mics.length > 1
+                    sign: it.muted ? "micoff" : "mic"
+                }
+            }
+            PortRow { it: root.mic; action: "input" }
+            FieldRow {
+                visible: root.mics.length > 0
+                text: qsTr("Voice test")
+                hint: !root.testingMic ? qsTr("Nothing is recorded: you only see how loud you are") : root.mic.muted ? qsTr("The microphone is muted") : root.micLevel > 88 ? qsTr("Too loud: lower it a little") : root.heard > 35 ? qsTr("You can be heard") : qsTr("Say something")
+                RoundButton {
+                    size: 30; soft: !root.testingMic; filled: root.testingMic
+                    label: root.testingMic ? qsTr("Stop") : qsTr("Test")
+                    onClicked: root.testingMic = !root.testingMic
+                }
+                below: Rectangle {
+                    visible: root.testingMic
+                    width: parent.width; height: visible ? 8 : 0; radius: 4
+                    color: Theme.creamA(.14)
+                    Rectangle {
+                        height: parent.height; radius: 4
+                        width: Math.max(root.micLevel > 0 ? height : 0, parent.width * root.micLevel / 100)
+                        color: root.micLevel > 88 ? Theme.danger : Theme.teal
+                        Behavior on width { NumberAnimation { duration: 90 } }
                     }
                 }
             }
-            FieldRow {
-                visible: !!(root.snd.inputs && root.snd.inputs.length)
-                text: qsTr("Voice test")
-                RoundButton {
-                    size: 30; soft: true; icon: "mic"
-                    label: root.testingMic ? qsTr("Measuring…") : qsTr("Test")
-                    onClicked: {
-                        root.testingMic = true;
-                        root.app.be.call("sound", "test_micro", {}, function(r) {
-                            root.testingMic = false;
-                            if (r && r.ok) root.micLevel = Number(r.level) || 0;
-                        });
-                    }
+            Repeater {
+                model: root.snd.listening || []
+                delegate: FieldRow {
+                    required property var modelData
+                    text: modelData.name
+                    hint: qsTr("Listening to the microphone now")
+                    AppBadge { anchors.verticalCenter: parent.verticalCenter; iconName: modelData.icon || ""; label: modelData.name; fallbackIcon: "mic"; size: 26 }
                 }
             }
         }
 
-        // Row 2 (full width only if apps are playing audio)
+        // Row 2: the mixer. Each app with its own volume and its own device
         ASection {
-            visible: !!(root.snd.streams && root.snd.streams.length)
             whole: true
             app: root.app; anchorId: "apps"
             title: qsTr("Volume by app")
+            FieldRow {
+                visible: !root.playing.length
+                text: qsTr("Nothing is playing")
+                hint: qsTr("Each app shows up here when it makes a sound, with its own volume and device")
+            }
             Repeater {
-                model: root.snd.streams || []
+                model: root.playing.length
                 delegate: FieldRow {
-                    required property var modelData
-                    text: modelData.app || modelData.name || qsTr("App")
-                    value: qsTr("%1%").arg(Math.round((Number(modelData.volume) || 0) * 100))
+                    id: one
+                    required property int index
+                    readonly property var it: root.playing[index] ?? ({})
+                    text: it.app || it.name || qsTr("App")
+                    hint: it.app ? it.name || "" : it.media && it.media !== it.name ? it.media : ""
+                    value: qsTr("%1%").arg(Math.round((bar.dragging ? bar.held : Number(it.volume) || 0) * 100))
                     AppBadge {
-                        iconName: modelData.icon || ""
-                        label: modelData.app || modelData.name || ""
-                        fallbackIcon: "speaker"
-                        size: 26
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconName: one.it.icon || ""; label: one.text; fallbackIcon: "speaker"; size: 26
                     }
                     RoundButton {
-                        size: 30; icon: modelData.muted ? "mute" : "speaker"
-                        onClicked: root.app.applyChange("sound", "app", { id: modelData.id, muted: !modelData.muted }, null, qsTr("Mute updated"))
+                        size: 30; icon: one.it.muted ? "mute" : "speaker"; on: !!one.it.muted
+                        tip: one.it.muted ? qsTr("Turn on") : qsTr("Mute")
+                        onClicked: root.change("app", { id: one.it.id, muted: !one.it.muted }, "")
                     }
                     Vessel {
-                        width: 140
-                        value: Math.max(0, Math.min(1, Number(modelData.volume) || 0))
+                        id: bar
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: root.slim ? 100 : 200
+                        value: Math.max(0, Math.min(1, Number(one.it.volume) || 0))
                         live: false
-                        onMoved: v => root.app.applyChange("sound", "app", { id: modelData.id, volume: Math.round(v * 100) / 100 }, null, qsTr("Volume updated"))
+                        onMoved: v => root.change("app", { id: one.it.id, volume: Math.round(v * 100) / 100 }, "")
+                    }
+                    RoundButton {
+                        id: where
+                        visible: root.sinks.length > 1
+                        size: 30; soft: true; tip: qsTr("Where it plays")
+                        width: root.slim ? 130 : 210
+                        readonly property var on_: root.sinks.find(o => o.id === one.it.output)
+                        label: root.brief(on_?.description ?? qsTr("Choose"), root.slim ? 14 : 24)
+                        onClicked: root.app.openPick(where, root.sinks.map(o => ({ label: o.description || o.name, on: o.id === one.it.output, fn: () => root.change("app", { id: one.it.id, output: o.id }, qsTr("%1 now plays on %2").arg(one.text).arg(o.description || o.name)) })))
                     }
                 }
             }

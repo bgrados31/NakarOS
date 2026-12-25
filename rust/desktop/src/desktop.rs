@@ -13,6 +13,7 @@ use std::{
 const ORDERS: &[(&str, &[&str])] = &[
     ("start", &["launcher", "toggle"]),
     ("control", &["panel", "open", "control"]),
+    ("mixer", &["panel", "page", "control", "sound"]),
     ("today", &["panel", "open", "today"]),
     ("clipboard", &["panel", "open", "clipboard"]),
     ("emojis-panel", &["panel", "open", "emojis"]),

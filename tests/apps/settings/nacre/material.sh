@@ -7,15 +7,22 @@ mkdir -p "$d/bin" "$d/backlight/intel_backlight"
 cat >"$d/sound.json" <<'JSON'
 {
   "outputs": [
-    {"id": "1", "name": "speakers", "description": "Altavoces integrados", "volume": 0.72, "muted": false, "default": true},
-    {"id": "2", "name": "headphones", "description": "Auriculares USB-C", "volume": 0.55, "muted": false, "default": false}
+    {"id": "1", "name": "speakers", "description": "Altavoces integrados", "volume": 0.72, "muted": false, "default": true, "kind": "speaker", "balance": 0, "balances": true,
+     "port": "speaker", "ports": [{"id": "speaker", "name": "Altavoces"}, {"id": "jack", "name": "Auriculares con cable"}]},
+    {"id": "2", "name": "headphones", "description": "Auriculares de Ana", "volume": 0.55, "muted": false, "default": false, "kind": "bluetooth", "balance": 0, "balances": true,
+     "mode": "music", "modes": [{"id": "music"}, {"id": "calls"}]}
   ],
+  "elsewhere": [{"card": "c", "profile": "p", "port": "hdmi", "description": "Televisor (HDMI)", "kind": "screen"}],
   "inputs": [
-    {"id": "10", "name": "mic", "description": "Micrófono interno", "volume": 0.80, "muted": false, "default": true}
+    {"id": "10", "name": "mic", "description": "Micrófono interno", "volume": 0.80, "muted": false, "default": true},
+    {"id": "11", "name": "mic2", "description": "Auriculares de Ana", "volume": 0.60, "muted": false, "default": false}
   ],
   "streams": [
-    {"id": "20", "app": "Firefox", "name": "Música", "volume": 0.65, "muted": false}
-  ]
+    {"id": "20", "app": "Firefox", "name": "Música", "icon": "firefox", "output": "1", "volume": 0.65, "muted": false},
+    {"id": "21", "app": "Discord", "name": "Llamada", "icon": "discord", "output": "2", "volume": 0.9, "muted": false}
+  ],
+  "listening": [{"id": "30", "name": "Discord", "icon": "discord", "input": "10", "muted": false}],
+  "mockMicLevel": 57
 }
 JSON
 

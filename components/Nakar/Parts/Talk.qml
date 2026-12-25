@@ -17,7 +17,9 @@ Item {
     function ask(what, opts, cb, onLine) {
         const id = ++last;
         waiting[id] = { cb: cb || null, onLine: onLine || null };
-        send(Object.assign({ id: id, do: what }, opts || {}));
+        const order = Object.assign({ id: id, do: what }, opts || {});
+        if (order.id !== id) order.request = id;     // the order is about something with its own `id`: the answer comes back by `request`
+        send(order);
         return id;
     }
     function cancel(id) {

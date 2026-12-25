@@ -1,0 +1,18 @@
+# Sound: devices, microphone, balance and the mixer. The engine against a real sound server is in tests/settings/sound.sh
+begin; sleep .6
+says() { local r; r=$(probe ver "$3"); if [ "$r" = "$2" ]; then ok "$1"; else ko "$1" "$r"; fi; }
+page=win.look.page
+ir sound:outputs 1.2
+rule sound-1400x860; photo sound
+probe ver "$page.testingMic = true" >/dev/null; sleep .9
+says "the test shows how loud you are" 57 "$page.micLevel"
+photo microphone
+ir screens:monitors .6; ir sound:outputs .6
+says "leaving stops the microphone" false "$page.testingMic"
+probe ver "$page.change('output', {id:'2', default:true}, '')" >/dev/null; sleep .6
+says "another output" 2 "$page.sink.id"
+photo headset
+probe ver "$page.change('app', {id:'20', output:'2'}, '')" >/dev/null; sleep .6
+says "an app to another device" 2 "$page.playing[0].output"
+probe ver "$page.change('input', {id:'11', default:true}, '')" >/dev/null; sleep .6
+says "another microphone" 11 "$page.mic.id"

@@ -154,6 +154,8 @@ fn dispatch(
         ("sound", "options") => sound::options(opt),
         ("sound", "test_speaker") => sound::test_speaker(opt),
         ("sound", "test_micro") => sound::test_micro(),
+        ("sound", "listen") => sound::listen(cancel, req_id),
+        ("sound", "follow") => sound::follow(cancel, req_id),
         ("sound", "restore") => sound::restore(),
 
         // 5. Appearance
@@ -416,7 +418,8 @@ fn live_mode(session: Option<Connection>, system: Option<Connection>) -> i32 {
             continue;
         }
 
-        let id = req.get("id").cloned();
+        // An order about something that has its own `id` (a speaker, an app) brings its number in `request`
+        let id = req.get("request").or_else(|| req.get("id")).cloned();
         let complete_action = req["do"].as_str().unwrap_or("").to_string();
         let (area, action) = complete_action
             .split_once('.')
@@ -429,7 +432,7 @@ fn live_mode(session: Option<Connection>, system: Option<Connection>) -> i32 {
                 | ("network", "diagnostic")
                 | ("system", "diff")
                 | ("diagnostic", "" | "show" | "read")
-                | ("sound", "test_speaker" | "test_micro")
+                | ("sound", "test_speaker" | "test_micro" | "listen" | "follow")
         );
         if is_slow {
             let flag = Arc::new(AtomicBool::new(false));

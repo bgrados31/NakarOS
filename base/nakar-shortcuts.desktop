@@ -4,7 +4,7 @@ Type=Application
 Name=NakarOS
 Exec=nakar desktop
 X-KDE-GlobalShortcutType=Service
-Actions=Start;Nako;Speak;Control;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
+Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
 
 [Desktop Action Start]
 Name=Start
@@ -25,6 +25,11 @@ X-KDE-Shortcuts=Meta+H
 Name=Control center
 Exec=nakar desktop control
 X-KDE-Shortcuts=Meta+A
+
+[Desktop Action Mixer]
+Name=Volume mixer
+Exec=nakar desktop mixer
+X-KDE-Shortcuts=Meta+Ctrl+V
 
 [Desktop Action Today]
 Name=Notifications & Calendar
