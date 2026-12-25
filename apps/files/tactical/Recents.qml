@@ -17,8 +17,8 @@ Item {
     Component.onCompleted: reload()
     Connections { target: rec.app.listing; function onRecentsTouched() { rec.reload(); } }
 
-    Title { id: head; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "RECIENTES"; size: 30; color: Theme.cream }
-    Text { visible: !rec.items.length; y: 46; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Lo que abras saldrá aquí"; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 13 }
+    Title { id: head; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "RECIENTES"; size: 34; color: Theme.cream }
+    Text { visible: !rec.items.length; y: 46; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Lo que abras saldrá aquí"; color: Theme.muted; font.family: Theme.cond; font.weight: Font.DemiBold; font.pixelSize: 12; font.letterSpacing: 1.5; font.capitalization: Font.AllUppercase }
     Column {
         y: 46; width: parent.width
         Repeater {

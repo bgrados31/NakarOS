@@ -40,6 +40,8 @@ Item {
             MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: row.edit() }
             Row {
                 x: Math.min(0, way.width - width); anchors.verticalCenter: parent.verticalCenter      // if it does not fit, show the end
+                VIcon { visible: Theme.angular && !row.narrow; anchors.verticalCenter: parent.verticalCenter; name: "tri"; size: 7; color: Theme.muted }
+                Item { visible: Theme.angular && !row.narrow; width: 9; height: 1 }
                 Repeater {
                     model: row.app.crumbs
                     Row {

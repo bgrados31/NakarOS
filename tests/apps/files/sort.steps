@@ -2,10 +2,10 @@ O=$HOME/order; mkdir "$O"
 for f in "foto 2.png:2026-01-05" "Foto 10.png:2026-03-01" "árbol.txt:2025-12-01" "b.txt:2026-02-01" "Zeta.txt:2026-04-01" "a 1.txt:2026-01-01" "c.txt:2025-06-01"; do touch -d "${f##*:}" "$O/${f%:*}"; done
 begin "$O"
 order "by name: numbers in order, ignoring accents and case" "foto 2.png|Foto 10.png|a 1.txt|árbol.txt|b.txt|c.txt|Zeta.txt"
-act sort:name-desc; order "Z → A" "Foto 10.png|photo 2.png|Zeta.txt|c.txt|b.txt|árbol.txt|a 1.txt"
-act sort:date-desc; order "newest first, all together" "Zeta.txt|Foto 10.png|b.txt|photo 2.png|a 1.txt|árbol.txt|c.txt"
-act sort:date; order "oldest first" "c.txt|árbol.txt|a 1.txt|photo 2.png|b.txt|Foto 10.png|Zeta.txt"
-act sortMenu; check "the sort button" '"menu":"Nombre (A → Z)|Nombre (Z → A)|Más recientes primero|Más antiguos primero|Más grandes primero|Más pequeños primero|Por tipo|Usar esta vista en todas las carpetas"'; presses $ESC
+act sort:name-desc; order "Z → A" "Foto 10.png|foto 2.png|Zeta.txt|c.txt|b.txt|árbol.txt|a 1.txt"
+act sort:date-desc; order "newest first, all together" "Zeta.txt|Foto 10.png|b.txt|foto 2.png|a 1.txt|árbol.txt|c.txt"
+act sort:date; order "oldest first" "c.txt|árbol.txt|a 1.txt|foto 2.png|b.txt|Foto 10.png|Zeta.txt"
+act sortMenu; check "the sort button" '"menu":"Nombre (A → Z)|Nombre (Z → A)|Más recientes primero|Más antiguos primero|Lo más grande|Más pequeños primero|Por tipo|Usar esta vista en todas las carpetas"'; presses $ESC
 cd_ "$F/Fotos"; check "each folder remembers its own: this one stays by name" '"order":"name"'
 sleep .5; close; begin "$O"; check "… and is remembered in another window" '"order":"date"'
 cd_ "$HOME"; mkdir -p "$HOME/Descargas"; cd_ "$HOME/Descargas"; check "Downloads: latest first" '"order":"date-desc"'

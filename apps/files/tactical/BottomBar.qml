@@ -14,12 +14,16 @@ Item {
         id: field
         x: 8; anchors.verticalCenter: parent.verticalCenter
         width: Math.min(420, Math.max(Math.min(220, bar.width - 16), bar.width * 0.4)); implicitHeight: 30
-        icon: "search"; hint: bar.app.inVirtual || bar.app.inTrash ? "Buscar aquí" : "Buscar aquí y en las subcarpetas"
+        hint: "Buscar:"
         onTextChanged: bar.app.query = text
         onAccepted: bar.app.refocus(true)
         onCancelled: { text = ""; bar.app.refocus(); }
         input.Keys.onDownPressed: bar.app.refocus(true)
-        BarButton { visible: field.text !== ""; anchors.right: parent.right; anchors.rightMargin: 2; anchors.verticalCenter: parent.verticalCenter; implicitHeight: 26; icon: "close"; tip: "Borrar la búsqueda  ·  Esc"; onActivated: { field.text = ""; bar.app.refocus(); } }
+        BarButton {
+            anchors.right: parent.right; anchors.rightMargin: 2; anchors.verticalCenter: parent.verticalCenter; implicitHeight: 26
+            icon: field.text ? "close" : "search"; tip: field.text ? "Borrar la búsqueda  ·  Esc" : bar.app.inVirtual || bar.app.inTrash ? "Buscar aquí" : "Buscar aquí y en las subcarpetas"
+            onActivated: { if (!field.text) return field.input.forceActiveFocus(); field.text = ""; bar.app.refocus(); }
+        }
     }
     Row {
         id: filters
@@ -27,13 +31,13 @@ Item {
         anchors.left: field.right; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 2
         BarButton {
             readonly property string cur: bar.app.listing.findKind
-            drop: true; on: cur !== ""; label: Menus.labelOf(Menus.kinds, cur); tip: "Qué clase de archivo"
-            onActivated: from => bar.app.menu.openFrom(from, Menus.choice(Menus.kinds, "findKind", cur))
+            drop: true; on: cur !== ""; label: Menus.labelOf(Menus.kinds(), cur); tip: "Qué clase de archivo"
+            onActivated: from => bar.app.menu.openFrom(from, Menus.choice(Menus.kinds(), "findKind", cur))
         }
         BarButton {
             readonly property string cur: bar.app.listing.findDate
-            drop: true; on: cur !== ""; label: Menus.labelOf(Menus.dates, cur); tip: "Cuándo cambió"
-            onActivated: from => bar.app.menu.openFrom(from, Menus.choice(Menus.dates, "findDate", cur))
+            drop: true; on: cur !== ""; label: Menus.labelOf(Menus.dates(), cur); tip: "Cuándo cambió"
+            onActivated: from => bar.app.menu.openFrom(from, Menus.choice(Menus.dates(), "findDate", cur))
         }
         PlayingBars { anchors.verticalCenter: parent.verticalCenter; visible: bar.app.listing.searching > 0 }
     }

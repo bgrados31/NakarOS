@@ -16,7 +16,7 @@ export MATERIAL; MATERIAL=$(mktemp -d); trap 'rm -rf -- "$MATERIAL"' EXIT
 export HOOK=$cases/hook.qml LIMIT=100
 bash "$cases/material.sh" "$MATERIAL"
 for p in "${parts[@]}"; do
-    size=1400x860; [[ $cases = player ]] && size=1100x640; [[ $cases = player/nacre ]] && size=1280x820; [[ $p = sizes* ]] && size=1600x1050
+    size=1400x860; [[ $cases = player ]] && size=1100x640; [[ $cases = player/nacre ]] && size=1280x820; [[ $p = sizes* ]] && size=1600x1050; [[ $cases = files && $p = sort ]] && size=1500x860
     while (( $(jobs -rp | wc -l) >= 12 )); do wait -n || true; done    # twelve desktops at once
     { cat common.sh; for c in common own; do [[ ! -f $cases/$c.sh ]] || cat "$cases/$c.sh"; done; cat "$cases/$p.steps"; echo 'echo "  · fin"'; } | SIZE=$size ./session.sh "$app" "$theme" "$out/$p" >"$out/$p.txt" 2>&1 &
 done

@@ -3,8 +3,8 @@ import Nakar.Parts
 import Nakar.Files
 import ".."
 
-// Collection face in angular themes: tab header, sidebar, path bar with tools, cards,
-// right-hand card, and bottom search bar.
+// Collection face in angular themes: places on top, tabs below, sidebar, path bar with tools, cards,
+// right-hand card, the drives on the edge, and bottom search bar.
 Item {
     id: face
     required property var app
@@ -20,31 +20,32 @@ Item {
     function editPath() { path.edit(); }
     function openSort() { path.tools.openSort(); }
 
-    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.pageTop } GradientStop { position: 1; color: Theme.pageLow } } }
+    // the drives go on the right edge when there is room for them
+    readonly property bool railed: app.width >= 760 && !app.picker.active
 
-    Header {
-        id: header
-        width: parent.width
-        title: "COLECCIÓN"
-        onCloseClicked: Qt.quit()
-        z: 2
-    }
-    Rectangle { width: parent.width; height: header.height; color: Theme.navA(0.7) }
-    Tabs {
-        id: tabBar
-        visible: header.freeWidth >= 90 && !face.app.picker.active
-        x: header.freeX; width: header.freeWidth; z: 3
-        items: face.app.tabItems; current: face.app.cur
-        accepts: (urls, i) => face.app.drops.can(urls, i === face.app.cur ? face.app.dir : face.app.tabs[i].dir)
-        onPicked: i => face.app.selectTab(i)
-        onClosed: i => face.app.closeTab(i)
-        onAdded: face.app.newTab(face.app.dir)
-        onDropped: (ev, i) => face.app.drops.take(ev, i === face.app.cur ? face.app.dir : face.app.tabs[i].dir)
+    Streaks { anchors.fill: parent; anchors.topMargin: header.height }
+    TopBar { id: header; app: face.app; width: parent.width; rail: face.railed; title: "COLECCIÓN"; z: 5 }
+    Item {
+        id: strip
+        visible: !face.app.picker.active
+        y: header.height; width: parent.width; height: visible ? 34 : 0; z: 4
+        Rectangle { anchors.fill: parent; color: Theme.navA(0.55) }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.creamA(0.08) }
+        Tabs {
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+            caps: true
+            items: face.app.tabItems; current: face.app.cur
+            accepts: (urls, i) => face.app.drops.can(urls, i === face.app.cur ? face.app.dir : face.app.tabs[i].dir)
+            onPicked: i => face.app.selectTab(i)
+            onClosed: i => face.app.closeTab(i)
+            onAdded: face.app.newTab(face.app.dir)
+            onDropped: (ev, i) => face.app.drops.take(ev, i === face.app.cur ? face.app.dir : face.app.tabs[i].dir)
+        }
     }
     PathRow {
         id: path
         app: face.app
-        anchors.left: nav.visible && !face.app.drawer ? nav.right : parent.left; anchors.right: side.left; anchors.top: header.bottom
+        anchors.left: nav.visible && !face.app.drawer ? nav.right : parent.left; anchors.right: side.left; anchors.top: strip.bottom
     }
     Page {
         id: page
@@ -54,19 +55,21 @@ Item {
     Loader {
         id: side
         active: face.app.width >= 1150 && face.app.prefs.get("details") && !face.app.picker.active
-        anchors.right: parent.right; anchors.top: header.bottom; anchors.bottom: bottom.top
+        anchors.right: rail.left; anchors.top: strip.bottom; anchors.bottom: bottom.top
         width: active ? 290 : 0
         sourceComponent: DetailPanel { app: face.app }
     }
-    BottomBar { id: bottom; app: face.app; anchors.left: path.left; anchors.right: parent.right; anchors.bottom: pickBar.top }
+    BottomBar { id: bottom; app: face.app; anchors.left: parent.left; anchors.right: rail.left; anchors.bottom: pickBar.top }
+    Rail { id: rail; app: face.app; visible: face.railed; anchors.right: parent.right; anchors.top: strip.bottom; anchors.bottom: pickBar.top; width: visible ? 64 : 0 }
     PickBar { id: pickBar; app: face.app; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom }
 
-    Rectangle { visible: face.app.drawer && face.app.open; anchors.fill: nav.parent; anchors.topMargin: header.height; color: Qt.rgba(0, 0, 0, 0.45); MouseArea { anchors.fill: parent; onClicked: face.app.open = false } }
+    Rectangle { visible: face.app.drawer && face.app.open; anchors.fill: nav.parent; anchors.topMargin: header.height + strip.height; color: Qt.rgba(0, 0, 0, 0.45); MouseArea { anchors.fill: parent; onClicked: face.app.open = false } }
     NavPanel {
         id: nav
         app: face.app
         visible: face.app.navShown
-        anchors.left: parent.left; anchors.top: header.bottom; anchors.bottom: pickBar.top
+        railed: face.railed
+        anchors.left: parent.left; anchors.top: strip.bottom; anchors.bottom: bottom.top
         width: Math.min(face.app.navW, face.app.width - 40)
     }
     LookTactical { id: quick; app: face.app }

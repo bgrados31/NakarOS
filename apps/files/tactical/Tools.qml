@@ -9,10 +9,10 @@ Row {
     id: tools
     required property var app
     property real room: 1000
-    readonly property bool folded: room < 250
+    readonly property bool folded: room < 285
     readonly property bool chosen: app.sel.count > 0 && !folded
     readonly property bool plain: !folded && !chosen
-    readonly property bool words: room >= 560
+    readonly property bool words: room >= 595
     readonly property bool trash: app.inTrash
     spacing: 2; height: 40
     function drop(from, list) { app.menu.openFrom(from, list, true); }
@@ -52,6 +52,7 @@ Row {
         onActivated: from => tools.drop(from, Menus.create(tools.app))
     }
     Choice {
+        boxed: true
         visible: tools.plain
         anchors.verticalCenter: parent.verticalCenter
         options: [{ id: "cards", icon: "grid", tip: "Tarjetas  ·  Ctrl+Mayús+L" }, { id: "list", icon: "list", tip: "Lista  ·  Ctrl+Mayús+L" }]
@@ -66,6 +67,7 @@ Row {
         onActivated: from => tools.drop(from, tools.app.sortMenu())
     }
     Tool { visible: tools.plain && !tools.app.inVirtual && !tools.trash; icon: "eye"; on: tools.app.showHidden; act: "hidden"; tip: (tools.app.showHidden ? "Esconder" : "Ver") + " los ocultos  ·  Ctrl+H" }
+    Tool { visible: tools.plain && !tools.trash; icon: "refresh"; act: "refresh"; tip: "Actualizar  ·  F5" }
     BarButton {
         id: more
         anchors.verticalCenter: parent.verticalCenter

@@ -48,7 +48,11 @@ Item {
                 id: art
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
                 height: parent.height - card.tip - 52; clip: true
-                Rectangle { anchors.fill: parent; radius: Math.max(0, Theme.radius - 4); gradient: Gradient { GradientStop { position: 0; color: Theme.mix(Theme.tile, panel.d.tint, 0.14) } GradientStop { position: 1; color: Theme.tileLow } } }
+                Rectangle { anchors.fill: parent; radius: Math.max(0, Theme.radius - 4); gradient: Gradient { GradientStop { position: 0; color: Theme.own.streak ? Theme.mix(Theme.tile, Theme.own.streak, 0.2) : Theme.mix(Theme.tile, panel.d.tint, 0.14) } GradientStop { position: 1; color: Theme.tileLow } } }
+                Repeater {      // diagonal hatch
+                    model: Theme.angular ? 14 : 0
+                    Rectangle { required property int index; x: -art.height + index * 34; y: art.height / 2; width: art.height * 2.2; height: 1; rotation: -45; color: Theme.creamA(0.05) }
+                }
                 Image {
                     id: big
                     anchors.fill: parent

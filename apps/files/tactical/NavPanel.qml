@@ -8,6 +8,7 @@ import "../Menus.js" as Menus
 Rectangle {
     id: nav
     required property var app
+    property bool railed: false          // the drives are already on the right edge
     readonly property var places: app.places
     color: Theme.navA(app.drawer ? 0.97 : 0.55)
     clip: true
@@ -128,7 +129,7 @@ Rectangle {
                 }
             }
             Section {
-                key: "drives"; title: "DISCOS"
+                key: "drives"; title: "DISCOS"; visible: !nav.railed
                 Repeater {
                     model: nav.app.drives.list
                     NavRow {
