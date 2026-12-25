@@ -148,6 +148,7 @@ AppWindow {
     function place_done() { place.keep(); listing.build(); }
     // newly created file: can be opened from the notification
     function quickDone(path) { made = path; madeRest.restart(); }
+    function openFolder(p) { Quickshell.execDetached(nakar("app", "files", p)); }
     function revealPath(p) { Quickshell.execDetached(nakar("show", p)); }
     property string made: ""
     Timer { id: madeRest; interval: 9000; onTriggered: win.made = "" }

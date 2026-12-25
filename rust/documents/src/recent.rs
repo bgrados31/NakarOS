@@ -158,6 +158,46 @@ fn documents_roots() -> Vec<PathBuf> {
     out
 }
 
+/// The last thing that happened to a document, and what it was. One copied, downloaded or unpacked keeps the date it was
+/// edited somewhere else: here it counts from when it arrived.
+fn moment(p: &Path, opened: i64, mtime: i64, born: i64) -> (i64, &'static str) {
+    let (when, why) = match born - mtime {
+        _ if born == 0 => (mtime, "edited"),
+        d if d > 60_000 => (
+            born,
+            if from_archive(p) {
+                "extracted"
+            } else {
+                "added"
+            },
+        ),
+        d if d >= -60_000 => (mtime, "created"),
+        _ => (mtime, "edited"),
+    };
+    if opened >= when {
+        (opened, "opened")
+    } else {
+        (when, why)
+    }
+}
+
+/// In a folder named after the archive that is still next to it (`Report/` and `Report.zip`), up to three levels up.
+fn from_archive(p: &Path) -> bool {
+    p.ancestors().skip(1).take(3).any(|d| {
+        d.file_name().is_some()
+            && [
+                "zip", "rar", "7z", "tar", "tar.gz", "tgz", "tar.xz", "tar.bz2", "tar.zst",
+            ]
+            .iter()
+            .any(|x| {
+                let mut name = d.as_os_str().to_owned();
+                name.push(".");
+                name.push(x);
+                Path::new(&name).is_file()
+            })
+    })
+}
+
 fn scan_recent() -> Vec<V> {
     let opened_map = read_xbel();
     let mut found: HashMap<PathBuf, i64> = opened_map.clone();
@@ -198,7 +238,11 @@ fn scan_recent() -> Vec<V> {
             continue;
         };
         let mtime = m.mtime().saturating_mul(1000) + m.mtime_nsec() / 1_000_000;
-        let sort_key = opened.max(mtime);
+        let born = m
+            .created()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+        let (sort_key, why) = moment(&p, opened, mtime, born.map_or(0, |d| d.as_millis() as i64));
         items.push((
             sort_key,
             json!({
@@ -208,6 +252,8 @@ fn scan_recent() -> Vec<V> {
                 "size": m.len(),
                 "mtime": mtime,
                 "opened": opened,
+                "when": sort_key,
+                "why": why,
                 "kind": kind,
             }),
         ));

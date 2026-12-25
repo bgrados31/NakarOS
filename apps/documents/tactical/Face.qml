@@ -4,6 +4,7 @@ import Nakar.Parts
 import Nakar.Files
 import ".."
 import "../Menus.js" as Menus
+import "Families.js" as Families
 
 // Documents face in angular themes, modeled on the Career page: folders or pages on the left, history or document
 // with its bar in the center, and summary on the right. Narrowing the window hides summary first, then left pane.
@@ -21,19 +22,23 @@ Item {
     readonly property Item behind: face
     readonly property bool home: app.mode === "home"
     readonly property bool bare: app.full && !home                 // fullscreen: document only
-    readonly property bool low: height < 560
-    readonly property bool showHub: width >= 1100 && height >= 480 && !bare
-    readonly property bool showLeft: width >= 760 && height >= 400 && !bare && !app.arranging && (home || app.paged ? home || app.side !== "" : app.sheeted)
-    readonly property int margin: width < 480 ? 12 : showLeft ? Math.max(24, Math.round(width * 0.035)) : 20
-    readonly property int sideW: Math.round(Math.min(300, Math.max(230, width * 0.19)))
-    readonly property int hubW: Math.round(Math.min(300, Math.max(250, width * 0.19)))
-    readonly property int topY: bare ? 0 : low ? 48 : 148
-    readonly property int cx: bare ? 0 : margin + (showLeft ? sideW + 24 : 0)
-    readonly property int cw: width - cx - (bare ? 0 : margin + (showHub ? hubW + 24 : 0))
+    readonly property bool low: height < 560                       // without the row of the file
+    readonly property bool flat: height < 340                      // and without the trail, the titles and the sides
+    readonly property bool showHub: width >= 1100 && !flat && !bare
+    readonly property bool showLeft: width >= 760 && !flat && !bare && !app.arranging && (home || app.paged ? home || app.side !== "" : app.sheeted)
+    readonly property int margin: showLeft ? Math.max(30, Math.round(width * 0.04)) : width < 200 ? 8 : 16
+    readonly property int sideW: Math.round(Math.min(320, Math.max(250, width * 0.2)))
+    readonly property int hubW: Math.round(Math.min(310, Math.max(250, width * 0.19)))
+    readonly property int topY: bare ? 0 : flat ? 46 : low ? 100 : 168
+    readonly property int cx: bare ? 0 : margin + (showLeft ? sideW + 26 : 0)
+    readonly property int cw: width - cx - (bare ? 0 : margin + (showHub ? hubW + 26 : 0))
     readonly property real middleX: cx + cw / 2
-    function toastY(h) { return height - h - 34; }
-    function focusSearch(t) { if (home) homeFind.start(t); else docFind.start(t); }
-    function clearSearch() { homeFind.text = ""; docFind.text = ""; }
+    function toastY(h) { return height - h - 40; }
+    readonly property int foot: bare ? 0 : flat ? 8 : 34
+    function focusSearch(t) { if (home) { seek = true; homeFind.start(t); } else docFind.start(t); }
+    property bool seek: false                                      // the front page: searching instead of choosing a type
+    function clearSearch() { seek = false; homeFind.text = ""; docFind.text = ""; }
+    function since(ms) { const n = Format.daysAgo(new Date(ms), new Date()); return n > 1 && n < 7 ? qsTr("%1 days ago").arg(n) : Format.when(ms); }
     // single click opens: it is a history list, not a folder
     function tapped(e) { app.sel.only(e.path); app.openEntry(e); }
 
@@ -49,30 +54,47 @@ Item {
     Header {
         visible: !face.bare
         width: parent.width
-        title: "DOCUMENTOS"; back: !face.home; canFull: !face.home
-        trail: (face.home ? "Recientes" : face.app.fresh ? "Texto nuevo" : Format.baseName(Format.dirName(face.doc.file)) + "  /  " + face.sortName).toUpperCase()
+        title: "DOCUMENTOS"; back: !face.home; canFull: true
+        trail: face.flat ? face.trail : ""
         onBackClicked: face.app.actions.act("home"); onFullClicked: face.app.actions.act("full"); onCloseClicked: face.app.quit()
+    }
+    readonly property string trail: (home ? "Recientes" : app.fresh ? "Texto nuevo" : Format.baseName(Format.dirName(doc.file)) + "   /   " + sortName).toUpperCase()
+    Row {      // where you are, under the plate
+        visible: !face.bare && !face.flat
+        x: face.width < 480 ? face.margin : 56; y: 56; spacing: 10
+        VIcon { anchors.verticalCenter: parent.verticalCenter; name: "tri"; size: 15; color: Theme.creamA(0.6) }
+        Text { width: Math.min(implicitWidth, face.width - parent.x - 20 - face.margin); elide: Text.ElideRight; text: face.trail; color: Theme.creamA(0.85); font.family: Theme.ui; font.pixelSize: 14; font.weight: Font.Medium; font.letterSpacing: 0.5 }
     }
     readonly property string sortName: ({ pdf: "Documento PDF", word: "Documento de Word", slides: "Presentación", sheet: "Hoja de cálculo", text: "Texto" })[doc.sort] || "Documento"
 
     // ── document header, like the player row ──
     Item {
         visible: !face.bare && !face.low
-        x: face.margin + (face.width >= 760 ? 36 : 0); y: 66; height: 52; width: face.width - x - face.margin
+        x: face.width < 480 ? face.margin : 92; y: 92; height: 52; width: face.width - x - face.margin
         Rectangle {
             id: badge
-            width: 48; height: 48; color: Theme.mix(Theme.nav, Kinds.tint("doc", face.home ? "pdf" : Format.ext(face.doc.file)), 0.45); border.width: 1; border.color: Theme.creamA(0.35)
+            width: 48; height: 48; color: Families.of(face.home ? "pdf" : face.doc.sort).row; border.width: 1; border.color: Theme.creamA(0.35)
             Mini { visible: face.app.paged; app: face.app; page: 0; anchors.centerIn: parent; readonly property var z_: face.doc.sizes[0] || [1, 1.4]; height: Math.min(42, 42 * z_[1] / z_[0]); width: height * z_[0] / z_[1] }
-            VIcon { visible: face.home; anchors.centerIn: parent; name: "mark"; size: 24; color: Theme.cream }
+            Item {      // your portrait, if the theme has one
+                id: you
+                readonly property var cut: face.home ? Theme.crest.portrait ?? null : null
+                anchors.fill: parent; anchors.margins: 1; clip: true
+                Image { id: photo; width: you.cut ? you.width / (you.cut.side || 1) : 0; height: implicitWidth > 0 ? width * implicitHeight / implicitWidth : 0; x: -(you.cut?.x ?? 0) * width; y: -Math.max(0, Math.min(height - you.height, (you.cut?.y ?? 0) * width)); source: you.cut?.picture ?? ""; sourceSize.width: Math.round(width * Screen.devicePixelRatio); asynchronous: true }
+            }
+            VIcon { visible: face.home && photo.status !== Image.Ready; anchors.centerIn: parent; name: "mark"; size: 24; color: Theme.cream }
             Title { visible: !face.home && !face.app.paged; anchors.centerIn: parent; text: (Format.ext(face.doc.file) || "txt").toUpperCase().slice(0, 4); size: 21; color: Theme.cream }
         }
         Column {
             x: 60; anchors.verticalCenter: badge.verticalCenter; width: parent.width - x; spacing: 1
-            Text { width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: face.home ? "Tus documentos" : face.app.fresh ? "Texto nuevo" : face.doc.name; color: Theme.white; font.family: Theme.ui; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Text { id: called; width: Math.min(implicitWidth, parent.width - 30); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: face.home ? "Tus documentos" : face.app.fresh ? "Texto nuevo" : face.doc.name;
+                VIcon { visible: !face.home && !face.app.fresh; anchors.left: parent.right; anchors.leftMargin: 9; anchors.verticalCenter: parent.verticalCenter; name: "copy"; size: 15; opacity: dup.containsMouse ? 1 : 0.75
+                    MouseArea { id: dup; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: face.app.actions.act("copyFile") }
+                    Tip { shown: dup.containsMouse; text: "Copiar el archivo" } }
+                color: Theme.white; font.family: Theme.ui; font.pixelSize: 17; font.weight: Font.DemiBold }
             Text {
                 width: parent.width; elide: Text.ElideRight; color: face.app.dirty ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.Medium
                 text: face.home ? face.app.listing.all.length + " archivos en Descargas, Documentos y Escritorio" : face.app.dirty ? "Sin guardar  ·  Ctrl+S" : face.doc.saving ? "Guardando…" : face.doc.loading ? (face.doc.converting ? "Preparándolo con LibreOffice…" : "Abriendo…") : !face.doc.info ? ""
-                    : [face.app.paged ? Format.plural(face.doc.pages, "página", "páginas") : face.app.sheeted ? Format.plural(table.sheets.length, "hoja", "hojas") : "", face.doc.info.size ? Format.human(face.doc.info.size) : ""].filter(x => x).join("  ·  ")
+                    : [face.app.paged ? Format.plural(face.doc.pages, "página", "páginas") : face.app.sheeted ? Format.plural(table.sheets.length, "hoja", "hojas") : "", face.doc.info.size ? Format.human(face.doc.info.size) : "", face.doc.info.modified ? face.since(face.doc.info.modified).toLowerCase() : ""].filter(x => x).join("  ·  ")
             }
         }
     }
@@ -83,8 +105,9 @@ Item {
         property string extra: ""
         property var tabs: []                    // [id, nombre]: tabs instead of the title
         property string tab: ""
+        property string info: ""                 // what the (i) says
         signal picked(string id)
-        height: 28
+        height: 30
         Row {
             id: names
             spacing: 18
@@ -101,15 +124,28 @@ Item {
                 }
             }
         }
+        Rectangle {
+            visible: head.info !== ""
+            anchors.right: parent.right; y: 1; width: 18; height: 18; radius: 9; color: ask.containsMouse ? Theme.cream : Theme.creamA(0.55)
+            Rectangle { x: 8; y: 4; width: 2; height: 2; color: Theme.nav }
+            Rectangle { x: 8; y: 7; width: 2; height: 7; color: Theme.nav }
+            MouseArea { id: ask; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true }
+        }
+        Rectangle {
+            visible: ask.containsMouse
+            anchors.right: parent.right; y: 26; width: 270; height: says.implicitHeight + 24; color: Theme.navA(0.97); border.width: 1; border.color: Theme.creamA(0.25)
+            Text { id: says; x: 12; y: 12; width: parent.width - 24; wrapMode: Text.WordWrap; text: head.info; color: Theme.cream; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Medium; lineHeight: 1.25 }
+        }
         Text { visible: names.width + implicitWidth + 16 < head.width; anchors.right: parent.right; y: 3; text: head.extra; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
-        Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; width: parent.width; height: 1; color: Theme.creamA(0.14) }
+        Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: 4; width: parent.width; height: 1; color: Theme.creamA(0.14) }
     }
 
     // ── left: folders, pages, or sheets ──
     Item {
         id: left_
         visible: face.showLeft
-        x: face.margin; y: face.topY; width: face.sideW; height: face.height - y - 28
+        x: face.margin; y: face.topY; width: face.sideW; height: face.height - y - face.foot
+        Rectangle { y: 32; width: parent.width; height: parent.height - 32; color: Theme.panel; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.05) }
         Head {
             width: parent.width
             label: face.home ? "CARPETAS" : "HOJAS"
@@ -117,12 +153,12 @@ Item {
             tab: face.app.side; extra: face.app.paged && face.sideW >= 270 ? (paper.page + 1) + " / " + face.doc.pages : ""
             onPicked: id => face.app.prefs.set("side", id)
         }
-        Folders { visible: face.home; app: face.app; y: 34; width: parent.width; height: parent.height - 34 }
-        PageRows { visible: face.app.paged && face.app.side === "pages"; app: face.app; y: 34; width: parent.width; height: parent.height - 34 }
-        Side { visible: face.app.paged && face.app.side !== "pages"; app: face.app; y: 34; width: parent.width; height: parent.height - 34 }
+        Folders { visible: face.home; app: face.app; x: 4; y: 36; width: parent.width - 8; height: parent.height - 40 }
+        PageRows { visible: face.app.paged && face.app.side === "pages"; app: face.app; x: 4; y: 36; width: parent.width - 8; height: parent.height - 40 }
+        Side { visible: face.app.paged && face.app.side !== "pages"; app: face.app; x: 4; y: 36; width: parent.width - 8; height: parent.height - 40 }
         ListView {
             visible: face.app.sheeted
-            y: 34; width: parent.width; height: parent.height - 34; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
+            x: 4; y: 36; width: parent.width - 8; height: parent.height - 40; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: face.app.sheeted ? table.sheets : []
             delegate: Item {
                 id: tab
@@ -130,7 +166,7 @@ Item {
                 required property int index
                 readonly property bool on: index === table.sheet
                 readonly property int found: face.doc.hits.reduce((n, h) => n + (h.sheet === index ? 1 : 0), 0)
-                width: ListView.view.width; height: 60
+                width: ListView.view.width; height: 64
                 Rectangle { anchors.fill: parent; color: tab.on ? Theme.fade(Theme.teal, 0.2) : Theme.creamA(tabMouse.containsMouse ? 0.12 : 0.07) }
                 Rectangle { width: 4; height: parent.height; color: tab.on ? Theme.teal : Theme.creamA(0.12) }
                 Column {
@@ -146,7 +182,7 @@ Item {
     // ── centro ──
     Head {
         id: midHead
-        visible: !face.bare && !face.low
+        visible: !face.bare && !face.flat; z: 2
         x: face.cx; y: face.topY; width: face.cw
         label: face.home ? "RECIENTES" : face.app.arranging ? "ORGANIZAR PÁGINAS" : face.app.sheeted ? "HOJA DE CÁLCULO" : face.app.texted ? "TEXTO" : "DOCUMENTO"
         extra: face.home ? Format.plural(face.app.listing.total, "ARCHIVO", "ARCHIVOS") : face.app.arranging ? (board.sel.length ? Format.plural(board.sel.length, "ELEGIDA", "ELEGIDAS") : "ARRASTRA PARA ORDENAR") : face.app.texted ? Format.plural(writer.words, "PALABRA", "PALABRAS") + "  ·  LÍNEA " + writer.row : ""
@@ -154,38 +190,50 @@ Item {
     readonly property real wellY: topY + (midHead.visible ? 34 : 0)
     Rectangle {
         id: well
-        x: face.cx; y: face.wellY; width: face.cw; height: face.height - y - (face.bare ? 0 : 28)
-        color: Theme.navA(0.72); border.width: face.bare ? 0 : 1; border.color: Theme.creamA(0.1)
-        readonly property int inset: strip.visible ? strip.height : 0
+        x: face.cx; y: face.wellY; width: face.cw; height: face.height - y - face.foot
+        color: "transparent"
+        readonly property int inset: strip.visible ? strip.height + 4 : 0
+        Rectangle { anchors.fill: parent; anchors.topMargin: well.inset; color: Theme.mix(Theme.nav, "#000000", 0.16); border.width: face.bare ? 0 : 1; border.color: Qt.rgba(1, 1, 1, 0.05) }
 
         // bar: search, zoom, and tools
         Item {
             id: strip
             visible: !face.bare && !face.doc.trouble
             width: parent.width; height: 46; z: 4
-            readonly property bool roomy: width >= 720
-            Rectangle { anchors.fill: parent; anchors.margins: 1; color: Theme.fade(Theme.panel, 0.9) }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.creamA(0.1) }
+            readonly property bool roomy: width >= 640
+            Rectangle { anchors.fill: parent; color: Theme.panel }
             component Find: TextField {
                 id: box
                 function start(t) { input.forceActiveFocus(); if (t) text = t; input.selectAll(); }
-                implicitHeight: 30; icon: "search"; anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 34; color: Theme.tile; border.width: input.activeFocus ? 1 : 0; border.color: Theme.creamA(0.5); anchors.verticalCenter: parent.verticalCenter
             }
-            // portada
+            // the front page: the type, or a search in its place, what can be opened or created, and only what was opened today
             Row {
                 visible: face.home
-                x: 8; height: parent.height; spacing: 8
-                Find { id: homeFind; width: Math.min(260, strip.width * 0.4); hint: "Buscar un documento"; onTextChanged: face.app.query = text; onAccepted: face.app.refocus(true); onCancelled: { text = ""; face.app.refocus(); } input.Keys.onDownPressed: face.app.refocus(true) }
-                BarButton { anchors.verticalCenter: parent.verticalCenter; drop: true; on: face.app.tab !== "all"; label: face.app.tab === "all" ? (strip.width < 330 ? "TIPOS" : "TODOS LOS TIPOS") : Menus.tabs.find(t => t.id === face.app.tab).label.toUpperCase(); onActivated: from => face.app.menu.openFrom(from, Menus.tabs.map(t => ({ label: t.label, act: "tab:" + t.id, on: t.id === face.app.tab }))) }
+                x: 6; height: parent.height; spacing: 6
+                Find { id: homeFind; visible: face.seek || text !== ""; width: kinds.width; hint: "Buscar un documento"; onTextChanged: face.app.query = text; onAccepted: face.app.refocus(true); onCancelled: { text = ""; face.seek = false; face.app.refocus(); } input.Keys.onDownPressed: face.app.refocus(true) }
+                DropBox {
+                    id: kinds
+                    visible: !homeFind.visible
+                    width: Math.max(110, Math.min(300, strip.width * 0.4)); anchors.verticalCenter: parent.verticalCenter
+                    text: face.app.tab === "all" ? "TODOS LOS TIPOS" : Menus.tabs().find(t => t.id === face.app.tab).label.toUpperCase();
+                    onActivated: from => face.app.menu.openFrom(from, Menus.tabs().map(t => ({ label: t.label, act: "tab:" + t.id, on: t.id === face.app.tab, key: String(t.id === "all" ? face.app.listing.all.length : t.id === "star" ? "" : face.app.listing.counts[t.id] || 0) })))
+                }
+                BarButton { visible: strip.width >= 230; anchors.verticalCenter: parent.verticalCenter; icon: homeFind.visible ? "close" : "search"; tip: homeFind.visible ? "Dejar de buscar  ·  Esc" : "Buscar  ·  Ctrl+F"; onActivated: { if (homeFind.visible) { homeFind.text = ""; face.seek = false; face.app.refocus(); } else face.focusSearch(""); } }
+                BarButton { visible: strip.width >= 190; anchors.verticalCenter: parent.verticalCenter; icon: "plus"; tip: "Abrir, escribir o unir"; onActivated: from => face.app.menu.openFrom(from, Menus.create(face.app)) }
             }
-            BarButton { visible: face.home; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; icon: "plus"; label: strip.roomy ? "ABRIR O CREAR" : ""; tip: "Abrir, escribir o unir"; onActivated: from => face.app.menu.openFrom(from, Menus.create(face.app), true) }
+            DiamondSwitch {
+                visible: face.home && strip.width >= kinds.width + 170
+                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                text: strip.width >= kinds.width + 300 ? "SOLO ABIERTOS HOY" : ""; tip: text ? "" : "Solo los abiertos hoy"; on: face.app.listing.today; onToggled: face.app.listing.today = !on
+            }
             // documento
             Row {
                 visible: !face.home && !face.app.arranging && !face.app.marking
-                x: 8; height: parent.height; spacing: 6
+                x: 6; height: parent.height; spacing: 6
                 Find {
                     id: docFind
-                    width: Math.min(230, strip.width * 0.34); hint: "Buscar aquí"
+                    width: Math.max(100, Math.min(260, strip.width * 0.3, strip.width - ends.width - (text ? 120 : 24))); hint: width < 240 ? "BUSCAR" : "BUSCAR EN EL DOCUMENTO"
                     onTextChanged: wait.restart()
                     onAccepted: { wait.stop(); if (text !== face.now) face.app.find(text); else face.app.nextHit(1); }
                     onCancelled: { text = ""; wait.stop(); face.app.find(""); face.app.refocus(); }
@@ -236,13 +284,20 @@ Item {
                 anchors.right: parent.right; anchors.rightMargin: 8; height: parent.height; spacing: 2
                 component Do: BarButton { property string act: ""; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; onActivated: face.app.actions.act(act) }
                 readonly property bool plain: !face.app.arranging && !face.app.marking
-                Do { visible: parent.plain; icon: "minus"; tip: "Más pequeño"; act: "zoomOut" }
+                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "−"; onClicked: face.app.actions.act("zoomOut"); Tip { shown: parent.hovered; text: "Más pequeño" } }
                 BarButton { visible: parent.plain && strip.width >= 420; anchors.verticalCenter: parent.verticalCenter; label: (face.app.paged ? paper.percent : face.app.sheeted ? Math.round(table.mag * 100) : Math.round(writer.letter / 15 * 100)) + " %"; tip: face.app.paged ? "Cómo se ve" : ""; onActivated: from => { if (face.app.paged) face.app.menu.openFrom(from, Menus.looks(face.app), true); else face.app.actions.act("zoom:100"); } }
-                Do { visible: parent.plain; icon: "plus"; tip: "Más grande"; act: "zoomIn" }
-                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "twoPages"; on: paper.pairs; tip: "Dos páginas  ·  D"; act: "pairs" }
-                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "moon"; on: face.app.night; tip: "Papel oscuro  ·  N"; act: "night" }
-                Do { visible: parent.plain && strip.width >= 520 && face.app.paged && face.doc.canEdit; icon: "grid"; tip: "Organizar páginas  ·  O"; act: "arrange" }
+                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "+"; onClicked: face.app.actions.act("zoomIn"); Tip { shown: parent.hovered; text: "Más grande" } }
+                Item { visible: fit.visible; width: 6; height: 1 }
+                DiamondSwitch {
+                    id: fit
+                    visible: parent.plain && face.app.paged && strip.width >= 560; anchors.verticalCenter: parent.verticalCenter; lights: false
+                    on: paper.fit === "page"; text: strip.width < 660 || docFind.text !== "" ? "" : on ? "PÁGINA COMPLETA" : paper.fit === "width" ? "AJUSTAR AL ANCHO" : "AJUSTAR"; tip: text ? "" : "Al ancho o la página completa"
+                    onToggled: face.app.actions.act(paper.fit === "width" ? "fit:page" : "fit:width")
+                }
+                Do { visible: parent.plain && strip.width >= 520 && face.app.paged && face.doc.canEdit; icon: "pages"; tip: "Organizar páginas  ·  O"; act: "arrange" }
                 Do { visible: parent.plain && face.app.paged && face.doc.canEdit; icon: "marker"; tip: "Anotar  ·  A"; act: "annotate" }
+                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "moon"; on: face.app.night; tip: "Papel oscuro  ·  N"; act: "night" }
+                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "twoPages"; lit: false; on: paper.pairs; tip: "Dos páginas  ·  D"; act: "pairs" }
                 Do { visible: parent.plain && face.app.texted && writer.markdown; icon: "eye"; on: writer.preview; tip: "Ver cómo queda"; act: "preview" }
                 Do { visible: (face.doc.undoable || (face.app.texted && writer.undoable)) && strip.width >= (parent.plain ? 560 : 900); icon: "undo"; tip: "Deshacer  ·  Ctrl+Z"; act: "undo" }
                 Do { visible: face.app.dirty && (parent.plain || strip.width >= 900); accent: true; label: "GUARDAR"; tip: "Ctrl+S"; act: "save" }
@@ -254,19 +309,17 @@ Item {
         Field {
             id: files
             visible: face.home
+            Component.onCompleted: face.app.listing.loose = true
             anchors.fill: parent; anchors.topMargin: well.inset; anchors.margins: 1
             app: face.app
-            pad: 8; centered: false; cardW: Math.max(120, width - 16); cardH: 68; rowGap: 4; titleH: 34; groupGap: 10
+            pad: 4; centered: false; cardW: Math.max(120, width - 16); cardH: 74; rowGap: 4; titleH: 0; groupGap: 0
             cell: Component { Slot { id: slot; field: files; MatchRow { app: face.app; entry: slot.entry } } }
-            heading: Component {
-                Text { required property var modelData; visible: modelData.title !== ""; x: modelData.x + 4; y: modelData.y + 8; text: modelData.title.toUpperCase(); color: Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-            }
         }
         Column {
             visible: face.home && face.app.listing.ready && !face.app.listing.total
             anchors.centerIn: parent; spacing: 6; width: parent.width - 40
-            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: face.app.query ? "SIN RESULTADOS" : "AÚN NO HAY DOCUMENTOS"; size: 40; color: Theme.creamA(0.7) }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.app.query ? "Prueba con otra palabra" : "Lo que guardes en Descargas, Documentos o el Escritorio sale aquí"; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
+            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: face.app.query ? "SIN RESULTADOS" : face.app.listing.today ? "HOY NO HAS ABIERTO NINGUNO" : "AÚN NO HAY DOCUMENTOS"; size: 40; color: Theme.creamA(0.7) }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.app.query ? "Prueba con otra palabra" : face.app.listing.today ? "" : "Lo que guardes en Descargas, Documentos o el Escritorio sale aquí"; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
         }
         Paper {
             id: paper
@@ -307,8 +360,13 @@ Item {
     // ── right: summary ──
     Item {
         visible: face.showHub
-        x: face.width - face.margin - face.hubW; y: face.topY; width: face.hubW; height: face.height - y - 28
-        Head { width: parent.width; label: "RESUMEN" }
+        x: face.width - face.margin - face.hubW; y: face.topY; width: face.hubW; height: face.height - y - face.foot
+        Head {
+            width: parent.width; label: "RESUMEN"; z: 5
+            info: face.home ? "Un clic abre el documento; el botón de la derecha de cada fila lo muestra en Colección. Arriba filtras por tipo o solo los que abriste hoy; a la izquierda, por carpeta. Esc cierra."
+                : face.app.sheeted ? "Flechas: celda · Ctrl+F: buscar, Intro: siguiente · + − : tamaño · Ctrl+C: copiar la celda · F11: pantalla completa · Esc: volver"
+                : "RePág AvPág: página · Ctrl+F: buscar, Intro: siguiente · + − : tamaño · W: al ancho · P: página completa · D: dos páginas · N: papel oscuro · A: anotar · O: organizar páginas · Ctrl+C: copiar · F11: pantalla completa · Esc: volver"
+        }
         Hub { app: face.app; sortName: face.sortName; page: paper.page; y: 34; width: parent.width; height: parent.height - 34 }
     }
     Rectangle {
