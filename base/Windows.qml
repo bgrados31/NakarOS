@@ -24,7 +24,7 @@ Scope {
     property var activeIcon: null
     property string activeUuid: ""
     property var openIds: []
-    property var list: []       // all: {row, app, title, icon, active, minimized, waiting, uuid, desktops, allDesktops, keepAbove, maximized, fullscreen, geometry, screenGeometry}
+    property var list: []       // all: {row, app, title, icon, active, minimized, waiting, uuid, pid, desktops, allDesktops, keepAbove, maximized, fullscreen, geometry, screenGeometry}
     property var mruOrder: []   // most recently used order (UUIDs)
     readonly property var mru: {
         const byId = {}
@@ -116,6 +116,7 @@ Scope {
                 minimized: has(i, T.IsMinimized),
                 waiting: has(i, T.IsDemandingAttention),
                 uuid: String(tasks.data(i, T.WinIdList)?.[0] ?? ""),
+                pid: Number(tasks.data(i, T.AppPid) ?? 0),
                 desktops: desktops,
                 allDesktops: has(i, T.IsOnAllVirtualDesktops),
                 keepAbove: has(i, T.IsKeepAbove),

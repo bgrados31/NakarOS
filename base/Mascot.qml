@@ -640,7 +640,8 @@ Scope {
     property string downloads: ""
     Process { running: true; command: ["xdg-user-dir", "DOWNLOAD"]; stdout: StdioCollector { onStreamFinished: { const d = text.trim(); root.downloads = d && d !== Quickshell.env("HOME") ? d : "" } } }
     function got(name, path) { landedFiles = landedFiles.filter(f => Date.now() - f.time < 86400000).concat([{name: name, path: path, time: Date.now()}]).slice(-50); moment("download", [name.length > 38 ? name.slice(0, 24) + "…" + name.slice(-11) : name], {every: 20000, act: "point", buttons: [{id: "open", text: qsTr("Open"), main: true}, {id: "show", text: qsTr("Show where it is")}], then: k => { Quickshell.execDetached(k === "open" ? ["xdg-open", path] : [nakar.bin, "show", path]); quietDown() }}) }
-    Versions { brain: root }
+    readonly property alias versions: versions
+    Versions { id: versions; brain: root }
     Process {
         id: disk
         command: ["df", "-B1", "--output=avail,size", Quickshell.env("HOME")]

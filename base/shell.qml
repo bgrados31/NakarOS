@@ -31,6 +31,8 @@ ShellRoot {
         readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
         readonly property alias mode: mode                  // light, dark, or by time of day
         readonly property alias finder: finder              // launcher search: text, results, open…
+        readonly property alias appSound: appSound          // the sound of each app: playing, volume, muted
+        readonly property var versions: mascot.versions     // NakarOS itself: current, now (what there is to install)
         readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
         property bool panelOpen: false                      // a panel is open
         property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook"
@@ -130,6 +132,7 @@ ShellRoot {
     Bin { id: trash; bin: root.nakar.bin }
     Service { id: service }
     System { id: system; service: service }
+    AppSound { id: appSound; sound: system.sound; apps: apps }
     Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops }
     Alarms { id: alarms; notices: notices; clock: clock; bin: root.nakar.bin }
     Mode { id: mode; clock: clock }
@@ -220,7 +223,7 @@ ShellRoot {
                 WidgetSlot {
                     required property string modelData
                     use: modelData; nakar: root.nakar; screen: display.modelData; free: display.free
-                    onMenu: (use, x, y) => { const p = widgets.spot(place, free.width, free.height); desktopMenu.openWidget(use, p.x + x + free.x, p.y + y + free.y) }
+                    onMenu: (use, x, y) => { const k = theme.scaling(display.modelData), p = widgets.spot(place, free.width / k, free.height / k); desktopMenu.openWidget(use, p.x * k + x + free.x, p.y * k + y + free.y) }
                 }
             }
         }

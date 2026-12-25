@@ -77,6 +77,14 @@ Item {
         usage = u; uses.setText(JSON.stringify(u))
     }
 
+    // Close all the windows of an app; `force`, end it without asking (the engine of Activity, which refuses with what holds the session)
+    function quit(id, force) {
+        const w = groups[id] ?? []
+        if (!force) { for (const x of w) windows.closeUuid(x.uuid); return }
+        const pids = w.map(x => x.pid).filter((p, i, l) => p > 1 && l.indexOf(p) === i)
+        if (pids.length) Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$2" | exec "$1" activity', "sh", bin, JSON.stringify({do: "close", pids: pids, force: true})])      // untranslated
+    }
+
     // The one the person uses for something ("browser", "terminal", "mail", "music"…), as chosen in Settings: cb(app), or null if there is none
     function usual(what, cb) { asked = asked.concat([{what: what, cb: cb}]); if (!chosen.running) chosen.running = true }
     property var asked: []

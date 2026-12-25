@@ -23,8 +23,9 @@ Item {
         readonly property var outputs: [{id: 1, name: "Altavoces", current: out === 1}, {id: 2, name: "Auriculares de Ana", current: out === 2}]
         readonly property var inputs: [{id: 3, name: "Micrófono interno", current: true}]
         function pickOutput(id) { out = id } function pickInput(id) {}
-        property var streams: [{id: 7, name: "Reproductor", icon: "", volume: .9, muted: false}, {id: 8, name: "Firefox", icon: "", volume: .45, muted: false}]
+        property var streams: [{id: 7, name: "Reproductor", icon: "", program: "player", volume: .9, muted: false}, {id: 8, name: "Firefox", icon: "", program: "firefox", volume: .45, muted: false}]
         function setStream(id, v) { streams = streams.map(s => s.id === id ? Object.assign({}, s, {volume: v}) : s) }
+        function muteStream(id, on) { streams = streams.map(s => s.id === id ? Object.assign({}, s, {muted: on}) : s) }
     }
     readonly property QtObject brightness: QtObject { property bool present: true; property real level: .7; function set(v) { level = Math.max(.01, Math.min(1, v)) } }
     readonly property QtObject battery: QtObject { property bool present: true; property real level: .64; property bool charging: false; property bool filling: charging; property real left: 9300 }
@@ -51,6 +52,8 @@ Item {
         function position() { return at } function seek(s) { at = s } function toggle() { playing = !playing } function next() { title = "Bruma" } function previous() { title = "Alba" } function raise() { root.did("raise") }
     }
     property var tray: []
+    readonly property QtObject load: QtObject { property bool present: true; property real cpu: .23; property real memory: .41; property int temperature: 52; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
+    readonly property QtObject about: QtObject { property string user: "ana"; property string kernel: "7.3.1" }
     readonly property QtObject night: QtObject { property bool present: true; property bool on: false; property int temperature: 4500; property string from: ""; property string to: ""; function toggle() { on = !on } function set(t) { on = true; temperature = t } }
     readonly property QtObject awake: QtObject { property bool present: true; property bool on: false; function toggle() { on = !on } }
     readonly property QtObject clipboard: QtObject {
@@ -61,6 +64,6 @@ Item {
     readonly property QtObject session: QtObject { property var can: ({suspend: true, hibernate: false, lock: true}); function go(what) { root.did("session", what) } }
     function snapshot() {
         return {sound: sound.present, volume: Math.round(sound.volume * 100), muted: sound.muted, out: sound.out, brightness: Math.round(brightness.level * 100), battery: battery.present, wifi: network.wifi, network: network.name, wrong: network.wrong, scan: network.scan,
-            bluetooth: bluetooth.on, devices: bluetooth.connected.map(d => d.name), media: media.title, playing: media.playing, at: Math.round(media.at), night: night.on, awake: awake.on, profile: power.profile, clips: clipboard.entries.map(e => e.id), log: log}
+            bluetooth: bluetooth.on, devices: bluetooth.connected.map(d => d.name), media: media.title, playing: media.playing, at: Math.round(media.at), night: night.on, awake: awake.on, profile: power.profile, clips: clipboard.entries.map(e => e.id), watching: load.watchers, streams: sound.streams, log: log}
     }
 }

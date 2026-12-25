@@ -27,7 +27,8 @@ Scope {
     component Topic: Socket {
         id: topic
         required property string name
-        path: root.path; connected: root.there
+        property bool wanted: true
+        path: root.path; connected: root.there && wanted
         onConnectionStateChanged: if (connected) { write("subscribe " + name + "\n"); flush() }
         parser: SplitParser { onRead: line => { try { const s = Object.assign({}, root.state); s[topic.name] = JSON.parse(line); root.state = s } catch (e) {} } }
     }
@@ -37,6 +38,8 @@ Scope {
     Topic { name: "awake" }
     Topic { name: "session" }
     Topic { name: "leaving" }
+    property bool measuring: false      // the load is measured only while somebody looks at it
+    Topic { name: "load"; wanted: root.measuring }
     Socket {
         id: caller
         property var pending: []

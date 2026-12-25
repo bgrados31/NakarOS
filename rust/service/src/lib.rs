@@ -3,6 +3,7 @@ mod brightness;
 mod clipboard;
 mod curtain;
 mod desktop;
+mod load;
 mod network;
 mod notifications;
 mod power;
@@ -66,6 +67,7 @@ struct Service {
     bright: Topic,
     awake: Topic,
     sess: Topic,
+    load: load::Load,
     curtain: curtain::Curtain,
     backlight: brightness::Controller,
     desk: Arc<Mutex<desktop::State>>,
@@ -112,6 +114,9 @@ impl Service {
             let mut parts = line.trim().splitn(3, ' ');
             let (verb, name) = (parts.next(), parts.next().unwrap_or(""));
             if verb == Some("subscribe") {
+                if name == "load" {
+                    self.load.wake();
+                }
                 return match name {
                     "network" => &self.net,
                     "nightlight" => &self.light,
@@ -119,6 +124,7 @@ impl Service {
                     "brightness" => &self.bright,
                     "awake" => &self.awake,
                     "session" => &self.sess,
+                    "load" => &self.load.topic,
                     "leaving" => &self.curtain.topic,
                     _ => return Ok(()),
                 }
@@ -222,6 +228,7 @@ fn run(without_notices: bool) -> Result<()> {
         bright,
         awake,
         sess,
+        load: Default::default(),
         curtain: Default::default(),
         backlight,
         desk,

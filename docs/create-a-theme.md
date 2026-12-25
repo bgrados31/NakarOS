@@ -19,7 +19,7 @@ Themes are customized piece by piece:
 |---|---|
 | Colors, font, corner radius | `theme.json`: `colors`, `font`, `radius` |
 | Bar and dock placement | `theme.json`: `layout`. Size 0 hides them |
-| Custom bar, dock, launcher, switcher, or overview | A QML file in your theme, referenced in `views` (`bar`, `dock`, `launcher`, `switcher`, `overview`). Start by copying from `base/neutral/` |
+| Custom bar, dock, launcher, switcher, overview, or something moving over the wallpaper | A QML file in your theme, referenced in `views` (`bar`, `dock`, `launcher`, `switcher`, `overview`, `scene`). Start by copying from `base/neutral/` |
 | Wallpaper | `theme.json`: `wallpaper`, an image inside the theme folder |
 | Add a widget | `theme.json`: `widgets` |
 | Nako's home and lines (the mascot) | `theme.json`: `mascot` |
@@ -60,9 +60,9 @@ To share it with everyone, see [The gallery](gallery.md).
 | `colors` | `surface` (bar and panel background), `raised` (cards), `text`, `muted` (secondary text), `accent`, `onAccent` (text over accent), and `line` (borders). Only these seven, formatted as `#rrggbb` |
 | `font`, `fonts` | Font family name, and any `.ttf` or `.otf` files bundled with the theme |
 | `radius` | Corner radius, from 0 to 40 |
-| `design` | Optional: the width of the screen the theme was drawn for, such as `1920`. On any other screen the `size` and `reach` of `layout` grow or shrink with it, and the views scale what they draw by `nakar.theme.scaling(screen)`. Without it, sizes are the same everywhere |
+| `design` | Optional: the width of the screen the theme was drawn for, such as `1920`. On any other screen the `size` and `reach` of `layout` grow or shrink with it, and so do the widgets, whose places and sizes are in pixels of the drawing; the views scale what they draw by `nakar.theme.scaling(screen)`. Without it, sizes are the same everywhere |
 | `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
-| `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`: a `.qml` file at the theme root |
+| `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`, `scene`: a `.qml` file at the theme root. `scene` is what the theme draws over the wallpaper and under everything else (an entrance, snow): it fills the screen, takes no clicks, and should keep nothing visible while it has nothing to show |
 | `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
 | `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
@@ -194,7 +194,8 @@ Keep what a widget does in one file and how it looks in another. Any theme that 
 
 `Widget` receives `nakar`, `options`, and `place`, and the face receives the whole widget as `required property var w`: `w.text`, `w.save()`, `w.nakar`, `w.options`.
 `WidgetCard` provides a background styled with the theme's shape and colors (`c` holds the colors and `family` holds the font); a face can choose not to use it.
-If a widget needs keyboard input, declare `readonly property bool keys: true`.
+If a widget needs keyboard input, declare `readonly property bool keys: true`. One with gaps declares `property Region hit` (in pixels of the screen): clicks outside it go to
+the wallpaper. The right button opens the menu to move or hide it, except over the parts of the widget that use that button themselves.
 
 To restyle a widget from another source, declare it in `theme.json`. If your face fails to load, the widget's own face is used instead:
 
@@ -312,15 +313,18 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 
 - `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme, `scaling(screen)` when the theme declares `design` (1 otherwise)
 - `nakar.prefs`: live Settings preferences (`bar`, `dock`, `desktop`, `appearance`, `notifications`, `level`, `animations`, `fontScale`, `transparency`, `rotateEnabled`). In `theme.json`, `"supports": [...]` declares which preferences the theme honors so Settings hides unsupported ones
-- `nakar.windows`: `list` (each with `row`, `app`, `title`, `icon`, `active`, `minimized`, `waiting`, `uuid`, `desktops`, `allDesktops`), `mru`, `toggle(row)`,
+- `nakar.windows`: `list` (each with `row`, `app`, `title`, `icon`, `active`, `minimized`, `waiting`, `uuid`, `pid`, `desktops`, `allDesktops`), `mru`, `toggle(row)`,
   `activate(row)`, `activateUuid(uuid)`, `minimize(row)`, `close(row)`, `closeUuid(uuid)`, `moveToDesktop(row, id)`, `arrange("left")` and other positions, `overview()`, `showDesktop()`, `activeTitle`, `activeIcon`.
   `thumb` is a component that previews a window (pass `uuid` and `nakar`; uses live PipeWire or on-demand capture, with zero idle cost)
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
-- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)`, `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`. For the
+- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)`, `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). For the
   dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting}` for each; `windows` contains
   entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
+- `nakar.appSound`: the sound of each app, by the same IDs: `playing(id)`, `volume(id)`, `muted(id)`, `setVolume(id, v)`, `setMuted(id, on)`. What the app plays later follows what was chosen
 - `nakar.finder`: the launcher search engine. Write to `text` and read `results`; `open(result)`, `reveal(result)`, `recent`
 - `nakar.trash`: `count`, `open()`, `empty()` (for good: ask the person first), `folder`, and the signals `thrown()` and `emptied()`
+- `nakar.versions`: NakarOS itself: `current`, and `now` with what there is to install (`state` is `available`, `ready`…, and `to` its number)
+- `nakar.captureApi.folder`: where screenshots are kept
 - `nakar.system`: the computer. See [its own table](#the-computer-nakarsystem)
 - `nakar.sky`: current weather, if the user has selected a city. `placed`, `present`, `now` (`degrees`, `sensation`, `sky`, `night`, `wind`, `humidity`, `rain`, `hours`, `days`, `place`),
   `icon(sky, night)`, `word(sky, night)`, `hour(h)`, `find(text, list => …)`, `choose(place)`, `forget()`. `sky` is `clear`, `lights`, `clouds`, `fog`, `rain`, `snow`, or `storm`
@@ -342,7 +346,7 @@ Always check `present`: not every computer has every device. Levels range from 0
 
 | Component | Read | Actions |
 |---|---|---|
-| `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)` |
+| `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)`, `muteStream(id, on)` |
 | `brightness` | `present`, `level` | `set(v)` |
 | `battery` | `present`, `level`, `charging` (plugged in), `filling` (and gaining charge, not held at its limit), `left` (seconds; 0 if unknown) | |
 | `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options` | `set(profile)` |
@@ -352,6 +356,8 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `night` (night light) | `present`, `on`, `temperature`, `from` and `to` (its hours; empty if it is on all the time) | `toggle()`, `set(temperature)` |
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |
+| `load` (how busy it is) | `present`, `cpu`, `memory`, `temperature` (of the processor, in degrees; 0 if unknown) | `watch("my name", true)` starts measuring every two seconds, and `false` stops: only while it can be seen |
+| `about` | `user`, `kernel` | |
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
 | `tray` | A list of icons for background apps | |
 

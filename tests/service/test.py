@@ -159,6 +159,15 @@ before=ticks()
 time.sleep(3)
 print("CPU %.2f%%"%((ticks()-before)*100/os.sysconf("SC_CLK_TCK")/3),*[l for l in (proc/"smaps_rollup").read_text().splitlines() if l.startswith(("Rss:","Pss:"))])
 assert (home/"calls").read_text()==initial
+# The load of the computer is measured only while somebody looks
+def threads(): return len(list((proc/"task").iterdir()))
+quiet=threads()
+busy=connect("load")
+frame=until(busy,lambda f:f and f["present"])
+assert 0<=frame["cpu"]<=1 and 0<frame["memory"]<1 and frame["temperature"]>=0, frame
+assert threads()>quiet
+busy.close()
+wait(lambda: threads()<=quiet)
 mock.terminate();mock.wait()
 until(net,lambda f:not f["wifi"]["present"])
 p.terminate();p.wait()

@@ -1,4 +1,5 @@
 // Screenshot and screen recording controller. Uses `nakar desktop capture` (ScreenShot2) and `nakar record`.
+import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -28,6 +29,8 @@ Scope {
     property bool recordFinished: false
     property int recordSeconds: 0
     property string recordPath: ""
+
+    readonly property string folder: String(StandardPaths.writableLocation(StandardPaths.PicturesLocation)).replace("file://", "") + "/Capturas"      // where they are kept
 
     // Corner thumbnail after capturing or recording
     property var toast: null               // {kind, path, width, height, saved, copied, msg}

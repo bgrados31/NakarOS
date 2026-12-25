@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
@@ -39,8 +40,9 @@ Item {
         function pickOutput(id) { Pipewire.preferredDefaultAudioSink = root.nodes.find(n => n.id === id) ?? null }
         function pickInput(id) { Pipewire.preferredDefaultAudioSource = root.nodes.find(n => n.id === id) ?? null }
         // what is playing now, app by app
-        readonly property var streams: root.playing.map(n => ({id: n.id, name: n.properties?.["application.name"] || root.nodeName(n), icon: n.properties?.["application.icon-name"] || "", volume: n.audio?.volume ?? 0, muted: n.audio?.muted ?? false}))
+        readonly property var streams: root.playing.map(n => ({id: n.id, name: n.properties?.["application.name"] || root.nodeName(n), icon: n.properties?.["application.icon-name"] || "", program: n.properties?.["application.process.binary"] || n.properties?.["application.id"] || "", volume: n.audio?.volume ?? 0, muted: n.audio?.muted ?? false}))
         function setStream(id, v) { root.level(root.playing.find(n => n.id === id), v) }
+        function muteStream(id, on) { const n = root.playing.find(n => n.id === id); if (n?.audio) n.audio.muted = on }
     }
     readonly property QtObject brightness: QtObject {
         readonly property var data: root.service.state.brightness ?? ({})
@@ -139,6 +141,23 @@ Item {
         function raise() { if (player?.canRaise) player.raise() }
     }
     readonly property var tray: SystemTray.items.values
+
+    // ── how busy it is: measured every two seconds, only while somebody watches ──
+    readonly property QtObject load: QtObject {
+        readonly property var data: root.service.state.load ?? ({})
+        readonly property bool present: data.present === true
+        readonly property real cpu: data.cpu ?? 0
+        readonly property real memory: data.memory ?? 0
+        readonly property int temperature: data.temperature ?? 0        // of the processor, in degrees; 0 if it does not say
+        property var watchers: []
+        function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
+    }
+    Binding { target: root.service; property: "measuring"; value: root.load.watchers.length > 0 }
+    readonly property QtObject about: QtObject {
+        readonly property string user: Quickshell.env("USER") ?? ""
+        readonly property string kernel: (/^[\d.]+/.exec(kernelFile.text()) ?? [""])[0]
+    }
+    FileView { id: kernelFile; path: "/proc/sys/kernel/osrelease"; blockLoading: true; printErrors: false }
 
     // ── handled by `nakar service` ──
     readonly property QtObject night: QtObject {
