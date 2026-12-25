@@ -25,14 +25,14 @@ Item {
     }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 3; color: card.tier }
     Item {
-        anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: parent.width - 72; height: parent.height - (card.where ? 82 : 70)
-        scale: card.lit ? 1.06 : 1
+        anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: parent.width - 72; height: Math.max(24, parent.height - (card.where ? 92 : 80))
+        scale: card.lit ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         Image { id: thumb; anchors.fill: parent; fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true; mipmap: true; sourceSize.height: 200; source: card.app.listing.picture(card.entry) }
         VIcon { visible: thumb.status !== Image.Ready; anchors.centerIn: parent; name: card.entry.icon; size: Math.min(40, parent.height); color: card.lit ? Theme.white : Theme.cream }
     }
     Column {
-        x: 12; width: parent.width - 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; spacing: 2
+        x: 12; width: parent.width - 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; spacing: card.where !== "" ? 2 : 4
         Text { width: parent.width; elide: Text.ElideMiddle; text: card.entry.name; color: Theme.white; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.DemiBold }
         Text { visible: card.where !== ""; width: parent.width; elide: Text.ElideMiddle; text: card.where; color: Theme.creamA(0.5); font.family: Theme.ui; font.pixelSize: 10 }
         Text {
@@ -45,8 +45,8 @@ Item {
     Pick { id: pick; app: card.app; entry: card.entry; face: card }
     VIcon { visible: !!card.entry.locked; x: 10; y: 8; name: "lock"; size: 12; color: Theme.violet }
     Rectangle {
-        visible: card.app.mode !== "home"
-        x: parent.width - 24; y: 11; width: 12; height: 12; rotation: 45
+        visible: card.app.mode === "open" || (card.app.mode === "make" && (card.picked || card.lit))
+        x: parent.width - 24; y: 10; width: 12; height: 12; rotation: 45
         color: card.picked ? Theme.teal : mark.containsMouse ? Theme.fade(Theme.teal, 0.3) : "transparent"
         border.width: 1.5; border.color: card.picked || mark.containsMouse ? Theme.teal : Theme.creamA(0.45)
         Behavior on color { ColorAnimation { duration: 120 } }

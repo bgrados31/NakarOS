@@ -46,11 +46,11 @@ Item {
         Row {
             id: tools
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 14
-            TextField {
+            PackField {
                 id: search
                 visible: page.app.mode === "open" && !!page.app.pack.info
                 width: page.roomy ? 200 : 130; height: 28; anchors.verticalCenter: parent.verticalCenter
-                hint: "Buscar"; icon: "search"
+                hint: "Buscar"
                 onTextChanged: page.app.query = text
                 onAccepted: page.app.refocus(true); onCancelled: { text = ""; page.app.refocus(); }
                 Connections { target: page.app; function onQueryChanged() { if (search.text !== page.app.query) search.text = page.app.query; } }
@@ -58,7 +58,7 @@ Item {
             }
             Chips {
                 visible: page.roomy && page.app.mode !== "home"
-                width: 222; anchors.verticalCenter: parent.verticalCenter
+                width: 210; anchors.verticalCenter: parent.verticalCenter
                 options: [{ id: "name", label: "NOMBRE" }, { id: "size", label: "TAMAÑO" }, { id: "type", label: "TIPO" }]
                 current: page.app.sort.replace("-desc", "")
                 onPicked: id => page.app.sortByColumn(id)
@@ -66,11 +66,13 @@ Item {
             TextLink {
                 visible: page.app.mode === "open" && page.app.listing.total > 0
                 anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12
+                color: hovered ? Theme.teal : Theme.creamA(0.7)
                 text: page.app.sel.count === page.app.listing.total ? "QUITAR" : "ELEGIR TODO"
                 onClicked: page.app.sel.count === page.app.listing.total ? page.app.sel.clear() : page.app.sel.all()
             }
             TextButton { visible: page.app.mode === "home"; height: 30; text: page.roomy ? "ABRIR UN PAQUETE" : "ABRIR"; filled: true; onClicked: page.app.actions.act("openPack") }
-            TextButton { id: add; visible: page.app.mode !== "open"; height: 30; text: page.app.mode === "make" ? "AÑADIR" : page.roomy ? "COMPRIMIR ARCHIVOS" : "COMPRIMIR"; onClicked: page.app.menu.openFrom(add, Menus.source(page.app), true) }
+            TextButton { id: addHome; visible: page.app.mode === "home"; height: 30; text: page.roomy ? "COMPRIMIR ARCHIVOS" : "COMPRIMIR"; onClicked: page.app.menu.openFrom(addHome, Menus.source(page.app), true) }
+            ActionButton { id: addMake; visible: page.app.mode === "make"; height: 32; text: "AÑADIR"; onClicked: page.app.menu.openFrom(addMake, Menus.source(page.app), true) }
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.creamA(0.12) }
     }
@@ -78,7 +80,7 @@ Item {
         id: field
         app: page.app
         anchors.fill: parent; anchors.topMargin: head.height
-        pad: 6; headroom: 14; footroom: 14
+        pad: 6; headroom: 18; footroom: 14
         readonly property int most: Math.max(80, width - 2 * pad)
         readonly property int fits: Math.max(1, Math.floor((most + 12) / (182 * page.app.zoom)))
         centered: false; boxColor: Theme.teal
@@ -88,7 +90,7 @@ Item {
         cell: page.rows ? rowSlot : cardSlot
         heading: page.app.mode === "home" ? title : null
         Component { id: cardSlot; Slot { id: c; field: page.field; ItemCard { app: page.app; entry: c.entry } } }
-        Component { id: rowSlot; Slot { id: r; field: page.field; ListRow { app: page.app; entry: r.entry; cols: Layout.plates(field.cardW) } } }
+        Component { id: rowSlot; Slot { id: r; field: page.field; ItemRow { app: page.app; entry: r.entry; cols: Layout.plates(Math.max(120, field.cardW - (page.app.mode === "home" ? 0 : 28))) } } }
         Component { id: title; Caption { required property var modelData; x: modelData.x; y: modelData.y; text: modelData.title.toUpperCase() + "  ·  " + modelData.count } }
     }
     Rectangle {
@@ -104,6 +106,6 @@ Item {
         anchors.centerIn: field; width: Math.min(field.width - 24, 480); spacing: 14
         visible: page.app.listing.ready && page.app.listing.total === 0
         EmptyPage { width: parent.width; title: page.app.emptyText[0] || "NADA POR AQUÍ"; line: page.app.emptyText[1] || "Abre un comprimido o suéltalo en esta ventana" }
-        TextButton { visible: page.app.pack.errorCode === "password"; anchors.horizontalCenter: parent.horizontalCenter; filled: true; text: "ESCRIBIR LA CONTRASEÑA"; onClicked: page.app.pack.load() }
+        ActionButton { visible: page.app.pack.errorCode === "password"; anchors.horizontalCenter: parent.horizontalCenter; primary: true; text: "ESCRIBIR LA CONTRASEÑA"; onClicked: page.app.pack.load() }
     }
 }

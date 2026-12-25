@@ -10,7 +10,7 @@ Item {
     property var pal: ({})               // the theme's colors: surface, raised, text, muted, accent
     property bool dark: false
     property string person: ""
-    property real radius: 20
+    property real radius: Theme.r(20)
     property size screen: Qt.size(1400, 788)
     readonly property real k: width / screen.width
     readonly property var clock: style && style.clock || ({})

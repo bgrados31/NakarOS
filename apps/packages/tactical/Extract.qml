@@ -25,9 +25,9 @@ SidePanel {
     }
     Caption { text: "EXTRAER EN" }
     PathField { app: panel.app; path: panel.app.target; onChosen: p => panel.app.setDest(p); onAsked: panel.app.actions.act("destPick") }
-    Check { width: parent.width; text: "EN UNA CARPETA NUEVA"; hint: "si trae varios"; tint: Theme.teal; checked: panel.app.prefs.get("smart"); onToggled: panel.app.actions.act("toggle:smart") }
-    Check { width: parent.width; text: "ABRIRLA AL ACABAR"; tint: Theme.teal; checked: panel.app.prefs.get("openAfter"); onToggled: panel.app.actions.act("toggle:openAfter") }
-    Check { width: parent.width; text: "TIRAR EL PAQUETE AL ACABAR"; tint: Theme.teal; checked: panel.app.prefs.get("trashAfter"); onToggled: panel.app.actions.act("toggle:trashAfter") }
+    Toggle { width: parent.width; text: "EN UNA CARPETA NUEVA"; hint: "si trae varios"; checked: panel.app.prefs.get("smart"); onToggled: panel.app.actions.act("toggle:smart") }
+    Toggle { width: parent.width; text: "ABRIRLA AL ACABAR"; checked: panel.app.prefs.get("openAfter"); onToggled: panel.app.actions.act("toggle:openAfter") }
+    Toggle { width: parent.width; text: "TIRAR EL PAQUETE AL ACABAR"; checked: panel.app.prefs.get("trashAfter"); onToggled: panel.app.actions.act("toggle:trashAfter") }
     Caption { text: "SI YA EXISTE" }
     Chips {
         width: parent.width; perRow: 2
@@ -39,9 +39,9 @@ SidePanel {
             id: acts
             width: parent.width; spacing: 6
             readonly property real each: (width - 12) / 3
-            TextButton { width: acts.each; text: "PROBAR"; enabled: !!panel.i && !panel.app.work.busy; onClicked: panel.app.actions.act("test") }
-            TextButton { id: add; width: acts.each; text: "AÑADIR"; enabled: panel.app.pack.canEdit && !panel.app.work.busy; onClicked: panel.app.actions.act("add") }
-            TextButton { width: acts.each; text: panel.n ? "BORRAR " + panel.n : "BORRAR"; enabled: panel.app.pack.canEdit && panel.n > 0 && !panel.app.work.busy; onClicked: panel.app.actions.act("remove") }
+            ActionButton { width: acts.each; text: "PROBAR"; enabled: !!panel.i && !panel.app.work.busy; onClicked: panel.app.actions.act("test") }
+            ActionButton { id: add; width: acts.each; text: "AÑADIR"; enabled: panel.app.pack.canEdit && !panel.app.work.busy; onClicked: panel.app.actions.act("add") }
+            ActionButton { width: acts.each; text: panel.n ? "BORRAR " + panel.n : "BORRAR"; danger: true; enabled: panel.app.pack.canEdit && panel.n > 0 && !panel.app.work.busy; onClicked: panel.app.actions.act("remove") }
         },
         TextLink { visible: !!panel.i && !panel.app.work.busy; text: "CONVERTIR O PONER CONTRASEÑA ›"; color: hovered ? Theme.white : Theme.teal; font.pixelSize: 12; onClicked: panel.app.actions.act("convert") },
         Text {

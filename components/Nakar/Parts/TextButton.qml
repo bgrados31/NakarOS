@@ -32,7 +32,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(implicitWidth, btn.width - 12); elide: Text.ElideRight
         text: Theme.phrase(btn.text)
-        font.family: Theme.ui; font.pixelSize: Theme.angular ? 13 : 14; font.weight: Theme.angular ? Font.Bold : 640; font.letterSpacing: Theme.angular ? 1.5 : 0
+        font.family: Theme.ui; font.pixelSize: Theme.angular ? 13 : 14; font.weight: Theme.angular ? Font.Bold : 640; font.letterSpacing: Theme.angular ? 1.5 : 0; font.capitalization: Theme.angular ? Font.AllUppercase : Font.MixedCase
         color: btn.filled ? Theme.redText : Theme.cream
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: btn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: btn.clicked() }

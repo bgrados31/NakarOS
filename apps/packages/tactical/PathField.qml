@@ -12,11 +12,11 @@ Row {
     function show() { field.text = Format.pretty(path, app.homeDir); field.input.cursorPosition = 0; }
     onPathChanged: show()
     Component.onCompleted: show()
-    TextField {
+    PackField {
         id: field
         width: parent.width - change.width - 6
         input.onEditingFinished: { const t = text.trim(), p = (t === "~" || t.startsWith("~/") ? row.app.homeDir + t.slice(1) : t).replace(/(.)\/+$/, "$1"); if (p.startsWith("/") && p !== row.path) row.chosen(p); row.show(); }
         onAccepted: row.app.refocus(); onCancelled: { row.show(); row.app.refocus(); }
     }
-    TextButton { id: change; height: field.height; text: "CAMBIAR"; onClicked: row.asked() }
+    ActionButton { id: change; height: field.height; text: "CAMBIAR"; onClicked: row.asked() }
 }

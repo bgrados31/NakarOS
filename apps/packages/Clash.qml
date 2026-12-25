@@ -16,5 +16,5 @@ Dialog {
     boxWidth: 520
     onChosen: act => { const cb = answer; answer = null; shown = false; if (cb) cb({ rule: act, all: rest }); }
     onClosed: { const cb = answer; answer = null; if (cb) cb(null); }
-    Check { visible: !box.single; width: parent.width; text: qsTr("Apply to all conflicts"); checked: box.rest; onToggled: box.rest = !box.rest }
+    Check { visible: !box.single; width: parent.width; text: qsTr("Apply to all conflicts"); checked: box.rest; tint: Theme.angular ? Theme.teal : Theme.red; onToggled: box.rest = !box.rest }
 }
