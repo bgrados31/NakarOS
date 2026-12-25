@@ -31,6 +31,10 @@ ipc desktops create "Trabajo"
 check "creates a second virtual desktop" '"name":"Trabajo"' ipc desktops list
 sleep .5
 D2=$(ipc desktops list | jq -r '.[] | select(.name=="Trabajo") | .id')
+# Going to another desktop, KWin gives the keyboard to its window: the overview has to have it again
+D1=$(ipc desktops list | jq -r '.[] | select(.current) | .id')
+ipc desktops change "$D2" >/dev/null; sleep .6; ipc desktops change "$D1" >/dev/null; sleep .8; key 1; sleep .3
+check "Esc still closes it after changing desktops" '"open":false' ipc overview status; key 125+15; sleep .8
 ipc desktops rename "$D2" "Proyectos"
 check "renames the virtual desktop" '"name":"Proyectos"' ipc desktops list
 sleep .5
