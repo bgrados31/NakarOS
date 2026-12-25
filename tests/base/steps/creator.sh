@@ -19,6 +19,9 @@ check "built-in ones are untouched" 'Los temas de fábrica no se cambian' sh -c 
 check "the active one cannot be deleted" 'Pon otro antes' sh -c "nakar desktop themes delete my-theme 2>&1"
 check "exports" '"ok":true' themes export my-theme $HOME/mine.nakartheme
 check "and imports under another name" '"id":"my-theme-2"' themes import $HOME/mine.nakartheme
+mkdir -p $T/tools; echo x >$T/tools/make.sh; jq '.pack={"needs":"99.0.0","without":["tools"]}' $T/theme.json >$HOME/t && cat $HOME/t >$T/theme.json; themes export my-theme $HOME/later.nakartheme >/dev/null
+no "its workshop stays at home" 'tools' bsdtar -tf $HOME/later.nakartheme
+check "and one for a later version says so" 'necesita una versión más nueva' sh -c "NAKAR_VERSIONS_DIR=$HOME/v; mkdir -p $HOME/v; echo 0.1.3 >$HOME/v/version; export NAKAR_VERSIONS_DIR; nakar desktop themes import $HOME/later.nakartheme 2>&1"
 no "without symlinks inside" . find $HOME/.local/share/nakar/themes/my-theme-2 -type l
 themes apply $NAKAR_DATA/themes/tide >/dev/null
 check "once left, it can be deleted" '"ok":true' themes delete my-theme

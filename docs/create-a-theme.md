@@ -47,6 +47,13 @@ replace its symlink with your own file.
 The file only carries what the theme changed. What it took as it was from a built-in theme is listed under `parts` (`from` and `list`),
 with `api: 2`, and is taken from the computer that opens it. That is how a theme with its own photo takes about 1 MB instead of 17.
 
+Two things a theme can say about its own file, in `theme.json`:
+
+    "pack": {"needs": "0.1.3", "without": ["docs", "tools"]}
+
+`needs` is the oldest version of NakarOS that can draw it: the ones before say so instead of opening it halfway. `without` are the folders
+that stay at home: the scripts that made the images, the notes, the tests.
+
 To share it with everyone, see [The gallery](gallery.md).
 
 **A theme can contain code**: only import themes from someone you trust. Imported themes are not activated until you explicitly select them.

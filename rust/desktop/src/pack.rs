@@ -148,6 +148,27 @@ pub(super) fn part_valid(n: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
+/// The version of this NakarOS, or nothing where it is not installed.
+fn own_version() -> String {
+    let dir = std::env::var_os("NAKAR_VERSIONS_DIR")
+        .filter(|d| !d.is_empty())
+        .map_or_else(|| PathBuf::from("/etc/nakar"), PathBuf::from);
+    fs::read_to_string(dir.join("version")).unwrap_or_default()
+}
+/// Whether `own` is `needed` or later. Without one of the two there is nothing to compare.
+fn reaches(own: &str, needed: &str) -> bool {
+    let number = |v: &str| {
+        v.trim()
+            .split('.')
+            .map(|n| n.parse::<u32>().ok())
+            .collect::<Option<Vec<_>>>()
+    };
+    match (number(own), number(needed)) {
+        (Some(o), Some(n)) => o >= n,
+        _ => true,
+    }
+}
+
 /// Saves the theme in `d` as `to`. The ending chooses the wrapping.
 pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
     ensure!(to.is_absolute(), t("Choose where to save it"));
@@ -170,6 +191,18 @@ pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
         v["api"] = json!(2);
         v["parts"] = json!({"from": from, "list": list});
     }
+    if kind == Kind::Theme && v["pack"]["needs"].is_string() {
+        // The versions before this one refuse it by its number, with a message, instead of drawing it halfway
+        v["api"] = json!(3);
+    }
+    // Its workshop: what made the theme and whoever wears it has no use for
+    left.extend(
+        v["pack"]["without"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|n| n.as_str().map(String::from)),
+    );
     kind.save(&root, &v)?;
     for n in names(d)? {
         let s = n.to_string_lossy();
@@ -298,8 +331,12 @@ pub(super) fn unpack(f: &Path) -> Result<Unpacked> {
         .context(t("That file isn’t a theme, a wallpaper or a lock screen"))?;
     let data = kind.read(&root)?;
     ensure!(
-        data["api"] == 1 || (kind == Kind::Theme && data["api"] == 2),
+        data["api"] == 1 || (kind == Kind::Theme && (data["api"] == 2 || data["api"] == 3)),
         t("That theme is for another version of NakarOS and can’t be used here")
+    );
+    ensure!(
+        reaches(&own_version(), data["pack"]["needs"].as_str().unwrap_or("")),
+        t("That theme needs a newer version of NakarOS")
     );
     valid_name(data["name"].as_str().unwrap_or(""))?;
     let code = code(&root, &data)?;
@@ -432,6 +469,13 @@ mod tests {
             assert!(code(d.path(), &json!({})).unwrap(), "{hidden}");
             fs::remove_file(d.path().join(hidden)).unwrap();
         }
+    }
+
+    #[test]
+    fn a_theme_says_from_which_version() {
+        assert!(reaches("0.1.3\n", "0.1.3") && reaches("0.2.0", "0.1.10"));
+        assert!(!reaches("0.1.9", "0.1.10") && !reaches("0.1.2", "0.1.3"));
+        assert!(reaches("", "0.1.3") && reaches("0.1.3", ""));
     }
 
     #[test]
