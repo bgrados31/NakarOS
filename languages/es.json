@@ -5778,7 +5778,10 @@
  "values": "datos",
  "Various artists": "Varios artistas",
  "Venezuela": "Venezuela",
- "Verified": "Verificados",
+ "Verified": {
+  "": "Verificados",
+  "one app": "Verificada"
+ },
  "Verified and sandboxed": "Verificada y aislada",
  "Verified only": "Solo verificados",
  "Verify when done": "Comprobarlo al acabar",
@@ -6351,5 +6354,19 @@
  "From: %1": "Desde: %1",
  "Search:": "Buscar:",
  "Offline": "Sin conexión",
- "Pick a playlist or search for a song": "Elige una lista o busca una canción"
+ "Pick a playlist or search for a song": "Elige una lista o busca una canción",
+ "Alternative to": "Equivalente a",
+ "Collections": "Colecciones",
+ "Compatible with .AppImage, .flatpakref, and .flatpak. Drop an .exe, .deb, or .rpm to see alternatives.": "Compatible con .AppImage, .flatpakref y .flatpak. Si sueltas un .exe, .deb o .rpm te mostramos su alternativa.",
+ "Description": "Descripción",
+ "Download %1": "Descarga de %1",
+ "Downloads once so you can browse and search even offline.": "Se descarga una vez y después puedes buscar aunque no tengas internet.",
+ "In your library": "En tu biblioteca",
+ "Installed in your user profile without administrator access or permission sandboxing. Non-free or insecure packages ask separately.": "Se instala en tu perfil de usuario sin administrador y sin aislamiento de permisos. Los paquetes no libres o inseguros piden confirmación aparte.",
+ "No description available.": "Sin descripción disponible.",
+ "Package marked as insecure.": "Paquete marcado como inseguro.",
+ "Showing results for": "Mostrando resultados para",
+ "Try another name or switch to All.": "Prueba otro nombre o cambia a Todo.",
+ "Update available": "Actualización disponible",
+ "Warning": "Aviso"
 }
