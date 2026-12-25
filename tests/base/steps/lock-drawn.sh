@@ -22,6 +22,32 @@ nakar desktop gallery lock theme:lost >/dev/null; check "one that says it failed
 lock lost; no "leaves the place to ours" '#0000ff' colour lost; check "which works" 'on the lock' echo "$(kill -0 $G && echo on the lock)"; stop
 echo 'Item { this is not a view }' >"$HOME/Broken.qml"; sed -i "s|^view=.*|view=$HOME/Broken.qml|" "$HOME/.config/kscreenlockerrc"
 lock broken; check "one that does not load, too" "the theme's view does not load; ours is used" cat "$OUT/broken.log"; kill -0 $G && ok "and the lock stays" || ko "and the lock stays" "it went away"; stop
+
+# ── the fingerprint reader, a made-up one: it only says what the real service would ──
+if python3 -c 'import dbus' 2>/dev/null; then
+    cat >"$HOME/reader.py" <<'E'
+import ctypes, re, time, dbus, dbus.service, dbus.lowlevel as low
+from dbus.mainloop.glib import DBusGMainLoop
+DBusGMainLoop(set_as_default=True)
+glib = ctypes.CDLL(re.search(r"/\S*libglib-2\.0\S*", open("/proc/self/maps").read())[0])
+bus = dbus.SessionBus(); mine = dbus.service.BusName("net.reactivated.Fprint", bus); path = "/net/reactivated/Fprint/Device/3"
+class Manager(dbus.service.Object):
+    @dbus.service.method("net.reactivated.Fprint.Manager", out_signature="o")
+    def GetDefaultDevice(self): return dbus.ObjectPath(path)
+manager = Manager(bus, "/net/reactivated/Fprint/Manager")
+def rest(seconds):
+    end = time.time() + seconds
+    while time.time() < end: glib.g_main_context_iteration(None, 0); time.sleep(.01)
+def say(iface, name, kinds, *what):
+    m = low.SignalMessage(path, iface, name); m.append(*what, signature=kinds); bus.send_message(m); bus.flush()
+def finger(on): say("org.freedesktop.DBus.Properties", "PropertiesChanged", "sa{sv}as", "net.reactivated.Fprint.Device", {"finger-present": on}, [])
+rest(4); finger(True); rest(.6); finger(False); say("net.reactivated.Fprint.Device", "VerifyStatus", "sb", "verify-no-match", False); rest(.5)
+E
+    nakar desktop gallery lock theme:plain >/dev/null; sed -i 's|^        finger: .*|        finger: true|; s|if (kind !== 0) {.*|if (kind !== 0) return|' "$LOCK/LockScreen.qml"
+    python3 "$HOME/reader.py" & R=$!; DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS lock finger; wait $R
+    check "a finger on the reader is told, and that it is not known" 'touching true.*touching false.*refused true' bash -c 'grep -o "DRAWN [tr].*" "$1" | tr "\n" " "' - "$OUT/finger.log"; stop
+else echo "  · no way to make up a fingerprint reader here: it was not tried"; fi
+
 nakar desktop gallery lock nakar:poster >/dev/null; no "choosing one of NakarOS puts the theme aside" . rc view
 
 # ── signing in ──

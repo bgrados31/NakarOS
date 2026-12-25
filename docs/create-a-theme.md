@@ -175,7 +175,8 @@ load, or says `failed`, the lock of NakarOS appears in its place, so the person 
 | `person`, `picture`, `host`, `people` | Who, their portrait (may be empty), the name of the computer, and how many people there are |
 | `now`, `since`, `twelve` | The time, when it was locked, and whether it is read in 12 hours |
 | `typed`, `checking`, `ready`, `wrong`, `said` | Characters typed; whether it is being checked; whether it can be entered without a password; whether the last one was wrong; what the system says |
-| `caps`, `keyboard`, `keyboardName`, `keyboards`, `finger` | Caps Lock, the layout in use and how many there are, and whether a fingerprint can be used |
+| `caps`, `keyboard`, `keyboardName`, `keyboards` | Caps Lock, the layout in use and how many there are |
+| `finger`, `touching` | Whether a fingerprint can be used, and whether a finger is on the reader right now (to animate the reading) |
 | `battery`, `music` | `{level, charging}` and `{title, artist, playing, progress, canPrevious, canNext}`, or `null` |
 | `session`, `canSleep`, `canRestart`, `canOff` | The kind of desktop, when signing in, and what the computer allows |
 | `quality`, `animated` | What the person asked for: respect them, as in any view |

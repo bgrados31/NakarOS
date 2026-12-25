@@ -27,6 +27,7 @@ QtObject {
     property string said: ""                // what to tell the person, already in their language
     property bool caps: false
     property bool finger: false             // there is a fingerprint reader waiting
+    property bool touching: false           // and a finger on it, right now
     signal refused(bool finger)
     signal granted()
 

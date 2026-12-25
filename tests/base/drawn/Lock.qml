@@ -11,5 +11,5 @@ Item {
     Text { anchors.centerIn: parent; font.pixelSize: 60; color: "white"; text: view.lock.text("HELLO") + " " + "•".repeat(view.lock.typed) }
     function say() { console.log("DRAWN", JSON.stringify({ place: lock.place, choice: lock.choice, hello: lock.text("HELLO"), person: lock.person !== "", typed: lock.typed, checking: lock.checking, host: lock.host })) }
     Component.onCompleted: say()
-    Connections { target: view.lock; function onTypedChanged() { view.say() } function onCheckingChanged() { view.say() } function onRefused(finger) { console.log("DRAWN refused", finger) } function onGranted() { console.log("DRAWN granted") } }
+    Connections { target: view.lock; function onTypedChanged() { view.say() } function onCheckingChanged() { view.say() } function onTouchingChanged() { console.log("DRAWN touching", view.lock.touching) } function onRefused(finger) { console.log("DRAWN refused", finger) } function onGranted() { console.log("DRAWN granted") } }
 }

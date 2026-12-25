@@ -263,7 +263,7 @@ Item {
         ignoreUnknownSignals: true
 
         function onFailed(kind) {
-            if (kind !== 0) { root.fingerAgain = true; if (facts.finger) facts.refused(true); return }
+            if (kind !== 0) { root.fingerAgain = true; if (facts.finger && !touch.item?.told) facts.refused(true); return }
             waitingWatchdog.stop()
             root.promptReady = false
             root.waiting = false
@@ -366,6 +366,8 @@ Item {
     }
     Loader { id: charge; active: root.faced; source: "Battery.qml" }
     Loader { id: tune; active: root.faced; source: "Music.qml" }
+    Loader { id: touch; active: root.faced && facts.finger; source: "Touch.qml" }
+    Connections { target: touch.item; function onMissed() { facts.refused(true) } }
     Facts {
         id: facts
         choice: root.hasCfg && config.choice ? String(config.choice) : ""
@@ -376,6 +378,7 @@ Item {
         now: root.now; twelve: root.hasCfg && /a/i.test(config.clockFormat || "")
         typed: root.field.text.length; checking: root.waiting; ready: root.noPasswordReady; wrong: root.statusError; said: root.statusMsg; caps: root.capsLockOn
         finger: !!root.auth && (Number(root.auth.authenticatorTypes) & 2) !== 0
+        touching: touch.item ? touch.item.on : false
         keyboard: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName ? String(kbSwitcher.layoutNames.shortName).toUpperCase() : ""
         keyboardName: kbSwitcher.layoutNames && kbSwitcher.layoutNames.longName ? String(kbSwitcher.layoutNames.longName) : ""
         keyboards: kbSwitcher.hasMultipleKeyboardLayouts ? 2 : 1
