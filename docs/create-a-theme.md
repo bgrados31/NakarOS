@@ -95,8 +95,15 @@ Each one is a `.qml` file at the theme root, and all are optional. They can shar
         property string kind         // "enter", "reload", or "leave"
         property string what         // when leaving: "shutdown", "reboot", or "logout"
         property bool ready          // when entering or loading: the desktop is already there behind
+        readonly property int fade: 260     // optional: milliseconds it takes to clear afterwards, 1000 at most
         signal done()                // you have finished
     }
+
+The desktop is covered with `surface` before the view is seen, and it clears afterwards. To do it your way (a circle that closes, a door), add:
+
+        readonly property bool curtain: true
+        property bool covered: false        // yours: nothing is seen behind any more, so the desktop can change
+        property bool closing: false        // you are told: uncover it, in the milliseconds of `fade`
 
 Emit `done()` as soon as you are finished: when leaving, the computer turns off right then; otherwise, the desktop appears. Any key or click skips
 it. If the view fails or takes too long, everything continues as if it did not exist, so do not leave anything important for it to do.

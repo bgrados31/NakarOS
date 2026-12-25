@@ -27,6 +27,7 @@ Scope {
     property color back: "#000000"           // the color of the theme it belongs to, which may not be here yet
     property string from: ""
     property int turn: 0
+    property bool curtained: false           // the view covers the screen by itself, and says when
     property string last: ""                 // the last one shown
 
     function play(kind, how, only, raw, folder) {
@@ -78,7 +79,7 @@ Scope {
         return !pending && play("reload", "", false, raw, folder)
     }
     Component.onCompleted: { theme.gate = gate; Qt.callLater(enter) }
-    Timer { running: root.now !== "" && !!root.theme.held; interval: 420; onTriggered: root.theme.release() }
+    Timer { running: root.now !== "" && !!root.theme.held; interval: root.curtained ? 1200 : 420; onTriggered: root.theme.release() }
 
     // ── before and after the desktop: the computer draws those by itself, from what is left prepared here ──
     readonly property string outside: known ? JSON.stringify([theme.source, theme.raw.moments?.boot, theme.raw.moments?.off, off[named(theme.source)]]) : ""
@@ -111,7 +112,7 @@ Scope {
     // It never stays: the most each one can last
     Timer { running: root.now !== "" && !root.over; interval: root.now === "leave" ? 6500 : 8000; onTriggered: root.finish() }
     // Already over and still here: something stopped it
-    Timer { running: root.now !== "" && root.over; interval: root.now === "leave" && !root.trying ? 12000 : 800; onTriggered: root.close() }
+    Timer { running: root.now !== "" && root.over; interval: root.now === "leave" && !root.trying ? 12000 : 1500; onTriggered: root.close() }
 
     FileView {
         id: prefs
