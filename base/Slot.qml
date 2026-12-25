@@ -41,7 +41,7 @@ PanelWindow {
     implicitHeight: Math.min(effectiveSize + reach, screen?.height ?? 9999)
 
     property bool revealed: false
-    readonly property bool keepShown: !autoHide || revealed || (name === "bar" && (nakar.panelOpen || nakar.notices.fresh.length > 0)) || (name === "dock" && nakar.launcherOpen)
+    readonly property bool keepShown: !autoHide || revealed || (name === "bar" && (nakar.panelOpen || nakar.notices.fresh.length > 0)) || (name === "dock" && nakar.launcherOpen) || view.item?.busy === true
     Timer { id: hideTimer; interval: 450; onTriggered: root.revealed = false }
 
     // the view asks for the keys while it has something open to type in: true takes them; "click" lets them go with a click outside
@@ -71,6 +71,7 @@ PanelWindow {
         nakar: root.nakar
         active: root.visible
         opacity: root.keepShown ? 1 : 0
+        visible: opacity > 0            // hidden, its buttons would still catch the pointer before the edge does
         enabled: root.keepShown
         Behavior on opacity { enabled: root.nakar.prefs.animations && root.nakar.quality !== "light"; NumberAnimation { duration: 160 } }
         HoverHandler {

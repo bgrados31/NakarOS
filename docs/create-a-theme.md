@@ -367,6 +367,9 @@ A bar or dock spans its entire edge with thickness `size`; windows do not overla
 `size` + 420, with the extra area floating above windows. Declaring `property Region hit` defines which regions accept pointer input while the rest passes clicks through:
 this is always required with `reach`, and also for a floating dock that does not span edge to edge.
 
+Auto-hide is handled by the base. A view that is in the middle of something the pointer may leave (an open menu, an icon being dragged) declares
+`readonly property bool busy` and stays on screen while it is `true`.
+
 The base launcher opens next to the neutral dock's launcher button. If a theme provides its own dock, it opens centered at the bottom; to place it elsewhere, provide `views.launcher`.
 
 The complete reference implementation is `themes/tide`, the built-in theme.
