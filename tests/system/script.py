@@ -243,9 +243,10 @@ if PART == "settings":
         settings("power", "apply", ac={"screenOffMin": 0, "suspendMin": 0})
     with subtest("And after restarting"):
         machine.shutdown(); machine.start(); greeter_ready(); photo("23-greeter", 6)
+        assert '"twelve":true' in machine.succeed("cat /var/lib/nakar/login/ana"), "The login screen does not know how Ana reads the time"
         assert machine.succeed("hostname").strip() == "perla", "The name is lost when restarting"
         assert "Madrid" in machine.succeed("readlink -f /etc/localtime"), "The time zone is lost when restarting"
-        log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); photo("24-english", 8)
+        log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); ana("nakar desktop ready", True); photo("24-english", 5)
         assert "LANG=en_US" in ana("systemctl --user show-environment"), "The language does not change when signing in again"
 print("MEMORY\n" + machine.succeed("free -m; ps -eo rss,comm --sort=-rss | head -20"))
 print("NOTICES\n" + ana("journalctl --user -b -p warning --no-pager -o cat | sort | uniq -c | sort -rn | cut -c1-240 | head -60"))

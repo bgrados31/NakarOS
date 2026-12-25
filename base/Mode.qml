@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Nakar.Parts as Parts
 
 Scope {
     id: root
@@ -14,10 +15,11 @@ Scope {
     property bool dark: false
     function set(mode) { chosen = mode; Quickshell.execDetached([bin, "mode", mode]) }
     function hours(night, day) { chosen = "auto"; from = night; to = day; Quickshell.execDetached([bin, "mode", "auto", night, day]) }
-    // Also tells the login screen whether to be light or dark
+    // Also tells the login screen whether to be light or dark, and to write the time as they read it
     function apply() { Quickshell.execDetached([bin, "mode", "apply"]) }
     function toggle() { set(dark ? "light" : "dark") }
     Connections { target: root.clock; enabled: root.chosen === "auto"; function onDateChanged() { root.apply() } }
+    Connections { target: Parts.LocalTime; function onChosenChanged() { root.apply() } }
     FileView {
         path: root.dir + "mode"
         printErrors: false; watchChanges: true; onFileChanged: reload()

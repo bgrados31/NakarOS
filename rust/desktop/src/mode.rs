@@ -54,12 +54,35 @@ fn write(p: &Path, data: &[u8]) -> Result<()> {
     t.persist(p)?;
     Ok(())
 }
-/// The login screen runs before the session and cannot read anyone's folder: this records whether light or dark.
+/// Whether they asked for 12 hours or 24, if they asked for anything (Settings writes it where KDE keeps it)
+fn twelve() -> Option<bool> {
+    let dir = std::env::var_os("XDG_CONFIG_HOME").map_or_else(
+        || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"),
+        PathBuf::from,
+    );
+    let text = fs::read_to_string(dir.join("plasma-localerc")).ok()?;
+    text.lines()
+        .skip_while(|l| l.trim() != "[Formats]")
+        .skip(1)
+        .take_while(|l| !l.starts_with('['))
+        .find_map(|l| l.strip_prefix("use24h="))
+        .map(|v| v.trim() == "false")
+}
+/// The login screen runs before the session and cannot read anyone's folder: this records whether light or dark, and how they read the time.
 /// The folder is created by the system (nix/nakaros.nix); if missing or unwritable, nothing happens.
 fn notify_input(m: &Mode) {
     let dir = std::env::var_os("NAKAR_INPUT")
         .map_or_else(|| PathBuf::from("/var/lib/nakar/login"), PathBuf::from);
-    let (Some(who), Ok(b)) = (glib::user_name().into_string().ok(), serde_json::to_vec(m)) else {
+    let Ok(mut said) = serde_json::to_value(m) else {
+        return;
+    };
+    if let Some(t) = twelve() {
+        said["twelve"] = t.into();
+    }
+    let (Some(who), Ok(b)) = (
+        glib::user_name().into_string().ok(),
+        serde_json::to_vec(&said),
+    ) else {
         return;
     };
     let p = dir.join(who);

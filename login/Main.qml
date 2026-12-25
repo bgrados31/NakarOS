@@ -11,15 +11,20 @@ Rectangle {
     property date now: new Date()
     // Matches whoever is logging in (written by `nakar mode`); if they have never logged in, dark at night
     property var chosen: ({mode: config.mode || "auto", night: "19:00", day: "07:00"})
+    // How they chose to read the time; undefined if they did not choose: then, as the language does
+    property var twelve
+    readonly property string usual: Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]ss|\s*t+$/g, "")
+    readonly property string clockFormat: twelve === undefined || twelve === /a/i.test(usual) ? usual : twelve ? (Qt.locale().name.startsWith("en") ? "h:mm AP" : "h:mm ap") : "H:mm"
     readonly property string hour: Qt.formatTime(now, "HH:mm")
     readonly property bool dark: chosen.mode === "dark" || chosen.mode === "auto" && (chosen.night > chosen.day ? hour >= chosen.night || hour < chosen.day : hour >= chosen.night && hour < chosen.day)
     function lookMode() {
         const user = people ? faces.itemAt(who) : null, factory = {mode: config.mode || "auto", night: "19:00", day: "07:00"}
-        if (!user) { chosen = factory; return }
+        if (!user) { chosen = factory; twelve = undefined; return }
+        twelve = undefined
         const x = new XMLHttpRequest()
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return
-            try { const m = JSON.parse(x.responseText); chosen = /^(light|dark|auto)$/.test(m.mode) ? {mode: m.mode, night: String(m.night || "19:00"), day: String(m.day || "07:00")} : factory } catch (e) { chosen = factory }
+            try { const m = JSON.parse(x.responseText); twelve = m.twelve; chosen = /^(light|dark|auto)$/.test(m.mode) ? {mode: m.mode, night: String(m.night || "19:00"), day: String(m.day || "07:00")} : factory } catch (e) { chosen = factory }
         }
         try { x.open("GET", "file://" + (config.modes || "/var/lib/nakar/login") + "/" + encodeURIComponent(user.login)); x.send() } catch (e) { chosen = factory }
     }
@@ -131,7 +136,7 @@ Rectangle {
         width: Math.min(380, root.width - 32); spacing: 24
         Column {
             visible: root.height >= 460; width: parent.width; spacing: 4
-            Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "#ffffff"; font { pixelSize: root.low ? 52 : 84; weight: Font.Bold } text: Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, "")); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
+            Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "#ffffff"; font { pixelSize: root.low ? 52 : 84; weight: Font.Bold } text: Qt.locale().toString(root.now, root.clockFormat); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
             Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "#ffffff"; font.pixelSize: 18; text: root.now.toLocaleDateString(Qt.locale(), Locale.LongFormat); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
         }
         Rectangle {
