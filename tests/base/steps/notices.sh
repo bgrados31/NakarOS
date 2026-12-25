@@ -23,3 +23,6 @@ Exec=touch $HOME/radio-open
 X
 ipc notices clear; sleep 1; notifies org.test.Radio '' 'En directo' 'Empieza ahora'; check "it pops up" '"fresh":1' ipc notices status
 ID=$(ipc notices status | jq -r '.ids[0] // empty'); ipc notices open "$ID" >/dev/null; check "a click opens the app that sent it" . ls "$HOME/radio-open"; check "and the notice is over" '"count":0' ipc notices status
+
+# Who keeps writing does not pile up on the screen, only in the list
+ipc notices clear; notifies Discord '' 'Marta' 'Uno'; notifies Discord '' 'Marta' 'Dos'; notifies Discord '' 'Hugo' 'Tres'; check "the last message of each one pops up, and the list has them all" '"count":3,"fresh":2' ipc notices status

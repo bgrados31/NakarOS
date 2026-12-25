@@ -310,6 +310,7 @@ Switching themes never requires modifying any app.
 | `shadow` | Shadow strength: 0 none, 1 normal, 2 double |
 | `title` | `height` from 34 to 56, and `align`, `center` or `left`. Applies only to apps without their own title bar |
 | `buttons` | Corner radius for title bar button backgrounds, from 0 to 15 |
+| `glass` | How the screen blurs what is behind see-through windows and views: `blur` from 1 to 15, `noise` from 0 to 14, `saturation` from 0 to 200 (100, the colors as they are). Without it, as KWin does or as the person chose |
 
 Frames are rendered once and cached, so they have zero ongoing cost. Diagonal chamfers are not possible here: KWin only clips rounded corners.
 
@@ -356,7 +357,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 - `nakar.system`: the computer. See [its own table](#the-computer-nakarsystem)
 - `nakar.sky`: current weather, if the user has selected a city. `placed`, `present`, `now` (`degrees`, `sensation`, `sky`, `night`, `wind`, `humidity`, `rain`, `hours`, `days`, `place`; and `dew`, `cover` (of clouds, %), `falling` (mm), `pressure` (hPa), `from` (where the wind comes from, degrees), `gusts`, `visibility` (metres), `uv`, `uvMax`, `sunrise` and `sunset` (minutes of the day), any of them `null` if unknown),
   `icon(sky, night)`, `word(sky, night)`, `hour(h)`, `find(text, list => …)`, `choose(place)`, `forget()`, `look()` (ask if it is old), `refresh()` (the person wants it now) and `busy` while it asks. `sky` is `clear`, `lights`, `clouds`, `fog`, `rain`, `snow`, or `storm`
-- `nakar.notices`: `list`, `fresh` (popups), `count`, `unseen`, `quiet`, `position` (`topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomRight`), `held`, `open(id)`,
+- `nakar.notices`: `list`, `fresh` (popups), `count`, `unseen`, `quiet`, `position` (`topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomRight`), `atOnce` (how many pop up, 3; bind it), `held`, `open(id)`,
   `act(id, action)`, `answer(id, text)`, `dismiss(id)`, `hide(id)`, `clear()`, `seen()`, `setQuiet(on)`, `quietFor(minutes)`, `quietTomorrow()` with `until` (when it ends, in milliseconds; 0 if it does not), `silence(appId, on)` with `silent` (the apps that do not pop up). Each notification has `id`, `app`, `title`, `body`, `icon`, `image`, `time` (milliseconds),
   `urgent`, `ms` (how long it pops up; 0, until it is answered), `actions` (`{id, text}`), `reply` (supports inline reply), `main` (it said what a click does), `own` (sent by the desktop itself), and `old` (from before a restart: it can only be read and dismissed).
   A click is `open(id)`: what the notification asks for or, if it did not say, the window of its app, which starts if it was closed. `opens(notice)` tells whether a click does anything. While `held` is true none of them goes away; afterwards each has the time it had left

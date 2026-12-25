@@ -16,6 +16,7 @@ Scope {
     property var quiets: []              // what the theme already tells in its own way: "battery"
     property var list: []                // newest to oldest: {id, app, appId, icon, title, body, image, time, urgent, actions, reply, sound, ms (how long it pops up; 0 until it is answered)}
     property var fresh: []               // currently popping up
+    property int atOnce: 3               // how many of them; the view may change it
     readonly property int count: list.length
     property bool manualQuiet: false     // manual state in state/nakar/notices
     readonly property var cfg: prefs ? prefs.notifications : ({
@@ -56,7 +57,7 @@ Scope {
         const full = Object.assign({app: qsTr("Clock"), appId: "org.nakar.clock", icon: "org.nakar.clock", image: "", time: Date.now(), main: true, reply: false, sound: false, own: true, ms: it.urgent ? 0 : timeoutMs}, it)
         mine[it.id] = answer
         list = [full].concat(list.filter(o => o.id !== it.id)); unseen++
-        if (!quiet || full.urgent) fresh = [full].concat(fresh.filter(o => o.id !== it.id)).slice(0, 3)
+        if (!quiet || full.urgent) fresh = [full].concat(fresh.filter(o => o.id !== it.id)).slice(0, atOnce)
         if (!full.urgent) waits.values = waits.values.filter(t => t.id !== it.id).concat([{id: it.id, ms: timeoutMs}])
     }
     function act(id, key) { const own = mine[id]; if (own) { delete mine[id]; drop(id); return own(key) } const a = find(id)?.actions.find(a => a.identifier === key); hide(id); if (a) a.invoke(); if (!find(id)?.resident) dismiss(id) }
@@ -144,7 +145,9 @@ Scope {
         const rest = list.filter(o => o.id !== it.id && !same(o))
         if (!n.transient) { list = [it].concat(rest).sort((a, b) => b.time - a.time).slice(0, 100); if (!kept && (!rest.length || rest.length === list.length - 1)) unseen++ }
         if (!kept && !calm && (!quiet || it.urgent)) {
-            fresh = [it].concat(fresh.filter(o => o.id !== it.id)).slice(0, 3)
+            // Somebody who keeps writing: the last message takes the place of the one before, unless the person is with it. The list has them all
+            const goes = o => o.id === it.id || !held && o.appId === it.appId && o.title === it.title && (!o.urgent || it.urgent)
+            fresh = [it].concat(fresh.filter(o => !goes(o))).slice(0, atOnce)
             if (it.ms) waits.values = waits.values.filter(t => t.id !== it.id).concat([{id: it.id, ms: it.ms}])
             if (wantSound) { lastSound = soundFor(n, entry); Sound.play(lastSound) }
         }

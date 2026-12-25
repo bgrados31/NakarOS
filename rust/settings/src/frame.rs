@@ -37,28 +37,50 @@ fn keys(m: &V) -> Vec<(&'static str, Option<String>)> {
         ("EdgeColor", color(&m["border"]["color"])),
         ("EdgeColorOff", color(&m["border"]["inactive"])),
         ("Buttons", number(&m["buttons"], 0.0, 15.0).map(text)),
+        // whether the glass of KWin is the theme's: without it, what the person chose there is not touched
+        ("Glass", m["glass"].is_object().then(|| "true".into())),
+    ]
+}
+
+/// How KWin blurs what is behind something see-through.
+fn glass(m: &V) -> Vec<(&'static str, Option<String>)> {
+    let whole = |v: &V, a: f64, b: f64| v.as_f64().map(|n| format!("{}", n.clamp(a, b).round()));
+    let g = &m["glass"];
+    vec![
+        ("BlurStrength", whole(&g["blur"], 1.0, 15.0)),
+        ("NoiseStrength", whole(&g["noise"], 0.0, 14.0)),
+        ("Saturation", whole(&g["saturation"], 0.0, 200.0)),
     ]
 }
 
 pub fn put(m: &V, session: Option<&Connection>) -> Result<V> {
     let path = config::config_dir().join("kwinrc");
     let before = fs::read_to_string(&path).unwrap_or_default();
-    let worn = |password: &str| {
+    let worn = |group: &str, key: &str| {
+        let group = format!("[{group}]");
         let mut inside = false;
         before.lines().find_map(|l| {
             if l.starts_with('[') {
-                inside = l.trim() == "[Nakar]";
+                inside = l.trim() == group;
                 return None;
             }
             l.split_once('=')
-                .filter(|(k, _)| inside && k.trim() == password)
+                .filter(|(k, _)| inside && k.trim() == key)
                 .map(|(_, v)| v.trim().to_string())
         })
     };
+    const BLUR: &str = "Effect-blur";
+    let mine = m["glass"].is_object() || worn("Nakar", "Glass").is_some();
     let changes: Vec<_> = keys(m)
         .into_iter()
-        .filter(|(k, v)| worn(k) != *v)
         .map(|(k, v)| ("Nakar", k, v))
+        .chain(
+            glass(m)
+                .into_iter()
+                .filter(|_| mine)
+                .map(|(k, v)| (BLUR, k, v)),
+        )
+        .filter(|(g, k, v)| worn(g, k) != *v)
         .collect();
     if !changes.is_empty() {
         config::ini_patch(&path, &changes)?;
@@ -66,6 +88,11 @@ pub fn put(m: &V, session: Option<&Connection>) -> Result<V> {
             && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin")
         {
             let _ = p.call::<_, _, ()>("reconfigure", &());
+            if changes.iter().any(|(g, _, _)| *g == BLUR)
+                && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/Effects", "org.kde.kwin.Effects")
+            {
+                let _ = p.call::<_, _, ()>("reconfigureEffect", &("blur"));
+            }
         }
     }
     Ok(json!({"ok": true, "changes": changes.len()}))
@@ -99,5 +126,10 @@ mod tests {
             None
         );
         assert_eq!(v(json!({}), "Height"), None);
+        assert_eq!(v(json!({}), "Glass"), None);
+        let g = glass(&json!({"glass": {"blur": 40, "saturation": 90}}));
+        assert_eq!(g[0].1.as_deref(), Some("15"));
+        assert_eq!(g[1].1, None);
+        assert_eq!(g[2].1.as_deref(), Some("90"));
     }
 }

@@ -136,8 +136,9 @@ Scope {
         const px = (v, a, b) => v === undefined || (typeof v === "number" && v >= a && v <= b), tint = v => v === undefined || ["accent", "line", "text", "muted"].includes(v) || /^#[0-9a-f]{6}$/i.test(v)
         for (const v of [t.windows ?? {}, t.dark?.windows ?? {}]) {
             const r = Array.isArray(v.radius) ? v.radius : [v.radius]
-            if (Object.keys(v).some(k => !["radius", "border", "shadow", "title", "buttons"].includes(k)) || ![1, 4].includes(r.length) || r.some(x => !px(x, 0, 40)) || !px(v.shadow, 0, 2) || !px(v.buttons, 0, 15)
-                || !px(v.border?.width, 0, 4) || !tint(v.border?.color) || !tint(v.border?.inactive) || !px(v.title?.height, 34, 56) || ![undefined, "center", "left"].includes(v.title?.align)) return qsTr("The window shape is not valid")
+            if (Object.keys(v).some(k => !["radius", "border", "shadow", "title", "buttons", "glass"].includes(k)) || ![1, 4].includes(r.length) || r.some(x => !px(x, 0, 40)) || !px(v.shadow, 0, 2) || !px(v.buttons, 0, 15)
+                || !px(v.border?.width, 0, 4) || !tint(v.border?.color) || !tint(v.border?.inactive) || !px(v.title?.height, 34, 56) || ![undefined, "center", "left"].includes(v.title?.align)
+                || !px(v.glass?.blur, 1, 15) || !px(v.glass?.noise, 0, 14) || !px(v.glass?.saturation, 0, 200)) return qsTr("The window shape is not valid")
         }
         for (const w of [t.wallpaper, t.dark?.wallpaper])
             if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
