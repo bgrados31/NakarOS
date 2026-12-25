@@ -95,6 +95,10 @@ Scope {
     readonly property bool signedIn: Quickshell.env("NAKAR_SESSION") === "1"
     property bool pending: signedIn
     readonly property bool known: theme.source !== "" && prefs.known
+    // The bar and the dock wait for it, so that they do not peek out first; but never for long
+    property bool late: false
+    readonly property bool waiting: pending && !late
+    Timer { running: root.pending; interval: 2500; onTriggered: root.late = true }
     onKnownChanged: Qt.callLater(enter)      // the folder of the theme is known just before its contents
     function enter() {
         if (!pending || !known) return

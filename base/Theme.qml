@@ -27,6 +27,8 @@ Scope {
     property string error: ""
     property var fallen: ({})       // theme views that failed to load
     property int revision: 0
+    property bool settled: false    // it is known which theme goes: until then nothing is drawn, so that the neutral look does not peek out first
+    property bool begun: false      // the first one is here; the windows of the desktop stay from then on, even while changing
     readonly property string name: data.name ?? qsTr("Neutral")
     readonly property var colors: Object.assign({}, base.colors, data.colors)
     readonly property string font: data.font ?? base.font
@@ -182,10 +184,10 @@ Scope {
             try { next = JSON.parse(text); error = check(next) } catch (e) { error = qsTr("Couldn't read theme.json") }
         } else if (folder) error = qsTr("theme.json not found")
         if (error) { console.warn("Tema:", error); next = {} }
+        held = null         // another one was waiting: whoever comes last wins
         // The studio changes a color of the active theme: what is drawn stays and only changes color
         const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.design, t.draws])
         if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
-        held = null
         if (!error && source && next.api && gate?.(next, folder)) { held = next; return }
         put(next)
     }
@@ -195,6 +197,7 @@ Scope {
     function release() { if (held) put(held) }
     function put(next) {
         held = null
+        settled = false
         raw = {}
         fallen = {}
         revision++
@@ -202,13 +205,16 @@ Scope {
         source = folder
         if (dictionary.path) dictionary.reload()
         raw = next
+        settled = begun = true
     }
+    property string wrote: ""       // what we have just written ourselves: hearing it back must not load the theme twice
     function select(path) {
-        chosen.setText(encode(path))
+        wrote = encode(path); chosen.setText(wrote)
         open(resolve(path))
     }
     function open(path) {
         const same = folder === path
+        if (!same) held = null
         folder = path
         if (!path) apply("")
         else if (same) { force = true; manifest.reload() }
@@ -230,7 +236,7 @@ Scope {
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/theme"
         printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.open(root.resolve(text().trim()))
+        onLoaded: { const said = text().trim(), ours = said !== "" && said === root.wrote; root.wrote = ""; if (!ours) root.open(root.resolve(said)) }
         onLoadFailed: root.open(root.initial)   // nobody has chosen yet
     }
     FileView {

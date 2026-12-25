@@ -5,7 +5,7 @@ Loader {
     id: root
     required property string slot
     required property var nakar
-    readonly property url wanted: nakar.theme.view(slot)
+    readonly property url wanted: nakar.theme.settled ? nakar.theme.view(slot) : ""
     onWantedChanged: load()
     Component.onCompleted: load()
     property url current

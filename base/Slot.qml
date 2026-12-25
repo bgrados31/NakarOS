@@ -19,7 +19,7 @@ PanelWindow {
 
     readonly property var place: ({ edge: effectiveEdge, size: effectiveSize, reach: basePlace.reach ?? 0 })
     readonly property bool upright: effectiveEdge === "left" || effectiveEdge === "right"
-    visible: prefVisible && effectiveSize > 0 && !nakar.theme.entry
+    visible: prefVisible && effectiveSize > 0 && !nakar.theme.entry && nakar.theme.begun && !nakar.moments.waiting
     // Where each item of the view sits (`places`: {name: item}), on screen. Without that name, the whole strip
     function zone(what) {
         const it = view.item?.places?.[what], W = screen?.width ?? width, H = screen?.height ?? height
