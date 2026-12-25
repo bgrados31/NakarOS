@@ -12,13 +12,13 @@ plugins=$(nix eval --impure --raw --expr '
     [ gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly p.pipewire ]')
 support=$(bash "$(git rev-parse --show-toplevel)/tests/support.sh")
 systemd-run --user --wait --pipe --collect --quiet --working-directory="$PWD" \
-    -p RuntimeMaxSec=100 -p TimeoutStopSec=3 env -i LANG="$LANG" LC_ALL="$LANG" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" PATH="$support:$PATH" \
+    -p RuntimeMaxSec=70 -p TimeoutStopSec=3 env -i LANG="$LANG" LC_ALL="$LANG" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" PATH="$support:$PATH" \
     HOME="$work" XDG_RUNTIME_DIR="$work/run" XDG_CONFIG_HOME="$work/config" \
     XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" \
     PIPEWIRE_RUNTIME_DIR="$work/run" PULSE_SERVER="unix:$work/run/pulse/native" \
-    GST_PLUGIN_SYSTEM_PATH_1_0="$plugins" LIBGL_ALWAYS_SOFTWARE=1 WAYLAND_DISPLAY=nakar \
+    GST_PLUGIN_SYSTEM_PATH_1_0="$plugins" LIBGL_ALWAYS_SOFTWARE=1 NAKAR_ENCODER=software WAYLAND_DISPLAY=nakar \
     QT_QPA_PLATFORM=wayland QML2_IMPORT_PATH=/run/current-system/sw/lib/qt-6/qml \
-    dbus-run-session -- bash -eu -s -- "$nakar" "${1:-}" <<'SESSION'
+    dbus-run-session -- bash -eu -s -- "$nakar" "${1:-}" "${2:-}" <<'SESSION'
 trap 'tail -n 12 "$HOME"/*.log' ERR
 wait_until() { for ((i=0;i<80;i++)); do "$@" >/dev/null 2>&1 && return 0; sleep .1; done; return 1; }
 echo 'XDG_VIDEOS_DIR="$HOME/Mis vídeos"' >"$XDG_CONFIG_HOME/user-dirs.dirs"
@@ -29,12 +29,15 @@ wireplumber -p policy >"$HOME/wp.log" 2>&1 &
 pipewire-pulse >"$HOME/pulse.log" 2>&1 &
 wait_until pactl info
 pactl load-module module-null-sink sink_name=probe
+pactl load-module module-null-sink sink_name=voice
+pactl load-module module-remap-source master=voice.monitor source_name=mic
 pactl set-default-sink probe
+pactl set-default-source mic
 kwin_wayland --virtual --width 1200 --height 900 --socket nakar >"$HOME/kwin.log" 2>&1 &
 wait_until test -S "$XDG_RUNTIME_DIR/nakar"
 kscreen-doctor output.Virtual-0.scale.1.5
 kscreen-doctor -o | grep -E "Geometry|Scale"
 quickshell -p "$PWD/tests/recorder/background.qml" >"$HOME/qs.log" 2>&1 &
 sleep 1
-python3 -u tests/recorder/tests.py "$1" "$2"
+python3 -u tests/recorder/tests.py "$1" "$2" "$3"
 SESSION

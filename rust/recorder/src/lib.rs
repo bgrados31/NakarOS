@@ -1,5 +1,7 @@
 //! One recording per process. KWin and GStreamer notify changes via events.
+mod encoder;
 mod kwin;
+mod pause;
 use anyhow::{Context, Result, bail, ensure};
 use gstreamer::{self as gst, glib, prelude::*};
 use nakar_language::t;
@@ -16,9 +18,12 @@ use std::{
     time::Duration,
 };
 
+const KEY: gst::ClockTime = gst::ClockTime::from_seconds(2);
+
 enum Event {
     Serial(u64),
     First,
+    Pause,
     Stop,
     End,
     Error(anyhow::Error),
@@ -31,7 +36,7 @@ fn emit(message: Value) {
 fn watch(tx: Sender<Event>) -> Result<()> {
     let parent = unsafe { libc::getppid() };
     ensure!(parent > 1, t("Recording has no parent process"));
-    let mut signals = Signals::new([libc::SIGTERM, libc::SIGINT])?;
+    let mut signals = Signals::new([libc::SIGTERM, libc::SIGINT, libc::SIGUSR1])?;
     if unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) } != 0 {
         return Err(io::Error::last_os_error().into());
     }
@@ -40,10 +45,41 @@ fn watch(tx: Sender<Event>) -> Result<()> {
         t("Recording cancelled")
     );
     thread::spawn(move || {
-        if signals.forever().next().is_some() {
-            let _ = tx.send(Event::Stop);
+        for signal in signals.forever() {
+            let _ = tx.send(match signal {
+                libc::SIGUSR1 => Event::Pause,
+                _ => Event::Stop,
+            });
         }
     });
+    Ok(())
+}
+
+/// The recording controls are on the screen, but not in the video. KWin does not tell scripts the name of a panel,
+/// so it is known by its place and height (`base/RecordHud.qml`). The script stays for the whole session.
+fn hide_controls() -> Result<()> {
+    const SCRIPT: &str = r#"const hide = w => { if (w.skipTaskbar && !w.caption && w.y == 64 && w.height == 47) w.excludeFromCapture = true }
+workspace.windowList().forEach(hide)
+workspace.windowAdded.connect(hide)
+"#; // untranslated
+    let script = glib::user_runtime_dir().join("nakar-recording.js");
+    fs::write(&script, SCRIPT)?;
+    let call = |extra: &[&str]| {
+        Command::new("busctl")
+            .args([
+                "--user",
+                "--timeout=2",
+                "call",
+                "org.kde.KWin",
+                "/Scripting",
+            ])
+            .args(["org.kde.kwin.Scripting"])
+            .args(extra)
+            .output()
+    };
+    let path = script.to_string_lossy();
+    call(&["loadScript", "ss", &path, "nakar-recording"])?; // untranslated
+    call(&["start"])?;
     Ok(())
 }
 
@@ -57,25 +93,62 @@ fn file() -> Result<PathBuf> {
     let date = glib::DateTime::now_local()?.format("%Y-%m-%d-%H%M%S")?;
     let (_, path) = tempfile::Builder::new()
         .prefix(&format!("Grabacion-{date}-"))
-        .suffix(".mkv")
+        .suffix(".mp4")
         .tempfile_in(folder)?
         .keep()?;
     Ok(path)
 }
 
-fn pipe(serial: u64, path: &Path, sound: bool, tx: Sender<Event>) -> Result<gst::Pipeline> {
-    gst::init()?;
-    let audio = if sound {
-        "pulsesrc device=@DEFAULT_MONITOR@ ! audioconvert ! audioresample ! audio/x-raw,rate=48000,channels=2 ! voaacenc bitrate=160000 ! queue ! mux." // untranslated
-    } else {
-        ""
+/// What is heard: the machine, the microphone, or both mixed together.
+fn sound(machine: bool, microphone: bool) -> String {
+    let from = |device: &str, to: &str| {
+        format!(
+            "pulsesrc device={device} client-name=NakarOS ! audioconvert ! audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=2 ! {to} " // untranslated
+        )
     };
+    let end = "identity name=heard ! voaacenc bitrate=160000 ! aacparse ! queue ! mux."; // untranslated
+    match (machine, microphone) {
+        (false, false) => String::new(),
+        (true, false) => from("@DEFAULT_MONITOR@", end),
+        (false, true) => from("@DEFAULT_SOURCE@", end),
+        (true, true) => format!(
+            "audiomixer name=both ! audio/x-raw,format=S16LE,rate=48000,channels=2 ! {end} {}{}", // untranslated
+            from("@DEFAULT_MONITOR@", "queue ! both."),
+            from("@DEFAULT_SOURCE@", "queue ! both."),
+        ),
+    }
+}
+
+/// The size of the video: even, as H.264 needs, and within what the graphics card can take.
+fn size(width: i32, height: i32, most: i32) -> (i32, i32) {
+    let long = width.max(height).max(1);
+    let fit = |n: i32| {
+        let n = if long > most {
+            (i64::from(n) * i64::from(most) / i64::from(long)) as i32
+        } else {
+            n
+        };
+        (n - n % 2).max(2)
+    };
+    (fit(width), fit(height))
+}
+
+fn pipe(
+    serial: u64,
+    path: &Path,
+    sound: &str,
+    encoder: &encoder::Encoder,
+    cut: &pause::Cut,
+    tx: Sender<Event>,
+) -> Result<gst::Pipeline> {
+    // The index is written as it goes and tidied up at the end: if the power goes out, the video can still be opened.
     let pipeline = gst::parse::launch(&format!(
         // untranslated
         "pipewiresrc target-object={serial} keepalive-time=200 resend-last=true !
-         video/x-raw ! videocrop name=crop ! videoconvert ! video/x-raw,format=I420 !
-         x264enc name=video speed-preset=ultrafast tune=zerolatency pass=qual quantizer=23 !
-         queue ! matroskamux name=mux ! filesink name=file sync=false {audio}"
+         videorate name=rate drop-only=true max-rate=60 ! {} ! h264parse name=video ! video/x-h264,stream-format=avc !
+         queue ! mp4mux name=mux fragment-duration=1000 fragment-mode=first-moov-then-finalise !
+         filesink name=file sync=false buffer-mode=unbuffered {sound}",
+        encoder.chain
     ))?
     .downcast::<gst::Pipeline>()
     .map_err(|_| anyhow::anyhow!("GStreamer"))?;
@@ -83,20 +156,54 @@ fn pipe(serial: u64, path: &Path, sound: bool, tx: Sender<Event>) -> Result<gst:
         .by_name("file")
         .unwrap()
         .set_property("location", path);
-    // I420 needs even dimensions, even with fractional scaling.
     let crop = pipeline.by_name("crop").unwrap();
-    crop.static_pad("sink").unwrap().add_probe(
-        gst::PadProbeType::EVENT_DOWNSTREAM,
-        move |_, info| {
-            if let Some(gst::EventView::Caps(c)) = info.event().map(|e| e.view()) {
-                let s = c.caps().structure(0).unwrap();
-                crop.set_property("right", s.get::<i32>("width").unwrap_or(0) % 2);
-                crop.set_property("bottom", s.get::<i32>("height").unwrap_or(0) % 2);
-                return gst::PadProbeReturn::Remove;
+    let frame = pipeline.by_name("size").unwrap();
+    let entry = crop.static_pad("sink").unwrap();
+    cut.on(&entry);
+    if let Some(heard) = pipeline.by_name("heard") {
+        cut.on(&heard.static_pad("sink").unwrap());
+    }
+    // The first picture sets the size. If a window changes afterwards, it is fitted inside.
+    let most = encoder.most;
+    let mut set = false;
+    let mut caps = frame.property::<gst::Caps>("caps");
+    let first = std::sync::Mutex::new(move |width: i32, height: i32| {
+        crop.set_property("right", width % 2);
+        crop.set_property("bottom", height % 2);
+        if !set {
+            set = true;
+            let (w, h) = size(width, height, most);
+            let c = caps.make_mut();
+            c.set("width", w);
+            c.set("height", h);
+            c.set("pixel-aspect-ratio", gst::Fraction::new(1, 1));
+            frame.set_property("caps", &caps);
+        }
+    });
+    // A whole picture every two seconds, even if nothing moves: that is where a piece ends and reaches the disk
+    let next = std::sync::Mutex::new(KEY);
+    entry.add_probe(gst::PadProbeType::BUFFER, move |pad, info| {
+        let mut next = next.lock().unwrap();
+        if let Some(at) = info.buffer().and_then(|b| b.pts())
+            && at >= *next
+        {
+            *next = at + KEY;
+            let whole = gst::Structure::builder("GstForceKeyUnit").build(); // untranslated
+            if let Some(peer) = pad.parent_element().and_then(|e| e.static_pad("src")) {
+                peer.push_event(gst::event::CustomDownstream::new(whole));
             }
-            gst::PadProbeReturn::Ok
-        },
-    );
+        }
+        gst::PadProbeReturn::Ok
+    });
+    entry.add_probe(gst::PadProbeType::EVENT_DOWNSTREAM, move |_, info| {
+        if let Some(gst::EventView::Caps(c)) = info.event().map(|e| e.view())
+            && let Some(s) = c.caps().structure(0)
+            && let (Ok(w), Ok(h)) = (s.get::<i32>("width"), s.get::<i32>("height"))
+        {
+            first.lock().unwrap()(w, h);
+        }
+        gst::PadProbeReturn::Ok
+    });
     let start = tx.clone();
     pipeline
         .by_name("video")
@@ -177,10 +284,16 @@ fn validate(path: &Path, sound: bool) -> Result<()> {
 fn record(args: &[String], path: &mut PathBuf) -> Result<()> {
     let (tx, rx) = mpsc::channel();
     watch(tx.clone()).context(t("Couldn't watch parent process"))?;
-    let [screen, geometry, audio] = args else {
-        bail!("Usage: nakar record SCREEN GEOMETRY true|false")
+    let (screen, geometry, audio, microphone) = match args {
+        [s, g, a] => (s, g, a, "false"),
+        [s, g, a, m] => (s, g, a, m.as_str()),
+        _ => bail!("Usage: nakar record SCREEN GEOMETRY|window=ID true|false [true|false]"),
     };
-    let sound = audio.parse::<bool>().context(t("Invalid audio setting"))?;
+    let wanted = |s: &str| s.parse::<bool>().context(t("Invalid audio setting"));
+    let (machine, microphone) = (wanted(audio)?, wanted(microphone)?);
+    let sounds = machine || microphone;
+    let choice = thread::spawn(encoder::choose);
+    let _ = hide_controls();
     let (name, region, channel) = (screen.clone(), geometry.clone(), tx.clone());
     thread::spawn(move || {
         if let Err(e) = kwin::connect(&name, &region, channel.clone()) {
@@ -199,7 +312,18 @@ fn record(args: &[String], path: &mut PathBuf) -> Result<()> {
         _ => bail!("{}", t("Recording cancelled")),
     };
     *path = file().context(t("Couldn't create the video file"))?;
-    let pipeline = pipe(serial, path, sound, tx).context(t("Couldn't set up video or audio"))?;
+    let encoder = choice.join().unwrap_or_else(|_| encoder::software());
+    gst::init()?;
+    let cut = pause::Cut::default();
+    let pipeline = pipe(
+        serial,
+        path,
+        &sound(machine, microphone),
+        &encoder,
+        &cut,
+        tx,
+    )
+    .context(t("Couldn't set up video or audio"))?;
     let result = (|| -> Result<()> {
         pipeline.set_state(gst::State::Playing)?;
         let mut recording = false;
@@ -213,8 +337,15 @@ fn record(args: &[String], path: &mut PathBuf) -> Result<()> {
             match event {
                 Event::First if !stopping => {
                     recording = true;
-                    emit(json!({"phase":"recording","path":path}));
+                    emit(json!({"phase":"recording","path":path,"encoder":encoder.name}));
                 }
+                Event::Pause if recording && !stopping => {
+                    let now = pipeline.current_running_time().context("GStreamer")?;
+                    emit(json!({"phase": if cut.toggle(now) { "paused" } else { "resumed" }}));
+                }
+                Event::Pause => (),
+                // A window that closes can say so twice
+                Event::Stop | Event::Error(_) if stopping => (),
                 Event::Stop => {
                     ensure!(recording, t("Recording cancelled"));
                     stopping = true;
@@ -222,6 +353,14 @@ fn record(args: &[String], path: &mut PathBuf) -> Result<()> {
                         pipeline.send_event(gst::event::Eos::new()),
                         t("Couldn't finish")
                     );
+                    // Without its window, the source no longer passes the ending on
+                    if geometry.starts_with("window=")
+                        && let Some(rate) = pipeline.by_name("rate")
+                    {
+                        rate.static_pad("sink")
+                            .unwrap()
+                            .send_event(gst::event::Eos::new());
+                    }
                 }
                 Event::End if stopping => return Ok(()),
                 Event::Error(e) => return Err(e),
@@ -233,10 +372,13 @@ fn record(args: &[String], path: &mut PathBuf) -> Result<()> {
         .set_state(gst::State::Null)
         .context(t("Couldn't close the video"))?;
     result.context(t("Couldn't finish recording. Check your display or audio."))?;
-    validate(path, sound).context(t("Couldn't verify the video"))
+    validate(path, sounds).context(t("Couldn't verify the video"))
 }
 
 pub fn main(args: &[String]) -> i32 {
+    if args == ["encoder"] {
+        return encoder::probe();
+    }
     let mut path = PathBuf::new();
     match record(args, &mut path) {
         Ok(()) => {
@@ -252,4 +394,11 @@ pub fn main(args: &[String]) -> i32 {
             1
         }
     }
+}
+
+#[test]
+fn sizes() {
+    assert_eq!(size(1201, 901, i32::MAX), (1200, 900));
+    assert_eq!(size(5120, 1440, 4096), (4096, 1152));
+    assert_eq!(size(1, 1, 4096), (2, 2));
 }

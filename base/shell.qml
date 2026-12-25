@@ -105,7 +105,7 @@ ShellRoot {
             if (overviewOpen) windows.requestThumbs(windows.list.map(w => w.uuid))
         }
 
-        // captures: "zone", "window", "screen", or "record" (with custom UI, delay, and recording).
+        // captures: "zone", "window", "screen"; and to record, "record" (an area), "record-window" or "record-screen".
         function capture(what, delaySec) { captureCtrl.start(what || "zone", delaySec) }
         function captureDirect(what) { captureCtrl.start(what || "screen", 0, true) }
         function paste(id) { system.clipboard.copy(id); panel = ""; Quickshell.execDetached([bin, "paste"]) }
@@ -404,6 +404,7 @@ ShellRoot {
         function annotate(): void { captureCtrl.annotateToast() }
         function dismiss(): void { captureCtrl.dismissToast() }
         function stopRecording(): void { captureCtrl.stopRecording() }
+        function pauseRecording(): void { captureCtrl.pauseRecording() }
         function status(): string { return JSON.stringify(captureCtrl.status()) }
     }
     IpcHandler {

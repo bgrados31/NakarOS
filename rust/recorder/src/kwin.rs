@@ -53,6 +53,7 @@ fn region(s: &str) -> Option<Region> {
 struct State {
     screens: Vec<Screen>,
     events: Sender<Event>,
+    window: bool,
     end: Option<String>,
 }
 
@@ -108,6 +109,10 @@ impl Dispatch<flow::ZkdeScreencastStreamUnstableV1, ()> for State {
                 let _ = state.events.send(Event::Serial(serial));
             }
             flow::Event::Failed { error } => state.end = Some(error),
+            // The window was closed: what there is so far is the video
+            flow::Event::Closed if state.window => {
+                let _ = state.events.send(Event::Stop);
+            }
             flow::Event::Closed => {
                 state.end = Some(nakar_language::t("KWin closed the capture").into())
             }
@@ -122,7 +127,9 @@ pub fn connect(name: &str, geometry: &str, events: Sender<Event>) -> Result<()> 
     let q = queue.handle();
     let capture: Capture = globals.bind(&q, 6..=6, ())?;
     let manager: ZxdgOutputManagerV1 = globals.bind(&q, 3..=3, ())?;
+    let window = geometry.strip_prefix("window=");
     let mut state = State {
+        window: window.is_some(),
         screens: vec![],
         events,
         end: None,
@@ -142,17 +149,22 @@ pub fn connect(name: &str, geometry: &str, events: Sender<Event>) -> Result<()> 
         state.screens.push(Screen::default());
     }
     queue.roundtrip(&mut state)?;
-    let i = state
-        .screens
-        .iter()
-        .position(|p| p.name == name && !name.is_empty())
-        .context(nakar_language::t("Display not found"))?;
     let cursor = 2; // Embedded in the video.
-    let _flow = if geometry.is_empty() {
-        capture.stream_output(&outputs[i], cursor, &q, ())
+    let i = || {
+        state
+            .screens
+            .iter()
+            .position(|p| p.name == name && !name.is_empty())
+            .context(nakar_language::t("Display not found"))
+    };
+    let _flow = if let Some(id) = window {
+        ensure!(!id.is_empty(), nakar_language::t("Invalid geometry"));
+        capture.stream_window(id.into(), cursor, &q, ())
+    } else if geometry.is_empty() {
+        capture.stream_output(&outputs[i()?], cursor, &q, ())
     } else {
         let Region(x, y, w, h) = region(geometry).context(nakar_language::t("Invalid geometry"))?;
-        let p = &state.screens[i];
+        let p = &state.screens[i()?];
         ensure!(
             x >= p.x
                 && y >= p.y

@@ -33,7 +33,7 @@ Item {
 
     // Window under the cursor in "window" mode
     readonly property var hoveredWin: {
-        if (cap.mode !== "window") return null
+        if (cap.target !== "window") return null
         for (const w of nakar.windows.mru) {
             if (w.minimized || !w.geometry) continue
             const g = w.geometry
@@ -55,7 +55,7 @@ Item {
     function applyLastZone() {
         const z = cap.lastZone
         if (!z || !(z.w > 2 && z.h > 2)) return
-        cap.mode = cap.mode === "record" ? "record" : "zone"
+        cap.aim("zone")
         selX = Math.max(0, Math.min(width - 4, z.x))
         selY = Math.max(0, Math.min(height - 4, z.y))
         selW = Math.max(4, Math.min(width - selX, z.w))
@@ -63,19 +63,19 @@ Item {
     }
 
     function confirm() {
-        if (cap.mode === "screen") {
+        if (cap.target === "screen") {
             cap.commitScreen(screenName)
-        } else if (cap.mode === "window") {
+        } else if (cap.target === "window") {
             cap.commitWindow(hoveredWin ? hoveredWin.uuid : "")
         } else if (hasSel) {
             cap.commitZone(selX, selY, selW, selH, screenName, screenScale)
-        } else if (cap.mode === "record") {
+        } else if (cap.video) {
             cap.commitScreen(screenName)
         }
     }
 
     function nudge(dx, dy, resize) {
-        if (cap.mode !== "zone" && cap.mode !== "record") cap.mode = "zone"
+        if (cap.target !== "zone") cap.aim("zone")
         if (!hasSel) {
             selX = Math.round(width * 0.25)
             selY = Math.round(height * 0.25)
@@ -104,10 +104,10 @@ Item {
         else if (e.key === Qt.Key_Down) { nudge(0, step, resize); e.accepted = true }
         else if (e.key === Qt.Key_R) { applyLastZone(); e.accepted = true }
         else if (e.key === Qt.Key_D) { cap.cycleDelay(); e.accepted = true }
-        else if (e.key === Qt.Key_1) { cap.mode = "zone"; e.accepted = true }
-        else if (e.key === Qt.Key_2) { cap.mode = "window"; e.accepted = true }
-        else if (e.key === Qt.Key_3) { cap.mode = "screen"; e.accepted = true }
-        else if (e.key === Qt.Key_4) { cap.mode = "record"; e.accepted = true }
+        else if (e.key === Qt.Key_1) { cap.aim("zone"); e.accepted = true }
+        else if (e.key === Qt.Key_2) { cap.aim("window"); e.accepted = true }
+        else if (e.key === Qt.Key_3) { cap.aim("screen"); e.accepted = true }
+        else if (e.key === Qt.Key_4) { cap.aim(cap.target, !cap.video); e.accepted = true }
     }
 
     // ── frozen screen ──
@@ -121,13 +121,13 @@ Item {
     }
 
     // ── dimming around the selected area or window ──
-    readonly property real maskX: cap.mode === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.x) : hasSel ? selX : 0
-    readonly property real maskY: cap.mode === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.y) : hasSel ? selY : 0
-    readonly property real maskW: cap.mode === "window" && hoveredWin ? hoveredWin.geometry.width : hasSel ? selW : 0
-    readonly property real maskH: cap.mode === "window" && hoveredWin ? hoveredWin.geometry.height : hasSel ? selH : 0
-    readonly property bool hasCutout: cap.mode === "screen" ? false : (maskW >= 4 && maskH >= 4)
+    readonly property real maskX: cap.target === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.x) : hasSel ? selX : 0
+    readonly property real maskY: cap.target === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.y) : hasSel ? selY : 0
+    readonly property real maskW: cap.target === "window" && hoveredWin ? hoveredWin.geometry.width : hasSel ? selW : 0
+    readonly property real maskH: cap.target === "window" && hoveredWin ? hoveredWin.geometry.height : hasSel ? selH : 0
+    readonly property bool hasCutout: cap.target === "screen" ? false : (maskW >= 4 && maskH >= 4)
 
-    Rectangle { visible: !root.hasCutout && root.cap.mode !== "screen"; anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.42) }
+    Rectangle { visible: !root.hasCutout && root.cap.target !== "screen"; anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.42) }
     Rectangle { visible: root.hasCutout; x: 0; y: 0; width: parent.width; height: Math.max(0, root.maskY); color: Qt.rgba(0, 0, 0, 0.48) }
     Rectangle { visible: root.hasCutout; x: 0; y: root.maskY + root.maskH; width: parent.width; height: Math.max(0, parent.height - y); color: Qt.rgba(0, 0, 0, 0.48) }
     Rectangle { visible: root.hasCutout; x: 0; y: root.maskY; width: Math.max(0, root.maskX); height: root.maskH; color: Qt.rgba(0, 0, 0, 0.48) }
@@ -135,10 +135,10 @@ Item {
 
     // Full-screen border when mode === "screen"
     Rectangle {
-        visible: root.cap.mode === "screen"
+        visible: root.cap.target === "screen"
         anchors.fill: parent
         color: "transparent"
-        border { width: 4; color: root.c.accent }
+        border { width: 4; color: root.cap.video ? "#e5484d" : root.c.accent }
     }
 
     // Frame of the highlighted area or window
@@ -146,11 +146,11 @@ Item {
         visible: root.hasCutout
         x: root.maskX; y: root.maskY; width: root.maskW; height: root.maskH
         color: "transparent"
-        border { width: 2; color: root.cap.mode === "record" ? "#e5484d" : root.c.accent }
+        border { width: 2; color: root.cap.video ? "#e5484d" : root.c.accent }
 
         // Handles on the 4 corners for zone/record
         Repeater {
-            model: (root.cap.mode === "zone" || root.cap.mode === "record") && root.hasSel
+            model: root.cap.target === "zone" && root.hasSel
                 ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
             Rectangle {
                 required property var modelData
@@ -158,7 +158,7 @@ Item {
                 y: modelData[1] * parent.height - 5
                 width: 10; height: 10; radius: 5
                 color: "#ffffff"
-                border { width: 2; color: root.cap.mode === "record" ? "#e5484d" : root.c.accent }
+                border { width: 2; color: root.cap.video ? "#e5484d" : root.c.accent }
             }
         }
     }
@@ -166,7 +166,7 @@ Item {
     // ── label with dimensions (W × H) or window name ──
     Rectangle {
         visible: root.hasCutout
-        readonly property string label: root.cap.mode === "window" && root.hoveredWin
+        readonly property string label: root.cap.target === "window" && root.hoveredWin
             ? (root.hoveredWin.title || root.hoveredWin.app) + " · " + Math.round(root.maskW) + " × " + Math.round(root.maskH)
             : Math.round(root.maskW) + " × " + Math.round(root.maskH) + " px"
         x: Math.max(16, Math.min(parent.width - width - 16, root.maskX))
@@ -181,7 +181,7 @@ Item {
         id: canvasArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: root.cap.mode === "zone" || root.cap.mode === "record" ? Qt.CrossCursor : Qt.PointingHandCursor
+        cursorShape: root.cap.target === "zone" ? Qt.CrossCursor : Qt.PointingHandCursor
 
         function hitHandle(mx, my) {
             if (!root.hasSel) return "new"
@@ -201,11 +201,11 @@ Item {
         onPressed: e => {
             root.forceActiveFocus()
             root.curX = e.x; root.curY = e.y; root.cursorMoved = true
-            if (root.cap.mode === "screen") {
+            if (root.cap.target === "screen") {
                 root.cap.commitScreen(root.screenName)
                 return
             }
-            if (root.cap.mode === "window") {
+            if (root.cap.target === "window") {
                 root.cap.commitWindow(root.hoveredWin ? root.hoveredWin.uuid : "")
                 return
             }
@@ -257,7 +257,7 @@ Item {
     // ── 5× magnifier around the cursor ──
     Item {
         id: loupe
-        visible: root.cursorMoved && (root.cap.mode === "zone" || root.cap.mode === "record") && root.frozenImgReady
+        visible: root.cursorMoved && root.cap.target === "zone" && root.frozenImgReady
         readonly property real zoom: 5
         readonly property real sz: 124
         width: sz; height: sz
@@ -320,44 +320,65 @@ Item {
             id: barRow
             anchors.centerIn: parent; spacing: 8
 
+            // Photo or video
             Repeater {
-                model: [
-                    ["zone", "crop", qsTr("Region")],
-                    ["window", "window", qsTr("Window")],
-                    ["screen", "desktop", qsTr("Screen", "capture")],
-                    ["record", "video", qsTr("Record area")]
-                ]
+                model: [[false, "shot", qsTr("Photo")], [true, "video", qsTr("Video", "recording")]]
                 RoundButton {
                     required property var modelData
-                    size: 38
-                    soft: true
-                    on: root.cap.mode === modelData[0]
-                    icon: modelData[1]
-                    label: modelData[2]
-                    onClicked: root.cap.mode = modelData[0]
+                    size: 38; soft: true
+                    on: root.cap.video === modelData[0]
+                    icon: modelData[1]; tip: modelData[2]
+                    onClicked: root.cap.aim(root.cap.target, modelData[0])
                 }
             }
 
             Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(root.c.text, 0.16) }
 
-            // System audio toggle when recording
+            Repeater {
+                model: [
+                    ["zone", "crop", qsTr("Region")],
+                    ["window", "window", qsTr("Window")],
+                    ["screen", "desktop", qsTr("Screen", "capture")]
+                ]
+                RoundButton {
+                    required property var modelData
+                    size: 38
+                    soft: true
+                    on: root.cap.target === modelData[0]
+                    icon: modelData[1]
+                    label: modelData[2]
+                    onClicked: root.cap.aim(modelData[0])
+                }
+            }
+
+            Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(root.c.text, 0.16) }
+
+            // What is heard in the video
             RoundButton {
-                visible: root.cap.mode === "record"
+                visible: root.cap.video
                 size: 38; soft: true
                 on: root.cap.recordAudio
                 icon: root.cap.recordAudio ? "speaker" : "mute"
                 label: root.cap.recordAudio ? qsTr("With audio") : qsTr("No audio")
                 onClicked: root.cap.recordAudio = !root.cap.recordAudio
             }
+            RoundButton {
+                visible: root.cap.video && root.cap.micReady
+                size: 38; soft: true
+                on: root.cap.recordMic
+                icon: "mic"
+                label: root.cap.recordMic ? qsTr("With microphone") : qsTr("No microphone")
+                onClicked: root.cap.recordMic = !root.cap.recordMic
+            }
 
             RoundButton {
-                visible: root.cap.lastZone !== null && (root.cap.mode === "zone" || root.cap.mode === "record")
+                visible: root.cap.lastZone !== null && root.cap.target === "zone"
                 size: 38; soft: true; icon: "refresh"; label: qsTr("Last area"); tip: qsTr("Repeat last area (R)")
                 onClicked: root.applyLastZone()
             }
 
             RoundButton {
-                visible: root.cap.mode !== "record"
+                visible: !root.cap.video
                 size: 38; soft: true; icon: "timer"
                 label: root.cap.delay > 0 ? qsTr("%1 s").arg(root.cap.delay) : qsTr("No delay")
                 tip: qsTr("Change delay (D)")
@@ -365,11 +386,11 @@ Item {
             }
 
             RoundButton {
-                visible: root.hasSel || root.cap.mode === "screen" || root.cap.mode === "record"
+                visible: root.hasSel || root.cap.target === "screen" || root.cap.video && root.cap.target === "zone"
                 size: 38; filled: true
-                danger: root.cap.mode === "record"
-                icon: root.cap.mode === "record" ? "play" : "check"
-                label: root.cap.mode === "record" ? qsTr("Record") : qsTr("Capture")
+                danger: root.cap.video
+                icon: root.cap.video ? "play" : "check"
+                label: root.cap.video ? qsTr("Record") : qsTr("Capture")
                 onClicked: root.confirm()
             }
 

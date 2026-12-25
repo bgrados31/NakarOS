@@ -10,7 +10,10 @@ Scope {
     readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
 
     property bool active: false            // fullscreen selector open
-    property string mode: "zone"           // zone | window | screen | record
+    property string mode: "zone"           // zone | window | screen, and to record: record (an area) | record-window | record-screen
+    readonly property bool video: mode.startsWith("record")
+    readonly property string target: mode === "record" ? "zone" : mode.replace("record-", "")
+    function aim(what, video) { mode = !(video ?? root.video) ? what : what === "zone" ? "record" : "record-" + what }
     property int delay: 0                  // 0, 3, 5, 10 seconds
     property int countdown: 0              // countdown in progress
     property string pendingMode: "zone"
@@ -23,10 +26,13 @@ Scope {
     property real frozenScale: 1
     property var lastZone: null            // {x, y, w, h, screen}
     property bool recordAudio: true
+    property bool recordMic: false         // the voice of whoever is there: only when asked for
+    readonly property bool micReady: nakar.system.sound.micPresent
 
     // Recording in progress (`nakar record`)
     property bool recording: false
     property bool recordFinished: false
+    property bool recordPaused: false
     property int recordSeconds: 0
     property string recordPath: ""
 
@@ -86,6 +92,7 @@ Scope {
     }
 
     function start(what, delaySec, direct) {
+        if (recording && what === "record") { stopRecording(); return }      // the same keys that start it
         nakar.panel = ""
         nakar.launcherOpen = false
         nakar.switcherOpen = false
@@ -122,6 +129,8 @@ Scope {
             runShot(["screen", "--copy"], true)
         } else if (!interactive && pendingMode === "window") {
             runShot(["window", "--copy"], true)
+        } else if (!interactive && pendingMode === "record-screen") {
+            startRecording("", "")
         } else {
             mode = pendingMode
             const scr = Quickshell.screens?.[0]?.name ?? ""
@@ -182,9 +191,9 @@ Scope {
         const sc = screenScale || frozenScale || 1
         const src = frozenPath
         frozenPath = ""
-        if (mode === "record") {
+        if (video) {
             if (src) Quickshell.execDetached([bin, "desktop", "capture", "delete", src])
-            startRecording(screenName, x, y, w, h, recordAudio)
+            startRecording(screenName, Math.round(x) + "," + Math.round(y) + " " + Math.round(w) + "x" + Math.round(h))
             return
         }
         runShot(["crop", src, String(Math.round(x)), String(Math.round(y)), String(Math.max(2, Math.round(w))), String(Math.max(2, Math.round(h))), "--scale", String(sc), "--screen", screenName || "", "--copy"], false)
@@ -193,6 +202,10 @@ Scope {
     function commitWindow(uuid) {
         active = false
         cleanupFrozen()
+        if (video) {
+            if (uuid) startRecording("", "window=" + uuid)
+            return
+        }
         const args = uuid ? ["window", uuid, "--copy"] : ["window", "--copy"]
         runShot(args, false)
     }
@@ -200,8 +213,8 @@ Scope {
     function commitScreen(screenName) {
         active = false
         cleanupFrozen()
-        if (mode === "record") {
-            startRecording(screenName, 0, 0, 0, 0, recordAudio)
+        if (video) {
+            startRecording(screenName, "")
             return
         }
         const args = screenName ? ["screen", screenName, "--copy"] : ["screen", "--copy"]
@@ -269,15 +282,17 @@ Scope {
     }
 
     // ── recording with `nakar record` ──
-    function startRecording(screenName, x, y, w, h, audio) {
+    // `what`: an area "X,Y WxH", a window "window=ID", or nothing for the whole screen
+    function startRecording(screenName, what) {
         if (recording) return
         const outName = screenName || (Quickshell.screens[0]?.name ?? "")
-        const geom = (w > 1 && h > 1) ? (Math.round(x) + "," + Math.round(y) + " " + Math.round(w) + "x" + Math.round(h)) : ""
         recordSeconds = 0
         recordPath = ""
         recordFinished = false
+        recordPaused = false
         recording = true
-        recProc.command = [bin, "record", outName, geom, audio ? "true" : "false"]
+        const engine = Quickshell.env("NAKAR_RECORDER")
+        recProc.command = (engine ? [engine] : [bin, "record"]).concat([outName, what, String(recordAudio), String(recordMic && micReady)])
         recProc.running = true
     }
 
@@ -285,6 +300,7 @@ Scope {
         if (!recording || !recProc.running) return
         recProc.signal(15)
     }
+    function pauseRecording() { if (recording && recordPath && recProc.running) recProc.signal(10) }      // and again, to go on
 
     function status() {
         return {
@@ -294,6 +310,8 @@ Scope {
             countdown: countdown,
             recording: recording,
             recordSeconds: recordSeconds,
+            paused: recordPaused,
+            mic: recordMic,
             lastZone: lastZone,
             toast: toast
         }
@@ -310,7 +328,7 @@ Scope {
     }
     Timer { id: prepTimer; interval: 220; onTriggered: root.launchAction() }
     Timer { id: toastTimer; interval: 11000; onTriggered: root.toast = null }
-    Timer { id: recClock; interval: 1000; repeat: true; running: root.recording; onTriggered: root.recordSeconds++ }
+    Timer { id: recClock; interval: 1000; repeat: true; running: root.recording && root.recordPath !== "" && !root.recordPaused; onTriggered: root.recordSeconds++ }
 
     Process {
         id: lastZoneProc
@@ -353,6 +371,8 @@ Scope {
                 try { ev = JSON.parse(line) } catch (e) { return }
                 if (ev.phase === "recording") {
                     root.recordPath = ev.path || ""
+                } else if (ev.phase === "paused" || ev.phase === "resumed") {
+                    root.recordPaused = ev.phase === "paused"
                 } else if (ev.phase === "saved") {
                     root.recordFinished = true
                     root.recording = false
@@ -362,7 +382,7 @@ Scope {
                         path: ev.path || "",
                         width: 0, height: 0,
                         saved: true, copied: false,
-                        msg: qsTr("Recording saved to Videos/Recordings")
+                        msg: qsTr("Saved to Videos/Recordings")
                     }
                     toastTimer.restart()
                 } else if (ev.phase === "error") {

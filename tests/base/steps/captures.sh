@@ -1,3 +1,4 @@
+# NEEDS: SESSION_ENV="NAKAR_RECORDER=$PWD/rehearsal/recorder.sh"
 # Custom screenshots: panel, selector with measures/magnifier/keyboard/last area, corner thumbnail, save, annotate (irreversible blackout).
 konsole --separate --nofork -e sleep 55 >/dev/null 2>&1 &
 sleep 1.0
@@ -45,3 +46,23 @@ click 620 340; sleep .3
 photo editor-annotations
 # Close editor
 key 1; sleep .4
+
+# ── recording (a pretend recorder: the real one is in tests/recorder) ──
+ipc panel open capture; sleep .6
+click 855 42; sleep .3; photo panel-video
+ipc capture start record-window; sleep 1
+check "chooses a window to record" '"mode":"record-window"' ipc capture status
+relocate 700 400; sleep .3; photo picker-window
+click 700 400; sleep .8
+check "and records it" '"recording":true' ipc capture status
+grep -q '|window={\?[0-9a-f-]*}\?|true|false|' "$HOME/recorded" && ok "that window, without microphone" || ko "that window, without microphone" "$(cat "$HOME/recorded")"
+sleep 1.2; photo recording
+ipc capture pauseRecording; check "pauses" '"paused":true' ipc capture status
+at=$(ipc capture status | jq .recordSeconds); sleep 1.3
+[ "$at" = "$(ipc capture status | jq .recordSeconds)" ] && ok "and the clock waits" || ko "and the clock waits" "$at"; photo recording-paused
+ipc panel open capture; sleep .6; photo panel-recording; key 1; sleep .3
+ipc capture pauseRecording; check "goes on" '"paused":false' ipc capture status
+key 125+42+19; check "the same keys finish it" '"kind":"video"' ipc capture status; sleep .3; photo recorded
+ipc capture dismiss
+key 125+42+19; check "Meta+Shift+R, an area" '"active":true,"mode":"record"' ipc capture status; key 3; check "2, a window" '"mode":"record-window"' ipc capture status
+key 5; check "4, back to photos" '"mode":"window"' ipc capture status; key 1
