@@ -12,7 +12,7 @@ PanelWindow {
     readonly property bool moving: nakar.wallpaper.moving
     readonly property var deskPrefs: nakar.prefs.desktop
     signal menu(real x, real y)
-    visible: file !== ""
+    visible: file !== "" || nakar.theme.hasScene
     color: "transparent"
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -44,6 +44,13 @@ PanelWindow {
             Component.onCompleted: follow()
             onSourceChanged: follow()      // changing the video leaves it paused
         }
+    }
+
+    // What the theme draws over the wallpaper and under everything else (`views.scene`): it takes no clicks
+    Loader {
+        anchors.fill: parent
+        active: root.nakar.theme.hasScene && !root.nakar.theme.entry
+        sourceComponent: Component { View { slot: "scene"; nakar: root.nakar; enabled: false } }
     }
 
     property double lastWheelAt: 0

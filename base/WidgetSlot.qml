@@ -12,25 +12,33 @@ PanelWindow {
     readonly property string hx: place.x ?? "left"
     readonly property string hy: place.y ?? "top"
     readonly property int edge: place.margin ?? 24
+    // A theme with `design` places them in pixels of its drawing, and they grow with the screen
+    readonly property real scaling: nakar.theme.scaling(screen)
+    function px(n) { return Math.round(n * scaling) }
     color: "transparent"
     visible: loader.status !== Loader.Error && loader.source != ""
-    implicitWidth: place.width
-    implicitHeight: place.height
+    implicitWidth: Math.ceil(place.width * scaling)
+    implicitHeight: Math.ceil(place.height * scaling)
+    // a widget with gaps says where it takes clicks (`hit`); the rest is for the wallpaper
+    mask: !nakar.widgets.editing && loader.item?.hit ? loader.item.hit : null
     exclusiveZone: 0
     // while placing them, above windows so they are visible
     WlrLayershell.layer: place.above || nakar.widgets.editing ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: loader.item?.keys === true ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     anchors { left: root.hx !== "right"; right: root.hx === "right"; top: root.hy !== "bottom"; bottom: root.hy === "bottom" }
     margins {
-        left: root.hx === "center" ? Math.round((root.free.width - root.place.width) / 2) + (root.place.dx ?? 0) : root.edge + (root.place.dx ?? 0)
-        right: root.edge + (root.place.dx ?? 0)
-        top: root.hy === "center" ? Math.round((root.free.height - root.place.height) / 2) + (root.place.dy ?? 0) : root.edge + (root.place.dy ?? 0)
-        bottom: root.edge + (root.place.dy ?? 0)
+        left: root.hx === "center" ? Math.round((root.free.width - root.width) / 2) + root.px(root.place.dx ?? 0) : root.px(root.edge + (root.place.dx ?? 0))
+        right: root.px(root.edge + (root.place.dx ?? 0))
+        top: root.hy === "center" ? Math.round((root.free.height - root.height) / 2) + root.px(root.place.dy ?? 0) : root.px(root.edge + (root.place.dy ?? 0))
+        bottom: root.px(root.edge + (root.place.dy ?? 0))
     }
     required property rect free                 // area left free by the bar and the dock
+    // under the widget, which may have its own use for the right button
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onPressed: m => root.menu(root.use, m.x, m.y) }
     Loader {
         id: loader
-        anchors.fill: parent
+        width: root.place.width; height: root.place.height
+        transform: Scale { xScale: root.scaling; yScale: root.scaling }
         readonly property int turn: root.nakar.theme.revision
         onTurnChanged: load()
         Component.onCompleted: load()
@@ -47,5 +55,4 @@ PanelWindow {
         onNowChanged: dress()
         function dress() { if (item) { item.options = now.options ?? {}; if ("place" in item) item.place = now } }
     }
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onPressed: m => root.menu(root.use, m.x, m.y) }
 }

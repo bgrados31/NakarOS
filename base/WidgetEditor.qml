@@ -12,6 +12,8 @@ PanelWindow {
     required property var nakar
     required property rect free                 // area left free by the bar and the dock
     readonly property var ws: nakar.widgets
+    // The widgets are placed in the pixels of the theme's drawing (`design`); the cards of the editor stay at their size
+    readonly property real k: nakar.theme.scaling(screen)
     readonly property var sel: ws.selected ? ws.find(ws.selected) : null
     property var catalog: []
     readonly property var addable: catalog.filter(c => !ws.uses.includes(c.use))
@@ -28,7 +30,7 @@ PanelWindow {
         command: [root.nakar.bin, "desktop", "widgets", "list"]
         stdout: StdioCollector { onStreamFinished: try { root.catalog = JSON.parse(text).catalog } catch (e) { console.warn("Widgets: could not read the catalog") } }
     }
-    function nudge(dx, dy) { if (!sel) return; const p = ws.spot(sel, free.width, free.height); ws.put(sel.use, ws.anchor(sel, p.x + dx, p.y + dy, free.width, free.height)) }
+    function nudge(dx, dy) { if (!sel) return; const w = place.width, h = place.height, p = ws.spot(sel, w, h); ws.put(sel.use, ws.anchor(sel, p.x + dx, p.y + dy, w, h)) }
     function hide(use) { ws.selected = ""; ws.put(use, {enabled: false}) }
     Item {
         id: keys
@@ -47,7 +49,8 @@ PanelWindow {
 
     Item {
         id: place
-        x: root.free.x; y: root.free.y; width: root.free.width; height: root.free.height
+        x: root.free.x; y: root.free.y; width: root.free.width / root.k; height: root.free.height / root.k
+        transform: Scale { xScale: root.k; yScale: root.k }
         // guides: the line it snapped to
         Rectangle { id: guideX; property real at: -1; visible: at >= 0; x: at; width: 1; height: parent.height; color: Theme.red }
         Rectangle { id: guideY; property real at: -1; visible: at >= 0; y: at; height: 1; width: parent.width; color: Theme.red }
@@ -116,16 +119,20 @@ PanelWindow {
                 }
             }
         }
+    }
+    Item {
+        id: desk
+        x: root.free.x; y: root.free.y; width: root.free.width; height: root.free.height
         // the selected widget's card, on whichever side fits
         Rectangle {
             id: card
-            readonly property var at: root.sel ? root.ws.spot(root.sel, place.width, place.height) : ({x: 0, y: 0})
+            readonly property var at: { const p = root.sel ? root.ws.spot(root.sel, place.width, place.height) : {x: 0, y: 0}; return {x: p.x * root.k, y: p.y * root.k, end: (p.x + (root.sel?.width ?? 0)) * root.k} }
             readonly property var info: root.sheet(root.ws.selected)
             visible: !!root.sel
-            width: 360; height: Math.min(place.height - 32, body.implicitHeight + 24); radius: 20
+            width: 360; height: Math.min(desk.height - 32, body.implicitHeight + 24); radius: 20
             color: Theme.panel; border { width: 1; color: Theme.edge }
-            x: !root.sel ? 0 : at.x + root.sel.width + 16 + width <= place.width - 16 ? at.x + root.sel.width + 16 : at.x - 16 - width >= 16 ? at.x - 16 - width : Math.max(16, Math.min(place.width - width - 16, at.x))
-            y: Math.max(16, Math.min(place.height - height - 16, at.y))
+            x: !root.sel ? 0 : at.end + 16 + width <= desk.width - 16 ? at.end + 16 : at.x - 16 - width >= 16 ? at.x - 16 - width : Math.max(16, Math.min(desk.width - width - 16, at.x))
+            y: Math.max(16, Math.min(desk.height - height - 16, at.y))
             MouseArea { anchors.fill: parent }
             Flickable {
                 anchors { fill: parent; margins: 12 } contentHeight: body.implicitHeight; interactive: contentHeight > height; clip: interactive
@@ -149,7 +156,7 @@ PanelWindow {
         // below, the ones that can be added
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 }
-            width: Math.min(place.width - 32, tray.implicitWidth + 32); height: 64; radius: 24
+            width: Math.min(desk.width - 32, tray.implicitWidth + 32); height: 64; radius: 24
             color: Theme.panel; border { width: 1; color: Theme.edge }
             MouseArea { anchors.fill: parent }
             Row {
@@ -157,7 +164,7 @@ PanelWindow {
                 anchors.centerIn: parent; spacing: 8
                 Say { anchors.verticalCenter: parent.verticalCenter; quiet: true; text: root.addable.length ? qsTr("Add") : qsTr("They are all in place") }
                 Flickable {
-                    width: Math.min(more.implicitWidth, place.width - 280); height: 36; contentWidth: more.implicitWidth; clip: contentWidth > width; boundsBehavior: Flickable.StopAtBounds
+                    width: Math.min(more.implicitWidth, desk.width - 280); height: 36; contentWidth: more.implicitWidth; clip: contentWidth > width; boundsBehavior: Flickable.StopAtBounds
                     Row {
                         id: more
                         spacing: 8

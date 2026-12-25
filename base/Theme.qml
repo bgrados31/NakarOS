@@ -99,6 +99,7 @@ Scope {
         if (own && !fallen[slot]) return asset(own) + "?" + revision
         return Qt.resolvedUrl("neutral/" + slot[0].toUpperCase() + slot.slice(1) + ".qml")
     }
+    readonly property bool hasScene: !!data.views?.scene && !fallen.scene       // it draws something of its own over the wallpaper
     readonly property string entry: data.entry && !fallen.entry ? data.entry : ""   // the theme draws the whole desktop
     readonly property var supports: Array.isArray(raw.supports) ? raw.supports : []
     function supportsPref(key) { return !source || supports.includes(key) }
@@ -119,7 +120,7 @@ Scope {
                 || !(l.size >= 0 && l.size <= 200) || !((l.reach ?? 0) >= 0 && (l.reach ?? 0) <= 800)) return qsTr("Invalid position: %1").arg(slot)
         }
         for (const slot in t.views ?? {})
-            if (!["bar", "dock", "launcher", "switcher", "overview", "capture"].includes(slot) || !/^[\w-]+\.qml$/.test(t.views[slot])) return qsTr("Invalid view: %1").arg(slot)
+            if (!["bar", "dock", "launcher", "switcher", "overview", "capture", "scene"].includes(slot) || !/^[\w-]+\.qml$/.test(t.views[slot])) return qsTr("Invalid view: %1").arg(slot)
         for (const w of t.widgets ?? [])
             if (!/^((nakar|common):[A-Z]\w*|theme:[\w-]+\/[A-Z]\w*|widgets\/[A-Z]\w*\.qml)$/.test(w.use) || !["left", "center", "right"].includes(w.x ?? "left")
                 || !["top", "center", "bottom"].includes(w.y ?? "top") || !(w.width > 0 && w.height > 0)) return qsTr("Invalid widget: %1").arg(w.use)
