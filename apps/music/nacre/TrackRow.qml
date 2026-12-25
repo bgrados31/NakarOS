@@ -21,6 +21,7 @@ Item {
     readonly property bool isCurrent: !!(app.currentTrack && track && app.currentTrack.id === track.id)
     readonly property bool liked: track ? (track.kind === "radio" ? app.isRadioSaved(track.id) : app.isLiked(track.id)) : false
     readonly property bool compact: width < 440
+    readonly property color lit: Theme.angular ? Theme.teal : Theme.accentText
 
     width: parent ? parent.width : 400
     height: 58
@@ -31,11 +32,13 @@ Item {
         anchors.rightMargin: 6
         radius: Theme.r(14)
         color: row.isCurrent
-             ? Theme.fade(Theme.accentText, Theme.dark ? 0.16 : 0.12)
+             ? Theme.fade(row.lit, Theme.dark ? 0.16 : 0.12)
              : hover.containsMouse
              ? Theme.creamA(Theme.dark ? 0.06 : 0.05)
              : "transparent"
     }
+
+    Rectangle { visible: Theme.angular; x: 6; width: 4; height: parent.height; color: row.isCurrent ? Theme.teal : hover.containsMouse ? Theme.red : Theme.creamA(0.15) }
 
     MouseArea {
         id: hover
@@ -108,7 +111,7 @@ Item {
             width: parent.width
             size: 14
             strong: row.isCurrent ? 680 : 560
-            color: row.isCurrent ? Theme.accentText : Theme.cream
+            color: row.isCurrent ? row.lit : Theme.cream
             text: row.track ? (row.track.title || "") : ""
         }
         Row {
@@ -181,7 +184,7 @@ Item {
         RoundButton {
             size: 34
             icon: row.liked ? "heartFill" : "heart"
-            ink: row.liked ? Theme.accentText : Theme.muted
+            ink: row.liked ? row.lit : Theme.muted
             tip: row.track && row.track.kind === "radio"
                ? (row.liked ? qsTr("Remove station") : qsTr("Save station"))
                : (row.liked ? qsTr("Unlike") : qsTr("Like"))

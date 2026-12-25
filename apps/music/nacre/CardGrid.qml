@@ -2,6 +2,7 @@ import QtQuick
 import Nakar.Parts
 import Nakar.Nacre
 import ".."
+import "../tactical" as Tactical
 
 // Aligned grid of square cards (mixes, albums, artists, playlists, podcasts, or radios).
 Item {
@@ -20,13 +21,23 @@ Item {
         least: grid.least
         count: grid.fixedCount ? (grid.items || []).length : 0
     }
-    readonly property int cardHeight: cols.w + 42
+    readonly property int cardHeight: cols.w + (Theme.angular ? 60 : 42)
 
     width: parent ? parent.width : 600
     height: cols.tall((items || []).length, cardHeight)
 
+    // angular themes: as offers
     Repeater {
-        model: grid.items || []
+        model: Theme.angular ? grid.items || [] : []
+        Tactical.OfferCard {
+            required property var modelData
+            required property int index
+            app: grid.app; item: modelData; width: grid.cols.w; x: grid.cols.cellX(index); y: grid.cols.cellY(index, grid.cardHeight)
+            onPicked: grid.picked(modelData, index); onPlayPicked: grid.playPicked(modelData, index)
+        }
+    }
+    Repeater {
+        model: Theme.angular ? [] : grid.items || []
         Item {
             id: card
             required property var modelData

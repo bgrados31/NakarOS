@@ -7,6 +7,7 @@ import Quickshell.Io
 import "KeyMap.js" as KeyMap
 import "Menus.js" as Menus
 import "nacre" as Nacre
+import "tactical" as Tactical
 
 // NakarOS Music: shared engine connected to `nakar music listen` via `Talk`.
 // Playback lives in `nakar music serve` and continues even if the window is closed.
@@ -59,7 +60,7 @@ AppWindow {
     property string page: "start"         // inicio | biblioteca | radios | podcasts
     property bool nowPlaying: false
     property string nowPanel: "lyrics"      // lyrics | queue | chapters | ""
-    property string libSection: "likes"    // likes | playlists | local | albums | artists | history | top
+    property string libSection: "likes"    // all | likes | playlists | local | albums | artists | history | top
     property string query: ""
     property bool searchOpen: false
     readonly property bool searching: query.trim() !== ""
@@ -322,6 +323,12 @@ AppWindow {
     }
 
     function loadLibSection(append) {
+        if (libSection === "all") {
+            loadPlaylists();
+            talk.ask("library_albums", { q: "", offset: 0, limit: 200 }, r => { if (r.ok) win.libAlbums = r.items || []; });
+            talk.ask("library_artists", { q: "", offset: 0, limit: 200 }, r => { if (r.ok) win.libArtists = r.items || []; });
+            return;
+        }
         if (libSection === "playlists") { loadPlaylists(); return; }
         if (libSection === "albums") {
             libLoading = true;
@@ -515,6 +522,18 @@ AppWindow {
         refocus();
     }
 
+    function askCollection(kind, item, then) {
+        const op = kind === "artist" ? "open_artist" : kind === "album" ? "open_album" : kind === "podcast" ? "open_podcast" : "open_playlist";
+        return talk.ask(op, { targetId: item.id || "", source: item.source || "local", name: item.title || item.name || "", uri: item.uri || "" }, then);
+    }
+    // plays it without opening it
+    function playCollection(kind, item) {
+        if (!item) return;
+        askCollection(kind, item, r => {
+            if (r.ok && (r.tracks || []).length) playList(r.tracks, 0, r.title || item.title || "", r.id || item.id || "");
+            else say(r.error || qsTr("This collection is empty"), true);
+        });
+    }
     function openCollection(kind, item) {
         if (!item) return;
         menu.close();
@@ -523,11 +542,7 @@ AppWindow {
         detail = { id: item.id || "", kind: kind, source: item.source || "local", title: item.title || item.name || "", subtitle: item.subtitle || item.artist || "", cover: item.cover || "", uri: item.uri || "", tracks: [], albums: [], owned: !!item.owned, followed: !!item.followed };
         detailLoading = true;
         if (detailReq > 0) talk.cancel(detailReq);
-        const op = kind === "artist" ? "open_artist"
-                 : kind === "album" ? "open_album"
-                 : kind === "podcast" ? "open_podcast"
-                 : "open_playlist";
-        detailReq = talk.ask(op, { targetId: item.id || "", source: item.source || "local", name: item.title || item.name || "", uri: item.uri || "" }, r => {
+        detailReq = askCollection(kind, item, r => {
             win.detailReq = 0;
             win.detailLoading = false;
             if (r.ok) win.detail = r;
@@ -836,13 +851,13 @@ AppWindow {
 
     Item { id: keys; focus: true; Keys.onPressed: ev => ev.accepted = KeyMap.handle(win, ev) }
 
-    // Always loads the Nacre face (even with an angular theme).
     Loader {
         id: face
         anchors.fill: parent
         readonly property bool canLoad: Theme.ready
-        onCanLoadChanged: if (canLoad && !item) setSource("nacre/Face.qml", { app: win })
-        Component.onCompleted: if (canLoad && !item) setSource("nacre/Face.qml", { app: win })
+        function load() { if (canLoad && !item) setSource(Theme.face + "/Face.qml", { app: win }); }
+        onCanLoadChanged: load()
+        Component.onCompleted: load()
         onLoaded: Qt.callLater(win.begin)
     }
 

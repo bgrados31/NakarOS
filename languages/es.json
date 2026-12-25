@@ -1978,7 +1978,10 @@
  "EXEC.": "EJEC.",
  "EXECUTE": "EJECUTAR",
  "EXISTING": "EL QUE HAY",
- "Expand": "Ver en grande",
+ "Expand": {
+  "": "Ver en grande",
+  "music": "Ampliar"
+ },
  "Expected a JSON object": "Se esperaba un objeto JSON",
  "Expected a regular file": "Se esperaba un archivo normal",
  "Explicit sexual content": "Contenido sexual explícito",
@@ -6329,5 +6332,24 @@
  "Quick access": "Accesos rápidos",
  "Pinned by you": "Fijados por ti",
  "Pin yours with ★": "Fija los tuyos con ★",
- "More themes": "Más temas"
+ "More themes": "Más temas",
+ "Your playlists": "Tus listas",
+ "Featured playlist": "Lista destacada",
+ "View playlist": "Ver lista",
+ "Search for a song, tune into a radio station, or open files from your device.": "Busca una canción, sintoniza una radio o abre archivos de tu equipo.",
+ "Collection": "Colección",
+ "Playing from": "Sonando desde",
+ "Cover": "Carátula",
+ "Exit full screen": "Salir de pantalla completa",
+ "Mix": {
+  "daily mix": "Mezcla"
+ },
+ "Episode": "Episodio",
+ "Song": {
+  "kind": "Canción"
+ },
+ "From: %1": "Desde: %1",
+ "Search:": "Buscar:",
+ "Offline": "Sin conexión",
+ "Pick a playlist or search for a song": "Elige una lista o busca una canción"
 }
