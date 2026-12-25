@@ -136,7 +136,7 @@ AppWindow {
                 reason: g.reason || "",
                 withoutResponse: !!g.without_response,
                 askingForce: !!g.asking_force,
-                state: "",
+                health: "",
                 threads: 0,
                 expanded: exp,
                 pidsJson: JSON.stringify(g.pids_closable || [])
@@ -160,7 +160,7 @@ AppWindow {
                         reason: p.reason || "",
                         withoutResponse: !!p.without_response,
                         askingForce: !!p.asking_force,
-                        state: p.state || "",
+                        health: p.health || "",
                         threads: Number(p.threads || 1),
                         expanded: false,
                         pidsJson: p.guarded ? "[]" : JSON.stringify([p.pid])

@@ -15,7 +15,7 @@ function groupList() {
 
 function pageList() {
     return [
-        { id: "start", group: "", title: qsTr("Home"), shortTitle: qsTr("Home"), icon: "home", desc: qsTr("System overview, recent changes, and actionable alerts."), area: "start", resettable: false },
+        { id: "startup", group: "", title: qsTr("Home"), shortTitle: qsTr("Home"), icon: "home", desc: qsTr("System overview, recent changes, and actionable alerts."), area: "startup", resettable: false },
         { id: "network", group: "conn", title: qsTr("Network & internet"), shortTitle: qsTr("Network"), icon: "wifi", desc: qsTr("Wi‑Fi, wired, VPN, and network diagnostics."), area: "network", resettable: true },
         { id: "bluetooth", group: "conn", title: qsTr("Bluetooth"), shortTitle: qsTr("Bluetooth"), icon: "bluetooth", desc: qsTr("Headphones, mice, controllers, and nearby devices."), area: "bluetooth", need: "bluetooth", resettable: true },
         { id: "screens", group: "media", title: qsTr("Displays"), shortTitle: qsTr("Displays"), icon: "desktop", desc: qsTr("Monitor layout, resolution, scaling, rotation, night light, and brightness."), area: "screens", resettable: true },
@@ -43,7 +43,8 @@ function pageList() {
 
 // untranslated: from here
 var aliases = {
-    home: "start",
+    home: "startup",
+    start: "startup",
     wifi: "network:wifi",
     internet: "network:diagnostic",
     vpn: "network:vpn",
@@ -186,7 +187,7 @@ function displayTitle(page, hw) {
 function parseTarget(raw) {
     var list = pageList();
     var s = String(raw || "").trim().toLowerCase();
-    if (!s) return { page: "start", anchor: "" };
+    if (!s) return { page: "startup", anchor: "" };
     if (aliases[s]) s = aliases[s];
     var parts = s.split(":");
     var p = parts[0];
@@ -200,12 +201,12 @@ function parseTarget(raw) {
     for (var i = 0; i < list.length; i++) {
         if (list[i].id === p) { found = list[i]; break; }
     }
-    if (!found) return { page: "start", anchor: "" };
+    if (!found) return { page: "startup", anchor: "" };
     return { page: found.id, anchor: a };
 }
 
 function groupForPage(pageId) {
-    if (pageId === "start") return "home";
+    if (pageId === "startup") return "home";
     if (pageId === "network" || pageId === "bluetooth") return "conn";
     if (pageId === "screens" || pageId === "sound") return "media";
     if (pageId === "themes") return "themes";
