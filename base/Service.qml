@@ -6,7 +6,7 @@ import Quickshell.Io
 
 Scope {
     id: root
-    readonly property string path: Quickshell.env("XDG_RUNTIME_DIR") + "/ryoku-shell.sock"
+    readonly property string path: Quickshell.env("XDG_RUNTIME_DIR") + "/nakar-shell.sock"
     property var state: ({})
     // the service takes a moment to come up; if missing, retry with increasing backoff
     property bool there: false

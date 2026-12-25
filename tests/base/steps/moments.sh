@@ -51,7 +51,7 @@ check "it stays while it opens" '"now":"reload".*"over":true' now; no "and then 
 ipc theme set tide >/dev/null; sleep 1.5
 
 # Leaving: whoever asks, the theme says goodbye first
-ask() { python3 -c 'import os,socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(os.environ["XDG_RUNTIME_DIR"]+"/ryoku-shell.sock"); s.sendall(b"call "+sys.argv[1].encode()+b" {\"id\":1}\n"); print(s.recv(4096).decode())' "$1"; }
+ask() { python3 -c 'import os,socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(os.environ["XDG_RUNTIME_DIR"]+"/nakar-shell.sock"); s.sendall(b"call "+sys.argv[1].encode()+b" {\"id\":1}\n"); print(s.recv(4096).decode())' "$1"; }
 check "asking to leave is answered" '"ok":true' ask session.logout
 check "the theme says goodbye" '"now":"leave","what":"logout","over":false' now
 sleep .8; photo leave

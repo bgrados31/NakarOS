@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../language.sh"; export LANG="$NAKAR_LANGUAGE" LC_ALL="$NAKAR_LANGUAGE" NAKAR_LANGUAGES
 cd "$(dirname "$0")/../.."
 PY_ENV=$(bash "$(git rev-parse --show-toplevel)/tests/support.sh")
 deps=$(nix build --no-link --print-out-paths --impure --expr '

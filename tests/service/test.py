@@ -4,8 +4,8 @@ from pathlib import Path
 home = Path.home()
 assert os.environ["DBUS_SYSTEM_BUS_ADDRESS"] == os.environ["DBUS_SESSION_BUS_ADDRESS"]
 assert os.environ["WAYLAND_DISPLAY"] == "nakar" and home / "run" == Path(os.environ["XDG_RUNTIME_DIR"])
-sock = home / "run/ryoku-shell.sock"
-state = home / "state/ryoku"
+sock = home / "run/nakar-shell.sock"
+state = home / "state/nakar/service"
 
 def wait(check):
     for _ in range(100):

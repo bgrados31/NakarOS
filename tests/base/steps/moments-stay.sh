@@ -1,7 +1,7 @@
 # NEEDS: ENTERS=1
 # What the theme shows when leaving goes on while the computer turns off: a picture of it is taken first.
 now() { ipc moments status; }
-ask() { python3 -c 'import os,socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(os.environ["XDG_RUNTIME_DIR"]+"/ryoku-shell.sock"); s.sendall(b"call "+sys.argv[1].encode()+b" {\"id\":1}\n"); print(s.recv(4096).decode())' "$1"; }
+ask() { python3 -c 'import os,socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(os.environ["XDG_RUNTIME_DIR"]+"/nakar-shell.sock"); s.sendall(b"call "+sys.argv[1].encode()+b" {\"id\":1}\n"); print(s.recv(4096).decode())' "$1"; }
 cp -r --no-preserve=mode "$NAKAR_DATA/themes/tide" "$HOME/stays"
 python3 - "$HOME/stays/theme.json" <<'P'
 import json, sys

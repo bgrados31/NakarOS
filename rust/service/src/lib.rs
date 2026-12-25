@@ -17,7 +17,7 @@ use std::{
         fs::{FileTypeExt, PermissionsExt},
         net::{UnixListener, UnixStream},
     },
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -193,13 +193,27 @@ fn recover_screens() {
         thread::spawn(move || child.wait());
     }
 }
+/// Where this was kept up to 0.1.3.
+const FORMER: &str = "ryoku";
+
+/// What was in the former folder comes along, once: the clipboard and the night light of whoever updates.
+fn bring_from(old: &Path, new: &Path) {
+    for name in ["clipboard", "flags.json"] {
+        let (from, to) = (old.join(name), new.join(name));
+        if from.exists() && !to.exists() && fs::create_dir_all(new).is_ok() {
+            let _ = fs::rename(from, to);
+        }
+    }
+    let _ = fs::remove_dir(old); // only if nothing else is there
+}
 fn run(without_notices: bool) -> Result<()> {
-    let path = PathBuf::from(env::var("XDG_RUNTIME_DIR")?).join("ryoku-shell.sock");
-    let dir = env::var_os("XDG_STATE_HOME")
+    let path = PathBuf::from(env::var("XDG_RUNTIME_DIR")?).join("nakar-shell.sock");
+    let states = env::var_os("XDG_STATE_HOME")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
-        .unwrap_or(PathBuf::from(env::var("HOME")?).join(".local/state"))
-        .join("ryoku");
+        .unwrap_or(PathBuf::from(env::var("HOME")?).join(".local/state"));
+    let dir = states.join("nakar/service");
+    bring_from(&states.join(FORMER), &dir);
 
     let _lock = fs::File::create(path.with_extension("lock"))?;
     _lock.try_lock()?;
@@ -281,5 +295,29 @@ pub fn main(args: &[String]) -> i32 {
         1
     } else {
         0
+    }
+}
+
+#[cfg(test)]
+mod former {
+    use super::*;
+
+    #[test]
+    fn what_was_kept_comes_along_and_only_that() {
+        let d = env::temp_dir().join(format!("nakar-former-{}", std::process::id()));
+        let (old, new) = (d.join("old"), d.join("nakar/service"));
+        fs::create_dir_all(old.join("clipboard")).unwrap();
+        fs::write(old.join("clipboard/index.json"), "[]").unwrap();
+        fs::write(old.join("flags.json"), "{}").unwrap();
+        bring_from(&old, &new);
+        assert!(new.join("clipboard/index.json").exists() && new.join("flags.json").exists());
+        assert!(!old.exists(), "nothing was left there");
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("flags.json"), "other").unwrap();
+        fs::write(old.join("notes"), "of someone else").unwrap();
+        bring_from(&old, &new);
+        assert_eq!(fs::read_to_string(new.join("flags.json")).unwrap(), "{}");
+        assert!(old.join("notes").exists());
+        fs::remove_dir_all(d).unwrap();
     }
 }

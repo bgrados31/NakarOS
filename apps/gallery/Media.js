@@ -14,7 +14,7 @@ function ext(p) { return Parts.Format.ext(p); }
 function isVideo(p) { return videoExt.indexOf(ext(p)) >= 0; }
 
 
-// a screenshot, by its name: Print Screen (valorant-shot), Ryoku's ryoshot, and Satty's "_edited" copy of one
+// a screenshot, by its name: Print Screen, ryoshot, and Satty's "_edited" copy of one
 var shotName = /^\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}_screenshot/;
 function isShot(p) { return shotName.test(Parts.Format.baseName(p || "")); }
 // its title, "SCREENSHOT 08/10 · 12:30", from the file's time (ms): the stamp in the name is local time for

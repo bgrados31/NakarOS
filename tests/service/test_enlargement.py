@@ -168,8 +168,8 @@ def main():
                 "NAKAR_BACKLIGHT_DIR": str(bl_dir),
             }
         )
-        sock = run_dir / "ryoku-shell.sock"
-        flags_file = state_dir / "ryoku/flags.json"
+        sock = run_dir / "nakar-shell.sock"
+        flags_file = state_dir / "nakar/service/flags.json"
 
         # 1. Start with --no-notices: it must not register org.freedesktop.Notifications
         proc = subprocess.Popen(
@@ -287,7 +287,7 @@ def main():
             assert json.loads(br2.readline()) == {"present": False, "level": 0.0}
             ctl2 = connect(sock)
             r = call(ctl2, "brightness.set", ok=False, level=0.5)
-            assert "brightness" in r["error"].lower(), r
+            assert "brillo" in r["error"].lower(), r
             print("OK no screen with brightness", flush=True)
         finally:
             proc2.terminate()

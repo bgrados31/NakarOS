@@ -361,7 +361,7 @@ async def main():
     srv = subprocess.Popen([NAKAR, "service"], env=os.environ.copy(), stderr=subprocess.DEVNULL)
     try:
         for _ in range(50):
-            if (work / "run/ryoku-shell.sock").exists():
+            if (work / "run/nakar-shell.sock").exists():
                 break
             await asyncio.sleep(0.05)
 

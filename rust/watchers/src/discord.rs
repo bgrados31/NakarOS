@@ -328,7 +328,7 @@ fn post_json(url: &str, payload: &str) -> Result<Value, ErrorRpc> {
             "-H",
             "Content-Type: application/json", // untranslated
             "-A",
-            "ryoku-valorant",
+            "nakar",
             "-d",
             payload,
             url,

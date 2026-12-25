@@ -18,14 +18,10 @@ use serde_json::{Map, Value, json};
 const LANGUAGES: [&str; 4] = ["es_419", "es_MX", "es", "es_ES"];
 /// Manual overrides, before the translator: where it gets a brand or word wrong.
 // untranslated: from here
-const OWN: [(&str, &str); 4] = [
+const OWN: [(&str, &str); 3] = [
     ("Settings", "Ajustes"),
     ("Big Picture", "Big Picture"),
     ("Quit Telegram", "Salir de Telegram"),
-    (
-        "Discover and install Ryoku lockscreens, rices, bar styles, plugins and bundles",
-        "Descubre e instala pantallas de bloqueo, temas, estilos de barra, complementos y paquetes de Ryoku",
-    ),
 ];
 // untranslated: to here
 const SERVICE: &str =
