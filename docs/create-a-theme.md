@@ -351,6 +351,8 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `{app, title, screen, hidden, crashed, ahead}`: `hidden`, it was minimized or on another desktop; `crashed`, its program fell or was killed; `ahead`, the apps of the windows used after it. The dialogs of an app do not count
 - `nakar.projection`: sharing the picture with a projector or a second screen (Super+P opens the panel `project`; again, it calls `step(1)`). `modes` (`pc`, `mirror`, `extend`, `second`), `mode` (the one there is; empty until it is known), `main` and `others`
   (`name`, `label`, `on`, `own`: it is a laptop's), `alone`, `index` (the one about to be chosen), `usable(i)`, `step(d)`, `choose(i)`, `busy` (the one being put) and `error`
+- `nakar.terminal`: a small terminal for a theme that draws the panel `terminal` (`draws`); Super+X opens it, and without such a theme, the person's real terminal. `run(line)`, `stop()` (Ctrl+C; the second time, it has to), `clear()`, `busy`, `folder` and `place` (the same, with `~`),
+  `lines` (`kind`: `asked`, `said`, `wrong` or `note`, and `text`), `history`, `complete(text, (from, ways) => …)`, `open(line)` (in the real one; without a line, only that) and the signal `ended(code)`. What needs a whole screen or a password opens there by itself
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
 - `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
   apps away: `hide(id, true)` and `hidden`, the list of their IDs; it is the launcher that leaves them out. `nakar image color ICON` prints the main color of an icon, by its name or its file. For the
@@ -378,7 +380,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `local`, `countries` (`{code, name}`), `country` (what was chosen: `auto`, a code or `none`) and `choose(code)`. `key(date)` and `day(key)` go from a date to its text and back
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
-- `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`, `project`).
+- `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`, `project`, `terminal`).
   `nakar.show(name, page)` toggles it
 - `nakar.paste(id)` pastes something from the clipboard history where the person was, and `nakar.insertText("🙂")` writes a character there: the panel closes first.
   With `insertText(character, true)` it stays open, and its window must let go of the keyboard while `nakar.inserting` is true

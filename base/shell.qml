@@ -35,12 +35,13 @@ ShellRoot {
         readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
         readonly property alias mode: mode                  // light, dark, or by time of day
         readonly property alias projection: projection      // sharing the picture with another screen: mode, others, choose…
+        readonly property alias terminal: terminal          // a small terminal to draw: lines, run, stop, complete…
         readonly property alias finder: finder              // launcher search: text, results, open…
         readonly property alias appSound: appSound          // the sound of each app: playing, volume, muted
         readonly property var versions: mascot.versions     // NakarOS itself: current, now (what there is to install)
         readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
         property bool panelOpen: false                      // a panel is open
-        property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project"
+        property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project", "terminal"
         onPanelChanged: panelOpen = panel !== ""
         onPanelOpenChanged: if (!panelOpen) panel = ""; else if (!panel) panel = "control"
         property string panelPage: ""                       // what to open it to: "wifi", "bluetooth", "sound", "screen" in control; "shutdown", "reboot"… in session; "write", "list" in letters; "beach", "showcase" in nook
@@ -158,6 +159,7 @@ ShellRoot {
     Agenda { id: agenda; notices: notices; clock: clock; onOpenRequested: if (root.nakar.panel !== "today") root.nakar.show("today", "calendar") }
     Mode { id: mode; clock: clock }
     Projection { id: projection; nakar: root.nakar }
+    Terminal { id: terminal; nakar: root.nakar }
     Effort { id: effort; system: system; windows: windows; desktops: desktops }
     Sky { id: sky; bin: root.nakar.bin; online: system.network.connected }
     Orders { id: orders; nakar: root.nakar }
@@ -390,6 +392,9 @@ ShellRoot {
         function page(name: string, page: string): void { if (root.nakar.panel === name) root.nakar.panelPage = page; else root.nakar.show(name, page) }
         function project(): void { if (projection.shown) projection.step(1); else root.nakar.show("project") }       // again, the next way
         function projected(): string { return JSON.stringify({mode: projection.mode, index: projection.index, others: projection.others.length, busy: projection.busy, error: projection.error}) }
+        function terminal(): void { if (theme.draws.includes("terminal") && !theme.fallen.panels) root.nakar.show("terminal"); else terminal.open("") }       // a theme that does not draw it: the real one
+        function type(line: string): void { terminal.run(line) }
+        function typed(): string { return JSON.stringify({busy: terminal.busy, folder: terminal.place, lines: terminal.lines.map(l => l.kind + " " + l.text)}) }
         function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel || root.nakar.aside, page: root.nakar.panelPage, quality: device.quality, system: system.snapshot()}) }
     }
     IpcHandler {

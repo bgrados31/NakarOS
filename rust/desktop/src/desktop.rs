@@ -20,6 +20,7 @@ const ORDERS: &[(&str, &[&str])] = &[
     ("capture", &["panel", "open", "capture"]),
     ("session", &["panel", "open", "session"]),
     ("project", &["panel", "project"]),
+    ("console", &["panel", "terminal"]),
     ("area", &["orders", "run", "shotArea"]),
     ("screen", &["orders", "run", "shotScreen"]),
     ("window", &["orders", "run", "shotWindow"]),
@@ -68,6 +69,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
             "desktops" => return super::desktops::order(rest),
             // Alone, opens the panel (Print Screen); with anything after it, takes the screenshot
             "capture" if !rest.is_empty() => return super::capture::order(rest),
+            "console" if !rest.is_empty() => return super::console::order(rest),
             "projection" => return super::projection::order(rest),
             "emojis" => return super::emojis::order(rest),
             "themes" => return super::themes::order(rest),

@@ -4,7 +4,7 @@ Type=Application
 Name=NakarOS
 Exec=nakar desktop
 X-KDE-GlobalShortcutType=Service
-Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Project;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
+Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Project;Console;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
 
 [Desktop Action Start]
 Name=Start
@@ -75,6 +75,11 @@ X-KDE-Shortcuts=Meta+Shift+R
 Name=Project to another screen
 Exec=nakar desktop project
 X-KDE-Shortcuts=Meta+P
+
+[Desktop Action Console]
+Name=Terminal
+Exec=nakar desktop console
+X-KDE-Shortcuts=Meta+X
 
 [Desktop Action Session]
 Name=Power & session

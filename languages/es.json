@@ -6287,5 +6287,8 @@
  "Changing…": "Cambiando…",
  "project projector second screen duplicate extend monitor hdmi": "proyectar proyector segunda pantalla duplicar extender monitor hdmi",
  "Duplicate or extend to another screen": "Duplica o extiende a otra pantalla",
- "Project to another screen": "Proyectar a otra pantalla"
+ "Project to another screen": "Proyectar a otra pantalla",
+ "Something is already running. Ctrl+C stops it": "Ya hay algo en marcha. Ctrl+C lo detiene",
+ "This one needs the whole terminal: it opens there": "Esto necesita la terminal entera: se abre allí",
+ "It ended with code %1": "Terminó con el código %1"
 }

@@ -3,6 +3,7 @@ pub(crate) mod annotate;
 pub(crate) mod capture;
 mod card;
 mod color;
+mod console;
 mod creator;
 mod desktop;
 pub(crate) mod desktops;
@@ -195,12 +196,17 @@ fn data() -> Result<PathBuf> {
     Ok(folder)
 }
 
-/// Opens the terminal in a folder: $TERMINAL, the system default, or the first one available.
+/// Opens the terminal in a folder: $TERMINAL, the system default, or the first one available. With a line after `--`, it runs it there and leaves
+/// the terminal open.
 fn terminal(args: &[String]) -> Result<()> {
+    let (args, line) = match args {
+        [rest @ .., dashes, line] if dashes == "--" => (rest, Some(line)),
+        _ => (args, None),
+    };
     let folder = match args {
         [] => env::current_dir()?,
         [folder] => path(folder)?,
-        _ => bail!("Usage: nakar terminal [FOLDER]"),
+        _ => bail!("Usage: nakar terminal [FOLDER] [-- LINE]"),
     };
     ensure!(
         folder.is_dir(),
@@ -221,7 +227,14 @@ fn terminal(args: &[String]) -> Result<()> {
         "xterm",
     ];
     for name in all.into_iter().filter(|n| !n.is_empty()) {
-        let failure = Command::new(name)
+        let mut order = Command::new(name);
+        if let Some(line) = line {
+            // Almost all of them understand -e; it stays afterwards, in the person's shell
+            let shell = env::var("SHELL").unwrap_or_else(|_| "bash".into());
+            order.args(if name == "xdg-terminal-exec" { &[][..] } else { &["-e"][..] });
+            order.args(["bash", "-c", "eval \"$1\"; exec \"$2\"", "bash", line, &shell]);
+        }
+        let failure = order
             .current_dir(&folder)
             .env("PWD", &folder)
             .exec();

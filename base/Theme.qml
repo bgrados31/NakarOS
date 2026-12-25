@@ -123,7 +123,7 @@ Scope {
     readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
     // A theme that draws only some, in its view `panels` ("draws": ["control", "today", "notices"]): the base keeps drawing the others
     readonly property var draws: Object.keys(fallen).length === 0 && !entry && data.views?.panels ? raw.draws ?? [] : []
-    readonly property var canDraw: ["control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project", "notices", "alerts", "shots", "recorder"]
+    readonly property var canDraw: ["control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project", "terminal", "notices", "alerts", "shots", "recorder"]
     function viewFailed(slot) { fallen = Object.assign({}, fallen, {[slot]: true}) }
 
     function check(t) {
