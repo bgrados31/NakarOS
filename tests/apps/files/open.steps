@@ -7,7 +7,7 @@ act chooseDefault .6; check "choose the default one" '"menu":"App [^"]*|App'; pr
 "$NAKAR_BIN" recent add "$M/foto 01.png" other-app; check "what another app opens appears automatically, on top" '"recent":"foto 01.png|#hash.txt|a b c.txt"'
 echo x >"$HOME/borrame.txt"; "$NAKAR_BIN" recent add "$HOME/borrame.txt" x; check "another one" '"recent":"borrame.txt'; rm "$HOME/borrame.txt"; "$NAKAR_BIN" recent add "$M/LEEME" x; check "what no longer exists does not appear" '"recent":"LEEME|foto 01.png'
 : >"$L"; probe recent 1 false >/dev/null; open "clicking a recent item opens it" "foto 01.png"
-cd_ "$HOME"; probe recent 3 true >/dev/null; check "right click: its folder, with it selected" '"dir":"[^"]*/mezcla".*"sel":"a b c.txt"'
+cd_ "$HOME"; probe recent 1 true >/dev/null; check "right click: its folder, with it selected" '"dir":"[^"]*/mezcla".*"sel":"LEEME"'
 cd_ "recent:"; check "the Recents list" '"dir":"recent:","n":[4-9]'; photo recent; probe menuDe folder >/dev/null; check "… nothing is created in it" '"can":false'; presses $ESC
 cd_ "$M"; : >"$L"; sel "sub carpeta"; act "terminal:$M/sub carpeta"; open "terminal in a folder" "terminal |$M/sub carpeta"; sel; act terminal; open "terminal here" "terminal |$M"
 sel "a b c.txt"; act copyPath; equal "copy the path" "$M/a b c.txt" wl-paste -n
