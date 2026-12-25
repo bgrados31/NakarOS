@@ -48,9 +48,9 @@ Item {
     readonly property QtObject bluetooth: QtObject {
         property bool present: true; property bool on: true; property bool scan: false
         function set(v) { on = v }
-        property var all: [{id: "a", name: "Auriculares de Ana", kind: "headset", connected: true, paired: true, busy: false, battery: .8}, {id: "b", name: "Teclado", kind: "keyboard", connected: false, paired: true, busy: false, battery: -1}, {id: "c", name: "Móvil", kind: "phone", connected: false, paired: false, busy: false, battery: -1}]
+        property var all: [{id: "a", name: "Auriculares de Ana", kind: "headset", connected: true, paired: true, trusted: true, busy: false, battery: .8}, {id: "b", name: "Teclado", kind: "keyboard", connected: false, paired: true, busy: false, battery: -1}, {id: "c", name: "Móvil", kind: "phone", connected: false, paired: false, busy: false, battery: -1}]
         readonly property var list: on ? all : []; readonly property var connected: list.filter(d => d.connected)
-        function toggle(id) { all = all.map(d => d.id === id ? Object.assign({}, d, {connected: !d.connected, paired: true}) : d) } function forget(id) { all = all.filter(d => d.id !== id) }
+        function toggle(id) { all = all.map(d => d.id === id ? Object.assign({}, d, {connected: !d.connected, paired: true}) : d) } function forget(id) { all = all.filter(d => d.id !== id) } function trust(id, v) { all = all.map(d => d.id === id ? Object.assign({}, d, {trusted: v}) : d) }
     }
     readonly property QtObject airplane: QtObject { property bool present: true; readonly property bool on: !net.wifi && !root.bluetooth.on; function set(v) { net.wifi = !v; root.bluetooth.on = !v } }
     readonly property QtObject hotspot: QtObject {
@@ -78,6 +78,6 @@ Item {
     readonly property QtObject session: QtObject { property var can: ({suspend: true, hibernate: false, lock: true}); function go(what) { root.did("session", what) } }
     function snapshot() {
         return {sound: sound.present, volume: Math.round(sound.volume * 100), muted: sound.muted, out: sound.out, brightness: Math.round(brightness.level * 100), battery: battery.present, wifi: network.wifi, network: network.name, wrong: network.wrong, scan: network.scan,
-            bluetooth: bluetooth.on, devices: bluetooth.connected.map(d => d.name), media: media.title, playing: media.playing, at: Math.round(media.at), night: night.on, awake: awake.on, profile: power.profile, clips: clipboard.entries.map(e => e.id), watching: load.watchers, streams: sound.streams, log: log}
+            bluetooth: bluetooth.on, devices: bluetooth.connected.map(d => d.name), trusted: bluetooth.list.filter(d => d.trusted).map(d => d.id), media: media.title, playing: media.playing, at: Math.round(media.at), night: night.on, awake: awake.on, profile: power.profile, clips: clipboard.entries.map(e => e.id), watching: load.watchers, streams: sound.streams, log: log}
     }
 }

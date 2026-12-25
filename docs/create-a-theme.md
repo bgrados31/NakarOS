@@ -399,7 +399,7 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong`, `address` (while watched) | `watch("my name", true)` reads the address and the shared network, and `false` stops: only while they can be seen. `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
 | `airplane` | `present`, `on` | `set(on)` |
 | `hotspot` (this computer giving its connection to others) | `present`, `on`, `name`, `password`, `clients`, `busy`, `wrong`. Only while `network.watch` | `set(on)`, `rename(name, password)` |
-| `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `forget(id)`, set `scan = true` just like network |
+| `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `trusted`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `trust(id, on)` (it may connect by itself), `forget(id)`, set `scan = true` just like network |
 | `media` | `present`, `playing`, `title`, `artist`, `album`, `cover`, `app`, `length`, `canSeek`, `canToggle`, `canNext`, `canPrevious`, `canShuffle`, `shuffle`, `canRepeat`, `repeat` (`all`, `one` or empty), `canRaise`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()`, `toggleShuffle()`, `nextRepeat()` |
 | `night` (night light) | `present`, `on`, `temperature`, `from` and `to` (its hours; empty if it is on all the time) | `toggle()`, `set(temperature)` |
 | `awake` (keep awake) | `present`, `on` | `toggle()` |

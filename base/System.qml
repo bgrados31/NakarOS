@@ -167,13 +167,14 @@ Item {
         onScanChanged: if (card && on) card.discovering = scan
         function kind(icon) { return /head|audio/.test(icon) ? "headset" : /phone/.test(icon) ? "phone" : /mouse/.test(icon) ? "mouse" : /keyboard/.test(icon) ? "keyboard" : /gaming/.test(icon) ? "gamepad" : "bluetooth" }
         readonly property var list: (card?.devices?.values ?? []).filter(d => d.paired || d.connected || d.name !== d.address.replace(/:/g, "-"))
-            .map(d => ({id: d.address, name: d.name, kind: kind(d.icon), connected: d.connected, paired: d.paired, battery: d.batteryAvailable ? d.battery : -1,
+            .map(d => ({id: d.address, name: d.name, kind: kind(d.icon), connected: d.connected, paired: d.paired, trusted: d.trusted, battery: d.batteryAvailable ? d.battery : -1,
                 busy: d.pairing || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting}))
             .sort((a, b) => b.connected - a.connected || b.paired - a.paired || a.name.localeCompare(b.name))
         readonly property var connected: list.filter(d => d.connected)
         function find(id) { return card?.devices?.values.find(d => d.address === id) ?? null }
         function toggle(id) { const d = find(id); if (!d) return; if (d.connected) d.disconnect(); else if (d.paired) d.connect(); else { d.trusted = true; d.pair() } }
         function forget(id) { find(id)?.forget() }
+        function trust(id, on) { const d = find(id); if (d) d.trusted = on }        // it may connect by itself
     }
 
     // ── music ──

@@ -74,7 +74,7 @@ X-KDE-Shortcuts=Meta+Shift+R
 [Desktop Action Session]
 Name=Power & session
 Exec=nakar desktop session
-X-KDE-Shortcuts=Ctrl+Alt+Del
+X-KDE-Shortcuts=Ctrl+Alt+Del,Meta+Esc
 
 [Desktop Action Windows]
 Name=See all windows
