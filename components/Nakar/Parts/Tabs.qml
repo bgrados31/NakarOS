@@ -7,6 +7,7 @@ Item {
     property var items: []
     property int current: 0
     property var accepts: null
+    property bool caps: false            // narrow capitals, as the bars of angular themes
     signal picked(int i)
     signal closed(int i)
     signal added()
@@ -53,7 +54,8 @@ Item {
                         anchors.left: sign.right; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: cross.visible ? 26 : 10
                         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 1
                         text: tab.info.label || ""; elide: Text.ElideRight
-                        color: tab.on ? Theme.cream : Theme.muted; font.family: Theme.ui; font.pixelSize: 13; font.weight: tab.on ? Font.DemiBold : Font.Medium
+                        color: tab.on ? Theme.cream : Theme.muted; font.family: tabs.caps ? Theme.cond : Theme.ui; font.pixelSize: tabs.caps ? 14 : 13; font.weight: tab.on || tabs.caps ? Font.DemiBold : Font.Medium
+                        font.letterSpacing: tabs.caps ? 1 : 0; font.capitalization: tabs.caps ? Font.AllUppercase : Font.MixedCase
                     }
                     MouseArea {
                         id: mouse

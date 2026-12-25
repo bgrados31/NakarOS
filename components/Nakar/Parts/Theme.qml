@@ -23,7 +23,9 @@ Singleton {
     readonly property var general: Object.assign({surface: "#f3f3f3", raised: "#ffffff", text: "#1b1b1b", muted: "#5f5f5f",
                                                   accent: "#0067c0", onAccent: "#ffffff", line: "#d5d5d5"}, data.colors)
     readonly property var apps: data.apps ?? ({})
-    readonly property var own: apps.colors ?? ({})
+    // a theme can give one app its own colors: `apps.each`, by the name of its folder
+    readonly property string app: Quickshell.shellDir.split("/").pop()
+    readonly property var own: Object.assign({}, apps.colors, apps.each?.[app]?.colors)
     function pick(key, fallback) { return own[key] ?? fallback }
     function mix(a, b, k) { a = Qt.color(a); b = Qt.color(b); return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1) }
     function fade(c, a) { c = Qt.color(c); return Qt.rgba(c.r, c.g, c.b, a) }
@@ -121,6 +123,15 @@ Singleton {
         printErrors: false; watchChanges: true; blockLoading: true
         onFileChanged: reload()
         onLoaded: root.level = text().trim()
+    }
+    // what the desktop says of the person's card in this theme: { picture, color, portrait: { picture, x, y, side } }, each one optional
+    property var card: ({})
+    readonly property var crest: card.theme && card.theme === (override || folder).split("/").pop() ? card : ({})
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nakar-crest.json"
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { root.card = JSON.parse(text()) } catch (e) { root.card = {} } }
     }
     // fonts bundled with the theme, without needing to install them
     Instantiator {

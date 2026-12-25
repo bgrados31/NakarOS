@@ -6301,5 +6301,53 @@
  "It asks for an administrator’s password. What is seen there stays the same even if the theme changes": "Pide la contraseña de un administrador. Lo que se ve ahí no cambia aunque cambie el tema",
  "The sounds of the theme are not valid": "Los sonidos del tema no son válidos",
  "The cursor of the theme is not valid": "El cursor del tema no es válido",
- "The screensaver of the theme is not valid": "El salvapantallas del tema no es válido"
+ "The screensaver of the theme is not valid": "El salvapantallas del tema no es válido",
+ "Eject “%1”": "Expulsar “%1”",
+ "More places": "Más lugares",
+ "No bookmarks yet": "Aún no hay favoritos",
+ "free": {
+  "disk space": "libres"
+ },
+ "%1 and %2": "%1 y %2",
+ "%1 days ago": "Hace %1 días",
+ "%1 in Downloads, Documents and Desktop": "%1 en Descargas, Documentos y Escritorio",
+ "Added": {
+  "document": "Agregado"
+ },
+ "All folders": "Todas las carpetas",
+ "Copy the file": "Copiar el archivo",
+ "Details": "Detalles",
+ "Edited": {
+  "document": "Editado"
+ },
+ "Extracted": {
+  "document": "Descomprimido"
+ },
+ "Keep reading": "Seguir leyendo",
+ "Open Files": "Abrir Colección",
+ "Opened": {
+  "document": "Abierto"
+ },
+ "Opened today: %1 of %2": "Abiertos hoy: %1 de %2",
+ "PDF document": "Documento PDF",
+ "Page size": "Tamaño de página",
+ "Plain text": "Texto plano",
+ "Presentation": "Presentación",
+ "Print": "Imprimir",
+ "Read": {
+  "finished": "Leído"
+ },
+ "Sheets": "Hojas",
+ "Show in Files": "Mostrar en Colección",
+ "Spreadsheet": "Hoja de cálculo",
+ "Text document": "Documento de texto",
+ "There are no documents in Downloads, Documents or Desktop": "No hay documentos en Descargas, Documentos ni Escritorio",
+ "Your documents": "Tus documentos",
+ "presentation": "presentación",
+ "presentations": "presentaciones",
+ "spreadsheet": "hoja de cálculo",
+ "spreadsheets": "hojas de cálculo",
+ "text document": "documento de texto",
+ "text documents": "documentos de texto",
+ "What is in them": "Contenido"
 }

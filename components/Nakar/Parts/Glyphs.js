@@ -7,6 +7,7 @@
 function f(d) { return '<path fill="§" fill-rule="evenodd" d="' + d + '"/>'; }
 
 const G = {
+    pages: f("M3 2 H11 V11 H3 Z M4.6 3.6 V9.4 H9.4 V3.6 Z M13 2 H21 V11 H13 Z M14.6 3.6 V9.4 H19.4 V3.6 Z M3 13 H11 V22 H3 Z M4.6 14.6 V20.4 H9.4 V14.6 Z M13 13 H21 V22 H13 Z M14.6 14.6 V20.4 H19.4 V14.6 Z"),
     folder: f("M1.5 4 L9 4 L11 6.5 L22.5 6.5 L22.5 20 L1.5 20 Z M3.5 9 L3.5 18 L20.5 18 L20.5 9 Z"),
     folderFill: f("M1.5 4 L9 4 L11 6.5 L22.5 6.5 L22.5 20 L1.5 20 Z"),
     home: f("M12 1.5 L22.5 12 L12 22.5 L1.5 12 Z M12 6.5 L6.5 12 L12 17.5 L17.5 12 Z") + f("M12 9.5 L14.5 12 L12 14.5 L9.5 12 Z"),

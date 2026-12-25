@@ -23,6 +23,7 @@ Item {
         function weigh(pid: int): bool { data.nakar.windows.weigh(); return data.nakar.windows.memory[pid] > 1e6 }
         function visit(id: string): bool { return data.nakar.apps.visit(id) }
         function used(id: string): string { data.nakar.apps.used(id); return JSON.stringify(data.nakar.apps.usage[id]) }
+        function crest(picture: string): void { data.nakar.theme.crest({picture: picture, color: "#c23a63"}) }
         function keep(key: string, value: string): string { data.nakar.theme.keep(key, value); return JSON.stringify(data.nakar.theme.kept) }
         function write(ch: string): bool { data.nakar.insertText(ch, true); return data.nakar.inserting && data.nakar.panel === "emojis" }
         function writing(): bool { return data.nakar.inserting }
@@ -58,3 +59,8 @@ ipc data keep favorites one >/dev/null; check "a theme remembers its things" '^{
 ipc theme set tide >/dev/null; sleep .5; check "in a file of its own" '"place":"two"' cat "$HOME/.local/state/nakar/themes/data.json"; ipc theme set "$HOME/data" >/dev/null
 check "and has them when it comes back" '^{"favorites":"one","place":"two","more":""}$' ipc data keep more ""
 ipc panel open emojis >/dev/null; check "a panel can stay open while it writes" "^true$" ipc data write "🙂"; check "until it is done" "^false$" ipc data writing
+
+# the card of the person, for the apps, and the shades of one app
+ipc data crest "file:///rank.png" >/dev/null; sleep .4; check "the apps can show the card of the person" '"picture":"file:///rank.png","color":"#c23a63","theme":"data"' cat "$XDG_RUNTIME_DIR/nakar-crest.json"
+echo '{"api":1,"name":"Shades","apps":{"each":{"store":{"colors":{"nav":"red"}}}}}' >"$HOME/data/theme.json"
+ipc theme set "$HOME/data" >/dev/null; check "the shades of an app are checked too" '"error":"[^"]*nav"' ipc theme status

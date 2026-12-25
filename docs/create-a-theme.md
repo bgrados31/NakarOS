@@ -388,6 +388,10 @@ By default, apps inherit `colors`, `font`, and `radius` from the theme. To fine-
 `shape` decides. Each face is a subfolder inside the app; functionality is identical in both.
 `shape` is `angular` (chamfers and diamonds) or `round`. `mark` is the emblem, an SVG path on a 24 × 24 viewBox.
 `colors` accepts any color key from `components/Nakar/Parts/Theme.qml`, always as `#rrggbb`.
+`each` gives one app its own shades, on top of `colors`, by the name of its folder in `apps/`: `"each": {"store": {"colors": {"nav": "#111b26"}}}`.
+`glow` and `streak` tint the light at the foot of a page and the slanted beams across it, in the angular face.
+If your desktop draws a card of the person (a rank, a portrait), the apps can show it too: `nakar.theme.crest({picture, color, portrait: {picture, x, y, side}})`,
+every part optional, with `x`, `y` and `side` in widths of the picture. Say it again whenever it changes; it is not kept between sessions.
 `fileActions` adds entries to the context menu of Files: `{"label": "Use as avatar", "kinds": ["image"], "icon": "image",
 "run": ["%t/avatar.sh", "%f"]}`. `%t` is the theme folder, `%f` is the file path, and omitting `kinds` shows it for all files.
 Switching themes never requires modifying any app.

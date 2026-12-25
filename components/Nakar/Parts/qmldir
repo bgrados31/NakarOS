@@ -6,6 +6,8 @@ AppWindow 1.0 AppWindow.qml
 Copier 1.0 Copier.qml
 Backdrop 1.0 Backdrop.qml
 DiamondLink 1.0 DiamondLink.qml
+DiamondSwitch 1.0 DiamondSwitch.qml
+DropBox 1.0 DropBox.qml
 Diamond 1.0 Diamond.qml
 FeatureBanner 1.0 FeatureBanner.qml
 FloatShadow 1.0 FloatShadow.qml
@@ -43,6 +45,7 @@ DataRow 1.0 DataRow.qml
 EmptyPage 1.0 EmptyPage.qml
 Frost 1.0 Frost.qml
 Menu 1.0 Menu.qml
+Streaks 1.0 Streaks.qml
 Tabs 1.0 Tabs.qml
 Ask 1.0 Ask.qml
 PhotoEditor 1.0 PhotoEditor.qml

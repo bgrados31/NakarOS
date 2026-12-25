@@ -33,7 +33,7 @@ Item {
     Item {
         id: plate
         visible: width >= 56
-        readonly property real full: Math.ceil(nameSize.advanceWidth) + 78
+        readonly property real full: Math.ceil(nameSize.advanceWidth) + (Theme.angular && !head.compact ? 116 : 78)
         readonly property real most: head.room - (head.showBack ? 36 : 0)
         width: Math.min(most >= full ? full : 66, most); height: parent.height
         Shape {

@@ -99,6 +99,11 @@ Scope {
         onLoaded: { try { root.kept = JSON.parse(text()) ?? {} } catch (e) { root.kept = {} } }
     }
 
+    // The card of the person in this theme, for the apps that show one: `picture`, its emblem, `color` and `portrait`, a square cut from a
+    // picture ({picture, x, y, side}, in widths of the picture). It is not kept: the theme says it in each session
+    function crest(what) { card.setText(JSON.stringify(Object.assign({}, what, {theme: source.split("/").pop()})) + "\n") }
+    FileView { id: card; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nakar-crest.json"; preload: false; printErrors: false; atomicWrites: true }
+
     // Drawn for a screen this wide (`design`): on any other, the bar and the dock keep their proportions. A portrait or square
     // screen does not go by its width, which would leave everything tiny, but by its shorter side
     readonly property int design: raw.design ?? 0
@@ -186,7 +191,9 @@ Scope {
         if (t.saver !== undefined && !/^[\w-]+\.qml$/.test(t.saver)) return qsTr("The screensaver of the theme is not valid")
         if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
         const a = t.apps ?? {}
-        for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})
+        const each = Object.assign({}, a.each, t.dark?.apps?.each)
+        for (const name in each) if (!/^[a-z][\w-]*$/.test(name) || typeof (each[name]?.colors ?? {}) !== "object") return qsTr("Invalid app color: %1").arg(name)
+        for (const colors of [a.colors, t.dark?.apps?.colors, ...Object.values(a.each ?? {}).map(x => x?.colors), ...Object.values(t.dark?.apps?.each ?? {}).map(x => x?.colors)]) for (const key in colors ?? {})
             if (!/^#[0-9a-f]{6}$/i.test(colors[key])) return qsTr("Invalid app color: %1").arg(key)
         if (a.face !== undefined && !["nacre", "tactical"].includes(a.face)) return qsTr("Invalid app layout")
         if (a.shape !== undefined && !["angular", "round"].includes(a.shape)) return qsTr("Invalid shape")
