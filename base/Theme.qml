@@ -167,6 +167,8 @@ Scope {
         if (t.entry !== undefined && !/^[\w-]+\.qml$/.test(t.entry)) return qsTr("Invalid entry")
         for (const kind in t.moments ?? {})
             if (["boot", "off"].includes(kind) ? !Array.isArray(t.moments[kind]?.layers) : !["enter", "reload", "leave"].includes(kind) || !/^[\w-]+\.qml$/.test(t.moments[kind])) return qsTr("Invalid moment: %1").arg(kind)
+        if (t.lock !== undefined && (!/^[\w-]+\.qml$/.test(t.lock?.view ?? "") || !Array.isArray(t.lock.choices ?? []) || (t.lock.choices ?? []).some(c => !/^[\w-]+$/.test(c?.id ?? "") || !c.name
+            || (c.picture !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(c.picture))))) return qsTr("The lock screen of the theme is not valid")
         if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
         const a = t.apps ?? {}
         for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})

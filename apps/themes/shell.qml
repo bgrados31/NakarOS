@@ -30,6 +30,7 @@ AppWindow {
     property var themes: []
     property string activeTheme: ""
     property var local: ({ wallpapers: [], locks: [], lock: "", background: "" })
+    property var signing: ({ on: false, can: false })      // whether the theme also draws the sign-in screen
     property var published: []
     property bool ready: false           // what is on this computer
     property bool reached: false         // the gallery answered at least once
@@ -98,6 +99,7 @@ AppWindow {
     function reload() {
         run(nakar("desktop", "themes", "list"), r => { themes = r.themes; activeTheme = r.activeTheme; });
         run(nakar("desktop", "gallery", "local"), r => { local = r; ready = true; });
+        run(nakar("desktop", "login-face", "show"), r => signing = r);
     }
     // The gallery is only asked for when this window opens, not from the desktop. First the list, then the photos that are missing
     function look(again) {
@@ -122,6 +124,12 @@ AppWindow {
         if (p.kind === "theme") run(nakar("desktop", "themes", "apply", p.path), () => { say(qsTr("Theme changed")); reload(); });
         else if (p.kind === "wallpaper") setter.go(p);
         else run(nakar("desktop", "gallery", "lock", p.id.replace(/^own:/, "")), () => { say(qsTr("Lock screen changed. You’ll see it the next time you lock")); reload(); });
+    }
+    // The sign-in screen is everybody's: the system asks for an administrator's password before letting a theme draw it
+    function signIn(yes) {
+        busy = "sign-in"; // untranslated
+        run(nakar("desktop", "login-face", yes ? "on" : "off"), r => { busy = ""; signing = r; say(yes ? qsTr("You’ll see it the next time you sign in") : qsTr("The sign-in screen is the one of NakarOS again")); },
+            null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });
     }
     Process {
         id: setter
@@ -216,7 +224,8 @@ AppWindow {
         function open(p: string): void { win.target(p); }
         function act(order: string): void { win.act(order); }
     }
-    Component.onCompleted: { reload(); look(false); target(Quickshell.env("NAKAR_FILE") || ""); keys.forceActiveFocus(); }
+    // A moment later: until everything is made `proc` does not say it is running, and only the last order would be done
+    Component.onCompleted: { keys.forceActiveFocus(); Qt.callLater(() => { reload(); look(false); target(Quickshell.env("NAKAR_FILE") || ""); }); }
 
     // What Settings or another program changes shows here on returning
     onActiveChanged: if (active && ready) reload()

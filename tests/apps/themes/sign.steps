@@ -1,0 +1,11 @@
+# A theme that draws its own lock screen: it can be asked to draw the sign-in screen too
+mkdir -p "$HOME/.local/state/nakar"; printf %s "$REPO/tests/base/drawn" >"$HOME/.local/state/nakar/theme"
+export NAKAR_FACES_DIR=$HOME/faces
+begin
+make() { probe make "$1" >/dev/null; }
+make 'win.go("lock")'; equal "its styles are next to the other lock screens" 3 probe make 'win.all.filter(p => p.kind === "lock" && p.id.startsWith("theme:")).length'
+make 'win.open(win.all.find(p => p.id === "theme:plain"))'; sleep .5; photo plain
+equal "the first one is in use" true probe make 'win.piece.on'
+equal "it can be asked for when signing in" '{"can":true,"ok":true,"on":false}' probe make 'JSON.stringify(win.signing)'
+make 'win.signIn(true)'; sleep 1.5; photo refused; equal "without an administrator, nothing changes" false probe make 'win.signing.on'; si "nor is it noted down" test ! -e "$HOME/.config/nakar/login-face"
+make 'win.use(win.all.find(p => p.id === "theme:warm"))'; sleep 1; equal "another style can be chosen" '"theme:warm"' probe make 'JSON.stringify(win.local.lock)'

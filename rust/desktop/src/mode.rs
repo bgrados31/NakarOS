@@ -79,6 +79,9 @@ fn notify_input(m: &Mode) {
     if let Some(t) = twelve() {
         said["twelve"] = t.into();
     }
+    if let Some(f) = super::face::choice() {
+        said["face"] = f.into();
+    }
     let (Some(who), Ok(b)) = (
         glib::user_name().into_string().ok(),
         serde_json::to_vec(&said),
@@ -89,6 +92,15 @@ fn notify_input(m: &Mode) {
     if dir.is_dir() && fs::read(&p).ok().as_ref() != Some(&b) && write(&p, &b).is_ok() {
         let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o644));
     }
+}
+/// Something else the login screen reads has changed.
+pub(super) fn notify() {
+    let mode = state()
+        .ok()
+        .and_then(|d| fs::read(d.join("mode")).ok())
+        .and_then(|b| serde_json::from_slice::<Mode>(&b).ok())
+        .filter(Mode::valid);
+    notify_input(&mode.unwrap_or_default());
 }
 fn execute(a: &[String]) -> Result<()> {
     let dir = state()?;

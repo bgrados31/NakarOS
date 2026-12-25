@@ -31,7 +31,7 @@ let
   # The username and password screen
   input = pkgs.runCommand "nakaros-login" { } ''
     d=$out/share/sddm/themes/nakaros; mkdir -p $d/wallpapers
-    cp -r ${../login}/. $d/; cp ${../components/Nakar/Parts/Strokes.js} $d/Strokes.js
+    cp -r ${../login}/. $d/; cp ${../components/Nakar/Parts/Strokes.js} $d/Strokes.js; cp ${../lock/org.nakar.lock/contents/lockscreen/Facts.qml} $d/Facts.qml
     cp -r ${../themes/tide/fonts} $d/fonts
     cp ${../themes/tide/wallpapers}/{lagoon,abyss}.jpg $d/wallpapers/
   '';
@@ -116,6 +116,7 @@ in {
     sddm = {
       enable = lib.mkDefault true;
       theme = "nakaros";
+      extraPackages = [ kde.qtmultimedia ];      # the films of a theme's drawing
       # Texts in the system language: the same module as in apps
       settings.General.GreeterEnvironment = lib.concatStringsSep "," [
         "QT_WAYLAND_SHELL_INTEGRATION=layer-shell" "QML_XHR_ALLOW_FILE_READ=1" "QT_QPA_GENERIC_PLUGINS=nakarlanguage" "NAKAR_LANGUAGES=${nakar}/share/nakar/languages"
@@ -125,10 +126,21 @@ in {
   };
 
   # Each user writes here whether their login screen is light or dark (`nakar mode`); like /tmp, no one touches another user's
-  systemd.tmpfiles.rules = [ "d /var/lib/nakar/login 1777 root root -" "d /var/lib/nakar/bottles 1777 root root -" ];      # and there, the letters in a bottle sent between them
+  systemd.tmpfiles.rules = [ "d /var/lib/nakar/login 1777 root root -" "d /var/lib/nakar/faces 0755 root root -" "d /var/lib/nakar/bottles 1777 root root -" ];      # and there, the letters in a bottle sent between them
+  # The theme's drawing for signing in (rust/desktop/src/face.rs). There is no rule that lets it through: it always asks for an administrator's password
+  systemd.services."nakar-face@" = {
+    description = "Keep the sign-in screen of the theme of %i";
+    serviceConfig = {
+      Type = "oneshot"; ExecStart = "${nakar}/bin/nakar desktop login-face keep %i"; TimeoutStartSec = "1min";
+      StateDirectory = "nakar/faces"; StateDirectoryMode = "0755"; UMask = "0022"; MemoryMax = "400M";
+      CapabilityBoundingSet = "CAP_DAC_READ_SEARCH"; NoNewPrivileges = true; ProtectSystem = "strict"; ProtectHome = "read-only"; PrivateNetwork = true;
+      PrivateTmp = true; PrivateDevices = true; ProtectKernelTunables = true; ProtectKernelModules = true; ProtectControlGroups = true; ProtectClock = true;
+      RestrictAddressFamilies = "none"; RestrictNamespaces = true; LockPersonality = true; SystemCallArchitectures = "native"; SystemCallFilter = [ "@system-service" "~@privileged" ];
+    };
+  };
   environment.pathsToLink = [ "/share/nakar" ];
   # language: the lock screen looks for it among the system QML modules
-  environment.systemPackages = [ nakar input (pkgs.callPackage ./windows.nix { }) (pkgs.callPackage ./language.nix { }) ];
+  environment.systemPackages = [ nakar input kde.qtmultimedia (pkgs.callPackage ./windows.nix { }) (pkgs.callPackage ./language.nix { }) ];
   environment.etc = {
     # The name of every graphics card, to show the person which one they have
     "nakar/pci.ids".source = "${pkgs.hwdata}/share/hwdata/pci.ids";

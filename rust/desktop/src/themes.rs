@@ -472,6 +472,8 @@ pub fn lock_look() -> Result<()> {
         wg.insert("Image".into(), json!(wp));
         changed |= update_ini_group(&path, "[Greeter][Wallpaper][org.kde.image][General]", &wg)?;
     }
+    // The one of the theme can also be the one for signing in
+    super::mode::notify();
     println!("{}", json!({"ok": true, "changed": changed}));
     Ok(())
 }

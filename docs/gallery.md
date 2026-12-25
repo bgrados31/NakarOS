@@ -23,7 +23,8 @@ What a lock screen can say. Anything missing or out of range is drawn as the cla
 | `card` | `card` or `bare`, without a card behind the password |
 | `day`, `night` | Its own photo. Without one, the wallpaper in use |
 
-The ones that come with NakarOS are in `lock/styles/`. A lock screen never contains code, neither here nor in the gallery.
+The ones that come with NakarOS are in `lock/styles/`. A lock screen never contains code, neither here nor in the gallery. Only a theme can bring one with
+code, inside it: see [The lock screen](create-a-theme.md#the-lock-screen).
 
 ## Commands
 
@@ -31,7 +32,8 @@ The ones that come with NakarOS are in `lock/styles/`. A lock screen never conta
     nakar desktop gallery local                     # wallpapers and lock screens on this computer
     nakar desktop gallery get KIND ID               # theme, wallpaper, or lock
     echo '{"name": "Calm", "day": "/home/ana/a.jpg"}' | nakar desktop gallery create wallpaper
-    nakar desktop gallery lock nakar:poster         # or the ID of one's own
+    nakar desktop gallery lock nakar:poster         # or the ID of one's own, or theme:STYLE for one of the active theme
+    nakar desktop login-face [show|on|off]          # whether the theme also draws the sign-in screen
     nakar background set:ID                         # a wallpaper with its day and its night
     nakar desktop gallery export KIND ID FILE.zip
     nakar desktop gallery import FILE

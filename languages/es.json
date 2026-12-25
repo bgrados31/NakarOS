@@ -6291,5 +6291,12 @@
  "Something is already running. Ctrl+C stops it": "Ya hay algo en marcha. Ctrl+C lo detiene",
  "This one needs the whole terminal: it opens there": "Esto necesita la terminal entera: se abre allí",
  "It ended with code %1": "código de salida %1",
- "The look of the terminal is not valid": "El aspecto de la terminal no es válido"
+ "The look of the terminal is not valid": "El aspecto de la terminal no es válido",
+ "The lock screen of the theme is not valid": "La pantalla de bloqueo del tema no es válida",
+ "This theme does not draw the lock screen": "Este tema no dibuja la pantalla de bloqueo",
+ "The sign-in screen was not changed": "No se cambió la pantalla de inicio de sesión",
+ "You’ll see it the next time you sign in": "La verás la próxima vez que inicies sesión",
+ "The sign-in screen is the one of NakarOS again": "La pantalla de inicio de sesión vuelve a ser la de NakarOS",
+ "Also when signing in": "También al iniciar sesión",
+ "It asks for an administrator’s password. What is seen there stays the same even if the theme changes": "Pide la contraseña de un administrador. Lo que se ve ahí no cambia aunque cambie el tema"
 }

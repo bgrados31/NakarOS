@@ -180,7 +180,7 @@ ShellRoot {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     // Syncs the active look (theme, mode, and wallpaper) for the lock screen (`kscreenlocker`) via Rust with no shell or polling
-    LockStyle { id: lockStyle }
+    LockStyle { id: lockStyle; theme: theme }
     readonly property var lockCfg: ({
         dark: theme.night ? "true" : "false",
         font: theme.font,
@@ -195,6 +195,8 @@ ShellRoot {
         wallpaper: lockStyle.photo(theme.night) || scenery.still || scenery.file || "",
         clockFormat: Parts.LocalTime.format, clockPlace: lockStyle.place, clockSize: String(lockStyle.size), clockStack: lockStyle.stack ? "true" : "false", clockAccent: lockStyle.accent ? "true" : "false",
         veil: String(lockStyle.veil), bare: lockStyle.bare ? "true" : "false",
+        view: lockStyle.view, choice: lockStyle.choice, words: lockStyle.words, host: system.about.host,
+        quality: device.quality, animated: prefs.animations ? "true" : "false",
         showNotices: prefs.notifications.showOnLock !== "off" ? "true" : "false"
     })
     property string lastLockJson: ""

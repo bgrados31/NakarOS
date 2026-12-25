@@ -19,7 +19,7 @@ Item {
     Item {
         id: view
         width: parent.width; height: Math.round(width * 9 / 16)
-        Loader { anchors.fill: parent; sourceComponent: card.piece.kind === "theme" ? desk : card.piece.kind === "lock" ? lock : photo }
+        Loader { anchors.fill: parent; sourceComponent: card.piece.kind === "theme" ? desk : card.piece.kind === "lock" && card.piece.style ? lock : photo }
         Rectangle { anchors.fill: parent; radius: 20; color: "transparent"; border { width: card.piece.on || card.activeFocus ? 3 : mouse.containsMouse ? 2 : 1; color: card.piece.on || card.activeFocus ? Theme.red : Theme.creamA(mouse.containsMouse ? 0.3 : 0.08) } }
         Rectangle { visible: !!card.piece.on; anchors { right: parent.right; top: parent.top; margins: 12 } width: 26; height: 26; radius: 13; color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
     }

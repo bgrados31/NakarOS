@@ -8,6 +8,7 @@ mod creator;
 mod desktop;
 pub(crate) mod desktops;
 pub(crate) mod emojis;
+mod face;
 mod gallery;
 pub mod lean;
 mod mode;

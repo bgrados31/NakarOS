@@ -25,7 +25,7 @@ ScrollPage {
         want: 440; aside: 380
         Item {
             width: parent.width; height: Math.round(width * 9 / 16)
-            Loader { anchors.fill: parent; sourceComponent: page.p.kind === "theme" ? desk : page.p.kind === "lock" ? lock : photo }
+            Loader { anchors.fill: parent; sourceComponent: page.p.kind === "theme" ? desk : page.p.kind === "lock" && page.p.style ? lock : photo }
             Component { id: desk; ThemeScene { live: false; studio: true; islands: !(page.p.meta && page.p.meta.angular); darkMode: page.dark; meta: page.p.meta } }
             Component { id: lock; LockScene { dark: page.dark; style: page.p.style; pal: page.app.pal; person: "Ana"; back: (page.dark && page.p.night ? page.p.night : page.p.day) || (page.p.own ? page.app.back : "") } } // untranslated
             Component { id: photo; RoundImage { readonly property string at: String(page.dark && page.p.night ? page.p.night : page.p.day || ""); radius: 20; pixels: 1600; seed: page.p.name; source: !at ? "" : at.indexOf("://") >= 0 ? at : Format.url(at) } }
@@ -60,6 +60,11 @@ ScrollPage {
                     }
                     RoundButton { visible: page.p.own && page.p.kind === "theme" && !!page.p.mine; size: 42; soft: true; icon: "brush"; label: qsTr("Edit"); onClicked: page.app.edit(page.p) }
                     RoundButton { id: more; readonly property var list: page.p.own ? page.app.moreMenu(page.p) : []; visible: list.length > 0; size: 42; soft: true; icon: "more"; tip: qsTr("More"); onClicked: page.app.menu.openFrom(more, list, true) }
+                }
+                Toggle {
+                    visible: page.p.kind === "lock" && !!page.p.own && !!page.p.on && String(page.p.id).startsWith("theme:") && page.app.signing.can
+                    x: -10; width: parent.width + 20; text: qsTr("Also when signing in"); hint: qsTr("It asks for an administrator’s password. What is seen there stays the same even if the theme changes")
+                    on: page.app.signing.on; enabled: page.app.busy === ""; onToggled: page.app.signIn(!page.app.signing.on)
                 }
                 Column {
                     width: parent.width; spacing: 12

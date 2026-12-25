@@ -14,7 +14,7 @@ fn file() -> PathBuf {
     config_dir().join("nakar/widgets.json")
 }
 
-fn read_json(p: &Path) -> Option<V> {
+pub(super) fn read_json(p: &Path) -> Option<V> {
     serde_json::from_str::<V>(&fs::read_to_string(p).ok()?)
         .ok()
         .filter(V::is_object)
@@ -32,7 +32,7 @@ fn valid_name(n: &str) -> bool {
 }
 
 /// What a theme says in the person's language: its `languages/es.json`, as `nakar.theme.text()` reads it.
-fn words(theme: &Path) -> V {
+pub(super) fn words(theme: &Path) -> V {
     let file = format!("languages/{}.json", nakar_language::locale());
     read_json(&theme.join(file)).unwrap_or_default()
 }

@@ -6,6 +6,7 @@ use super::{
     creator::{id_fresh, id_valid, valid_name},
     pack::{self, Kind, part_valid},
     themes::{config_dir, write_atomic},
+    widgets::{read_json, words},
 };
 use anyhow::{Context, Result, bail, ensure};
 use nakar_language::{of_data, t};
@@ -350,6 +351,55 @@ fn lock_now() -> V {
         .filter(style)
         .unwrap_or_else(|| json!({}))
 }
+/// The lock screens drawn by the theme in use (`lock` in its theme.json), as `theme:ID`. The first one is what is seen if nothing was chosen.
+fn of_theme(d: &Path) -> Vec<V> {
+    let raw = read_json(&d.join("theme.json")).unwrap_or_default();
+    if !raw["lock"]["view"].is_string() {
+        return vec![];
+    }
+    let said = words(d);
+    let say = |v: &V| {
+        let s = v.as_str().unwrap_or("");
+        let own = said[s].as_str().or_else(|| said[s][""].as_str());
+        own.unwrap_or(s).to_string()
+    };
+    let one = |c: &V| {
+        let photo = c["picture"]
+            .as_str()
+            .map(|p| d.join(p))
+            .filter(|p| p.is_file());
+        json!({"id": format!("theme:{}", c["id"].as_str().unwrap_or("")), "own": false, "name": say(&c["name"]), "about": say(&c["about"]),
+               "author": say(&raw["name"]), "day": photo})
+    };
+    match raw["lock"]["choices"].as_array().filter(|l| !l.is_empty()) {
+        Some(l) => l.iter().map(one).collect(),
+        None => vec![one(
+            &json!({"name": raw["name"], "picture": raw["wallpaper"]}),
+        )],
+    }
+}
+pub(super) fn theme_folder() -> Option<PathBuf> {
+    let d = fs::read_to_string(super::state().ok()?.join("theme")).ok()?;
+    Some(PathBuf::from(d.trim())).filter(|d| d.is_absolute())
+}
+fn theme_now() -> Vec<V> {
+    theme_folder().map(|d| of_theme(&d)).unwrap_or_default()
+}
+/// Which of the theme's is in use, without the `theme:`; none if it is one of the others.
+pub(super) fn lock_choice() -> Option<String> {
+    let all = theme_now();
+    let id = lock_now()["id"].as_str().map(String::from);
+    if id.as_ref().is_some_and(|id| !id.starts_with("theme:")) {
+        return None;
+    }
+    let one = all.iter().find(|l| l["id"].as_str() == id.as_deref());
+    Some(
+        one.or(all.first())?["id"]
+            .as_str()?
+            .strip_prefix("theme:")?
+            .to_string(),
+    )
+}
 fn in_use(id: &str) -> bool {
     lock_now()["id"] == format!("own:{id}")
 }
@@ -364,7 +414,13 @@ fn images(d: &Path, v: &V) -> [Option<String>; 2] {
 }
 /// Uses a lock screen: one's own by its id, or a built-in one as `nakar:ID`. The desktop reads this file and passes it on.
 fn put_lock(which: &str) -> Result<V> {
-    let (id, v, photos) = if let Some(f) = which.strip_prefix("nakar:") {
+    let (id, v, photos) = if which.starts_with("theme:") {
+        ensure!(
+            theme_now().iter().any(|l| l["id"] == which),
+            t("That lock screen is not here")
+        );
+        (which.to_string(), json!({}), [None, None])
+    } else if let Some(f) = which.strip_prefix("nakar:") {
         let (_, v) = factory()
             .into_iter()
             .find(|(id, _)| id == f)
@@ -397,19 +453,27 @@ fn local() -> Result<V> {
             .into_iter()
             .map(move |(id, v)| card(id.clone(), &k.dir().join(id), &v))
     };
-    let locks: Vec<V> = factory()
+    let drawn = theme_now();
+    let first = drawn
+        .first()
+        .map_or("nakar:classic", |l| l["id"].as_str().unwrap_or(""))
+        .to_string();
+    let there = |id: &str| !id.starts_with("theme:") || drawn.iter().any(|l| l["id"] == id);
+    let chosen = lock_now()["id"]
+        .as_str()
+        .filter(|id| there(id))
+        .map(|s| s.trim_start_matches("own:").to_string());
+    let lock = chosen.unwrap_or(first);
+    let locks: Vec<V> = drawn
         .into_iter()
+        .chain(factory().into_iter()
         .map(|(id, v)| {
             json!({"id": format!("nakar:{id}"), "own": false, "name": of_data(v["name"].as_str().unwrap_or(&id)),
                    "about": of_data(v["about"].as_str().unwrap_or("")),
                    "style": {"clock": v["clock"], "veil": v["veil"], "card": v["card"]}})
-        })
+        }))
         .chain(mine(Kind::Lock))
         .collect();
-    let lock = lock_now()["id"].as_str().map_or_else(
-        || "nakar:classic".to_string(),
-        |s| s.trim_start_matches("own:").to_string(),
-    );
     let background = fs::read_to_string(super::state()?.join("wallpaper")).unwrap_or_default();
     Ok(
         json!({"ok": true, "wallpapers": mine(Kind::Wallpaper).collect::<Vec<_>>(), "locks": locks, "lock": lock, "background": background.trim()}),
@@ -609,6 +673,30 @@ mod tests {
             1
         );
         assert!(valid(&json!({"api": 2, "items": []})).is_err());
+    }
+
+    #[test]
+    fn the_theme_says_which_ones_it_draws() {
+        let d = tempfile::tempdir().unwrap();
+        let put = |f: &str, v: V| fs::write(d.path().join(f), v.to_string()).unwrap();
+        put("theme.json", json!({"name": "Dawn"}));
+        assert!(of_theme(d.path()).is_empty());
+        put(
+            "theme.json",
+            json!({"name": "Dawn", "lock": {"view": "Lock.qml"}}),
+        );
+        assert_eq!(of_theme(d.path())[0]["id"], "theme:");
+        fs::write(d.path().join("tall.jpg"), "").unwrap();
+        put(
+            "theme.json",
+            json!({"name": "Dawn", "lock": {"view": "Lock.qml", "choices": [{"id": "tall", "name": "Tall", "picture": "tall.jpg"}, {"id": "low", "name": "Low", "picture": "../x.jpg"}]}}),
+        );
+        let l = of_theme(d.path());
+        assert_eq!(
+            (l.len(), &l[0]["id"], &l[0]["author"]),
+            (2, &json!("theme:tall"), &json!("Dawn"))
+        );
+        assert!(l[0]["day"].as_str().unwrap().ends_with("/tall.jpg") && l[1]["day"].is_null());
     }
 
     #[test]

@@ -42,6 +42,9 @@ Item {
     readonly property string wallpaperUrl: hasCfg && config.wallpaper ? String(config.wallpaper) : ""
     readonly property bool showNoticePill: hasCfg && config.showNotices !== undefined ? Boolean(config.showNotices) : true
 
+    readonly property bool compactLayout: height < 420 || vkbOpen
+    readonly property real availBottom: vkbOpen ? (height - 236) : height
+
     // The person's style (Themes app). Whatever is odd, or doesn't fit in the window, is drawn as the classic one
     readonly property bool roomy: !compactLayout && width >= 760 && height >= 560
     readonly property string clockPlace: roomy && hasCfg && ["top", "left", "corner"].indexOf(String(config.clockPlace)) >= 0 ? String(config.clockPlace) : "center"
@@ -52,6 +55,11 @@ Item {
     readonly property bool bare: hasCfg && config.bare === true
     // On the bare photo everything is written in white
     readonly property color overText: bare ? "#ffffff" : textColor
+
+    // The theme draws this screen, and it is on it that the password is typed
+    readonly property bool faced: face.status === Loader.Ready && !face.item.failed
+    readonly property TextInput field: faced ? blind : pwdField
+    property var power: null
 
     // Authentication state
     property string statusMsg: ""
@@ -81,6 +89,7 @@ Item {
                 Component.onCompleted: {
                     try {
                         const sm = Qt.createQmlObject('import org.kde.plasma.private.sessions; SessionManagement {}', root)
+                        root.power = sm
                         if (sm && sm.aboutToSuspend) sm.aboutToSuspend.connect(() => root.clearPassword())
                     } catch (e) {}
                 }
@@ -103,7 +112,15 @@ Item {
         return ""
     }
 
+    // The theme's view can say goodbye, never for more than a second
     function finishUnlock() {
+        const time = faced && facts.animated ? Math.max(0, Math.min(1000, Number(face.item.farewell) || 0)) : 0
+        if (farewell.running) return
+        if (faced) facts.granted()
+        if (time > 0) { farewell.interval = time; farewell.start() } else leave()
+    }
+
+    function leave() {
         if (typeof quitFn === "function") quitFn()
         else Qt.quit()
     }
@@ -131,11 +148,12 @@ Item {
             return
         }
         if (waiting) return
-        const pwd = pwdField.text
+        const pwd = field.text
+        if (!pwd && faced) { field.forceActiveFocus(); return }     // the theme's view already says what is missing
         if (!pwd) {
             statusError = true
             statusMsg = qsTr("Enter your password to unlock.")
-            pwdField.forceActiveFocus()
+            field.forceActiveFocus()
             return
         }
         if (!auth) {
@@ -172,7 +190,7 @@ Item {
                 if (Keyboards.KWinVirtualKeyboard.visible) {
                     Keyboards.KWinVirtualKeyboard.active = false
                 } else {
-                    pwdField.forceActiveFocus()
+                    field.forceActiveFocus()
                     Keyboards.KWinVirtualKeyboard.forceActivate()
                 }
                 return
@@ -182,7 +200,7 @@ Item {
     }
 
     onClearPassword: {
-        pwdField.text = ""
+        field.text = ""
         pendingPassword = ""
         showPassword = false
         waiting = false
@@ -194,7 +212,7 @@ Item {
     Component.onCompleted: {
         // Texts in the user's language (language/lock.cpp). Separate and guarded: without the module, falls back to Spanish
         try { Qt.createQmlObject("import Nakar.Language; Language {}", root) } catch (e) {}
-        pwdField.forceActiveFocus()
+        field.forceActiveFocus()
         if (auth && typeof auth.startAuthenticating === "function") {
             // With another screen or after reload, PAM may have requested it before this existed
             promptReady = String(auth.promptForSecret || auth.prompt || "") !== "" && !auth.busy
@@ -228,7 +246,7 @@ Item {
             root.statusMsg = qsTr("No response received. Try again.")
             if (root.auth && typeof root.auth.startAuthenticating === "function")
                 root.auth.startAuthenticating()
-            pwdField.forceActiveFocus()
+            field.forceActiveFocus()
         }
     }
 
@@ -236,7 +254,7 @@ Item {
     Timer {
         id: idleClearTimer
         interval: 30000
-        onTriggered: if (!root.waiting && pwdField.text.length > 0) root.clearPassword()
+        onTriggered: if (!root.waiting && field.text.length > 0) root.clearPassword()
     }
 
     // Exact signals of PAMAuthenticator in Plasma 6.8
@@ -245,7 +263,7 @@ Item {
         ignoreUnknownSignals: true
 
         function onFailed(kind) {
-            if (kind !== 0) { root.fingerAgain = true; return }
+            if (kind !== 0) { root.fingerAgain = true; if (facts.finger) facts.refused(true); return }
             waitingWatchdog.stop()
             root.promptReady = false
             root.waiting = false
@@ -253,9 +271,10 @@ Item {
             root.statusError = true
             root.statusMsg = qsTr("Incorrect password. Try again.")
             root.clearPassword()
+            facts.refused(false)
             if (root.auth && typeof root.auth.startAuthenticating === "function")
                 root.auth.startAuthenticating()
-            pwdField.forceActiveFocus()
+            field.forceActiveFocus()
         }
 
         function onSucceeded() {
@@ -270,7 +289,7 @@ Item {
                 root.finishUnlock()
             } else {
                 root.noPasswordReady = true
-                enterBtn.forceActiveFocus()
+                if (root.faced) field.forceActiveFocus(); else enterBtn.forceActiveFocus()
             }
         }
 
@@ -322,291 +341,346 @@ Item {
                     root.statusMsg = m
                 }
             }
-            pwdField.forceActiveFocus()
+            field.forceActiveFocus()
         }
     }
 
-    // ── wallpaper (read-only, no controls to change it) ──
-    // kscreenlocker already draws the wallpaper plugin (`org.kde.image`) behind; if `config.wallpaper` is set it is also loaded as a fallback.
-    Image {
-        anchors.fill: parent
-        source: root.wallpaperUrl
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        visible: status === Image.Ready
-    }
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, root.veil)
-    }
-
-    // ── top bar: notifications without private content, Caps Lock, keyboard layout, and on-screen keyboard ──
-    Item {
-        id: topStrip
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
-        height: 40
-
-        Row {
-            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            spacing: 8
-
-            Rectangle {
-                visible: root.showNoticePill
-                height: 36; width: privTxt.implicitWidth + 24; radius: 18
-                color: Qt.alpha(root.surfaceColor, 0.86)
-                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
-                Text {
-                    id: privTxt
-                    anchors.centerIn: parent
-                    text: qsTr("Session locked · Notifications hidden")
-                    color: root.mutedColor
-                    font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
-                }
-            }
-
-            Rectangle {
-                visible: root.capsLockOn
-                height: 36; width: capsTxt.implicitWidth + 24; radius: 18
-                color: Qt.alpha(root.dangerColor, 0.92)
-                Text {
-                    id: capsTxt
-                    anchors.centerIn: parent
-                    text: qsTr("Caps Lock is on")
-                    color: "#ffffff"
-                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
-                }
-            }
-        }
-
-        Row {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            spacing: 8
-
-            Rectangle {
-                height: 36; width: kbLbl.implicitWidth + 24; radius: 18
-                color: Qt.alpha(root.surfaceColor, 0.86)
-                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
-                Text {
-                    id: kbLbl
-                    anchors.centerIn: parent
-                    text: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName
-                          ? String(kbSwitcher.layoutNames.shortName).toUpperCase()
-                          : Qt.locale().name.slice(0, 2).toUpperCase()
-                    color: root.textColor
-                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: kbSwitcher.keyboardLayout.switchToNextLayout()
-                }
-            }
-
-            Rectangle {
-                height: 36; width: vkbLbl.implicitWidth + 24; radius: 18
-                color: root.vkbOpen ? root.accentColor : Qt.alpha(root.surfaceColor, 0.86)
-                border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
-                Text {
-                    id: vkbLbl
-                    anchors.centerIn: parent
-                    text: qsTr("Keyboard")
-                    color: root.vkbOpen ? root.onAccentColor : root.textColor
-                    font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toggleVirtualKeyboard()
-                }
-            }
-        }
-    }
-
-    // ── the clock away from the card, if the style asks for it ──
-    component Clock: Column {
-        id: clock
-        property int align: Text.AlignHCenter
-        spacing: 4
-        readonly property string hour: Qt.locale().toString(root.now, (root.hasCfg && config.clockFormat) || Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
-        Text {
-            width: parent.width
-            horizontalAlignment: clock.align
-            text: root.clockStack ? clock.hour.replace(/[^\d]*$/, "").replace(/[^\d]+/, "\n") : clock.hour
-            lineHeight: root.clockStack ? 0.86 : 1
-            color: root.clockColor
-            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
-            font { family: root.fontName; pixelSize: root.compactLayout ? 40 : Math.round(76 * root.clockSize * (root.clockStack ? 1.3 : 1)); weight: Font.Bold }
-        }
-        Text {
-            visible: !root.compactLayout
-            width: parent.width
-            horizontalAlignment: clock.align
-            text: { const d = Qt.locale().toString(root.now, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) }
-            color: "#ffffff"
-            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
-            font { family: root.fontName; pixelSize: Math.round(18 * Math.max(1, root.clockSize * 0.85)); weight: Font.Medium }
-        }
-    }
+    // ── the theme's own drawing, if it has one and it loads. The password never goes through it: it is typed here ──
     Loader {
-        id: apart
-        active: root.clockPlace !== "center"
-        readonly property bool side: root.clockPlace === "left" || root.clockPlace === "corner"
-        x: side ? 64 : Math.round((parent.width - width) / 2)
-        y: root.clockPlace === "top" ? 96 : root.clockPlace === "corner" ? parent.height - height - 64 : Math.round((parent.height - height) / 2)
-        width: side ? Math.round(parent.width / 2) - 96 : parent.width - 128
-        sourceComponent: Component { Clock { align: apart.side ? Text.AlignLeft : Text.AlignHCenter } }
+        id: face
+        anchors.fill: parent
+        readonly property string file: root.hasCfg && config.view ? String(config.view) : ""
+        function load() { if (file) setSource(file.startsWith("/") ? "file://" + file.split("/").map(encodeURIComponent).join("/") : "", { lock: facts }) }
+        Component.onCompleted: load()
+        onStatusChanged: if (status === Loader.Error) console.warn("Lock: the theme's view does not load; ours is used") // untranslated
     }
+    TextInput {
+        id: blind
+        width: 1; height: 1; opacity: 0
+        echoMode: TextInput.Password
+        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+        enabled: root.faced && !root.waiting
+        onTextChanged: { if (text.length > 0) { idleClearTimer.restart(); if (root.statusError) { root.statusError = false; root.statusMsg = "" } } else idleClearTimer.stop() }
+        onAccepted: root.submitPassword()
+        Keys.onEscapePressed: root.clearPassword()
+    }
+    Loader { id: charge; active: root.faced; source: "Battery.qml" }
+    Loader { id: tune; active: root.faced; source: "Music.qml" }
+    Facts {
+        id: facts
+        choice: root.hasCfg && config.choice ? String(config.choice) : ""
+        quality: root.hasCfg && config.quality ? String(config.quality) : "balanced"
+        animated: !(root.hasCfg && config.animated === false)
+        words: { try { return JSON.parse(config.words) } catch (e) { return {} } }
+        person: root.userName; picture: root.userImage; host: root.hasCfg && config.host ? String(config.host) : ""
+        now: root.now; twelve: root.hasCfg && /a/i.test(config.clockFormat || "")
+        typed: root.field.text.length; checking: root.waiting; ready: root.noPasswordReady; wrong: root.statusError; said: root.statusMsg; caps: root.capsLockOn
+        finger: !!root.auth && (Number(root.auth.authenticatorTypes) & 2) !== 0
+        keyboard: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName ? String(kbSwitcher.layoutNames.shortName).toUpperCase() : ""
+        keyboardName: kbSwitcher.layoutNames && kbSwitcher.layoutNames.longName ? String(kbSwitcher.layoutNames.longName) : ""
+        keyboards: kbSwitcher.hasMultipleKeyboardLayouts ? 2 : 1
+        battery: charge.item ? charge.item.said : null
+        music: tune.item ? tune.item.said : null
+        canSleep: !!root.power && root.power.canSuspend; canRestart: !!root.power && root.power.canReboot; canOff: !!root.power && root.power.canShutdown
+        function enter() { root.submitPassword() }
+        function clear() { root.clearPassword() }
+        function focus() { root.field.forceActiveFocus() }
+        function nextKeyboard() { kbSwitcher.keyboardLayout.switchToNextLayout() }
+        function screenKeyboard() { root.toggleVirtualKeyboard() }
+        function sleep() { root.clearPassword(); root.power.suspend() }
+        function restart() { root.power.requestReboot(1) }      // 1: it has already been asked
+        function off() { root.power.requestShutdown(1) }
+        function previous() { tune.item?.previous() }
+        function toggle() { tune.item?.toggle() }
+        function next() { tune.item?.next() }
+    }
+    Timer { id: farewell; onTriggered: root.leave() }
 
-    // ── center: clock, date, and unlock card (adapts to short windows and open keyboard) ──
-    readonly property bool compactLayout: height < 420 || vkbOpen
-    readonly property real availBottom: vkbOpen ? (height - 236) : height
-
-    Column {
-        x: apart.side ? parent.width - width - Math.max(64, Math.round((parent.width / 2 - width) / 2)) : Math.round((parent.width - width) / 2)
-        y: root.clockPlace === "top" ? Math.min(parent.height - height - 64, Math.max(apart.y + apart.height + 24, Math.round(parent.height * 0.72 - height / 2)))
-            : Math.max(root.compactLayout ? 12 : 68, Math.round((root.availBottom - height) / 2))
-        width: Math.min(380, parent.width - 32)
-        spacing: root.compactLayout ? 8 : 24
-
-        Clock {
-            visible: root.clockPlace === "center" && (!root.vkbOpen || root.height >= 540)
-            width: parent.width
+    // ── ours ──
+    Item {
+        id: ours
+        anchors.fill: parent
+        visible: !root.faced
+        // ── wallpaper (read-only, no controls to change it) ──
+        // kscreenlocker already draws the wallpaper plugin (`org.kde.image`) behind; if `config.wallpaper` is set it is also loaded as a fallback.
+        Image {
+            anchors.fill: parent
+            source: root.faced ? "" : root.wallpaperUrl
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: status === Image.Ready
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, root.veil)
         }
 
-        Rectangle {
-            width: parent.width
-            implicitHeight: cardCol.implicitHeight + (root.compactLayout ? 24 : 48)
-            radius: root.cardRadius
-            color: root.bare ? "transparent" : Qt.alpha(root.surfaceColor, 0.92)
-            border { width: root.bare ? 0 : 1; color: Qt.alpha(root.textColor, 0.16) }
+        // ── top bar: notifications without private content, Caps Lock, keyboard layout, and on-screen keyboard ──
+        Item {
+            id: topStrip
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
+            height: 40
 
-            Column {
-                id: cardCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.compactLayout ? 12 : 24 }
-                spacing: root.compactLayout ? 8 : 16
+            Row {
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                spacing: 8
 
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 12
-                    Rectangle {
-                        width: 44; height: 44; radius: 22
-                        color: Qt.alpha(root.accentColor, 0.2)
-                        border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
-                        clip: true
-                        Image {
-                            anchors.fill: parent
-                            source: root.userImage ? (root.userImage.startsWith("file://") ? root.userImage : "file://" + root.userImage) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            visible: status === Image.Ready
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !root.userImage
-                            text: root.userName.slice(0, 1).toUpperCase()
-                            color: root.overText
-                            font { family: root.fontName; pixelSize: 18; weight: Font.Bold }
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.userName
-                        color: root.overText
-                        font { family: root.fontName; pixelSize: 18; weight: Font.DemiBold }
-                    }
-                }
-
-                // Password field (hidden if unlocked without a password prompt)
                 Rectangle {
-                    visible: !root.noPasswordReady
-                    width: parent.width
-                    height: 44
-                    radius: Math.min(22, root.cardRadius)
-                    color: Qt.alpha(root.raisedColor, root.bare ? 0.9 : 1)
-                    border {
-                        width: pwdField.activeFocus ? 2 : 1
-                        color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
-                    }
-
-                    TextInput {
-                        id: pwdField
-                        objectName: "pwdField"
-                        anchors { left: parent.left; leftMargin: 16; right: eyeBtn.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
-                        verticalAlignment: Text.AlignVCenter
-                        echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                        color: root.textColor
-                        selectionColor: root.accentColor
-                        selectedTextColor: root.onAccentColor
-                        font { family: root.fontName; pixelSize: 15 }
-                        clip: true
-                        enabled: !root.waiting
-                        onTextChanged: if (text.length > 0) idleClearTimer.restart(); else idleClearTimer.stop()
-                        onAccepted: root.submitPassword()
-                        Keys.onEscapePressed: root.clearPassword()
-                        Text {
-                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                            visible: !pwdField.text
-                            text: qsTr("Password")
-                            color: root.mutedColor
-                            font { family: root.fontName; pixelSize: 15 }
-                        }
-                    }
-
-                    Rectangle {
-                        id: eyeBtn
-                        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                        width: 44; height: 32; radius: 16
-                        color: eyeMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.showPassword ? qsTr("Hide") : qsTr("View")
-                            color: root.mutedColor
-                            font { family: root.fontName; pixelSize: 11; weight: Font.DemiBold }
-                        }
-                        MouseArea {
-                            id: eyeMa
-                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: root.showPassword = !root.showPassword
-                        }
-                    }
-                }
-
-                // Single primary action: Unlock or Enter (when !hadPrompt)
-                Rectangle {
-                    id: enterBtn
-                    width: parent.width
-                    height: 44
-                    radius: Math.min(22, root.cardRadius)
-                    color: root.waiting ? Qt.alpha(root.accentColor, 0.6) : root.accentColor
-                    Keys.onReturnPressed: root.submitPassword()
-                    Keys.onSpacePressed: root.submitPassword()
+                    visible: root.showNoticePill
+                    height: 36; width: privTxt.implicitWidth + 24; radius: 18
+                    color: Qt.alpha(root.surfaceColor, 0.86)
+                    border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
                     Text {
+                        id: privTxt
                         anchors.centerIn: parent
-                        text: root.noPasswordReady ? qsTr("Sign in") : root.waiting ? qsTr("Checking…") : qsTr("Unlock")
-                        color: root.onAccentColor
-                        font { family: root.fontName; pixelSize: 15; weight: Font.Bold }
+                        text: qsTr("Session locked · Notifications hidden")
+                        color: root.mutedColor
+                        font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                    }
+                }
+
+                Rectangle {
+                    visible: root.capsLockOn
+                    height: 36; width: capsTxt.implicitWidth + 24; radius: 18
+                    color: Qt.alpha(root.dangerColor, 0.92)
+                    Text {
+                        id: capsTxt
+                        anchors.centerIn: parent
+                        text: qsTr("Caps Lock is on")
+                        color: "#ffffff"
+                        font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                    }
+                }
+            }
+
+            Row {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                spacing: 8
+
+                Rectangle {
+                    height: 36; width: kbLbl.implicitWidth + 24; radius: 18
+                    color: Qt.alpha(root.surfaceColor, 0.86)
+                    border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                    Text {
+                        id: kbLbl
+                        anchors.centerIn: parent
+                        text: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName
+                              ? String(kbSwitcher.layoutNames.shortName).toUpperCase()
+                              : Qt.locale().name.slice(0, 2).toUpperCase()
+                        color: root.textColor
+                        font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
                     }
                     MouseArea {
                         anchors.fill: parent
-                        enabled: !root.waiting || root.noPasswordReady
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.submitPassword()
+                        onClicked: kbSwitcher.keyboardLayout.switchToNextLayout()
                     }
                 }
 
                 Rectangle {
-                    visible: root.statusMsg !== ""
-                    width: parent.width; height: said.implicitHeight + (root.bare ? 16 : 0); radius: 12
-                    color: root.bare ? Qt.alpha(root.surfaceColor, 0.9) : "transparent"
-                Text {
-                    id: said
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    text: root.statusMsg
-                    color: root.statusError ? root.dangerColor : root.mutedColor
-                    font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                    height: 36; width: vkbLbl.implicitWidth + 24; radius: 18
+                    color: root.vkbOpen ? root.accentColor : Qt.alpha(root.surfaceColor, 0.86)
+                    border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                    Text {
+                        id: vkbLbl
+                        anchors.centerIn: parent
+                        text: qsTr("Keyboard")
+                        color: root.vkbOpen ? root.onAccentColor : root.textColor
+                        font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleVirtualKeyboard()
+                    }
                 }
+            }
+        }
+
+        // ── the clock away from the card, if the style asks for it ──
+        component Clock: Column {
+            id: clock
+            property int align: Text.AlignHCenter
+            spacing: 4
+            readonly property string hour: Qt.locale().toString(root.now, (root.hasCfg && config.clockFormat) || Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
+            Text {
+                width: parent.width
+                horizontalAlignment: clock.align
+                text: root.clockStack ? clock.hour.replace(/[^\d]*$/, "").replace(/[^\d]+/, "\n") : clock.hour
+                lineHeight: root.clockStack ? 0.86 : 1
+                color: root.clockColor
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+                font { family: root.fontName; pixelSize: root.compactLayout ? 40 : Math.round(76 * root.clockSize * (root.clockStack ? 1.3 : 1)); weight: Font.Bold }
+            }
+            Text {
+                visible: !root.compactLayout
+                width: parent.width
+                horizontalAlignment: clock.align
+                text: { const d = Qt.locale().toString(root.now, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) }
+                color: "#ffffff"
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
+                font { family: root.fontName; pixelSize: Math.round(18 * Math.max(1, root.clockSize * 0.85)); weight: Font.Medium }
+            }
+        }
+        Loader {
+            id: apart
+            active: root.clockPlace !== "center"
+            readonly property bool side: root.clockPlace === "left" || root.clockPlace === "corner"
+            x: side ? 64 : Math.round((parent.width - width) / 2)
+            y: root.clockPlace === "top" ? 96 : root.clockPlace === "corner" ? parent.height - height - 64 : Math.round((parent.height - height) / 2)
+            width: side ? Math.round(parent.width / 2) - 96 : parent.width - 128
+            sourceComponent: Component { Clock { align: apart.side ? Text.AlignLeft : Text.AlignHCenter } }
+        }
+
+        // ── center: clock, date, and unlock card (adapts to short windows and open keyboard) ──
+
+        Column {
+            x: apart.side ? parent.width - width - Math.max(64, Math.round((parent.width / 2 - width) / 2)) : Math.round((parent.width - width) / 2)
+            y: root.clockPlace === "top" ? Math.min(parent.height - height - 64, Math.max(apart.y + apart.height + 24, Math.round(parent.height * 0.72 - height / 2)))
+                : Math.max(root.compactLayout ? 12 : 68, Math.round((root.availBottom - height) / 2))
+            width: Math.min(380, parent.width - 32)
+            spacing: root.compactLayout ? 8 : 24
+
+            Clock {
+                visible: root.clockPlace === "center" && (!root.vkbOpen || root.height >= 540)
+                width: parent.width
+            }
+
+            Rectangle {
+                width: parent.width
+                implicitHeight: cardCol.implicitHeight + (root.compactLayout ? 24 : 48)
+                radius: root.cardRadius
+                color: root.bare ? "transparent" : Qt.alpha(root.surfaceColor, 0.92)
+                border { width: root.bare ? 0 : 1; color: Qt.alpha(root.textColor, 0.16) }
+
+                Column {
+                    id: cardCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.compactLayout ? 12 : 24 }
+                    spacing: root.compactLayout ? 8 : 16
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 12
+                        Rectangle {
+                            width: 44; height: 44; radius: 22
+                            color: Qt.alpha(root.accentColor, 0.2)
+                            border { width: 1; color: Qt.alpha(root.textColor, 0.16) }
+                            clip: true
+                            Image {
+                                anchors.fill: parent
+                                source: root.userImage ? (root.userImage.startsWith("file://") ? root.userImage : "file://" + root.userImage) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                visible: status === Image.Ready
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !root.userImage
+                                text: root.userName.slice(0, 1).toUpperCase()
+                                color: root.overText
+                                font { family: root.fontName; pixelSize: 18; weight: Font.Bold }
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.userName
+                            color: root.overText
+                            font { family: root.fontName; pixelSize: 18; weight: Font.DemiBold }
+                        }
+                    }
+
+                    // Password field (hidden if unlocked without a password prompt)
+                    Rectangle {
+                        visible: !root.noPasswordReady
+                        width: parent.width
+                        height: 44
+                        radius: Math.min(22, root.cardRadius)
+                        color: Qt.alpha(root.raisedColor, root.bare ? 0.9 : 1)
+                        border {
+                            width: pwdField.activeFocus ? 2 : 1
+                            color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
+                        }
+
+                        TextInput {
+                            id: pwdField
+                            objectName: "pwdField"
+                            anchors { left: parent.left; leftMargin: 16; right: eyeBtn.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
+                            verticalAlignment: Text.AlignVCenter
+                            echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                            color: root.textColor
+                            selectionColor: root.accentColor
+                            selectedTextColor: root.onAccentColor
+                            font { family: root.fontName; pixelSize: 15 }
+                            clip: true
+                            enabled: !root.waiting
+                            onTextChanged: if (text.length > 0) idleClearTimer.restart(); else idleClearTimer.stop()
+                            onAccepted: root.submitPassword()
+                            Keys.onEscapePressed: root.clearPassword()
+                            Text {
+                                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                                visible: !pwdField.text
+                                text: qsTr("Password")
+                                color: root.mutedColor
+                                font { family: root.fontName; pixelSize: 15 }
+                            }
+                        }
+
+                        Rectangle {
+                            id: eyeBtn
+                            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                            width: 44; height: 32; radius: 16
+                            color: eyeMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.showPassword ? qsTr("Hide") : qsTr("View")
+                                color: root.mutedColor
+                                font { family: root.fontName; pixelSize: 11; weight: Font.DemiBold }
+                            }
+                            MouseArea {
+                                id: eyeMa
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showPassword = !root.showPassword
+                            }
+                        }
+                    }
+
+                    // Single primary action: Unlock or Enter (when !hadPrompt)
+                    Rectangle {
+                        id: enterBtn
+                        width: parent.width
+                        height: 44
+                        radius: Math.min(22, root.cardRadius)
+                        color: root.waiting ? Qt.alpha(root.accentColor, 0.6) : root.accentColor
+                        Keys.onReturnPressed: root.submitPassword()
+                        Keys.onSpacePressed: root.submitPassword()
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.noPasswordReady ? qsTr("Sign in") : root.waiting ? qsTr("Checking…") : qsTr("Unlock")
+                            color: root.onAccentColor
+                            font { family: root.fontName; pixelSize: 15; weight: Font.Bold }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !root.waiting || root.noPasswordReady
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.submitPassword()
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.statusMsg !== ""
+                        width: parent.width; height: said.implicitHeight + (root.bare ? 16 : 0); radius: 12
+                        color: root.bare ? Qt.alpha(root.surfaceColor, 0.9) : "transparent"
+                    Text {
+                        id: said
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        text: root.statusMsg
+                        color: root.statusError ? root.dangerColor : root.mutedColor
+                        font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
+                    }
+                    }
                 }
             }
         }
@@ -662,13 +736,13 @@ Item {
                                         id: keyMa
                                         anchors.fill: parent
                                         onClicked: {
-                                            if (modelData === "⌫") pwdField.text = pwdField.text.slice(0, -1)
+                                            if (modelData === "⌫") root.field.text = root.field.text.slice(0, -1)
                                             else if (modelData === "↵") root.submitPassword()
                                             else if (modelData === "⇧") root.vkbShift = !root.vkbShift
                                             else if (modelData === "#+=" || modelData === "ABC") root.vkbSymbols = !root.vkbSymbols
-                                            else if (modelData === "space") pwdField.text += " "
+                                            else if (modelData === "space") root.field.text += " "
                                             else {
-                                                pwdField.text += (upper ? modelData.toUpperCase() : modelData)
+                                                root.field.text += (upper ? modelData.toUpperCase() : modelData)
                                                 if (root.vkbShift) root.vkbShift = false
                                             }
                                         }

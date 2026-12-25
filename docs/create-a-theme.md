@@ -71,6 +71,7 @@ To share it with everyone, see [The gallery](gallery.md).
 | `windows` | Frame styling for all windows: see [Windows](#windows) |
 | `mascot` | How Nako appears in this theme: see [The mascot](#the-mascot) |
 | `moments` | What fills the screen when signing in, loading, and leaving: see [Moments](#moments) |
+| `lock` | The lock screen, drawn by the theme: see [The lock screen](#the-lock-screen) |
 | `widgets`, `faces`, `apps`, `dark`, `supports`, `entry` | Covered in their own sections below |
 
 An invalid value prevents the entire theme from loading; `nakar theme review` or `nakar theme state` will tell you which one failed.
@@ -144,6 +145,51 @@ starts, once the disk is open, and `off` continues after `leave` until the compu
 
 The system decodes and saves every picture again before using it, and never touches the startup files: if anything is wrong, the usual NakarOS
 screen appears. Changes show the next time the computer starts.
+
+## The lock screen
+
+A theme can draw the lock screen, in one style or in several:
+
+    "lock": {"view": "Lock.qml", "choices": [
+      {"id": "calm", "name": "Calm", "about": "The clock alone", "picture": "lock/calm.webp"},
+      {"id": "full", "name": "Full"}
+    ]}
+
+They appear in the Themes app next to the other lock screens, and the first one is used until the person picks another. The view runs in the
+program that locks the computer, not in the desktop: there is no `nakar` there, only `lock`, and it cannot reach anything else.
+
+    Item {
+        required property var lock
+        readonly property int farewell: 300   // yours, optional: milliseconds to say goodbye once unlocked, 1000 at most
+        property bool failed: false           // yours, optional: `true` hands the screen over to NakarOS's own
+    }
+
+**The password never goes through the view.** NakarOS receives what is typed; you only know how many characters there are. If the view does not
+load, or says `failed`, the lock of NakarOS appears in its place, so the person can always come back in.
+
+| `lock.…` | What it is |
+|---|---|
+| `place` | `"lock"` or `"login"` |
+| `choice` | The `id` of the style |
+| `text("Wrong password")` | The text in the person's language: the ones in `languages/` with the note `lock`, `{"Wrong password": {"lock": "Contraseña incorrecta"}}` |
+| `person`, `picture`, `host`, `people` | Who, their portrait (may be empty), the name of the computer, and how many people there are |
+| `now`, `since`, `twelve` | The time, when it was locked, and whether it is read in 12 hours |
+| `typed`, `checking`, `ready`, `wrong`, `said` | Characters typed; whether it is being checked; whether it can be entered without a password; whether the last one was wrong; what the system says |
+| `caps`, `keyboard`, `keyboardName`, `keyboards`, `finger` | Caps Lock, the layout in use and how many there are, and whether a fingerprint can be used |
+| `battery`, `music` | `{level, charging}` and `{title, artist, playing, progress, canPrevious, canNext}`, or `null` |
+| `session`, `canSleep`, `canRestart`, `canOff` | The kind of desktop, when signing in, and what the computer allows |
+| `quality`, `animated` | What the person asked for: respect them, as in any view |
+| `enter()`, `clear()`, `focus()` | Send what is typed, erase it, and take the keyboard back after a click of yours |
+| `nextPerson()`, `nextSession()`, `nextKeyboard()`, `screenKeyboard()` | The next one of each, and the keyboard on the screen |
+| `sleep()`, `restart()`, `off()`, `previous()`, `toggle()`, `next()` | The computer and the music. Ask twice before turning anything off |
+| `refused(finger)`, `granted()` | Signals: it was not right, and it was |
+
+**It can also be used for signing in**, with the same view. That screen belongs to everybody, so it takes a person who asks for it (Themes app ›
+the lock screen › "Also when signing in", or `nakar desktop login-face on`) and an administrator's password. NakarOS then keeps a copy of the
+view, the folder `lock/`, and `fonts`, up to 96 MB: put everything it needs there, and nothing else. Changing the theme does not change the copy
+until it is asked for again. There is no music there.
+
+To see it without locking anything, `tests/base/steps/lock-drawn.sh` opens it in KDE's and SDDM's own programs, in test mode.
 
 ## Panels and notifications
 

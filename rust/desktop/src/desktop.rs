@@ -76,6 +76,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
             "themes" => return super::themes::order(rest),
             "widgets" => return super::widgets::order(rest),
             "gallery" => return super::gallery::order(rest),
+            "login-face" => return super::face::order(rest),
             "lock-look" => return super::themes::lock_look(),
             "ready" => return ready(),
             _ => {}

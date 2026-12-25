@@ -126,7 +126,7 @@ impl Layer {
         let left = match v.get("from") {
             None => false,
             Some(f) if f == "leave" => true,
-            _ => bail!("`from`: leave"),
+            _ => bail!("`from`: leave"), // untranslated
         };
         let (many, what) = if v["frames"].is_array() {
             (Many::Frames, &v["frames"])
@@ -336,7 +336,7 @@ pub(super) fn left(picture: &Path) -> Result<V> {
 // ── the system's side ──
 
 /// A file from someone else's folder: a real one, theirs and of a reasonable size.
-fn theirs(p: &Path, uid: u32, most: u64) -> Result<Vec<u8>> {
+pub(super) fn theirs(p: &Path, uid: u32, most: u64) -> Result<Vec<u8>> {
     let f = fs::OpenOptions::new()
         .read(true)
         .custom_flags((rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32)
@@ -449,8 +449,7 @@ fn script(kind: &str, s: &Scene) -> String {
     o
 }
 
-/// `nakar desktop themes screens-keep PERSON`, as root.
-pub(super) fn keep(who: &str) -> Result<()> {
+pub(super) fn uid_of(who: &str) -> Result<u32> {
     ensure!(
         !who.is_empty()
             && !who.starts_with('-')
@@ -460,12 +459,15 @@ pub(super) fn keep(who: &str) -> Result<()> {
         "PERSON"
     );
     let all = fs::read_to_string("/etc/passwd")?;
-    let uid: u32 = all
-        .lines()
+    all.lines()
         .map(|l| l.split(':').collect::<Vec<_>>())
         .find(|f| f[0] == who)
         .and_then(|f| f.get(2)?.parse().ok())
-        .context("PERSON")?;
+        .context("PERSON")
+}
+/// `nakar desktop themes screens-keep PERSON`, as root.
+pub(super) fn keep(who: &str) -> Result<()> {
+    let uid = uid_of(who)?;
     let ours = std::env::var_os("NAKAR_BOOT_THEME").context("NAKAR_BOOT_THEME")?;
     keep_from(
         &Path::new("/run/user")

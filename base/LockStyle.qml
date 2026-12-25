@@ -6,7 +6,21 @@ import Quickshell.Io
 
 Scope {
     id: root
+    required property var theme
     property var raw: ({})
+    // The theme's own drawing of this screen, unless the person chose one of the other lock screens
+    readonly property var drawn: theme.raw.lock?.view && (!raw.id || String(raw.id).startsWith("theme:")) ? theme.raw.lock : null
+    readonly property string view: drawn ? theme.source + "/" + drawn.view : ""
+    readonly property string choice: {
+        const all = (drawn?.choices ?? []).map(c => c.id), mine = String(raw.id ?? "").slice(6)
+        return all.includes(mine) ? mine : all[0] ?? ""
+    }
+    // What that drawing says, in the person's language: the texts of the theme with the note `lock`
+    readonly property string words: {
+        const out = {}
+        if (drawn) for (const said in theme.words) if (theme.words[said]?.lock) out[said] = theme.words[said].lock
+        return JSON.stringify(out)
+    }
     readonly property var clock: raw.clock && typeof raw.clock === "object" ? raw.clock : ({})
     readonly property string place: ["center", "top", "left", "corner"].includes(clock.place) ? clock.place : "center"
     readonly property real size: within(clock.size, 0.6, 1.8, 1)
