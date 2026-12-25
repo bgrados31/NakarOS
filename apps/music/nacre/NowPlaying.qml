@@ -69,7 +69,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.round(frame.maxArt)
                     height: width
-                    radius: Math.min(32, Math.round(width * 0.08))
+                    radius: Theme.r(Math.min(32, Math.round(width * 0.08)))
                     pixels: 640
                     app: page.app
                     cover: page.app.currentCoverUrl || (page.cur ? (page.cur.cover || "") : "")
@@ -298,7 +298,7 @@ Item {
         Slab {
             objectName: ""
             anchors.fill: parent
-            radius: 26
+            radius: Theme.r(26)
         }
 
         // Header with Lyrics / Queue / Chapters tabs
@@ -421,7 +421,7 @@ Item {
                     height: 48
                     Rectangle {
                         anchors.fill: parent
-                        radius: 12
+                        radius: Theme.r(12)
                         color: chapRow.active ? Theme.fade(Theme.accentText, 0.16)
                              : chapHov.containsMouse ? Theme.creamA(0.06) : "transparent"
                     }

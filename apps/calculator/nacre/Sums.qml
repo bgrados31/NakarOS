@@ -44,7 +44,7 @@ Item {
         id: screen
         objectName: sums.wide || sums.beside ? "edge" : "wide"
         width: sums.screenW; height: sums.screenH
-        Slab { anchors.fill: parent; radius: 26; objectName: ""; focused: input.activeFocus }
+        Slab { anchors.fill: parent; radius: Theme.r(26); objectName: ""; focused: input.activeFocus }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onPressed: ev => { input.forceActiveFocus(); ev.accepted = false; } }
         Say { x: 20; y: 14; width: parent.width - 40; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; quiet: true; size: 15; text: sums.app.fresh ? sums.app.before + " =" : "" }
         TextInput {
@@ -131,7 +131,7 @@ Item {
         objectName: sums.wide ? "panel" : "wide"
         x: sums.wide ? sums.width - width : 0; y: sums.wide ? 0 : sums.beside ? 0 : sums.screenH + sums.gap
         width: sums.wide ? sums.listW : sums.width; height: sums.height - y
-        Slab { anchors.fill: parent; radius: 26; objectName: "" }
+        Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
         Say { id: head; x: 20; y: 16; height: 26; verticalAlignment: Text.AlignVCenter; title: true; size: 18; text: qsTr("Past calculations") }
         RoundButton { visible: sums.app.prefs.list.length > 0; anchors.right: parent.right; anchors.rightMargin: 12; y: 11; icon: "trash"; tip: qsTr("Clear the list"); onClicked: sums.app.clearList() }
         ListView {
@@ -145,7 +145,7 @@ Item {
                 required property int index
                 width: list.width; height: 60
                 Accessible.role: Accessible.Button; Accessible.name: modelData.q + " = " + modelData.text
-                Rectangle { anchors.fill: parent; radius: 18; color: Theme.creamA(mouse.containsMouse ? 0.07 : 0) }
+                Rectangle { anchors.fill: parent; radius: Theme.r(18); color: Theme.creamA(mouse.containsMouse ? 0.07 : 0) }
                 Say { x: 12; y: 9; width: parent.width - 24; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; quiet: true; size: 13; text: row.modelData.q + " =" }
                 Say { x: 12; y: 28; width: parent.width - 24; horizontalAlignment: Text.AlignRight; size: 18; strong: 660; text: row.modelData.text }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { sums.app.reuse(row.modelData); sums.reused(); input.forceActiveFocus(); } }

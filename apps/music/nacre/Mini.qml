@@ -32,7 +32,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.round(side)
             height: width
-            radius: 18
+            radius: Theme.r(18)
             pixels: 360
             app: mini.app
             cover: mini.app.currentCoverUrl || (mini.cur ? (mini.cur.cover || "") : "")
@@ -99,7 +99,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.round(side)
             height: width
-            radius: 22
+            radius: Theme.r(22)
             pixels: 480
             app: mini.app
             cover: mini.app.currentCoverUrl || (mini.cur ? (mini.cur.cover || "") : "")

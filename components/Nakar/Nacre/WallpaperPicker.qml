@@ -35,16 +35,16 @@ Item {
             Accessible.role: Accessible.RadioButton; Accessible.name: modelData.name; Accessible.checked: on
             Keys.onSpacePressed: root.picked(modelData.id)
             Keys.onReturnPressed: root.picked(modelData.id)
-            RoundImage { id: day; width: parent.width; height: root.tall; radius: 18; pixels: 480; seed: one.modelData.name; source: root.still(one.modelData.a) }
-            Rectangle { anchors.fill: day; radius: 18; color: "transparent"; border { width: one.on || one.activeFocus ? 3 : 1; color: one.on || one.activeFocus ? Theme.red : Theme.creamA(mouse.containsMouse ? 0.3 : 0.08) } }
+            RoundImage { id: day; width: parent.width; height: root.tall; radius: Theme.r(18); pixels: 480; seed: one.modelData.name; source: root.still(one.modelData.a) }
+            Rectangle { anchors.fill: day; radius: Theme.r(18); color: "transparent"; border { width: one.on || one.activeFocus ? 3 : 1; color: one.on || one.activeFocus ? Theme.red : Theme.creamA(mouse.containsMouse ? 0.3 : 0.08) } }
             Item {
                 visible: one.modelData.b !== "" && one.modelData.b !== one.modelData.a
                 anchors { right: day.right; bottom: day.bottom; margins: 10 } width: 40; height: 40
-                RoundImage { anchors.fill: parent; radius: 20; pixels: 160; source: parent.visible ? root.still(one.modelData.b) : "" }
-                Rectangle { anchors.fill: parent; radius: 20; color: "transparent"; border { width: 2; color: "#ccffffff" } }
+                RoundImage { anchors.fill: parent; radius: Theme.r(20); pixels: 160; source: parent.visible ? root.still(one.modelData.b) : "" }
+                Rectangle { anchors.fill: parent; radius: Theme.r(20); color: "transparent"; border { width: 2; color: "#ccffffff" } }
             }
-            Rectangle { visible: one.modelData.film; x: 10; y: 10; width: 26; height: 26; radius: 13; color: "#73000000"; VIcon { anchors.centerIn: parent; name: "play"; size: 14; color: "#ffffff" } }
-            Rectangle { visible: one.on; anchors { right: day.right; top: day.top; margins: 10 } width: 26; height: 26; radius: 13; color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
+            Rectangle { visible: one.modelData.film; x: 10; y: 10; width: 26; height: 26; radius: Theme.r(13); color: "#73000000"; VIcon { anchors.centerIn: parent; name: "play"; size: 14; color: "#ffffff" } }
+            Rectangle { visible: one.on; anchors { right: day.right; top: day.top; margins: 10 } width: 26; height: 26; radius: Theme.r(13); color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
             Say { y: root.tall + 8; width: parent.width; size: 13.5; strong: one.on ? 680 : 560; text: one.modelData.name }
             MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked(one.modelData.id) }
         }

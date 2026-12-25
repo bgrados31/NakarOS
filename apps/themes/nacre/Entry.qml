@@ -28,11 +28,11 @@ ScrollPage {
             Loader { anchors.fill: parent; sourceComponent: page.p.kind === "theme" ? desk : page.p.kind === "lock" && page.p.style ? lock : photo }
             Component { id: desk; ThemeScene { live: false; studio: true; islands: !(page.p.meta && page.p.meta.angular); darkMode: page.dark; meta: page.p.meta } }
             Component { id: lock; LockScene { dark: page.dark; style: page.p.style; pal: page.app.pal; person: "Ana"; back: (page.dark && page.p.night ? page.p.night : page.p.day) || (page.p.own ? page.app.back : "") } } // untranslated
-            Component { id: photo; RoundImage { readonly property string at: String(page.dark && page.p.night ? page.p.night : page.p.day || ""); radius: 20; pixels: 1600; seed: page.p.name; source: !at ? "" : at.indexOf("://") >= 0 ? at : Format.url(at) } }
+            Component { id: photo; RoundImage { readonly property string at: String(page.dark && page.p.night ? page.p.night : page.p.day || ""); radius: Theme.r(20); pixels: 1600; seed: page.p.name; source: !at ? "" : at.indexOf("://") >= 0 ? at : Format.url(at) } }
         }
         side: Item {
             width: parent.width; height: Math.max(body.height + 48, 0)
-            Slab { anchors.fill: parent; radius: 26; objectName: "" }
+            Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
             Column {
                 id: body
                 x: 24; y: 24; width: parent.width - 48; spacing: 16

@@ -11,7 +11,7 @@ Item {
     width: parent ? parent.width : 0; implicitHeight: Math.max(48, words.implicitHeight + 14)
     opacity: enabled ? 1 : 0.4
     Accessible.role: Accessible.CheckBox; Accessible.name: text
-    Rectangle { anchors.fill: parent; radius: 12; color: Theme.creamA(mouse.containsMouse && row.enabled ? 0.05 : 0) }
+    Rectangle { anchors.fill: parent; radius: Theme.r(12); color: Theme.creamA(mouse.containsMouse && row.enabled ? 0.05 : 0) }
     Column {
         id: words
         x: 10; width: parent.width - 72; anchors.verticalCenter: parent.verticalCenter; spacing: 1

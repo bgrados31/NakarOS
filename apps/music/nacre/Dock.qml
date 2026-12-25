@@ -26,13 +26,13 @@ Item {
 
     Glass {
         anchors.fill: parent
-        radius: 24
+        radius: Theme.r(24)
         behind: dock.behind
     }
     // Heavy veil to guarantee >= 4.5:1 contrast even with vivid cover art behind.
     Rectangle {
         anchors.fill: parent
-        radius: 24
+        radius: Theme.r(24)
         color: Theme.fade(Theme.panel, Theme.dark ? 0.88 : 0.90)
         border.width: 1
         border.color: Theme.creamA(Theme.dark ? 0.10 : 0.08)
@@ -56,7 +56,7 @@ Item {
             id: thumb
             width: 48
             height: 48
-            radius: 12
+            radius: Theme.r(12)
             pixels: 144
             app: dock.app
             cover: dock.app.currentCoverUrl || (dock.cur ? (dock.cur.cover || "") : "")

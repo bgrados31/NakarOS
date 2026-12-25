@@ -116,7 +116,7 @@ Dialog {
                     required property var modelData
                     width: parent.width
                     height: 44
-                    Slab { objectName: ""; anchors.fill: parent; radius: 12; hot: plHov.containsMouse }
+                    Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(12); hot: plHov.containsMouse }
                     MouseArea {
                         id: plHov
                         anchors.fill: parent

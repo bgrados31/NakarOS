@@ -83,7 +83,7 @@ Dialog {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: 4
                                     height: parent.height
-                                    radius: 2
+                                    radius: Theme.r(2)
                                     color: Theme.creamA(0.14)
                                 }
                                 Rectangle {
@@ -99,7 +99,7 @@ Dialog {
                                     y: Math.round((1 - norm) * (parent.height - height))
                                     width: 16
                                     height: 16
-                                    radius: 8
+                                    radius: Theme.r(8)
                                     color: Theme.accentText
                                 }
                                 MouseArea {
@@ -219,7 +219,7 @@ Dialog {
                         Slab {
                             objectName: ""
                             anchors.fill: parent
-                            radius: 12
+                            radius: Theme.r(12)
                             hot: outHover.containsMouse
                             picked: outRow.chosen
                         }

@@ -23,7 +23,7 @@ Page {
         height: Math.max(172, headInfo.implicitHeight + 36)
         readonly property bool narrow: width < 560
 
-        Slab { objectName: ""; anchors.fill: parent; radius: 26 }
+        Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(26) }
 
         CoverArt {
             id: cover
@@ -147,7 +147,7 @@ Page {
             objectName: "wide"
             width: parent.width
             height: detTracks.implicitHeight + 16
-            Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+            Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
             Column {
                 id: detTracks
                 y: 8

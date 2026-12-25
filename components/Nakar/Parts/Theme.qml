@@ -79,10 +79,12 @@ Singleton {
             .replace(/\+([a-z])\b/g, (m, k) => "+" + k.toUpperCase());
     }
     readonly property real radius: angular ? 0 : Math.min(data.radius ?? 6, 14)
+    // the corners of a piece, which angular themes do not round
+    function r(n) { return angular ? 0 : n }
     // The NakarOS grid (docs/design-rules.md). `rim`: the single margin between the edge and everything else and between islands.
     // `under`: where content starts below the bar. `gutter`: space between two cards. AppWindow narrows it in small windows.
     property int rim: 16
-    readonly property int under: 2 * rim + 44
+    readonly property int under: angular ? 40 + rim : 2 * rim + 44
     readonly property int gutter: 12
     readonly property string mark: apps.mark ?? "M4 3 H9 C9 9 11 13 15 17 V3 H20 V21 H15 C15 15 13 11 9 7 V21 H4 Z"
 

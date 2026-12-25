@@ -41,8 +41,8 @@ Dialog {
         Accessible.role: Accessible.Button; Accessible.name: label
         Keys.onReturnPressed: box.choose(which)
         Keys.onSpacePressed: box.choose(which)
-        RoundImage { anchors.fill: parent; radius: 16; pixels: 480; source: spot.file ? Format.url(spot.file) : "" }
-        Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border { width: spot.activeFocus ? 3 : 1; color: spot.activeFocus || press.containsMouse ? Theme.red : Theme.creamA(0.16) } }
+        RoundImage { anchors.fill: parent; radius: Theme.r(16); pixels: 480; source: spot.file ? Format.url(spot.file) : "" }
+        Rectangle { anchors.fill: parent; radius: Theme.r(16); color: "transparent"; border { width: spot.activeFocus ? 3 : 1; color: spot.activeFocus || press.containsMouse ? Theme.red : Theme.creamA(0.16) } }
         Column {
             visible: !spot.file; anchors.centerIn: parent; width: parent.width - 16; spacing: 8
             VIcon { anchors.horizontalCenter: parent.horizontalCenter; name: spot.which === "day" ? "sun" : "moon"; size: 24; color: Theme.accentText }
@@ -56,7 +56,7 @@ Dialog {
     Column {
         id: sees
         width: box.split ? Math.round((parent.width - 24) / 2) : parent.width; spacing: 12
-        LockScene { visible: box.lock; x: Math.round((parent.width - width) / 2); width: Math.min(parent.width, Math.max(160, Math.round(box.app.height * 0.36 * 16 / 9))); height: implicitHeight; radius: 16; style: box.style; pal: box.app.pal; dark: box.app.dark; person: "Ana"; back: box.app.dark && box.night || box.day || box.app.back } // untranslated
+        LockScene { visible: box.lock; x: Math.round((parent.width - width) / 2); width: Math.min(parent.width, Math.max(160, Math.round(box.app.height * 0.36 * 16 / 9))); height: implicitHeight; radius: Theme.r(16); style: box.style; pal: box.app.pal; dark: box.app.dark; person: "Ana"; back: box.app.dark && box.night || box.day || box.app.back } // untranslated
         TextField { id: name; width: parent.width; hint: qsTr("Name"); input.maximumLength: 40; onAccepted: if (box.canAccept) box.accepted(); onCancelled: box.close() }
         Row {
             width: parent.width; spacing: 12

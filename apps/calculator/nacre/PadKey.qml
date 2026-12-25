@@ -14,7 +14,7 @@ Item {
     objectName: "edge"
     Accessible.role: Accessible.Button; Accessible.name: tip || label
     Rectangle {
-        anchors.fill: parent; radius: Math.min(20, height / 2)
+        anchors.fill: parent; radius: Theme.r(Math.min(20, height / 2))
         color: key.kind === "equal" ? (key.hot ? Qt.lighter(Theme.red, 1.08) : Theme.red)
             : key.kind === "sign" ? Theme.fade(Theme.red, key.hot ? 0.28 : 0.16)
             : Theme.fade(Theme.panel, key.kind === "more" ? (key.hot ? 0.7 : 0.28) : key.hot ? 0.95 : 0.6)

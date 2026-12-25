@@ -31,7 +31,7 @@ Item {
                 Item {
                     visible: !face.slim && !face.app.piece
                     width: visible ? seg.implicitWidth + 8 : 0; height: 44
-                    Glass { anchors.fill: parent; behind: shell.behind }
+                    Glass { visible: !Theme.angular; anchors.fill: parent; behind: shell.behind }
                     Segments { id: seg; x: 4; y: 4; options: face.tabs; current: face.page; onPicked: id => face.app.go(id) }
                 }
                 tools: [

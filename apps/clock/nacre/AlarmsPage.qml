@@ -34,14 +34,7 @@ Item {
                         Say { x: 20; y: 14; title: true; size: 42; text: { const c = Hours.clock(card.modelData.hour); return c.h + ":" + Hours.two(c.m); } color: card.on ? Theme.cream : Theme.muted }
                         Say { x: 20; y: 68; width: parent.width - 40; size: 14; strong: 620; text: card.modelData.name || qsTr("Alarm"); color: card.on ? Theme.cream : Theme.muted }
                         Say { x: 20; y: 90; width: parent.width - 40; quiet: true; size: 13; text: page.app.daysText(card.modelData.days) }
-                        Rectangle {
-                            anchors.right: parent.right; anchors.rightMargin: 20; y: 28; width: 46; height: 26; radius: 13
-                            color: card.on ? Theme.red : Theme.creamA(0.16)
-                            Accessible.role: Accessible.CheckBox; Accessible.name: qsTr("On", "alarm")
-                            Behavior on color { ColorAnimation { duration: 140 } }
-                            Rectangle { x: card.on ? 22 : 2; y: 2; width: 22; height: 22; radius: 11; color: card.on ? Theme.redText : Theme.dark ? Theme.cream : "#ffffff"; Behavior on x { enabled: !Theme.plain; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
-                            MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor; onClicked: page.app.toggleAlarm(card.modelData) }
-                        }
+                        Switch { anchors.right: parent.right; anchors.rightMargin: 20; y: 30; on: card.on; name: qsTr("On", "alarm"); onToggled: page.app.toggleAlarm(card.modelData) }
                     }
                 }
             }

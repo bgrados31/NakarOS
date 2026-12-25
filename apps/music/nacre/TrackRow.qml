@@ -29,7 +29,7 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: 6
         anchors.rightMargin: 6
-        radius: 14
+        radius: Theme.r(14)
         color: row.isCurrent
              ? Theme.fade(Theme.accentText, Theme.dark ? 0.16 : 0.12)
              : hover.containsMouse
@@ -84,7 +84,7 @@ Item {
             x: row.compact ? 0 : 28
             width: 42
             height: 42
-            radius: 10
+            radius: Theme.r(10)
             pixels: 120
             app: row.app
             cover: row.track ? (row.track.cover || "") : ""
@@ -132,7 +132,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: srcLbl.implicitWidth + 10
                 height: 18
-                radius: 9
+                radius: Theme.r(9)
                 color: Theme.creamA(0.08)
                 Say {
                     id: srcLbl

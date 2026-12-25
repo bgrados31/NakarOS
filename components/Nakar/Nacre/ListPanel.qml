@@ -8,6 +8,6 @@ Item {
     property real pad: 8
     objectName: "wide"
     width: parent ? parent.width : 0; height: rows.height + 2 * pad
-    Slab { anchors.fill: parent; radius: 26; objectName: "" }
+    Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
     Column { id: rows; y: panel.pad; width: parent.width }
 }

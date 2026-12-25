@@ -19,7 +19,7 @@ Item {
         readonly property bool on: !!page.app.kind && kind.id === page.app.kind.id
         height: 44
         Accessible.role: Accessible.PageTab; Accessible.name: kind.name
-        Rectangle { anchors.fill: parent; radius: 18; color: row.on ? Theme.fade(Theme.red, Theme.dark ? 0.26 : 0.18) : Theme.creamA(mouse.containsMouse ? 0.07 : 0) }
+        Rectangle { anchors.fill: parent; radius: Theme.r(18); color: row.on ? Theme.fade(Theme.red, Theme.dark ? 0.26 : 0.18) : Theme.creamA(mouse.containsMouse ? 0.07 : 0) }
         VIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: page.icons[row.kind.id] || "ruler"; size: 20; color: row.on ? Theme.accentText : Theme.cream }
         Say { x: 44; width: parent.width - x - 12; anchors.verticalCenter: parent.verticalCenter; text: row.kind.name; strong: row.on ? 660 : 520; color: row.on ? Theme.accentText : Theme.cream }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { page.app.setKind(row.kind.id); amount.forceActiveFocus(); } }
@@ -30,7 +30,7 @@ Item {
         objectName: "panel"
         visible: page.wide
         x: Theme.rim; y: Theme.under; width: page.sideW; height: parent.height - y - Theme.rim
-        Slab { anchors.fill: parent; radius: 26; objectName: "" }
+        Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
         ListView {
             id: sideList
             anchors.fill: parent; anchors.margins: 8; clip: true; spacing: 2; boundsBehavior: Flickable.StopAtBounds
@@ -50,7 +50,7 @@ Item {
             // in narrow mode, categories sit in a scrollable row
             Item {
                 visible: !page.wide; width: parent.width; height: 44; objectName: "wide"
-                Slab { anchors.fill: parent; radius: 22; objectName: "" }
+                Slab { anchors.fill: parent; radius: Theme.r(22); objectName: "" }
                 Flickable {
                     id: strip
                     anchors.fill: parent; anchors.margins: 4; contentWidth: tabs.implicitWidth; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -65,7 +65,7 @@ Item {
             }
             Item {
                 width: parent.width; height: 104; objectName: "wide"
-                Slab { anchors.fill: parent; radius: 26; objectName: ""; focused: amount.activeFocus }
+                Slab { anchors.fill: parent; radius: Theme.r(26); objectName: ""; focused: amount.activeFocus }
                 TextInput {
                     id: amount
                     x: 20; width: pick.x - x - 12; anchors.verticalCenter: parent.verticalCenter

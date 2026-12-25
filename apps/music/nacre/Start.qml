@@ -76,7 +76,7 @@ Page {
         Slab {
             objectName: ""
             anchors.fill: parent
-            radius: 26
+            radius: Theme.r(26)
             hot: heroHover.containsMouse
         }
 
@@ -94,7 +94,7 @@ Page {
             anchors.verticalCenter: parent.verticalCenter
             width: hero.height - 36
             height: width
-            radius: 18
+            radius: Theme.r(18)
             pixels: 320
             app: page.app
             cover: page.app.currentCoverUrl || (page.cur ? (page.cur.cover || "") : "")
@@ -180,7 +180,7 @@ Page {
                     height: 36
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
+                        radius: Theme.r(10)
                         color: nHov.containsMouse ? Theme.creamA(0.06) : "transparent"
                     }
                     MouseArea {
@@ -195,7 +195,7 @@ Page {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 28
                         height: 28
-                        radius: 7
+                        radius: Theme.r(7)
                         pixels: 80
                         app: page.app
                         cover: nRow.modelData.cover || ""
@@ -224,7 +224,7 @@ Page {
                     height: 38
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
+                        radius: Theme.r(10)
                         color: qHov.containsMouse ? Theme.creamA(0.06) : "transparent"
                     }
                     MouseArea {
@@ -243,7 +243,7 @@ Page {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 28
                         height: 28
-                        radius: 8
+                        radius: Theme.r(8)
                         color: Theme.creamA(0.08)
                         VIcon { anchors.centerIn: parent; name: qRow.modelData.icon; size: 15; color: Theme.accentText }
                     }
@@ -291,7 +291,7 @@ Page {
             objectName: "wide"
             width: parent.width
             height: podListCol.implicitHeight + 16
-            Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+            Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
             Column {
                 id: podListCol
                 x: 0
@@ -326,7 +326,7 @@ Page {
             objectName: "wide"
             width: parent.width
             height: newEpCol.implicitHeight + 16
-            Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+            Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
             Column {
                 id: newEpCol
                 y: 8
@@ -389,7 +389,7 @@ Page {
             objectName: "wide"
             width: parent.width
             height: addedCol.implicitHeight + 16
-            Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+            Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
             Column {
                 id: addedCol
                 y: 8
@@ -452,7 +452,7 @@ Page {
             objectName: "wide"
             width: parent.width
             height: forgCol.implicitHeight + 16
-            Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+            Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
             Column {
                 id: forgCol
                 y: 8

@@ -40,7 +40,7 @@ Item {
 
             Slab {
                 anchors.fill: parent
-                radius: 20
+                radius: Theme.r(20)
                 hot: hov.containsMouse
             }
 

@@ -7,7 +7,7 @@ Item {
     id: pic
     property alias source: img.source
     property alias status: img.status
-    property real radius: 12
+    property real radius: Theme.r(12)
     property real zoom: 1
     property bool cover: true            // fills the box; otherwise, fits whole
     property string seed: ""

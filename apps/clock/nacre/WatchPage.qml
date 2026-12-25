@@ -18,7 +18,7 @@ Item {
         objectName: page.wide && page.listed ? "edge" : "wide"
         width: page.wide && page.listed ? page.width - past.width - Theme.rim : page.width
         height: page.wide || !page.listed ? page.height : 220
-        Slab { anchors.fill: parent; radius: 26; objectName: "" }
+        Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
         Column {
             anchors.centerIn: parent; spacing: dial.height < 210 ? 8 : 20
             Say { anchors.horizontalCenter: parent.horizontalCenter; title: true; size: Math.max(38, Math.min(96, dial.width * 0.17, dial.height * 0.32)); font.features: ({ tnum: 1 }); text: page.app.exact(page.app.elapsed) }
@@ -36,7 +36,7 @@ Item {
         objectName: page.wide ? "panel" : "wide"
         x: page.wide ? page.width - width : 0; y: page.wide ? 0 : dial.height + Theme.gutter
         width: page.wide ? Math.max(280, Math.min(420, page.width * 0.38)) : page.width; height: page.height - y
-        Slab { anchors.fill: parent; radius: 26; objectName: "" }
+        Slab { anchors.fill: parent; radius: Theme.r(26); objectName: "" }
         Say { x: 20; y: 16; height: 26; verticalAlignment: Text.AlignVCenter; title: true; size: 18; text: qsTr("Laps") }
         ListView {
             id: list

@@ -14,10 +14,12 @@ Item {
     property bool picked: false
     property Item pairs: null            // set by Pairs
     objectName: "pair"
-    implicitHeight: head.height + body.implicitHeight + 16
+    // in angular themes the title goes inside the panel, on its line
+    readonly property real inset: Theme.angular ? 16 : 0
+    implicitHeight: body.y + body.implicitHeight + 8
     width: pairs ? pairs.cell(whole) : parent ? parent.width : 0
     height: implicitHeight
-    SectionHead { id: head; width: parent.width; text: section.title; count: section.count }
-    Slab { y: head.height; width: parent.width; height: parent.height - y; picked: section.picked }
-    Column { id: body; x: 8; y: head.height + 8; width: parent.width - 16 }
+    Slab { y: section.inset ? 0 : head.height; width: parent.width; height: parent.height - y; picked: section.picked }
+    SectionHead { id: head; x: section.inset; y: Theme.angular ? 8 : 0; width: parent.width - 2 * x; text: section.title; count: section.count }
+    Column { id: body; x: 8; y: head.y + head.height + (Theme.angular ? 0 : 8); width: parent.width - 16 }
 }

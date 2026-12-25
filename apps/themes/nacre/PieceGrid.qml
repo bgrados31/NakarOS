@@ -44,10 +44,10 @@ Column {
             Keys.onSpacePressed: group.app.act(group.add)
             Rectangle {
                 id: box
-                width: parent.width; height: Math.round(width * 9 / 16); radius: 20
+                width: parent.width; height: Math.round(width * 9 / 16); radius: Theme.r(20)
                 color: Theme.fade(Theme.panel, mouse.containsMouse ? 0.92 : 0.6)
                 border { width: plus.activeFocus ? 3 : 1; color: plus.activeFocus || mouse.containsMouse ? Theme.red : Theme.creamA(0.16) }
-                Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14); VIcon { anchors.centerIn: parent; name: "plus"; size: 22; color: Theme.accentText } }
+                Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: Theme.r(22); color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14); VIcon { anchors.centerIn: parent; name: "plus"; size: 22; color: Theme.accentText } }
             }
             Say { y: box.height + 8; width: parent.width; size: 14; strong: 640; text: group.addText }
             Say { y: box.height + 28; width: parent.width; quiet: true; size: 12.5; text: group.addHint }

@@ -44,7 +44,7 @@ Dialog {
         width: 88; spacing: 4
         RoundButton { anchors.horizontalCenter: parent.horizontalCenter; size: 30; icon: "up"; onClicked: wheel.step(1) }
         Rectangle {
-            width: parent.width; height: 72; radius: 20; color: Theme.creamA(0.06); border.width: field.activeFocus ? 1.5 : 0; border.color: Theme.fade(Theme.red, 0.7)
+            width: parent.width; height: 72; radius: Theme.r(20); color: Theme.creamA(0.06); border.width: field.activeFocus ? 1.5 : 0; border.color: Theme.fade(Theme.red, 0.7)
             TextInput {
                 id: field
                 anchors.fill: parent; horizontalAlignment: TextInput.AlignHCenter; verticalAlignment: TextInput.AlignVCenter

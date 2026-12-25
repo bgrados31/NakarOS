@@ -9,7 +9,7 @@ Item {
     property bool vertical: false
     property bool shown: to > from
     property color color: Theme.fade(Theme.red, Theme.dark ? 0.26 : 0.18)
-    property real radius: (vertical ? width : height) / 2
+    property real radius: Theme.r((vertical ? width : height) / 2)
     property bool ready: false           // does not fly in from the corner on appear
     property real a: from
     property real b: to
@@ -24,5 +24,6 @@ Item {
         radius: drop.radius; color: drop.color
         opacity: drop.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 140 } }
+        Rectangle { visible: Theme.angular; anchors.bottom: parent.bottom; width: drop.vertical ? 3 : parent.width; height: drop.vertical ? parent.height : 2; color: Theme.red }
     }
 }

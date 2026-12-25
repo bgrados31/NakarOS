@@ -81,11 +81,11 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 20
+        radius: Theme.r(20)
         color: scene.pal.surface || "#141a24"
     }
     RoundImage {
-        anchors.fill: parent; radius: 20; pixels: 960
+        anchors.fill: parent; radius: Theme.r(20); pixels: 960
         visible: scene.back !== ""
         source: !scene.back ? "" : (scene.back.indexOf("://") >= 0 ? scene.back : "file://" + scene.back.replace(/\.(mp4|webm)$/i, ".jpg").split("/").map(encodeURIComponent).join("/"))
     }

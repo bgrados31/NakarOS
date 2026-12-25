@@ -34,17 +34,17 @@ Shell {
         id: mini
         property var tones: ({})
         property string picture: ""
-        RoundImage { anchors.fill: parent; radius: 14; pixels: 640; seed: "nakar"; source: mini.picture }
-        Rectangle { x: 10; y: 8; width: parent.width * 0.16; height: 9; radius: 4.5; color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
-        Rectangle { x: parent.width - width - 10; y: 8; width: parent.width * 0.2; height: 9; radius: 4.5; color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
+        RoundImage { anchors.fill: parent; radius: Theme.r(14); pixels: 640; seed: "nakar"; source: mini.picture }
+        Rectangle { x: 10; y: 8; width: parent.width * 0.16; height: 9; radius: Theme.r(4.5); color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
+        Rectangle { x: parent.width - width - 10; y: 8; width: parent.width * 0.2; height: 9; radius: Theme.r(4.5); color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
         Rectangle {
             anchors.centerIn: parent; anchors.verticalCenterOffset: -2
-            width: parent.width * 0.56; height: parent.height * 0.5; radius: 9; color: mini.tones.surface || "#888"
-            Rectangle { x: 10; y: 10; width: parent.width * 0.4; height: 7; radius: 3.5; color: mini.tones.text || "#888" }
-            Rectangle { x: 10; y: 24; width: parent.width * 0.7; height: 5; radius: 2.5; color: Qt.alpha(mini.tones.muted || "#888", 0.6) }
-            Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: 9 } width: 34; height: 11; radius: 5.5; color: mini.tones.accent || "#888" }
+            width: parent.width * 0.56; height: parent.height * 0.5; radius: Theme.r(9); color: mini.tones.surface || "#888"
+            Rectangle { x: 10; y: 10; width: parent.width * 0.4; height: 7; radius: Theme.r(3.5); color: mini.tones.text || "#888" }
+            Rectangle { x: 10; y: 24; width: parent.width * 0.7; height: 5; radius: Theme.r(2.5); color: Qt.alpha(mini.tones.muted || "#888", 0.6) }
+            Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: 9 } width: 34; height: 11; radius: Theme.r(5.5); color: mini.tones.accent || "#888" }
         }
-        Rectangle { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } width: parent.width * 0.34; height: 13; radius: 6.5; color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
+        Rectangle { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } width: parent.width * 0.34; height: 13; radius: Theme.r(6.5); color: Qt.alpha(mini.tones.surface || "#888", 0.85) }
     }
     // A mode option: `sides` are the desktops it shows, one or both
     component ModeCard: Item {
@@ -81,7 +81,7 @@ Shell {
         }
         Rectangle {
             anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 22 }
-            width: 22; height: 22; radius: 11; color: card.on ? Theme.red : "transparent"; border { width: card.on ? 0 : 1.5; color: Theme.creamA(0.25) }
+            width: 22; height: 22; radius: Theme.r(11); color: card.on ? Theme.red : "transparent"; border { width: card.on ? 0 : 1.5; color: Theme.creamA(0.25) }
             VIcon { visible: card.on; anchors.centerIn: parent; name: "check"; size: 14; color: Theme.redText }
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: face.app.setMode(card.key) }
@@ -151,7 +151,7 @@ Shell {
                             Accessible.role: Accessible.Button; Accessible.name: modelData.name
                             Keys.onReturnPressed: face.app.launch("store", "appstream:" + modelData.id)
                             Slab { anchors.fill: parent; hot: touch.containsMouse; focused: prog.activeFocus }
-                            RoundImage { id: badge; x: 12; y: 12; width: 48; height: 48; radius: 14; seed: prog.modelData.name; VIcon { anchors.centerIn: parent; name: prog.modelData.icon; size: 24; color: Theme.cream } }
+                            RoundImage { id: badge; x: 12; y: 12; width: 48; height: 48; radius: Theme.r(14); seed: prog.modelData.name; VIcon { anchors.centerIn: parent; name: prog.modelData.icon; size: 24; color: Theme.cream } }
                             Column {
                                 x: 72; width: parent.width - 72 - 40; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                                 Say { width: parent.width; size: 14.5; strong: 640; text: prog.modelData.name }
@@ -205,7 +205,7 @@ Shell {
             Item {
                 width: visible ? tabs.implicitWidth + 8 : 0; height: 44
                 visible: face.width >= 420
-                Glass { anchors.fill: parent; behind: face.behind }
+                Glass { visible: !Theme.angular; anchors.fill: parent; behind: face.behind }
                 Segments {
                     id: tabs
                     anchors.centerIn: parent
@@ -229,7 +229,7 @@ Shell {
                     Rectangle {
                         required property int index
                         readonly property bool on: index === face.app.step
-                        width: on ? 24 : 8; height: 8; radius: 4; color: on ? Theme.red : Theme.creamA(0.2)
+                        width: on ? 24 : 8; height: 8; radius: Theme.r(4); color: on ? Theme.red : Theme.creamA(0.2)
                         Behavior on width { enabled: !Theme.plain; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                 }

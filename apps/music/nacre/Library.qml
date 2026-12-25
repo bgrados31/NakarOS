@@ -154,7 +154,7 @@ Page {
         width: parent.width
         height: tracksCol.implicitHeight + 16
 
-        Slab { objectName: ""; anchors.fill: parent; radius: 24 }
+        Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(24) }
 
         Column {
             id: tracksCol

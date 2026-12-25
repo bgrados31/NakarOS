@@ -62,7 +62,7 @@ Item {
             y: topArea.height + 4
             width: parent.width
             height: Math.max(80, parent.height - y)
-            radius: 24
+            radius: Theme.r(24)
 
             // Column header aligned with rows
             Item {
@@ -183,7 +183,7 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 12
+                        radius: Theme.r(12)
                         color: row.selected
                             ? Theme.fade(Theme.red, Theme.dark ? 0.20 : 0.12)
                             : rowMouse.containsMouse
@@ -271,7 +271,7 @@ Item {
                                         id: hangBadge
                                         visible: row.withoutResponse
                                         anchors.verticalCenter: parent.verticalCenter
-                                        height: 18; width: hangTxt.implicitWidth + 12; radius: 9
+                                        height: 18; width: hangTxt.implicitWidth + 12; radius: Theme.r(9)
                                         color: Theme.fade(Theme.danger, Theme.dark ? 0.28 : 0.16)
                                         Say {
                                             id: hangTxt
@@ -410,7 +410,7 @@ Item {
         implicitHeight: 28
         width: implicitWidth; height: implicitHeight
         Rectangle {
-            anchors.fill: parent; radius: 8
+            anchors.fill: parent; radius: Theme.r(8)
             color: Theme.creamA(sm.containsMouse ? 0.08 : 0)
         }
         Row {

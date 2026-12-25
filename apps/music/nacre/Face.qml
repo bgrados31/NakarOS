@@ -62,7 +62,7 @@ Item {
                     visible: !face.slim && !face.inNow && !face.mini && !face.app.detail
                     width: visible ? seg.implicitWidth + 8 : 0
                     height: 44
-                    Glass { anchors.fill: parent; behind: shell.behind }
+                    Glass { visible: !Theme.angular; anchors.fill: parent; behind: shell.behind }
                     Segments {
                         id: seg
                         x: 4

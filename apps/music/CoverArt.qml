@@ -9,7 +9,7 @@ Item {
     property string cover: ""
     property string seed: ""
     property string icon: "music"
-    property real radius: 14
+    property real radius: Theme.r(14)
     property int pixels: 320
     property string resolved: ""
     property int reqId: 0

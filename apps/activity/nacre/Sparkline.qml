@@ -12,7 +12,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 12
+        radius: Theme.r(12)
         color: Theme.creamA(Theme.dark ? 0.04 : 0.035)
         border.width: 1
         border.color: Theme.creamA(0.06)

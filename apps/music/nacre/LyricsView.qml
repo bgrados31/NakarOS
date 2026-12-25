@@ -53,7 +53,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: Theme.r(12)
                 color: hoverLine.containsMouse && root.synced ? Theme.creamA(0.08) : "transparent"
             }
             Text {

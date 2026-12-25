@@ -5,10 +5,11 @@ import Nakar.Parts
 Item {
     id: body
     property real force: Theme.dark ? 0.55 : 0.6
-    Rectangle { anchors.fill: parent; visible: Theme.plain; color: Theme.nav }
+    Loader { active: Theme.angular; anchors.fill: parent; sourceComponent: Streaks {} }
+    Rectangle { anchors.fill: parent; visible: Theme.plain && !Theme.angular; color: Theme.nav }
     ShaderEffect {
         anchors.fill: parent
-        visible: !Theme.plain
+        visible: !Theme.plain && !Theme.angular
         function v(c) { return Qt.vector4d(c.r, c.g, c.b, 1); }
         property real strength: body.force
         property vector2d zone: Qt.vector2d(width, height)

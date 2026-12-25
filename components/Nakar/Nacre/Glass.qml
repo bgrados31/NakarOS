@@ -7,11 +7,12 @@ import Nakar.Parts
 Item {
     id: glass
     property Item behind: null
-    property real radius: height / 2
+    property real radius: Theme.r(height / 2)
     property real tint: Theme.dark ? 0.66 : 0.62          // how opaque it is
     property color color: Theme.panel
     property bool shadow: true
-    readonly property bool sees: !!behind && !Theme.plain && visible && width > 0 && height > 0
+    readonly property bool flat: Theme.plain || Theme.angular   // angular themes have plates, not glass
+    readonly property bool sees: !!behind && !flat && visible && width > 0 && height > 0
     // where it lands over `behind`; recomputed when it or its ancestor moves
     readonly property point at: {
         let deps = 0;
@@ -19,7 +20,7 @@ Item {
         return behind ? glass.mapToItem(behind, 0, 0) : Qt.point(0, 0);
     }
     RectangularShadow {
-        visible: glass.shadow && !Theme.plain
+        visible: glass.shadow && !glass.flat
         anchors.fill: parent; radius: Math.min(glass.radius, height / 2)
         blur: 22; offset.y: 5
         color: Theme.dark ? Qt.rgba(0, 0, 0, 0.42) : Qt.rgba(0.02, 0.2, 0.25, 0.16)
@@ -33,9 +34,9 @@ Item {
         textureSize: Qt.size(Math.max(8, Math.ceil(glass.width / 6)), Math.max(8, Math.ceil(glass.height / 6)))
         smooth: true
     }
-    Rectangle { visible: Theme.plain; anchors.fill: parent; radius: Math.min(glass.radius, height / 2); color: glass.color; border.width: 1; border.color: Theme.creamA(0.12) }
+    Rectangle { visible: glass.flat; anchors.fill: parent; radius: Math.min(glass.radius, height / 2); color: glass.color; border.width: 1; border.color: Theme.creamA(0.12) }
     ShaderEffect {
-        visible: !Theme.plain
+        visible: !glass.flat
         anchors.fill: parent
         property var beneath: under
         property real radio: glass.radius

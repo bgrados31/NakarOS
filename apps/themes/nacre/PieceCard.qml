@@ -20,8 +20,8 @@ Item {
         id: view
         width: parent.width; height: Math.round(width * 9 / 16)
         Loader { anchors.fill: parent; sourceComponent: card.piece.kind === "theme" ? desk : card.piece.kind === "lock" && card.piece.style ? lock : photo }
-        Rectangle { anchors.fill: parent; radius: 20; color: "transparent"; border { width: card.piece.on || card.activeFocus ? 3 : mouse.containsMouse ? 2 : 1; color: card.piece.on || card.activeFocus ? Theme.red : Theme.creamA(mouse.containsMouse ? 0.3 : 0.08) } }
-        Rectangle { visible: !!card.piece.on; anchors { right: parent.right; top: parent.top; margins: 12 } width: 26; height: 26; radius: 13; color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
+        Rectangle { anchors.fill: parent; radius: Theme.r(20); color: "transparent"; border { width: card.piece.on || card.activeFocus ? 3 : mouse.containsMouse ? 2 : 1; color: card.piece.on || card.activeFocus ? Theme.red : Theme.creamA(mouse.containsMouse ? 0.3 : 0.08) } }
+        Rectangle { visible: !!card.piece.on; anchors { right: parent.right; top: parent.top; margins: 12 } width: 26; height: 26; radius: Theme.r(13); color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
     }
     Component { id: desk; ThemeScene { live: false; islands: !(card.piece.meta && card.piece.meta.angular); darkMode: card.dark; meta: card.piece.meta } }
     Component { id: lock; LockScene { dark: card.dark; style: card.piece.style; pal: card.app.pal; back: (card.dark && card.piece.night ? card.piece.night : card.piece.day) || (card.piece.own ? card.app.back : "") } }
@@ -31,7 +31,7 @@ Item {
             readonly property bool night: card.dark && !!card.piece.night      // at night, the one for the night, and the other in the corner
             readonly property int seal: card.width < 220 ? 28 : 40
             function url(p) { return !p ? "" : p.indexOf("://") >= 0 ? p : Format.url(p); }
-            RoundImage { anchors.fill: parent; radius: 20; pixels: 640; seed: card.piece.name; source: parent.url(night ? card.piece.night : card.piece.day) }
+            RoundImage { anchors.fill: parent; radius: Theme.r(20); pixels: 640; seed: card.piece.name; source: parent.url(night ? card.piece.night : card.piece.day) }
             Item {
                 visible: !!card.piece.night
                 anchors { right: parent.right; bottom: parent.bottom; margins: card.width < 220 ? 8 : 12 } width: parent.seal; height: width
@@ -48,7 +48,7 @@ Item {
         readonly property string word: card.waiting ? qsTr("Getting it…") : card.piece.newer ? qsTr("New version") : card.piece.code ? qsTr("Includes code") : card.piece.here ? qsTr("You have it") : ""
         visible: word !== ""
         anchors.right: parent.right; y: view.height + 12
-        width: tell.implicitWidth + 20; height: 26; radius: 13
+        width: tell.implicitWidth + 20; height: 26; radius: Theme.r(13)
         color: Theme.fade(card.piece.code && !card.piece.newer ? Theme.gold : Theme.teal, Theme.dark ? 0.2 : 0.14)
         Say { id: tell; anchors.centerIn: parent; size: 12; strong: 620; text: tag.word }
     }

@@ -15,7 +15,7 @@ Item {
     width: open ? wide : 36; height: 36
     clip: true
     Behavior on width { enabled: !Theme.plain; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-    Rectangle { anchors.fill: parent; radius: 18; color: Theme.creamA(pill.open ? 0.08 : mouse.containsMouse ? 0.10 : 0); border.width: input.activeFocus ? 1.5 : 0; border.color: Theme.fade(Theme.red, 0.7) }
+    Rectangle { anchors.fill: parent; radius: Theme.r(18); color: Theme.creamA(pill.open ? 0.08 : mouse.containsMouse ? 0.10 : 0); border.width: input.activeFocus ? 1.5 : Theme.angular && pill.open ? 1 : 0; border.color: Theme.angular ? Theme.creamA(input.activeFocus ? 0.7 : 0.14) : Theme.fade(Theme.red, 0.7) }
     VIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 20; color: Theme.cream }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: pill.open ? Qt.IBeamCursor : Qt.PointingHandCursor; onClicked: pill.start() }
     Tip { shown: mouse.containsMouse && !pill.open; text: pill.hint }

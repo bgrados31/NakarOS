@@ -19,7 +19,7 @@ Page {
         objectName: "wide"
         width: parent.width
         height: filterCol.implicitHeight + 28
-        Slab { objectName: ""; anchors.fill: parent; radius: 22 }
+        Slab { objectName: ""; anchors.fill: parent; radius: Theme.r(22) }
         Column {
             id: filterCol
             x: 16

@@ -14,7 +14,7 @@ TextField {
         if (/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(h)) chose(h);
         else text = hour;
     }
-    width: 76; height: 36; implicitHeight: 36; radius: 12
+    width: 76; height: 36; implicitHeight: 36; radius: Theme.r(12)
     input.horizontalAlignment: Text.AlignHCenter; input.inputMask: "99:99"
     input.onActiveFocusChanged: if (!input.activeFocus) settle()
     Accessible.role: Accessible.EditableText; Accessible.name: name

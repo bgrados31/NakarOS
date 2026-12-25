@@ -39,7 +39,7 @@ Item {
                 readonly property bool hot: mouse.containsMouse || drop.containsDrag || cross.hot
                 x: index * tabs.tabW; width: tabs.tabW; height: flick.height
                 Accessible.role: Accessible.PageTab; Accessible.name: info.label || ""
-                Rectangle { anchors.fill: parent; radius: height / 2; color: drop.containsDrag ? Theme.fade(Theme.red, 0.3) : Theme.creamA(tab.hot && !tab.on ? 0.06 : 0) }
+                Rectangle { anchors.fill: parent; radius: Theme.r(height / 2); color: drop.containsDrag ? Theme.fade(Theme.red, 0.3) : Theme.creamA(tab.hot && !tab.on ? 0.06 : 0) }
                 VIcon { id: sign; x: 12; anchors.verticalCenter: parent.verticalCenter; name: tab.info.icon || "folder"; size: 17; color: tab.on ? Theme.accentText : Theme.cream }
                 Say { anchors.left: sign.right; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: cross.visible ? 28 : 10; anchors.verticalCenter: parent.verticalCenter; text: tab.info.label || ""; size: 13; strong: tab.on ? 660 : 520; color: tab.on ? Theme.accentText : Theme.cream }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor; onClicked: ev => ev.button === Qt.MiddleButton ? tabs.closed(tab.index) : tabs.picked(tab.index) }

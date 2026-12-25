@@ -15,7 +15,8 @@ Item {
     width: parent ? parent.width : 0
     readonly property bool wrap: width < 560
     height: words.height + 32 + (wrap && go.visible ? go.height + 12 : 0)
-    Rectangle { anchors.fill: parent; radius: 20; color: Theme.fade(note.ink, Theme.dark ? 0.14 : 0.1); border.width: 1; border.color: Theme.fade(note.ink, 0.35) }
+    Rectangle { anchors.fill: parent; radius: Theme.r(20); color: Theme.fade(note.ink, Theme.dark ? 0.14 : 0.1); border.width: 1; border.color: Theme.angular ? Theme.creamA(0.1) : Theme.fade(note.ink, 0.35) }
+    Rectangle { visible: Theme.angular; width: 3; height: parent.height; color: note.ink }
     VIcon { x: 16; y: 16; name: note.icon; size: 20; color: note.ink }
     Column {
         id: words
