@@ -28,8 +28,11 @@ Item {
         function muteStream(id, on) { streams = streams.map(s => s.id === id ? Object.assign({}, s, {muted: on}) : s) }
     }
     readonly property QtObject brightness: QtObject { property bool present: true; property real level: .7; function set(v) { level = Math.max(.01, Math.min(1, v)) } }
-    readonly property QtObject battery: QtObject { property bool present: true; property real level: .64; property bool charging: false; property bool filling: charging; property real left: 9300 }
-    readonly property QtObject power: QtObject { property bool present: true; property string profile: "balanced"; property var options: ["saver", "balanced", "performance"]; function set(p) { profile = p } }
+    readonly property QtObject battery: QtObject { property bool present: true; property real level: .64; property bool charging: false; property bool filling: charging; property real left: 9300
+        property real health: .93; property int cycles: 212; property bool canLimit: true; property int limit: 80; property bool once: false; readonly property int stops: once ? 100 : limit
+        function setLimit(v) { limit = v; once = false } function setOnce(v) { once = v } }
+    readonly property QtObject power: QtObject { property bool present: true; property string profile: "balanced"; property var options: ["saver", "balanced", "performance"]; function set(p) { profile = p }
+        property var auto: ({on: false, ac: "balanced", battery: "saver"}); function setAuto(on) { auto = Object.assign({}, auto, {on: on}) } function setFor(source, p) { auto = Object.assign({}, auto, {[source]: p}) } }
     readonly property QtObject network: QtObject {
         id: net
         property bool present: true; property bool wired: false; property bool connected: wifi && on !== ""; property string on: "Casa"; readonly property string name: connected ? on : ""
@@ -37,6 +40,7 @@ Item {
         property var known: ["Casa", "Trabajo"]
         readonly property var list: [["Casa", .82, true], ["Trabajo", .4, true], ["Cafetería de la esquina", .66, false], ["Vecinos 5G", .51, true], ["MOVISTAR_9F21", .22, true]].map(n => ({name: n[0], strength: n[1], secure: n[2], known: known.includes(n[0]), connected: connected && on === n[0]})).sort((a, b) => b.connected - a.connected || b.known - a.known || b.strength - a.strength)
         function setWifi(v) { wifi = v }
+        property string address: "192.168.1.24"; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
         function join(name, key) { wrong = ""; if (key === "malaclave") wrong = name; else { if (!known.includes(name)) known = known.concat([name]); on = name } root.did("join", name, key) }
         function leave(name) { on = "" } function forget(name) { known = known.filter(k => k !== name); if (on === name) on = "" }
     }
@@ -47,7 +51,14 @@ Item {
         readonly property var list: on ? all : []; readonly property var connected: list.filter(d => d.connected)
         function toggle(id) { all = all.map(d => d.id === id ? Object.assign({}, d, {connected: !d.connected, paired: true}) : d) } function forget(id) { all = all.filter(d => d.id !== id) }
     }
+    readonly property QtObject airplane: QtObject { property bool present: true; readonly property bool on: !net.wifi && !root.bluetooth.on; function set(v) { net.wifi = !v; root.bluetooth.on = !v } }
+    readonly property QtObject hotspot: QtObject {
+        property bool present: true; property bool on: false; property int clients: 0; property string name: "nakar"; property string password: "abcd2345ef"; property bool busy: false; property string wrong: ""
+        function set(v) { on = v } function rename(n, p) { name = n; password = p }
+    }
     readonly property QtObject media: QtObject {
+        property string album: "Mareas"; property bool canShuffle: true; property bool shuffle: false; property bool canRepeat: true; property string repeat: ""; property bool canRaise: true
+        function toggleShuffle() { shuffle = !shuffle } function nextRepeat() { repeat = ({"": "all", all: "one", one: ""})[repeat] }
         property bool present: true; property bool playing: true; property string title: "Primera luz"; property string artist: "Marina"; property string cover: ""; property string app: "Reproductor"; property real length: 214; property bool canSeek: true; property bool canToggle: true; property bool canNext: true; property bool canPrevious: true; property real at: 61
         function position() { return at } function seek(s) { at = s } function toggle() { playing = !playing } function next() { title = "Bruma" } function previous() { title = "Alba" } function raise() { root.did("raise") }
     }

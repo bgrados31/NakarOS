@@ -292,6 +292,12 @@ pub fn apply(opt: &V, session: Option<&Connection>, system: Option<&Connection>)
 
     let mut saved = read_power_json();
     let mut saved_dirty = false;
+    // The service keeps it: some computers forget it when they start or wake up
+    if let Some(lim) = opt["chargeLimit"].as_u64() {
+        saved["chargeLimit"] = json!(lim.clamp(60, 100));
+        saved["chargeOnce"] = json!(false);
+        saved_dirty = true;
+    }
 
     for sect in ["ac", "battery"] {
         if let Some(obj) = opt.get(sect).and_then(V::as_object) {

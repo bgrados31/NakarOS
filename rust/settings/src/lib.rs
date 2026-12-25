@@ -485,6 +485,11 @@ pub fn autostart_action(opt: &V) -> Result<V> {
     apps::action_startup(opt)
 }
 
+/// Every radio off, or as they were before.
+pub fn airplane(on: bool, system: &Connection) -> Result<()> {
+    network::airplane(&json!({"enabled": on}), Some(system)).map(|_| ())
+}
+
 pub fn main(args: &[String]) -> i32 {
     let area = args.first().map_or("", String::as_str);
     let action = args.get(1).map_or("", String::as_str);

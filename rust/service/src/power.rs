@@ -68,7 +68,7 @@ impl Default for EnergyCfg {
     }
 }
 
-fn power_path() -> PathBuf {
+pub(super) fn power_path() -> PathBuf {
     let cfg = env::var_os("XDG_CONFIG_HOME")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
@@ -454,7 +454,7 @@ impl Dispatch<ExtIdleNotificationV1, IdleKind> for IdleState {
     }
 }
 
-fn read_upower(bus: &Connection) -> (bool, Option<f64>) {
+pub(super) fn read_upower(bus: &Connection) -> (bool, Option<f64>) {
     let on_bat = Proxy::new(bus, UPOWER, UPOWER_PATH, UPOWER)
         .and_then(|p| p.get_property::<bool>("OnBattery"))
         .unwrap_or(false);
@@ -550,6 +550,7 @@ pub(super) fn start(app: Arc<Service>, notices: bool) {
     let dirty = Arc::new(AtomicBool::new(false));
     let low_tier = Arc::new(Mutex::new(0u8));
 
+    app.care.refresh();
     // Pipe to wake the Wayland poll loop when power.json or UPower changes.
     let mut wake_fds = [0i32; 2];
     if unsafe { libc::pipe2(wake_fds.as_mut_ptr(), libc::O_NONBLOCK | libc::O_CLOEXEC) } != 0 {
@@ -566,6 +567,7 @@ pub(super) fn start(app: Arc<Service>, notices: bool) {
     // 1. Inotify on ~/.config/nakar/power.json
     let cfg_w = cfg.clone();
     let dirty_w = dirty.clone();
+    let app_w = app.clone();
     thread::spawn(move || -> io::Result<()> {
         let p = power_path();
         if let Some(par) = p.parent() {
@@ -585,6 +587,7 @@ pub(super) fn start(app: Arc<Service>, notices: bool) {
                 cfg_w.lock().unwrap().0 = read_cfg();
                 dirty_w.store(true, Ordering::Release);
                 awaken();
+                app_w.care.refresh();
             }
         }
     });
@@ -604,13 +607,20 @@ pub(super) fn start(app: Arc<Service>, notices: bool) {
             "type='signal',sender='org.freedesktop.UPower',member='PropertiesChanged'",
             move |_| {
                 let (on_bat, pct) = read_upower(&bus_u);
-                {
+                let turned = {
                     let mut g = cfg_u.lock().unwrap();
-                    if g.1 != on_bat {
+                    let turned = g.1 != on_bat;
+                    if turned {
                         g.1 = on_bat;
                         dirty_u.store(true, Ordering::Release);
                         awaken();
                     }
+                    turned
+                };
+                if turned {
+                    app_u.care.turned(Some(&bus_u), on_bat);
+                } else {
+                    app_u.care.refresh();
                 }
                 evaluate_battery(&app_u, &cfg_u, &tier_u, notices, on_bat, pct);
             },

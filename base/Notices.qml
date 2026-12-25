@@ -61,7 +61,21 @@ Scope {
     function answer(id, text) { find(id)?.sendInlineReply(text); dismiss(id) }
     function open(id) { const it = list.find(i => i.id === id); if (it?.main) act(id, "default"); else hide(id) }
     function seen() { unseen = 0; fresh = [] }
-    function setQuiet(on) { manualQuiet = on; keep.setText(JSON.stringify({quiet: on})); if (on) fresh = fresh.filter(it => it.urgent) }
+    // Silence, for as long as the person says or until it is turned off
+    property double until: 0             // when a silence with an end is over, in milliseconds
+    function setQuiet(on, end) { manualQuiet = on; until = on ? end ?? 0 : 0; keep.setText(JSON.stringify({quiet: on, until: until})); if (on) fresh = fresh.filter(it => it.urgent) }
+    function quietFor(minutes) { setQuiet(true, Date.now() + minutes * 60000) }
+    function quietTomorrow() { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); setQuiet(true, d.getTime()) }
+    Timer { interval: 20000; repeat: true; triggeredOnStart: true; running: root.manualQuiet && root.until > 0; onTriggered: if (Date.now() >= root.until) root.setQuiet(false) }
+    // An app that does not pop up nor sound: what it sends goes straight to the list
+    readonly property var silent: Object.keys(cfg.appRules ?? {}).filter(id => cfg.appRules[id].popup === false)
+    function silence(appId, on) { rules.next = JSON.stringify({app: {id: appId.replace(/\.desktop$/, ""), popup: !on}}); rules.running = true }
+    Process {
+        id: rules
+        property string next: ""
+        command: [Quickshell.env("NAKAR_BIN") || "nakar", "settings", "notifications", "apply"]; stdinEnabled: true
+        onStarted: write(next + "\n")
+    }
     function drop(id) { list = list.filter(it => it.id !== id); hide(id); delete live[id]; const own = mine[id]; if (own) { delete mine[id]; own("closed") } }
     function plain(html) { return html.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim() }
     function appRuleFor(n, entry) {
@@ -91,6 +105,7 @@ Scope {
             n.dismiss()
             return
         }
+        const calm = rule?.popup === false && n.urgency !== NotificationUrgency.Critical
         const wantSound = sounds && (!rule || rule.sound !== false) && n.hints?.["suppress-sound"] !== true
         const it = {
             id: n.id,
@@ -109,9 +124,12 @@ Scope {
         }
         live[n.id] = n
         n.closed.connect(() => root.drop(n.id))
-        const rest = list.filter(o => o.id !== it.id)
-        if (!n.transient) { list = [it].concat(rest).slice(0, 100); if (!rest.length || rest.length === list.length - 1) unseen++ }
-        if (!quiet || it.urgent) {
+        const same = o => o.old && o.appId === it.appId && o.title === it.title && o.body === it.body
+        const kept = list.find(same)       // it was here before the desktop started again: neither new nor worth popping up
+        if (kept) it.time = kept.time
+        const rest = list.filter(o => o.id !== it.id && !same(o))
+        if (!n.transient) { list = [it].concat(rest).sort((a, b) => b.time - a.time).slice(0, 100); if (!kept && (!rest.length || rest.length === list.length - 1)) unseen++ }
+        if (!kept && !calm && (!quiet || it.urgent)) {
             fresh = [it].concat(fresh.filter(o => o.id !== it.id)).slice(0, 3)
             if (!it.urgent) {
                 const ms = n.expireTimeout > 0 ? Math.max(2000, n.expireTimeout) : root.timeoutMs
@@ -132,8 +150,22 @@ Scope {
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/notices"
         printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.manualQuiet = JSON.parse(text()).quiet === true } catch (e) {} }
+        onLoaded: { try { const s = JSON.parse(text()); root.until = s.until ?? 0; root.manualQuiet = s.quiet === true } catch (e) {} }
     }
+    // The list, for after a restart: without what only the app that sent it could do
+    FileView {
+        id: past
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/notices-list.json"
+        printErrors: false; blockLoading: true; atomicWrites: true
+        onLoaded: {
+            let s = {}; try { s = JSON.parse(text()) } catch (e) {}
+            const were = (s.list ?? []).filter(it => !root.list.some(o => o.id === it.id)).map(it => Object.assign({appId: "", icon: "", image: "", body: "", main: false, reply: false, sound: false, actions: []}, it, {old: true}))
+            root.list = root.list.concat(were); root.unseen += Math.min(s.unseen ?? 0, were.length)
+        }
+    }
+    readonly property string worth: JSON.stringify({unseen: unseen, list: list.filter(it => !it.own).slice(0, 50).map(it => ({id: it.old ? it.id : "old-" + it.time + "-" + it.id, app: it.app, appId: it.appId, icon: it.icon, title: it.title, body: it.body, time: it.time, urgent: it.urgent}))})
+    onWorthChanged: save.restart()
+    Timer { id: save; interval: 1000; onTriggered: past.setText(root.worth) }
     LazyLoader {
         active: root.active
         NotificationServer {

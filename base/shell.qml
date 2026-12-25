@@ -244,6 +244,7 @@ ShellRoot {
     }
     Timer { id: helperRetry; interval: 2000; onTriggered: helper.running = true }
     PanelsSlot { nakar: root.nakar }
+    View { slot: "panels"; nakar: root.nakar; active: theme.draws.length > 0 }        // the windows of a theme that draws some panels itself
     LauncherSlot { id: launcher; nakar: root.nakar }
     SwitcherSlot { id: switcher; nakar: root.nakar }
     OverviewSlot { id: overviewSlot; nakar: root.nakar }
@@ -348,12 +349,15 @@ ShellRoot {
         target: "panel"
         function toggle(): void { root.nakar.show("control") }
         function open(name: string): void { root.nakar.show(name) }
-        function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel, quality: device.quality, system: system.snapshot()}) }
+        function page(name: string, page: string): void { root.nakar.show(name, page) }
+        function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel, page: root.nakar.panelPage, quality: device.quality, system: system.snapshot()}) }
     }
     IpcHandler {
         target: "notices"
-        function status(): string { return JSON.stringify({count: notices.count, fresh: notices.fresh.length, unseen: notices.unseen, quiet: notices.quiet, sound: notices.lastSound, titles: notices.list.map(n => n.title), ids: notices.list.map(n => String(n.id))}) }
+        function status(): string { return JSON.stringify({count: notices.count, fresh: notices.fresh.length, unseen: notices.unseen, quiet: notices.quiet, until: notices.until, silent: notices.silent, sound: notices.lastSound, titles: notices.list.map(n => n.title), ids: notices.list.map(n => String(n.id))}) }
         function quiet(on: bool): void { notices.setQuiet(on) }
+        function quietFor(minutes: int): void { notices.quietFor(minutes) }
+        function silence(app: string, on: bool): void { notices.silence(app, on) }
         function clear(): void { notices.clear() }
         function press(id: string, key: string): void { notices.act(id, key) }
     }

@@ -59,11 +59,25 @@ Item {
         readonly property bool charging: present && !UPower.onBattery
         readonly property bool filling: charging && [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged].includes(device.state)      // false: plugged in, but held at its limit
         readonly property real left: !present ? 0 : charging ? device.timeToFull : device.timeToEmpty       // seconds; 0 means unknown
+        // How worn it is, and the charge it stops at so it wears less
+        readonly property var care: root.service.state.care ?? ({})
+        readonly property real health: (care.health ?? -100) / 100        // against a new one; -1 means unknown
+        readonly property int cycles: care.cycles ?? -1
+        readonly property bool canLimit: care.canLimit === true
+        readonly property int limit: care.limit ?? 100
+        readonly property bool once: care.once === true                   // to the top this time only
+        readonly property int stops: canLimit ? once ? 100 : limit : 100
+        function setLimit(percent) { root.service.call("care.limit", {value: Math.round(percent)}) }
+        function setOnce(on) { root.service.call("care.once", {on: on}) }
     }
     readonly property QtObject power: QtObject {
         readonly property bool present: root.battery.present || PowerProfiles.hasPerformanceProfile
         readonly property string profile: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
         readonly property var options: PowerProfiles.hasPerformanceProfile ? ["saver", "balanced", "performance"] : ["saver", "balanced"]
+        // One for each source, if the person wants it to change by itself
+        readonly property var auto: root.service.state.care?.auto ?? ({on: false, ac: "balanced", battery: "saver"})
+        function setAuto(on) { root.service.call("care.auto", {on: on}) }
+        function setFor(source, p) { root.service.call("care.profile", {source: source, profile: p}) }
         function set(p) { PowerProfiles.profile = p === "saver" ? PowerProfile.PowerSaver : p === "performance" ? PowerProfile.Performance : PowerProfile.Balanced }
     }
 
@@ -95,6 +109,42 @@ Item {
         readonly property Timer late: Timer { interval: 30000; onTriggered: net.busy = "" }
         onConnectedChanged: if (connected) busy = ""
         onNameChanged: if (name === busy) busy = ""
+        // What only NetworkManager knows, read while somebody watches
+        readonly property string address: root.service.state.network?.address ?? ""
+        property var watchers: []
+        function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
+    }
+    Binding { target: root.service; property: "networking"; value: root.network.watchers.length > 0 }
+    readonly property QtObject airplane: QtObject {
+        readonly property bool present: root.network.hasWifi
+        readonly property bool on: present && !root.network.wifi && !(root.bluetooth.present && root.bluetooth.on)
+        function set(on) { root.service.call("network.airplane", {on: on}) }
+    }
+    // This computer giving its connection to others. Its name and password are of the person, and stay between times
+    readonly property QtObject hotspot: QtObject {
+        id: shared
+        readonly property var data: root.service.state.network?.hotspot ?? ({})      // needs network.watch
+        readonly property bool present: data.can === true
+        readonly property bool on: data.on === true
+        readonly property int clients: data.clients ?? 0
+        readonly property string name: own.name || root.about.host
+        readonly property string password: own.password
+        property bool busy: false
+        property string wrong: ""
+        function set(on) {
+            wrong = ""; busy = true
+            if (on && !own.password) own.password = Array.from({length: 10}, () => "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)]).join("")
+            root.service.call("network.hotspot", on ? {on: true, name: name.slice(0, 32), password: password} : {on: false})
+        }
+        function rename(name, password) { own.name = name; own.password = password; if (on) set(true) }
+        onOnChanged: busy = false
+    }
+    FileView {
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/nakar/hotspot.json"
+        printErrors: false; watchChanges: true; atomicWrites: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter { id: own; property string name: ""; property string password: "" }
     }
     Connections {
         target: root.network.busy ? root.network.find(root.network.busy) : null
@@ -126,6 +176,7 @@ Item {
         readonly property bool playing: player?.isPlaying ?? false
         readonly property string title: player?.trackTitle ?? ""
         readonly property string artist: player?.trackArtist ?? ""
+        readonly property string album: player?.trackAlbum ?? ""
         readonly property string cover: player?.trackArtUrl ?? ""
         readonly property string app: player?.identity ?? ""
         readonly property real length: player?.lengthSupported ? player.length : 0      // segundos
@@ -138,6 +189,13 @@ Item {
         function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
         function next() { if (player?.canGoNext) player.next() }
         function previous() { if (player?.canGoPrevious) player.previous() }
+        readonly property bool canShuffle: (player?.shuffleSupported ?? false) && player.canControl
+        readonly property bool shuffle: canShuffle && player.shuffle
+        function toggleShuffle() { if (canShuffle) player.shuffle = !player.shuffle }
+        readonly property bool canRepeat: (player?.loopSupported ?? false) && player.canControl
+        readonly property string repeat: !canRepeat || player.loopState === MprisLoopState.None ? "" : player.loopState === MprisLoopState.Track ? "one" : "all"
+        function nextRepeat() { if (canRepeat) player.loopState = repeat === "" ? MprisLoopState.Playlist : repeat === "all" ? MprisLoopState.Track : MprisLoopState.None }
+        readonly property bool canRaise: player?.canRaise ?? false
         function raise() { if (player?.canRaise) player.raise() }
     }
     readonly property var tray: SystemTray.items.values
@@ -192,7 +250,7 @@ Item {
     }
     Connections {
         target: root.service
-        function onFailed(what, error) { root.said(what.startsWith("session.") ? qsTr("Couldn't do that: %1").arg(error || qsTr("not supported on this system")) : error) }
+        function onFailed(what, error) { if (what === "network.hotspot") { root.hotspot.busy = false; root.hotspot.wrong = error || qsTr("Couldn't do that") } else root.said(what.startsWith("session.") ? qsTr("Couldn't do that: %1").arg(error || qsTr("not supported on this system")) : error) }
     }
     function snapshot() {
         return {sound: sound.present, battery: battery.present, network: network.present, bluetooth: bluetooth.present, brightness: brightness.present, media: media.title}

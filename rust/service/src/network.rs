@@ -46,13 +46,37 @@ fn profiles(b: &Connection) -> Result<Vec<(Path, Vec<u8>)>> {
         .collect())
 }
 fn empty() -> Json {
-    json!({"wifi":{"present":false,"enabled":false,"connectivity":"Disconnected","ssid":"","strength":0},"wired":{"present":false,"connectivity":"Disconnected"},"accessPoints":[]})
+    json!({"wifi":{"present":false,"enabled":false,"connectivity":"Disconnected","ssid":"","strength":0},"wired":{"present":false,"connectivity":"Disconnected"},"accessPoints":[],"address":"","hotspot":{"can":false,"on":false,"name":"","clients":0}})
 }
 fn access(b: &Connection, path: &Path) -> Result<Props> {
     Ok(
         Proxy::new(b, NM, path.clone(), "org.freedesktop.DBus.Properties")?
             .call("GetAll", &("org.freedesktop.NetworkManager.AccessPoint",))?,
     )
+}
+/// The address of a device in its network, or nothing.
+fn address(b: &Connection, dev: &Path) -> Option<String> {
+    let at: Path = Proxy::new(b, NM, dev.clone(), DEV)
+        .ok()?
+        .get_property("Ip4Config")
+        .ok()?;
+    let all: Vec<Props> = Proxy::new(b, NM, at, "org.freedesktop.NetworkManager.IP4Config")
+        .ok()?
+        .get_property("AddressData")
+        .ok()?;
+    String::try_from(all.into_iter().next()?.remove("address")?).ok()
+}
+/// Who is connected to the shared network: the neighbours that have answered, as nothing else can be asked without permission.
+fn guests(interface: &str) -> usize {
+    let table = std::fs::read_to_string("/proc/net/arp").unwrap_or_default();
+    table
+        .lines()
+        .skip(1)
+        .filter(|l| {
+            l.split_whitespace().last() == Some(interface)
+                && l.split_whitespace().nth(2) == Some("0x2")
+        })
+        .count()
 }
 fn read(b: &Connection) -> Result<Json> {
     let mut state = empty();
@@ -63,12 +87,18 @@ fn read(b: &Connection) -> Result<Json> {
             _ => continue,
         };
         state[key]["present"] = json!(true);
-        if Proxy::new(b, NM, path.clone(), DEV)?
+        let connected = Proxy::new(b, NM, path.clone(), DEV)?
             .get_property::<u32>("State")
             .ok()
-            == Some(100)
-        {
-            state[key]["connectivity"] = json!("Connected")
+            == Some(100);
+        if connected {
+            state[key]["connectivity"] = json!("Connected");
+            // By cable if there is one, like the traffic
+            if (ty == 1 || state["address"] == "")
+                && let Some(a) = address(b, &path)
+            {
+                state["address"] = json!(a)
+            }
         }
         if ty != 2 {
             continue;
@@ -80,6 +110,25 @@ fn read(b: &Connection) -> Result<Json> {
                 .unwrap_or(false)
         );
         let active = p.get_property::<Path>("ActiveAccessPoint").ok();
+        // Its card can be the one that gives the network, instead of one more in it
+        if p.get_property::<u32>("WirelessCapabilities").unwrap_or(0) & 0x40 != 0 {
+            state["hotspot"]["can"] = json!(true)
+        }
+        if connected && p.get_property::<u32>("Mode").ok() == Some(3) {
+            let own = active
+                .as_ref()
+                .and_then(|a| access(b, a).ok()?.remove("Ssid"));
+            let name = own
+                .and_then(|s| Vec::<u8>::try_from(s).ok())
+                .unwrap_or_default();
+            let interface: String = Proxy::new(b, NM, p.path().to_owned(), DEV)?
+                .get_property("Interface")
+                .unwrap_or_default();
+            state["hotspot"]["on"] = json!(true);
+            state["hotspot"]["name"] = json!(String::from_utf8_lossy(&name));
+            state["hotspot"]["clients"] = json!(guests(&interface));
+            continue;
+        }
         let saved = profiles(b).unwrap_or_default();
         for ap in p
             .get_property::<Vec<Path>>("AccessPoints")
@@ -180,10 +229,19 @@ pub(super) fn call(b: &Connection, name: &str, a: &Json) -> Result<()> {
             Err("profile".into())
         };
     }
+    if name == "network.airplane" {
+        return Ok(nakar_settings::airplane(
+            a["on"].as_bool().ok_or("state")?,
+            b,
+        )?);
+    }
     let (dev, _) = devices(b)?
         .into_iter()
         .find(|(_, ty)| *ty == 2)
         .ok_or("device")?;
+    if name == "network.hotspot" {
+        return hotspot(b, &nm, dev, a, deadline);
+    }
     let wifi = Proxy::new(b, NM, dev.clone(), WIFI)?;
     match name {
         "network.wifiDisconnect" => {
@@ -299,6 +357,64 @@ pub(super) fn call(b: &Connection, name: &str, a: &Json) -> Result<()> {
         _ => return Err("método".into()), // untranslated
     }
     Ok(())
+}
+
+/// Shares the connection of this computer as a network of its own. The profile is never kept: turning it off leaves no trace.
+fn hotspot(b: &Connection, nm: &Proxy, dev: Path, a: &Json, deadline: Instant) -> Result<()> {
+    if a["on"] != true {
+        let now: Path = Proxy::new(b, NM, dev, DEV)?.get_property("ActiveConnection")?;
+        nm.call::<_, _, ()>("DeactivateConnection", &(now,))?;
+        return Ok(());
+    }
+    let name = a["name"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 32)
+        .ok_or("name")?;
+    let key = a["password"]
+        .as_str()
+        .filter(|s| (8..=63).contains(&s.len()) && s.is_ascii())
+        .ok_or("password")?;
+    let text = |s: &str| Value::from(s.to_owned()).try_into();
+    let group = |all: Vec<(&str, zbus::zvariant::Result<OwnedValue>)>| -> Result<Props> {
+        all.into_iter()
+            .map(|(k, v)| Ok((k.to_owned(), v?)))
+            .collect()
+    };
+    let config = HashMap::from([
+        (
+            "connection",
+            group(vec![
+                ("id", text("NakarOS")),
+                ("type", text(W)),
+                ("autoconnect", Ok(OwnedValue::from(false))),
+            ])?,
+        ),
+        (
+            W,
+            group(vec![
+                ("ssid", Value::from(name.as_bytes().to_vec()).try_into()),
+                ("mode", text("ap")),
+            ])?,
+        ),
+        (
+            "802-11-wireless-security",
+            group(vec![
+                ("key-mgmt", text("wpa-psk")),
+                ("psk", text(key)),
+                ("proto", Value::from(vec!["rsn"]).try_into()),
+                ("pairwise", Value::from(vec!["ccmp"]).try_into()),
+            ])?,
+        ),
+        ("ipv4", group(vec![("method", text("shared"))])?),
+        ("ipv6", group(vec![("method", text("ignore"))])?),
+    ]);
+    let _ = nm.set_property("WirelessEnabled", true);
+    let events = MessageIterator::for_match_rule("type='signal',sender='org.freedesktop.NetworkManager',interface='org.freedesktop.NetworkManager.Connection.Active',member='StateChanged'", b, Some(64))?.into_inner();
+    let nothing = Path::from(ObjectPath::from_static_str_unchecked("/"));
+    let opts = HashMap::from([("persist", Value::from("volatile"))]);
+    let (_, active, _): (Path, Path, Props) =
+        nm.call("AddAndActivateConnection2", &(config, dev, nothing, opts))?;
+    wait_active(b, events, active, deadline)
 }
 
 #[derive(Debug)]

@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 nakar-language = { path = "../language" }
+nakar-settings = { path = "../settings" }
 serde_json.workspace = true
 zbus.workspace = true
 libc = "0.2"

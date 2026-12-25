@@ -1,5 +1,6 @@
 //! Local bridge between themes and desktop services.
 mod brightness;
+mod care;
 mod clipboard;
 mod curtain;
 mod desktop;
@@ -68,6 +69,7 @@ struct Service {
     awake: Topic,
     sess: Topic,
     load: load::Load,
+    care: care::Care,
     curtain: curtain::Curtain,
     backlight: brightness::Controller,
     desk: Arc<Mutex<desktop::State>>,
@@ -90,6 +92,7 @@ impl Service {
     fn call(&self, name: &str, a: &Json) -> Result<()> {
         match name.split('.').next() {
             Some("network") => network::call(self.system.as_ref().ok_or("red")?, name, a),
+            Some("care") => self.care.call(self.system.as_ref(), name, a),
             Some("clipboard") => self.history.lock().unwrap().call(name, a, &self.clip),
             Some("brightness") if name == "brightness.set" => self.backlight.set(a),
             _ => desktop::call(
@@ -125,6 +128,7 @@ impl Service {
                     "awake" => &self.awake,
                     "session" => &self.sess,
                     "load" => &self.load.topic,
+                    "care" => &self.care.topic,
                     "leaving" => &self.curtain.topic,
                     _ => return Ok(()),
                 }
@@ -132,7 +136,7 @@ impl Service {
             }
             let a = serde_json::from_str::<Json>(parts.next().unwrap_or("{}")).unwrap_or_default();
             let valid = verb == Some("call") && a.is_object();
-            let pending = valid && name == "network.wifiConnect";
+            let pending = valid && ["network.wifiConnect", "network.hotspot"].contains(&name);
             let app = self.clone();
             let name = name.to_owned();
             let writer = writer.clone();
@@ -229,6 +233,7 @@ fn run(without_notices: bool) -> Result<()> {
         awake,
         sess,
         load: Default::default(),
+        care: Default::default(),
         curtain: Default::default(),
         backlight,
         desk,

@@ -19,7 +19,7 @@ Themes are customized piece by piece:
 |---|---|
 | Colors, font, corner radius | `theme.json`: `colors`, `font`, `radius` |
 | Bar and dock placement | `theme.json`: `layout`. Size 0 hides them |
-| Custom bar, dock, launcher, switcher, overview, or something moving over the wallpaper | A QML file in your theme, referenced in `views` (`bar`, `dock`, `launcher`, `switcher`, `overview`, `scene`). Start by copying from `base/neutral/` |
+| Custom bar, dock, launcher, switcher, overview, some panels, or something moving over the wallpaper | A QML file in your theme, referenced in `views` (`bar`, `dock`, `launcher`, `switcher`, `overview`, `panels`, `scene`). Start by copying from `base/neutral/` |
 | Wallpaper | `theme.json`: `wallpaper`, an image inside the theme folder |
 | Add a widget | `theme.json`: `widgets` |
 | Nako's home and lines (the mascot) | `theme.json`: `mascot` |
@@ -62,8 +62,9 @@ To share it with everyone, see [The gallery](gallery.md).
 | `radius` | Corner radius, from 0 to 40 |
 | `design` | Optional: the width of the screen the theme was drawn for, such as `1920`. On any other screen the `size` and `reach` of `layout` grow or shrink with it, and so do the widgets, whose places and sizes are in pixels of the drawing; the views scale what they draw by `nakar.theme.scaling(screen)`. Without it, sizes are the same everywhere |
 | `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
-| `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`, `scene`: a `.qml` file at the theme root. `scene` is what the theme draws over the wallpaper and under everything else (an entrance, snow): it fills the screen, takes no clicks, and should keep nothing visible while it has nothing to show |
+| `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`, `panels`, `scene`: a `.qml` file at the theme root. `scene` is what the theme draws over the wallpaper and under everything else (an entrance, snow): it fills the screen, takes no clicks, and should keep nothing visible while it has nothing to show |
 | `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
+| `draws` | With the view `panels`: the ones it draws, such as `["control", "today", "notices"]`. The base draws the others |
 | `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
 | `wallpaperId` | Optional: the `id` of the one in `wallpapers` that is there until the person picks another. It is how a theme starts with a video; `wallpaper` is still the image shown in the lists of themes |
@@ -152,6 +153,15 @@ continue to be rendered by the base until the theme opts in with `"panels": ["le
 2. display `nakar.notices.fresh` at `nakar.notices.position`, setting `nakar.notices.held = true` while hovered;
 3. declare `property Region hit` for clickable areas and set `nakar.panel = ""` on outside clicks;
 4. declare `readonly property bool keys: nakar.panel !== ""` so typing and Escape work.
+
+A theme that only wants to draw **some** of them, however its bar is, declares the view `panels` and says which ones:
+
+    "views": {"panels": "Panels.qml"}, "draws": ["control", "today", "notices"], "panels": false
+
+The base keeps drawing the others. That view is loaded once and is not inside any window: it opens its own (`PanelWindow`) when `nakar.panel` is one of
+its panels, or when `nakar.notices.fresh` has something if it draws `"notices"`. Its window closes with a click outside and with Escape, and takes the keyboard only while
+it is open (`WlrLayershell.keyboardFocus`). `nakar.panelPage` says which page was asked for (`wifi`, `bluetooth`, `sound`, `display`), and the theme may have
+pages of its own. If the view fails, the base draws everything again.
 
 You do not need to rebuild the panel contents. `import Nakar.Panels` provides `Control`, `Today`, `Session`, `Clipboard`, `Emojis`, `CapturePanel`, `Background`, `WindowPanel`, `Letter`, `Nook`, and
 `NoticeCard`—the exact same panels used by the base—ready to drop into your theme's chrome. See `base/PanelsSlot.qml` for a short usage example.
@@ -325,13 +335,13 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 - `nakar.finder`: the launcher search engine. Write to `text` and read `results`; `open(result)`, `reveal(result)`, `recent`
 - `nakar.trash`: `count`, `open()`, `empty()` (for good: ask the person first), `folder`, and the signals `thrown()` and `emptied()`
 - `nakar.versions`: NakarOS itself: `current`, and `now` with what there is to install (`state` is `available`, `ready`…, and `to` its number)
-- `nakar.captureApi.folder`: where screenshots are kept
+- `nakar.captureApi`: `folder`, where screenshots are kept, and `pickColor()`, which lets the person pick a colour of the screen and copies it
 - `nakar.system`: the computer. See [its own table](#the-computer-nakarsystem)
-- `nakar.sky`: current weather, if the user has selected a city. `placed`, `present`, `now` (`degrees`, `sensation`, `sky`, `night`, `wind`, `humidity`, `rain`, `hours`, `days`, `place`),
+- `nakar.sky`: current weather, if the user has selected a city. `placed`, `present`, `now` (`degrees`, `sensation`, `sky`, `night`, `wind`, `humidity`, `rain`, `hours`, `days`, `place`; and `dew`, `cover` (of clouds, %), `falling` (mm), `pressure` (hPa), `from` (where the wind comes from, degrees), `gusts`, `visibility` (metres), `uv`, `uvMax`, `sunrise` and `sunset` (minutes of the day), any of them `null` if unknown),
   `icon(sky, night)`, `word(sky, night)`, `hour(h)`, `find(text, list => …)`, `choose(place)`, `forget()`. `sky` is `clear`, `lights`, `clouds`, `fog`, `rain`, `snow`, or `storm`
 - `nakar.notices`: `list`, `fresh` (popups), `count`, `unseen`, `quiet`, `position` (`topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomRight`), `held`, `open(id)`,
-  `act(id, action)`, `answer(id, text)`, `dismiss(id)`, `hide(id)`, `clear()`, `seen()`, `setQuiet(on)`. Each notification has `id`, `app`, `title`, `body`, `icon`, `image`, `time` (milliseconds),
-  `urgent`, `actions` (`{id, text}`), `reply` (supports inline reply), `main` (clicking opens something), and `own` (sent by the desktop itself)
+  `act(id, action)`, `answer(id, text)`, `dismiss(id)`, `hide(id)`, `clear()`, `seen()`, `setQuiet(on)`, `quietFor(minutes)`, `quietTomorrow()` with `until` (when it ends, in milliseconds; 0 if it does not), `silence(appId, on)` with `silent` (the apps that do not pop up). Each notification has `id`, `app`, `title`, `body`, `icon`, `image`, `time` (milliseconds),
+  `urgent`, `actions` (`{id, text}`), `reply` (supports inline reply), `main` (clicking opens something), `own` (sent by the desktop itself), and `old` (from before a restart: it can only be read and dismissed)
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
 - `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`).
@@ -349,11 +359,13 @@ Always check `present`: not every computer has every device. Levels range from 0
 |---|---|---|
 | `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)`, `muteStream(id, on)` |
 | `brightness` | `present`, `level` | `set(v)` |
-| `battery` | `present`, `level`, `charging` (plugged in), `filling` (and gaining charge, not held at its limit), `left` (seconds; 0 if unknown) | |
-| `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options` | `set(profile)` |
-| `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong` | `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
+| `battery` | `present`, `level`, `charging` (plugged in), `filling` (and gaining charge, not held at its limit), `left` (seconds; 0 if unknown), `health` (against a new one; -1 if unknown), `cycles` (-1 if unknown), `canLimit`, `limit` (the percentage it stops charging at), `once` (to the top this time only), `stops` (where it stops now) | `setLimit(percent)`, `setOnce(on)` |
+| `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options`, `auto` (`on`, and the profile for `ac` and for `battery`) | `set(profile)`, `setAuto(on)`, `setFor("battery", profile)` |
+| `network` | `present`, `wired`, `connected`, `name`, `strength`, `hasWifi`, `wifi` (enabled), `list`, `busy`, `wrong`, `address` (while watched) | `watch("my name", true)` reads the address and the shared network, and `false` stops: only while they can be seen. `setWifi(on)`, `join(name, password)`, `leave(name)`, `forget(name)`, set `scan = true` only while the list is visible |
+| `airplane` | `present`, `on` | `set(on)` |
+| `hotspot` (this computer giving its connection to others) | `present`, `on`, `name`, `password`, `clients`, `busy`, `wrong`. Only while `network.watch` | `set(on)`, `rename(name, password)` |
 | `bluetooth` | `present`, `on`, `list` (`id`, `name`, `kind`, `connected`, `paired`, `battery`), `connected` (connected devices) | `set(on)`, `toggle(id)`, `forget(id)`, set `scan = true` just like network |
-| `media` | `present`, `playing`, `title`, `artist`, `cover`, `app`, `length`, `canSeek`, `canToggle`, `canNext`, `canPrevious`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()` |
+| `media` | `present`, `playing`, `title`, `artist`, `album`, `cover`, `app`, `length`, `canSeek`, `canToggle`, `canNext`, `canPrevious`, `canShuffle`, `shuffle`, `canRepeat`, `repeat` (`all`, `one` or empty), `canRaise`, `position()` | `toggle()`, `next()`, `previous()`, `seek(s)`, `raise()`, `toggleShuffle()`, `nextRepeat()` |
 | `night` (night light) | `present`, `on`, `temperature`, `from` and `to` (its hours; empty if it is on all the time) | `toggle()`, `set(temperature)` |
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |

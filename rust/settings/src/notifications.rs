@@ -237,12 +237,16 @@ pub fn apply(opt: &V) -> Result<V> {
             .cloned()
             .filter(V::is_object)
             .unwrap_or_else(|| json!({"enabled": true, "sound": true, "onLock": true}));
-        for k in ["enabled", "sound", "onLock"] {
+        for k in ["enabled", "sound", "onLock", "popup"] {
             if let Some(b) = app.get(k).and_then(V::as_bool) {
                 entry[k] = json!(b);
             }
         }
-        if entry["enabled"] == true && entry["sound"] == true && entry["onLock"] == true {
+        if entry["enabled"] == true
+            && entry["sound"] == true
+            && entry["onLock"] == true
+            && entry["popup"] != false
+        {
             cur["appRules"].as_object_mut().map(|m| m.remove(id));
         } else {
             cur["appRules"][id] = entry;

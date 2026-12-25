@@ -12,7 +12,7 @@ Loader {
     function load() {
         if (current === wanted) return
         current = wanted
-        setSource(wanted, {nakar: nakar})
+        if (wanted == "") source = ""; else setSource(wanted, {nakar: nakar})
     }
     onStatusChanged: if (status === Loader.Error) Qt.callLater(nakar.theme.viewFailed, slot)
 }

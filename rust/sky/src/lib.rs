@@ -244,9 +244,9 @@ fn now(ya: bool) -> Result<V> {
         &[
             ("latitude", &lat.to_string()),
             ("longitude", &lon.to_string()),
-            ("current", "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m"),
+            ("current", "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,pressure_msl,wind_direction_10m,wind_gusts_10m,visibility,uv_index"),
             ("hourly", "temperature_2m,precipitation_probability,weather_code,is_day"),
-            ("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"),
+            ("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset"),
             ("forecast_hours", "24"),
             ("forecast_days", "6"),
             ("timezone", "auto"),
@@ -311,9 +311,15 @@ fn count(v: &V) -> Option<V> {
             // January 1, 1970, Thursday; Sunday is 0, like in JavaScript
             Some(json!({"day": (day + 4).rem_euclid(7), "sky": sky(d["weather_code"][i].as_u64()?),
                         "max": degrees(&d["temperature_2m_max"][i])?, "min": degrees(&d["temperature_2m_min"][i])?,
-                        "rain": d["precipitation_probability_max"][i].as_u64().unwrap_or(0)}))
+                        "rain": d["precipitation_probability_max"][i].as_u64().unwrap_or(0), "falls": d["precipitation_sum"][i].as_f64().unwrap_or(0.)}))
         })
         .collect();
+    // In minutes of the day there
+    let minutes = |x: &V| {
+        x.as_i64()
+            .filter(|s| *s > 0)
+            .map(|s| (s + offset).rem_euclid(86400) / 60)
+    };
     // The first hour within the next twelve where rain is more likely than not
     let wets = |x: &&V| x["rain"].as_u64().unwrap_or(0) >= 55;
     let rain = hours.iter().take(12).find(wets).map(|x| {
@@ -323,7 +329,10 @@ fn count(v: &V) -> Option<V> {
         json!({"degrees": degrees(&c["temperature_2m"])?, "sensation": degrees(&c["apparent_temperature"])?,
                "sky": sky(c["weather_code"].as_u64()?), "night": c["is_day"] == 0,
                "wind": degrees(&c["wind_speed_10m"]), "humidity": degrees(&c["relative_humidity_2m"]),
-               "rain": rain, "hours": hours, "days": days}),
+               "rain": rain, "hours": hours, "days": days,
+               "dew": degrees(&c["dew_point_2m"]), "falling": c["precipitation"], "cover": degrees(&c["cloud_cover"]), "pressure": degrees(&c["pressure_msl"]),
+               "from": degrees(&c["wind_direction_10m"]), "gusts": degrees(&c["wind_gusts_10m"]), "visibility": degrees(&c["visibility"]),
+               "uv": c["uv_index"], "uvMax": d["uv_index_max"][0], "sunrise": minutes(&d["sunrise"][0]), "sunset": minutes(&d["sunset"][0])}),
     )
 }
 
@@ -350,7 +359,7 @@ mod tests {
             "current": {"temperature_2m": 3.4, "apparent_temperature": -1.6, "weather_code": 61, "is_day": 0, "wind_speed_10m": 9.9, "relative_humidity_2m": 80},
             // 23:00 and 00:00 from December 23 to 24, 2026 in Madrid
             "hourly": {"time": [1_798_063_200, 1_798_066_800], "temperature_2m": [3.4, 2.5], "precipitation_probability": [20, 80], "weather_code": [3, 73], "is_day": [0, 0]},
-            "daily": {"time": [1_797_980_400], "weather_code": [95], "temperature_2m_max": [12.6], "temperature_2m_min": [1.0], "precipitation_probability_max": [null]}});
+            "daily": {"time": [1_797_980_400], "weather_code": [95], "temperature_2m_max": [12.6], "temperature_2m_min": [1.0], "precipitation_probability_max": [null], "sunrise": [1_798_011_060]}});
         let r = count(&v).unwrap();
         assert_eq!(
             (&r["degrees"], &r["sensation"], &r["sky"], &r["night"]),
@@ -364,8 +373,9 @@ mod tests {
         // Wednesday 23
         assert_eq!(
             r["days"][0],
-            json!({"day": 3, "sky": "storm", "max": 13, "min": 1, "rain": 0})
+            json!({"day": 3, "sky": "storm", "max": 13, "min": 1, "rain": 0, "falls": 0.0})
         );
+        assert_eq!((&r["sunrise"], &r["dew"]), (&json!(511), &V::Null));
         assert!(count(&json!({"error": true})).is_none());
     }
 }

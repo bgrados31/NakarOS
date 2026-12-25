@@ -38,6 +38,9 @@ Scope {
     Topic { name: "awake" }
     Topic { name: "session" }
     Topic { name: "leaving" }
+    Topic { name: "care" }
+    property bool networking: false     // the address and the shared network are read only while somebody looks at them
+    Topic { name: "network"; wanted: root.networking }
     property bool measuring: false      // the load is measured only while somebody looks at it
     Topic { name: "load"; wanted: root.measuring }
     Socket {

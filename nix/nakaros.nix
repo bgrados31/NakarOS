@@ -235,6 +235,12 @@ in {
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   networking.networkmanager.enable = lib.mkDefault true;
+  # Sharing the connection: whoever joins has to be able to ask for an address and for names. Only NetworkManager answers there, and only while sharing
+  networking.firewall.interfaces."wl+" = { allowedUDPPorts = [ 53 67 ]; allowedTCPPorts = [ 53 ]; };
+  # The person chooses the charge the battery stops at, without a password
+  services.udev.extraRules = ''
+    ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{type}=="Battery", ATTR{charge_control_end_threshold}=="?*", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys%p/charge_control_end_threshold", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/charge_control_end_threshold"
+  '';
   hardware.bluetooth.enable = lib.mkDefault true;
   hardware.graphics.extraPackages = [ pkgs.intel-media-driver pkgs.intel-vaapi-driver ];      # hardware video decoding on Intel GPUs, new and old
   security.rtkit.enable = lib.mkDefault true;      # glitch-free audio when the computer is busy

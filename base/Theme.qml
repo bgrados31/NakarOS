@@ -97,6 +97,7 @@ Scope {
     function view(slot) {
         const own = data.views?.[slot]
         if (own && !fallen[slot]) return asset(own) + "?" + revision
+        if (slot === "panels") return ""            // the base draws its own: see PanelsSlot.qml
         return Qt.resolvedUrl("neutral/" + slot[0].toUpperCase() + slot.slice(1) + ".qml")
     }
     readonly property bool hasScene: !!data.views?.scene && !fallen.scene       // it draws something of its own over the wallpaper
@@ -107,6 +108,9 @@ Scope {
     // Who draws panels and notifications: the theme, if it says so or if its bar expands over windows; otherwise, or if something fails, the base
     readonly property bool ownPanels: Object.keys(fallen).length === 0 && (raw.panels !== undefined ? raw.panels !== false : (!!data.views?.bar && (layout("bar").reach ?? 0) > 0))
     readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
+    // A theme that draws only some, in its view `panels` ("draws": ["control", "today", "notices"]): the base keeps drawing the others
+    readonly property var draws: Object.keys(fallen).length === 0 && !entry && data.views?.panels ? raw.draws ?? [] : []
+    readonly property var canDraw: ["control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "notices"]
     function viewFailed(slot) { fallen = Object.assign({}, fallen, {[slot]: true}) }
 
     function check(t) {
@@ -120,7 +124,7 @@ Scope {
                 || !(l.size >= 0 && l.size <= 200) || !((l.reach ?? 0) >= 0 && (l.reach ?? 0) <= 800)) return qsTr("Invalid position: %1").arg(slot)
         }
         for (const slot in t.views ?? {})
-            if (!["bar", "dock", "launcher", "switcher", "overview", "capture", "scene"].includes(slot) || !/^[\w-]+\.qml$/.test(t.views[slot])) return qsTr("Invalid view: %1").arg(slot)
+            if (!["bar", "dock", "launcher", "switcher", "overview", "capture", "scene", "panels"].includes(slot) || !/^[\w-]+\.qml$/.test(t.views[slot])) return qsTr("Invalid view: %1").arg(slot)
         for (const w of t.widgets ?? [])
             if (!/^((nakar|common):[A-Z]\w*|theme:[\w-]+\/[A-Z]\w*|widgets\/[A-Z]\w*\.qml)$/.test(w.use) || !["left", "center", "right"].includes(w.x ?? "left")
                 || !["top", "center", "bottom"].includes(w.y ?? "top") || !(w.width > 0 && w.height > 0)) return qsTr("Invalid widget: %1").arg(w.use)
@@ -152,6 +156,8 @@ Scope {
         if (a.shape !== undefined && !["angular", "round"].includes(a.shape)) return qsTr("Invalid shape")
         if (a.mark !== undefined && !/^[MLHVCSQTAZ0-9 .,-]+$/i.test(a.mark)) return qsTr("Invalid emblem")
         if (t.panels !== undefined && typeof t.panels !== "boolean" && !(Array.isArray(t.panels) && t.panels.every(x => typeof x === "string"))) return qsTr("“panels” can only be true, false or a list of panels")
+        if (t.draws !== undefined && !(Array.isArray(t.draws) && t.draws.every(x => canDraw.includes(x)))) return qsTr("“draws” can only list panels and “notices”")
+        if (!!t.views?.panels !== (t.draws ?? []).length > 0) return qsTr("The view “panels” and “draws” go together")
         if (t.design !== undefined && !(t.design >= 800 && t.design <= 7680)) return qsTr("Invalid design width")
         if (t.radius !== undefined && !(t.radius >= 0 && t.radius <= 40)) return qsTr("Invalid radius")
         return ""
@@ -165,7 +171,7 @@ Scope {
         } else if (folder) error = qsTr("theme.json not found")
         if (error) { console.warn("Tema:", error); next = {} }
         // The studio changes a color of the active theme: what is drawn stays and only changes color
-        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.design])
+        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.design, t.draws])
         if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
         held = null
         if (!error && source && next.api && gate?.(next, folder)) { held = next; return }

@@ -10,7 +10,9 @@ dev, ap, profile = root + "/Devices/1", root + "/AccessPoint/1", root + "/Settin
 props = {
     "WirelessEnabled": Variant("b", True), "DeviceType": Variant("u", 2),
     "State": Variant("u", 100), "ActiveAccessPoint": Variant("o", ap),
-    "AccessPoints": Variant("ao", [ap]),
+    "AccessPoints": Variant("ao", [ap]), "WirelessCapabilities": Variant("u", 0x40), "Mode": Variant("u", 2), "Interface": Variant("s", "wlan9"),
+    "Ip4Config": Variant("o", root + "/IP4Config/1"), "AddressData": Variant("aa{sv}", [{"address": Variant("s", "192.168.1.24"), "prefix": Variant("u", 24)}]),
+    "ActiveConnection": Variant("o", root + "/ActiveConnection/1"),
 }
 point = {"Ssid": Variant("ay", b"Prueba"), "HwAddress": Variant("s", "01:02:03:04:05:06"),
          "Frequency": Variant("u", 5200), "Strength": Variant("y", 80), "RsnFlags": Variant("u", 256)}
@@ -80,6 +82,18 @@ def handle(m):
         return reply()
     if m.member == "ActivateConnection":
         return reply("o",activate(m.body[0]))
+    if m.member == "AddAndActivateConnection2" and "mode" in m.body[0][wireless]:
+        shared = m.body[0]
+        assert m.body[2] == "/" and m.body[3]["persist"].value == "volatile" and shared["ipv4"]["method"].value == "shared", m.body
+        assert shared[wireless]["mode"].value == "ap" and shared[security]["proto"].value == ["rsn"] and not shared["connection"]["autoconnect"].value
+        point["Ssid"] = shared[wireless]["ssid"]; props["Mode"] = Variant("u", 3)
+        bus.send(Message.new_signal(dev, "org.freedesktop.DBus.Properties", "PropertiesChanged", "sa{sv}as", [nm + ".Device.Wireless", {}, []]))
+        profiles[profile] = shared
+        return reply("ooa{sv}",profile,activate(profile),{})
+    if m.member == "DeactivateConnection":
+        point["Ssid"] = Variant("ay", b"Prueba"); props["Mode"] = Variant("u", 2); profiles.pop(profile, None)
+        bus.send(Message.new_signal(dev, "org.freedesktop.DBus.Properties", "PropertiesChanged", "sa{sv}as", [nm + ".Device.Wireless", {}, []]))
+        return reply()
     if m.member == "AddAndActivateConnection2":
         assert m.body[3]["persist"].value == "memory"
         profiles[profile] = m.body[0]

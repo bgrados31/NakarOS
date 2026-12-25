@@ -6,3 +6,10 @@ ipc panel open today; sleep 1; photo today; check "once viewed they are no longe
 key 1; ipc notices quiet true; sleep .4; notifies Otro mail-unread "Correo" "Hola"; check "with do not disturb they do not pop up, but are saved" '"count":4,"fresh":0' ipc notices status
 URG=2 notifies Sistema battery-caution "Muy baja" "Queda un 3 %"; check "urgent ones do" '"fresh":1' ipc notices status
 ipc notices clear; check "clear all" '"count":0' ipc notices status
+# Silence with an end, an app that never pops up, and the list after a restart
+ipc notices quiet false; ipc notices quietFor 60; check "silence for an hour has an end" '"quiet":true,"until":[1-9]' ipc notices status
+ipc notices quiet false; check "and turning it off forgets it" '"quiet":false,"until":0' ipc notices status
+ipc notices silence Firefox true; check "an app can be silenced" '"silent":\["Firefox"\]' ipc notices status
+notifies Firefox firefox "Otra descarga" "foto.jpg"; check "what it sends goes to the list without popping up" '"count":1,"fresh":0' ipc notices status
+ipc notices silence Firefox false; check "until it is allowed again" '"silent":\[\]' ipc notices status
+sleep 1.3; check "the list is kept for after a restart" 'Otra descarga' cat "$XDG_STATE_HOME/nakar/notices-list.json"

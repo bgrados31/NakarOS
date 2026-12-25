@@ -1240,6 +1240,7 @@ dependencies = [
  "inotify",
  "libc",
  "nakar-language",
+ "nakar-settings",
  "serde_json",
  "wayland-client",
  "wayland-protocols",

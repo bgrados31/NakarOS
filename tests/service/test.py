@@ -40,6 +40,13 @@ def start():
 def copy(text, *args):
     subprocess.run(["wl-copy", *args],input=text.encode(),check=True)
 
+supply = home/"supply/BAT0"
+supply.mkdir(parents=True)
+for name, what in dict(type="Battery", energy_full="46500000", energy_full_design="50000000", cycle_count="212", charge_control_end_threshold="100").items(): (supply/name).write_text(what + "\n")
+os.environ["NAKAR_POWER_SUPPLY_DIR"] = str(supply.parent)
+power = Path(os.environ["XDG_CONFIG_HOME"])/"nakar/power.json"
+limit = lambda: (supply/"charge_control_end_threshold").read_text().strip()
+
 p = start()
 net = connect("network")
 assert not json.loads(net.readline())["wifi"]["present"]
@@ -80,10 +87,38 @@ assert "Save" not in (home/"calls").read_text().splitlines()
 call("network.wifiConnect",ssid="Prueba",password="only-probe")
 assert "Save" in (home/"calls").read_text().splitlines()
 assert call("network.wifiConnect",False,ssid="Prueba",bssid="00:00:00:00:00:00")["error"]=="Fuera de alcance"
+# This computer as a network for others: nothing of it stays afterwards
+frame=until(net,lambda f:f["hotspot"]["can"])
+assert frame["address"]=="192.168.1.24" and not frame["hotspot"]["on"],frame
+call("network.hotspot",False,on=True,name="Ana",password="short")
+call("network.hotspot",on=True,name="Ana",password="only-probe")
+frame=until(net,lambda f:f["hotspot"]["on"])
+assert frame["hotspot"]["name"]=="Ana" and frame["wifi"]["ssid"]=="",frame
+call("network.hotspot",on=False)
+until(net,lambda f:not f["hotspot"]["on"])
 call("network.wifiDisconnect")
 call("network.wifiSetEnabled",False,enabled="no")
 assert "only-probe" not in Path(f"/proc/{p.pid}/cmdline").read_text() + (home/"log").read_text()
 print("Red simulada correcta",flush=True)
+# The battery stops charging where the person says, and goes back there if the computer forgets it
+care=connect("care")
+frame=json.loads(care.readline())
+assert frame["health"]==93 and frame["cycles"]==212 and frame["canLimit"] and frame["limit"]==100 and not frame["auto"]["on"],frame
+assert limit()=="100" and not power.exists()
+call("care.limit",value=80)
+until(care,lambda f:f["limit"]==80)
+assert limit()=="80"
+call("care.once",on=True)
+assert until(care,lambda f:f["once"])["stops"]==100 and limit()=="100"
+(supply/"charge_control_end_threshold").write_text("60")
+call("care.once",on=False)
+assert limit()=="80"
+call("care.limit",False,value=20)
+call("care.profile",source="battery",profile="performance")
+call("care.auto",on=True)
+assert until(care,lambda f:f["auto"]["on"])["auto"]=={"on":True,"ac":"balanced","battery":"performance"}
+assert json.loads(power.read_text())["chargeLimit"]==80
+print("Bateria simulada correcta",flush=True)
 night=connect("nightlight")
 until(night,lambda f:f["present"])
 call("nightlight.set",on=True,temperature=4200)

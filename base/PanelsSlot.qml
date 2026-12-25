@@ -13,8 +13,9 @@ PanelWindow {
     // Newer ones: if the theme draws its own but says nothing about these, they appear here
     readonly property bool spare: !nakar.theme.entry && newer.includes(nakar.panel) && !nakar.theme.drawnPanels.includes(nakar.panel)
     readonly property var newer: ["letter", "nook"]
-    readonly property string panel: active || spare ? nakar.panel : ""
-    readonly property var fresh: active && panel === "" && !nakar.launcherOpen ? nakar.notices.fresh : []
+    readonly property var drawn: nakar.theme.draws      // the ones a theme draws while leaving us the rest
+    readonly property string panel: (active || spare) && !drawn.includes(nakar.panel) ? nakar.panel : ""
+    readonly property var fresh: active && !drawn.includes("notices") && panel === "" && !nakar.launcherOpen ? nakar.notices.fresh : []
     readonly property var c: nakar.theme.colors
     readonly property var signals: ({sound: c.text, brightness: "#e8a33d", charge: nakar.mode.dark ? "#3ecf83" : "#1f9d57", network: nakar.mode.dark ? "#4db1ff" : "#0a7fd1", music: c.accent, error: "#e5484d"})
     property bool answering: false

@@ -45,6 +45,21 @@ Scope {
         return screens[0]
     }
 
+    // The colour under the pointer, picked with a drop on the screen: it ends up in the clipboard
+    function pickColor() { if (!drop.running) drop.running = true }
+    Process {
+        id: drop
+        command: ["busctl", "--user", "--json=short", "--timeout=120", "call", "org.kde.KWin", "/ColorPicker", "org.kde.kwin.ColorPicker", "pick"]
+        stdout: StdioCollector { id: dropped }
+        onExited: code => {
+            if (code) return                 // Escape, or a right click
+            let c = 0; try { c = JSON.parse(dropped.text).data.flat(2)[0] } catch (e) { return }
+            const hex = "#" + (c & 0xffffff).toString(16).padStart(6, "0").toUpperCase()
+            Quickshell.execDetached(["wl-copy", "--", hex])
+            root.nakar.notices.raise({id: "color", app: qsTr("Color"), appId: "", icon: "color-picker", title: hex, body: qsTr("Copied to the clipboard"), main: false, actions: []}, () => {})
+        }
+    }
+
     function showErrorToast(msg) {
         toast = {
             kind: "error",
