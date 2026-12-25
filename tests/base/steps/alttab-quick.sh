@@ -74,3 +74,9 @@ ipc switcher prevAlt
 check "fast Alt+Shift+Tab closes on its own" '"open":false' ipc switcher status
 AFTER_REV=$(ipc windows list | jq -r '.[] | select(.active) | .uuid')
 [ -n "$AFTER_REV" ] && [ "$AFTER_REV" != "$BEFORE_REV" ] && ok "fast Alt+Shift+Tab switches window" || ko "fast Alt+Shift+Tab switches window" "$BEFORE_REV -> $AFTER_REV"
+
+# 4. Its number goes straight to a window
+ipc switcher next; THIRD=$(ipc switcher status | jq -r '.titles[2]')
+key 4; check "its number closes the switcher" '"open":false' ipc switcher status
+AT=$(ipc windows list | jq -r '.[] | select(.active) | .title'); [ -n "$THIRD" ] && [ "$AT" = "$THIRD" ] && ok "and goes to that window" || ko "and goes to that window" "$AT, not $THIRD"
+ipc switcher next; key 10; check "one that is not there does nothing" '"open":true' ipc switcher status; ipc switcher cancel

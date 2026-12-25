@@ -59,11 +59,15 @@ PanelWindow {
             } else if (e.key === Qt.Key_Backtab) {
                 root.nakar.stepSwitcher(-1)
                 e.accepted = true
-            } else if (e.key === Qt.Key_Right || e.key === Qt.Key_Down) {
-                root.nakar.stepSwitcher(1)
+            } else if (e.key === Qt.Key_Right || e.key === Qt.Key_Left) {
+                root.nakar.stepSwitcher(e.key === Qt.Key_Right ? 1 : -1)
                 e.accepted = true
-            } else if (e.key === Qt.Key_Left || e.key === Qt.Key_Up) {
-                root.nakar.stepSwitcher(-1)
+            } else if (e.key === Qt.Key_Down || e.key === Qt.Key_Up) {
+                root.nakar.leapSwitcher(e.key === Qt.Key_Down ? 1 : -1)
+                e.accepted = true
+            } else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) {       // its number goes straight to it
+                const n = e.key - Qt.Key_1
+                if (n < root.nakar.switcherList.length) { root.nakar.switcherIndex = n; root.nakar.commitSwitcher() }
                 e.accepted = true
             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
                 root.nakar.commitSwitcher()

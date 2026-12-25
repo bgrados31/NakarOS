@@ -373,6 +373,9 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `nakar.show(name, page)` toggles it
 - `nakar.paste(id)` pastes something from the clipboard history where the person was, and `nakar.insertText("🙂")` writes a character there: the panel closes first.
   With `insertText(character, true)` it stays open, and its window must let go of the keyboard while `nakar.inserting` is true
+- For the view `switcher`: `nakar.switcherList` (the windows, the latest first), `switcherIndex` (the chosen one), `commitSwitcher()`, `cancelSwitcher()` and `closeSwitcherItem(uuid)`.
+  The base takes care of the keys: Tab and the arrows, Enter, Escape, Delete, and **1 to 9 go straight to that window**, so it helps to show the number on each one. A view with
+  several rows says how many windows fit in one with `Binding { target: nakar; property: "switcherAcross"; value: 4 }`, and the up and down arrows go from row to row
 - `nakar.quality`: `complete`, `balanced`, or `light`, depending on GPU capability. In `light`, disable effects and animations
 - `nakar.effort`: `resting` is true with the power saver, a low battery, nobody at the computer, or a full-screen window. Hold decorative motion meanwhile;
   `hidden(screen)` tells whether a window covers the whole wallpaper

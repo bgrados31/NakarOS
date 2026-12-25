@@ -53,6 +53,11 @@ ShellRoot {
         property bool switcherFromAlt: false
         property var switcherList: []
         property int switcherIndex: 0
+        property int switcherAcross: 1          // how many windows the view has in a row: with rows, up and down go from one to the next
+        function leapSwitcher(d) {
+            const n = switcherList.length, a = switcherAcross
+            if (a < 2 || n <= a) stepSwitcher(d); else switcherIndex = Math.max(0, Math.min(n - 1, switcherIndex + d * a))
+        }
         function stepSwitcher(delta, fromAlt) {
             const d = delta < 0 ? -1 : 1
             if (!switcherOpen) {
