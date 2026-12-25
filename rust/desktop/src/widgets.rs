@@ -31,26 +31,32 @@ fn valid_name(n: &str) -> bool {
         && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
+/// What a theme says in the person's language: its `languages/es.json`, as `nakar.theme.text()` reads it.
+fn words(theme: &Path) -> V {
+    let file = format!("languages/{}.json", nakar_language::locale());
+    read_json(&theme.join(file)).unwrap_or_default()
+}
+
 /// A widget in that folder: `NAME/NAME.qml` with its manifest, or loose `NAME.qml` without one.
-fn entry(dir: &Path, name: &str, usage: &str) -> Option<V> {
+fn entry(dir: &Path, name: &str, usage: &str, words: &V) -> Option<V> {
+    let say = |t: &str| {
+        let own = words[t].as_str().or_else(|| words[t][""].as_str());
+        own.map_or_else(|| nakar_language::of_data(t), String::from)
+    };
     let folder = dir.join(name);
     let loose = !folder.join(format!("{name}.qml")).is_file();
     if loose && !dir.join(format!("{name}.qml")).is_file() {
         return None;
     }
     let f = read_json(&folder.join("widget.json")).unwrap_or_else(|| json!({}));
-    let text = |k: &str| {
-        f[k].as_str()
-            .map(nakar_language::of_data)
-            .unwrap_or_default()
-    };
+    let text = |k: &str| f[k].as_str().map(say).unwrap_or_default();
     let mut options = f["options"].as_array().cloned().unwrap_or_default();
     for o in &mut options {
-        if let Some(l) = o["label"].as_str().map(nakar_language::of_data) {
+        if let Some(l) = o["label"].as_str().map(say) {
             o["label"] = json!(l);
         }
         for c in o["choices"].as_array_mut().into_iter().flatten() {
-            if let Some(l) = c["label"].as_str().map(nakar_language::of_data) {
+            if let Some(l) = c["label"].as_str().map(say) {
                 c["label"] = json!(l);
             }
         }
@@ -62,14 +68,14 @@ fn entry(dir: &Path, name: &str, usage: &str) -> Option<V> {
         "name": if f["name"].is_string() { text("name") } else { name.to_string() },
         "description": text("description"),
         "icon": f["icon"].as_str().unwrap_or("window"),
-        "width": measure("width", 300).clamp(80, 1200),
+        "width": measure("width", 300).clamp(80, 1600),
         "height": measure("height", 160).clamp(40, 900),
         "options": options,
         "preview": if preview.is_file() { format!("file://{}", preview.display()) } else { String::new() },
     }))
 }
 
-fn in_folder(dir: &Path, prefix: &str) -> Vec<V> {
+fn in_folder(dir: &Path, prefix: &str, words: &V) -> Vec<V> {
     let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -84,7 +90,7 @@ fn in_folder(dir: &Path, prefix: &str) -> Vec<V> {
     names.dedup();
     names
         .iter()
-        .filter_map(|n| entry(dir, n, &format!("{prefix}{n}")))
+        .filter_map(|n| entry(dir, n, &format!("{prefix}{n}"), words))
         .collect()
 }
 
@@ -102,9 +108,13 @@ fn normal(usage: &str, theme: &str) -> String {
 fn catalog(themes: &[V]) -> Vec<V> {
     let mut all = Vec::new();
     if let Ok(d) = super::data() {
-        all.extend(in_folder(&d.join("base/widgets"), "nakar:"));
+        all.extend(in_folder(&d.join("base/widgets"), "nakar:", &V::Null));
     }
-    all.extend(in_folder(&data_dir().join("nakar/widgets"), "common:"));
+    all.extend(in_folder(
+        &data_dir().join("nakar/widgets"),
+        "common:",
+        &V::Null,
+    ));
     for w in &mut all {
         w["global"] = json!(true);
         w["owner"] = json!("");
@@ -113,7 +123,11 @@ fn catalog(themes: &[V]) -> Vec<V> {
         let (Some(id), Some(path)) = (t["id"].as_str(), t["path"].as_str()) else {
             continue;
         };
-        for mut w in in_folder(&Path::new(path).join("widgets"), &format!("theme:{id}/")) {
+        for mut w in in_folder(
+            &Path::new(path).join("widgets"),
+            &format!("theme:{id}/"),
+            &words(Path::new(path)),
+        ) {
             w["global"] = json!(false);
             w["owner"] = json!(id);
             w["ownerName"] = t["name"].clone();
@@ -186,7 +200,7 @@ fn clean(changes: &V) -> Result<Map<String, V>> {
             "y" => matches!(v.as_str(), Some("top" | "center" | "bottom")),
             "dx" | "dy" => v.as_i64().is_some_and(|n| n.abs() <= 8000),
             "margin" => v.as_u64().is_some_and(|n| n <= 200),
-            "width" => v.as_u64().is_some_and(|n| (80..=1200).contains(&n)),
+            "width" => v.as_u64().is_some_and(|n| (80..=1600).contains(&n)),
             "height" => v.as_u64().is_some_and(|n| (40..=900).contains(&n)),
             "options" => v.is_object(),
             _ => false,

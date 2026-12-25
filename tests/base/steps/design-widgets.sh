@@ -34,3 +34,6 @@ right 800 85; sleep .5; click 840 115; check "and otherwise its menu opens" '"ed
 drag 830 70 430 270; sleep .3; check "dragged in the pixels of the drawing" '"dx":[0-9-]*,"dy":[0-9-]*,"width":200,"height":100' ipc widgets status; ipc widgets done; sleep .5; photo dragged
 check "it lands where it was left" '^380 480 24[56] 29[56]$' where dragged 00ff00
 right 460 270; sleep .5; photo gap; click 540 266; check "its gap is for the wallpaper, with the menu of the desktop" '"panel":"background"' ipc panel status
+# What its widgets are called comes from the languages of the theme, too
+mkdir -p "$HOME/drawn/languages" "$HOME/.local/share/nakar/themes"; echo '{"Plate":"Placa"}' >"$HOME/drawn/languages/${LANG%%[_.]*}.json"; ln -s "$HOME/drawn" "$HOME/.local/share/nakar/themes/drawn"
+check "its name, in the language of the person" '"name": *"\(Placa\)"' nakar desktop widgets list

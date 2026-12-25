@@ -110,7 +110,7 @@ PanelWindow {
                         onPositionChanged: m => {
                             if (!pressed) return
                             const q = mapToItem(place, m.x, m.y), a = box.at
-                            const w = Math.round(Math.max(80, Math.min(1200, place.width - a.x, q.x - a.x)) / 8) * 8, h = Math.round(Math.max(40, Math.min(900, place.height - a.y, q.y - a.y)) / 8) * 8
+                            const w = Math.round(Math.max(80, Math.min(1600, place.width - a.x, q.x - a.x)) / 8) * 8, h = Math.round(Math.max(40, Math.min(900, place.height - a.y, q.y - a.y)) / 8) * 8
                             const size = {width: w, height: h}
                             root.ws.preview(box.modelData, Object.assign(size, root.ws.anchor(Object.assign({}, box.p, size), a.x, a.y, place.width, place.height)))
                         }

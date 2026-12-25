@@ -299,7 +299,8 @@ with it: `languages/es.json`, `languages/fr.json`… inside the theme, with the 
     {"Find a match": "Buscar partida", "Open": {"": "Abrir", "schedule": "Abierto"}}
 
 A word with two meanings carries a note: `text("Open", "schedule")`. With data, `text("%1 windows").arg(n)`. What the theme does not
-translate is looked for among the texts of NakarOS, and stays in English if it is not there. The names of `wallpapers` go through it too.
+translate is looked for among the texts of NakarOS, and stays in English if it is not there. The names of `wallpapers` go through it too,
+and what each `widget.json` says.
 
 ## Wallpaper
 
