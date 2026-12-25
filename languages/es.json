@@ -6290,6 +6290,6 @@
  "Project to another screen": "Proyectar a otra pantalla",
  "Something is already running. Ctrl+C stops it": "Ya hay algo en marcha. Ctrl+C lo detiene",
  "This one needs the whole terminal: it opens there": "Esto necesita la terminal entera: se abre allí",
- "It ended with code %1": "Terminó con el código %1",
+ "It ended with code %1": "código de salida %1",
  "The look of the terminal is not valid": "El aspecto de la terminal no es válido"
 }
