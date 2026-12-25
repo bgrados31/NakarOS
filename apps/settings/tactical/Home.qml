@@ -99,7 +99,7 @@ Column {
         Column {
             x: 16; y: 14; width: parent.width - 32; spacing: 5
             Row { width: parent.width; spacing: 8; VIcon { anchors.verticalCenter: parent.verticalCenter; name: box.icon || "mark"; size: 13; color: box.lit ? Theme.red : Theme.muted } Label { width: parent.width - 21; text: box.label.toUpperCase() } }
-            Text { width: parent.width; elide: Text.ElideRight; text: box.value.toUpperCase(); color: Theme.white; font.family: Theme.display; font.pixelSize: 30 }
+            Text { width: parent.width; elide: Text.ElideRight; text: box.value.toUpperCase(); color: Theme.white; font.family: Theme.display; font.pixelSize: 30; minimumPixelSize: 20; fontSizeMode: Text.HorizontalFit; height: 38; verticalAlignment: Text.AlignVCenter }
             Text { width: parent.width; elide: Text.ElideRight; text: box.sub.toUpperCase(); color: Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Medium }
         }
         Rectangle { visible: box.level >= 0; x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: parent.width - 32; height: 3; color: Theme.lineA(0.1); Rectangle { width: parent.width * Math.min(1, Math.max(0, box.level)); height: parent.height; color: box.ink } }
