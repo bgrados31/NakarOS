@@ -84,6 +84,18 @@ Scope {
         onExited: if (root.thumbQueue.length) thumbBatch.restart()
     }
 
+    // How much memory each window's program takes, with what it started: {pid: bytes}. Asked for with weigh(), when it is going to be shown
+    property var memory: ({})
+    function weigh() {
+        const pids = list.map(w => w.pid).filter((p, i, l) => p > 1 && l.indexOf(p) === i)
+        if (!pids.length || scales.running) return
+        scales.command = [bin, "activity", "memory"].concat(pids); scales.running = true
+    }
+    Process {
+        id: scales
+        stdout: StdioCollector { onStreamFinished: { try { root.memory = JSON.parse(text) } catch (e) {} } }
+    }
+
     function toStrings(val) {
         if (!val) return []
         if (Array.isArray(val)) return val.map(x => String(x))

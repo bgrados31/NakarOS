@@ -211,6 +211,15 @@ pub fn main(args: &[String]) -> i32 {
             println!("{}", serde_json::to_string(&v).unwrap_or_default());
             0
         }
+        "memory" => {
+            let pids: Vec<i32> = args.iter().filter_map(|a| a.parse().ok()).collect();
+            let v: serde_json::Map<String, V> = processes::memory(&engine.root, &pids)
+                .into_iter()
+                .map(|(p, m)| (p.to_string(), json!(m)))
+                .collect();
+            println!("{}", V::Object(v));
+            0
+        }
         "startup" => match nakar_settings::autostart_read() {
             Ok(v) => {
                 println!("{}", serde_json::to_string(&v).unwrap_or_default());
@@ -244,7 +253,7 @@ pub fn main(args: &[String]) -> i32 {
             0
         }
         _ => {
-            eprintln!("Usage: nakar activity [listen|sample|startup] [--root FOLDER]");
+            eprintln!("Usage: nakar activity [listen|sample|startup|memory PID…] [--root FOLDER]");
             2
         }
     }
@@ -615,6 +624,34 @@ mod tests {
         assert_eq!(internal(16), (false, "Music"));
         assert_eq!(internal(17), (false, "Other"));
         assert_eq!(internal(18), (true, "Udevadm"));
+    }
+
+    #[test]
+    fn memory_counts_what_a_program_started() {
+        let td = create_test_root();
+        let fake = |pid, ppid, rss_kb| {
+            create_fake_proc(
+                td.path(),
+                ProcFake {
+                    pid,
+                    comm: "x",
+                    state: 'S',
+                    ppid,
+                    uid: 1000,
+                    rss_kb,
+                    ticks: 0,
+                    cmdline: "x",
+                },
+            )
+        };
+        fake(7001, 1, 100);
+        fake(7002, 7001, 20);
+        fake(7003, 7002, 3);
+        fake(7004, 1, 5000);
+        assert_eq!(
+            processes::memory(td.path(), &[7001, 7003, 9999, 1]),
+            [(7001, 123 * 1024), (7003, 3 * 1024), (9999, 0)]
+        );
     }
 
     #[test]

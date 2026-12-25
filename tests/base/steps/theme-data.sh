@@ -20,6 +20,7 @@ Item {
         function mute(id: string, on: bool): void { data.nakar.appSound.setMuted(id, on) }
         function pid(id: string): int { return data.nakar.apps.info(id).windows[0]?.pid ?? 0 }
         function quit(id: string, force: bool): void { data.nakar.apps.quit(id, force) }
+        function weigh(pid: int): bool { data.nakar.windows.weigh(); return data.nakar.windows.memory[pid] > 1e6 }
         function visit(id: string): bool { return data.nakar.apps.visit(id) }
         function used(id: string): string { data.nakar.apps.used(id); return JSON.stringify(data.nakar.apps.usage[id]) }
         function hide(id: string, on: bool): string { data.nakar.apps.hide(id, on); return JSON.stringify(data.nakar.apps.hidden) }
@@ -44,6 +45,7 @@ check "a window knows its process" "^$demo\$" ipc data pid org.kde.kwrite
 ipc data quit org.kde.kwrite true; wait $demo; equal "by force it ends at once" "$?" 137
 kwrite >/dev/null 2>&1 & demo=$!
 check "another one" "^$demo\$" ipc data pid org.kde.kwrite
+check "and how much memory it takes" "^true$" ipc data weigh $demo
 ipc data quit org.kde.kwrite false; wait $demo; [ $? != 137 ] && ok "asked, it closes by itself" || ko "asked, it closes by itself" ""
 ipc data hide one true >/dev/null; check "an app can be put away" '^\["one","two"\]$' ipc data hide two true
 check "it is remembered" '^\["one","two"\]$' cat "$XDG_CONFIG_HOME/nakar/hidden-apps.json"; check "and brought back" '^\["two"\]$' ipc data hide one false

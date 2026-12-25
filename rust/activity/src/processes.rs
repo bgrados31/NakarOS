@@ -356,6 +356,50 @@ fn parse_stat(txt: &str) -> Option<StatProc> {
     })
 }
 
+/// Bytes in memory of each of these processes, with everything it started.
+pub fn memory(root: &Path, pids: &[i32]) -> Vec<(i32, u64)> {
+    let mut all: HashMap<i32, (i32, u64)> = HashMap::new();
+    for e in fs::read_dir(root.join("proc"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let Some(pid) = e.file_name().to_str().and_then(|n| n.parse().ok()) else {
+            continue;
+        };
+        if let Some(p) = fs::read_to_string(e.path().join("stat"))
+            .ok()
+            .and_then(|t| parse_stat(&t))
+        {
+            all.insert(pid, (p.ppid, read_status(&e.path()).1));
+        }
+    }
+    let inside = |mut pid: i32, of: i32| {
+        // as deep as there are processes, in case one ends meanwhile and its number comes back
+        for _ in 0..all.len() {
+            if pid == of {
+                return true;
+            }
+            match all.get(&pid) {
+                Some(&(parent, _)) if parent > 1 => pid = parent,
+                _ => return false,
+            }
+        }
+        false
+    };
+    pids.iter()
+        .filter(|p| **p > 1)
+        .map(|&of| {
+            let sum = all
+                .iter()
+                .filter(|(p, _)| inside(**p, of))
+                .map(|(_, (_, m))| m)
+                .sum();
+            (of, sum)
+        })
+        .collect()
+}
+
 fn read_status(dir: &Path) -> (u32, u64) {
     let Ok(txt) = fs::read_to_string(dir.join("status")) else {
         return (u32::MAX, 0);
