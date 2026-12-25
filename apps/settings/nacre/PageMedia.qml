@@ -465,10 +465,10 @@ Column {
                 }
                 below: Rectangle {
                     visible: root.testingMic
-                    width: parent.width; height: visible ? 8 : 0; radius: 4
+                    width: parent.width; height: visible ? 8 : 0; radius: Theme.r(4)
                     color: Theme.creamA(.14)
                     Rectangle {
-                        height: parent.height; radius: 4
+                        height: parent.height; radius: Theme.r(4)
                         width: Math.max(root.micLevel > 0 ? height : 0, parent.width * root.micLevel / 100)
                         color: root.micLevel > 88 ? Theme.danger : Theme.teal
                         Behavior on width { NumberAnimation { duration: 90 } }

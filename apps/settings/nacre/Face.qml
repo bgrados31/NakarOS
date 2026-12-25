@@ -73,7 +73,7 @@ Item {
                 visible: face.app.displayPending
                 width: parent.width
                 height: visible ? Math.max(48, dbRow.implicitHeight + 16) : 0
-                radius: 20
+                radius: Theme.r(20)
                 color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                 border.width: 1
                 border.color: Theme.red
@@ -246,7 +246,7 @@ Item {
                 height: Math.max(80, face.height - Theme.under - Theme.rim)
                 z: 20
 
-                Glass { anchors.fill: parent; radius: 26; behind: shell.behind }
+                Glass { anchors.fill: parent; radius: Theme.r(26); behind: shell.behind }
 
                 ListView {
                     id: sideList
@@ -295,7 +295,7 @@ Item {
                         Rectangle {
                             visible: !isGroup
                             anchors.fill: parent
-                            radius: 12
+                            radius: Theme.r(12)
                             color: active
                                 ? Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.16)
                                 : (navMa.containsMouse ? Theme.creamA(0.06) : "transparent")
@@ -355,7 +355,7 @@ Item {
                     y: Theme.under
                     width: Math.min(260, face.width - 2 * Theme.rim)
                     height: Math.max(80, face.height - Theme.under - Theme.rim)
-                    Glass { anchors.fill: parent; radius: 26; tint: Theme.dark ? 0.88 : 0.90; behind: shell.behind }
+                    Glass { anchors.fill: parent; radius: Theme.r(26); tint: Theme.dark ? 0.88 : 0.90; behind: shell.behind }
                     ListView {
                         anchors.fill: parent
                         anchors.margins: 8
@@ -376,7 +376,7 @@ Item {
                             }
                             Rectangle {
                                 visible: !isGroup
-                                anchors.fill: parent; radius: 12
+                                anchors.fill: parent; radius: Theme.r(12)
                                 color: active ? Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.16) : (dMa.containsMouse ? Theme.creamA(0.06) : "transparent")
                             }
                             Row {
@@ -407,7 +407,7 @@ Item {
                 height: Math.min(Math.max(64, srCol.implicitHeight + 16), Math.max(80, face.height - Theme.under - Theme.rim))
                 z: 55
 
-                Glass { anchors.fill: parent; radius: 20; tint: Theme.dark ? 0.90 : 0.94; behind: shell.behind }
+                Glass { anchors.fill: parent; radius: Theme.r(20); tint: Theme.dark ? 0.90 : 0.94; behind: shell.behind }
 
                 Flickable {
                     anchors.fill: parent
@@ -433,7 +433,7 @@ Item {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: 12
+                                    radius: Theme.r(12)
                                     color: sel ? Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.16) : (srMa.containsMouse ? Theme.creamA(0.06) : "transparent")
                                 }
 

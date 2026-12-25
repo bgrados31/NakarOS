@@ -436,7 +436,7 @@ Column {
     // ==================== Stage with live Nako ====================
     Slab {
         id: stage
-        radius: 26
+        radius: Theme.r(26)
         width: parent.width
         height: root.slim ? 248 : 206
 
@@ -571,7 +571,7 @@ Column {
                             readonly property bool chosen: root.look === modelData.id
                             width: Math.floor((parent.width - 16) / 3)
                             height: 112
-                            radius: 16
+                            radius: Theme.r(16)
                             color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.13) : Theme.creamA(lookMa.containsMouse ? 0.08 : 0.04)
                             border { width: chosen ? 2 : 1; color: chosen ? Theme.red : Theme.lineA(0.14) }
                             clip: true
@@ -652,7 +652,7 @@ Column {
                             readonly property bool chosen: root.tint === modelData.id
                             width: parent.cellW
                             height: 84
-                            radius: 14
+                            radius: Theme.r(14)
                             color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.13) : Theme.creamA(shMa.containsMouse ? 0.08 : 0.04)
                             border { width: chosen ? 2 : 1; color: chosen ? Theme.red : Theme.lineA(0.14) }
 
@@ -704,7 +704,7 @@ Column {
                 text: qsTr("Name")
                 Rectangle {
                     width: root.slim ? 140 : 170
-                    height: 34; radius: 17
+                    height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: nameInput.activeFocus ? 1.5 : 1; color: nameInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     TextInput {
@@ -838,7 +838,7 @@ Column {
                             readonly property bool chosen: root.chirp.style === modelData.id
                             width: parent.cellW
                             height: 84
-                            radius: 14
+                            radius: Theme.r(14)
                             color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.13) : Theme.creamA(chMa.containsMouse ? 0.08 : 0.04)
                             border { width: chosen ? 2 : 1; color: chosen ? Theme.red : Theme.lineA(0.14) }
                             Column {
@@ -1118,7 +1118,7 @@ Column {
                 visible: root.engineOk && root.serviceOpen && root.serviceKind === "openai"
                 text: qsTr("Address")
                 Rectangle {
-                    width: root.slim ? 170 : 210; height: 34; radius: 17
+                    width: root.slim ? 170 : 210; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: urlInput.activeFocus ? 1.5 : 1; color: urlInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     TextInput {
@@ -1140,7 +1140,7 @@ Column {
                 visible: root.engineOk && root.serviceOpen && root.serviceKind !== ""
                 text: qsTr("Service voice")
                 Rectangle {
-                    width: root.slim ? 150 : 180; height: 34; radius: 17
+                    width: root.slim ? 150 : 180; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: sVoiceInput.activeFocus ? 1.5 : 1; color: sVoiceInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     TextInput {
@@ -1162,7 +1162,7 @@ Column {
                 visible: root.engineOk && root.serviceOpen && root.serviceKind !== ""
                 text: qsTr("Model")
                 Rectangle {
-                    width: root.slim ? 150 : 180; height: 34; radius: 17
+                    width: root.slim ? 150 : 180; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: sModelInput.activeFocus ? 1.5 : 1; color: sModelInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     TextInput {
@@ -1185,7 +1185,7 @@ Column {
                 text: qsTr("API key")
                 hint: root.hasApiKey ? qsTr("An API key is saved") : qsTr("No API key saved")
                 Rectangle {
-                    width: root.slim ? 120 : 140; height: 34; radius: 17
+                    width: root.slim ? 120 : 140; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: keyInput.activeFocus ? 1.5 : 1; color: keyInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     TextInput {
@@ -1320,7 +1320,7 @@ Column {
                             readonly property bool chosen: root.agentKind === modelData.id
                             width: parent.cellW
                             height: 56
-                            radius: 14
+                            radius: Theme.r(14)
                             opacity: ok ? 1 : 0.48
                             color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.13) : Theme.creamA(agMa.containsMouse && ok ? 0.08 : 0.04)
                             border { width: chosen ? 2 : 1; color: chosen ? Theme.red : Theme.lineA(0.14) }
@@ -1366,7 +1366,7 @@ Column {
                 text: qsTr("Command")
                 hint: qsTr("Receives the question on standard input")
                 Rectangle {
-                    width: root.slim ? 160 : 210; height: 34; radius: 17
+                    width: root.slim ? 160 : 210; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
                     border { width: agCmdInput.activeFocus ? 1.5 : 1; color: agCmdInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     Text {
@@ -1476,7 +1476,7 @@ Column {
                             readonly property bool going: root.goingId === modelData.id
                             width: parent.width
                             height: Math.max(40, memText.implicitHeight + 16)
-                            Rectangle { anchors.fill: parent; radius: 12; color: Theme.creamA(0.05) }
+                            Rectangle { anchors.fill: parent; radius: Theme.r(12); color: Theme.creamA(0.05) }
                             Say {
                                 id: memText
                                 anchors { left: parent.left; leftMargin: 12; right: memBin.left; rightMargin: 8; verticalCenter: parent.verticalCenter }

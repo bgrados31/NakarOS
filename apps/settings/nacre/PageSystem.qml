@@ -280,7 +280,7 @@ Column {
                     width: parent.width; spacing: 14
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 56; height: 56; radius: 28; clip: true
+                        width: 56; height: 56; radius: Theme.r(28); clip: true
                         color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                         Image {
                             id: avatarImg
@@ -558,10 +558,10 @@ Column {
                         width: parent.width; spacing: 8
                         Rectangle {
                             visible: root.updBusy
-                            width: parent.width; height: 8; radius: 4
+                            width: parent.width; height: 8; radius: Theme.r(4)
                             color: Theme.creamA(0.12); clip: true
                             Rectangle {
-                                height: parent.height; radius: 4; color: Theme.red
+                                height: parent.height; radius: Theme.r(4); color: Theme.red
                                 readonly property bool hasPct: root.updStatus.percent !== null && root.updStatus.percent !== undefined
                                 width: hasPct
                                     ? Math.max(8, Math.round(parent.width * Math.max(0, Math.min(1, Number(root.updStatus.percent) / 100))))
@@ -572,7 +572,7 @@ Column {
                             visible: root.updStatus.state === "failed" && root.showUpdateErrorDetail && !!root.updStatus.error
                             width: parent.width
                             height: errDetailTxt.implicitHeight + 16
-                            radius: 10
+                            radius: Theme.r(10)
                             color: Theme.creamA(0.06)
                             Say {
                                 id: errDetailTxt
@@ -652,7 +652,7 @@ Column {
                             hint: qsTr("%1 · #%2").arg(root.genSummary(modelData)).arg(modelData.number)
                             Rectangle {
                                 visible: !!modelData.current
-                                height: 24; width: curLbl.implicitWidth + 16; radius: 12
+                                height: 24; width: curLbl.implicitWidth + 16; radius: Theme.r(12)
                                 color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                                 Say { id: curLbl; anchors.centerIn: parent; size: 11; strong: 650; color: Theme.accentText; text: qsTr("Current") }
                             }

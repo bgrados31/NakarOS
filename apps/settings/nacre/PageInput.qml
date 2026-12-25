@@ -470,7 +470,7 @@ Column {
                                         model: keyParts
                                         delegate: Rectangle {
                                             required property string modelData
-                                            height: 26; width: kLbl.implicitWidth + 14; radius: 7
+                                            height: 26; width: kLbl.implicitWidth + 14; radius: Theme.r(7)
                                             color: Theme.creamA(0.09)
                                             border.width: 1; border.color: Theme.creamA(0.18)
                                             Say { id: kLbl; anchors.centerIn: parent; size: 11.5; strong: 600; text: modelData }
@@ -481,7 +481,7 @@ Column {
                                     id: editChip
                                     visible: editing
                                     anchors.verticalCenter: parent.verticalCenter
-                                    height: 26; implicitWidth: editLbl.implicitWidth + 16; width: implicitWidth; radius: 7
+                                    height: 26; implicitWidth: editLbl.implicitWidth + 16; width: implicitWidth; radius: Theme.r(7)
                                     color: Theme.fade(Theme.red, Theme.dark ? 0.28 : 0.16)
                                     border.width: 1; border.color: Theme.red
                                     Say { id: editLbl; anchors.centerIn: parent; size: 11.5; strong: 600; color: Theme.accentText; text: qsTr("Press keys…") }
@@ -490,7 +490,7 @@ Column {
                                     id: emptyChip
                                     visible: !editing && keyParts.length === 0
                                     anchors.verticalCenter: parent.verticalCenter
-                                    height: 26; implicitWidth: emptyLbl.implicitWidth + 16; width: implicitWidth; radius: 7
+                                    height: 26; implicitWidth: emptyLbl.implicitWidth + 16; width: implicitWidth; radius: Theme.r(7)
                                     color: Theme.creamA(0.05)
                                     Say { id: emptyLbl; anchors.centerIn: parent; quiet: true; size: 11.5; text: qsTr("Unassigned") }
                                 }

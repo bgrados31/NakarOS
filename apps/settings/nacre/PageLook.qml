@@ -358,7 +358,7 @@ Column {
                 below: Rectangle {
                     width: parent.width
                     height: 176
-                    radius: 16
+                    radius: Theme.r(16)
                     color: Theme.creamA(0.05)
                     border.width: 1
                     border.color: Theme.creamA(0.14)
@@ -579,21 +579,11 @@ Column {
                             }
                             Say {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(40, parent.width - 26 - 10 - 44 - 10)
+                                width: Math.max(40, parent.width - 26 - 10 - 46 - 10)
                                 size: 13.5; strong: 580
                                 text: modelData.name || modelData.id
                             }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 44; height: 26; radius: 13
-                                color: modelData.enabled !== false ? Theme.red : Theme.creamA(0.16)
-                                Rectangle {
-                                    x: modelData.enabled !== false ? 21 : 3
-                                    y: 3; width: 20; height: 20; radius: 10
-                                    color: Theme.white
-                                    Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                }
-                            }
+                            Switch { anchors.verticalCenter: parent.verticalCenter; on: modelData.enabled !== false; activeFocusOnTab: false; Accessible.ignored: true }
                         }
                         MouseArea {
                             anchors.fill: parent

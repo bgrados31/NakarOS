@@ -1,0 +1,8 @@
+# Home, a page and the search, from the widest to the narrowest
+begin; sleep .6
+for x in 1600x1050 1000x700 760x620 480x640 300x560 700x260; do
+    size $x; sleep .35
+    ir startup .3; photo home-$x
+    ir screens .3; photo screens-$x
+    alive && ok "stays alive at $x"
+done

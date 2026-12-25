@@ -274,10 +274,10 @@ Column {
                 }
                 value: root.bat.watts ? qsTr("%1 W").arg(Qt.locale().toString(Number(root.bat.watts), "f", 1)) : ""
                 below: Rectangle {
-                    width: parent.width; height: 10; radius: 5
+                    width: parent.width; height: 10; radius: Theme.r(5)
                     color: Theme.creamA(0.12); clip: true
                     Rectangle {
-                        height: parent.height; radius: 5
+                        height: parent.height; radius: Theme.r(5)
                         width: Math.max(8, Math.round(parent.width * Math.max(0, Math.min(1, (Number(root.bat.percent) || 0) / 100))))
                         color: (Number(root.bat.percent) || 0) <= 15 ? Theme.danger : Theme.red
                     }
@@ -429,7 +429,7 @@ Column {
                 below: Column {
                     width: parent.width; spacing: 12
                     Rectangle {
-                        width: parent.width; height: 14; radius: 7
+                        width: parent.width; height: 14; radius: Theme.r(7)
                         color: Theme.creamA(0.10); clip: true
                         readonly property real tot: Math.max(1, Number(root.mainDisk.total) || 1)
                         readonly property real used: Math.max(0, tot - (Number(root.mainDisk.free) || 0))
@@ -462,14 +462,14 @@ Column {
                                 required property var modelData
                                 readonly property var m: root.spaceCatMeta[modelData.key] || ({ label: modelData.key, color: Theme.red })
                                 spacing: 6
-                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: m.color }
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Theme.r(5); color: m.color }
                                 Say { anchors.verticalCenter: parent.verticalCenter; size: 12; text: qsTr("%1 · %2").arg(m.label).arg(root.fmtBytes(modelData.bytes)) }
                             }
                         }
                         Row {
                             visible: root.mainDisk.total > 0
                             spacing: 6
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: Theme.creamA(0.32) }
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Theme.r(5); color: Theme.creamA(0.32) }
                             Say {
                                 anchors.verticalCenter: parent.verticalCenter; size: 12
                                 readonly property real used: Math.max(0, (Number(root.mainDisk.total) || 0) - (Number(root.mainDisk.free) || 0))
@@ -480,7 +480,7 @@ Column {
                         Row {
                             visible: root.mainDisk.total > 0
                             spacing: 6
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: Theme.creamA(0.12) }
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Theme.r(5); color: Theme.creamA(0.12) }
                             Say { anchors.verticalCenter: parent.verticalCenter; quiet: true; size: 12; text: qsTr("Free · %1").arg(root.fmtBytes(root.mainDisk.free)) }
                         }
                     }

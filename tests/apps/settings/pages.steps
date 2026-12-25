@@ -1,0 +1,16 @@
+# Settings in an angular theme: every page and tool of the system is there, in the same order as in the round face
+begin; sleep .6
+check "starts on Home" '"page":"startup"'
+photo home
+ALL="network bluetooth screens sound themes mascot appearance desktop windows notifications input shortcuts apps power storage printers datetime account privacy accessibility system about"
+for p in $ALL; do ir "$p" .3; check "opens $p" "\"page\":\"$p\""; done
+act back; check "back" '"canForward":true'
+act forward; check "and forward" '"page":"about"'
+ir startup .3
+search "la pantalla se ve borrosa"
+check "search finds screens" '"topResult":"screens:monitors"'
+photo found
+probe openResult 0 >/dev/null; sleep .35
+check "opens screens" '"page":"screens"'
+mode light; photo screens-light; mode dark
+alive && ok "stays alive"

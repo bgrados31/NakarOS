@@ -5,6 +5,7 @@ import Quickshell.Io
 import Nakar.Parts
 import Nakar.Files
 import "nacre" as Nacre
+import "tactical" as Tactical
 import Nakar.Index
 import "KeyMap.js" as KeyMap
 import "Menus.js" as Menus
@@ -403,13 +404,13 @@ AppWindow {
         userDlg.popup();
     }
 
-    // ---- Load the Nacre face (the angular face is paused) ----
+    // ---- The face of the theme ----
     Loader {
         id: face
         anchors.fill: parent
-        readonly property string which: Theme.ready ? "nacre" : ""
-        onWhichChanged: if (which) setSource("nacre/Face.qml", { app: win })
-        Component.onCompleted: if (which && !item) setSource("nacre/Face.qml", { app: win })
+        readonly property string which: Theme.ready ? Theme.face : ""
+        onWhichChanged: if (which) setSource(which + "/Face.qml", { app: win })
+        Component.onCompleted: if (which && !item) setSource(which + "/Face.qml", { app: win })
         onLoaded: Qt.callLater(win.begin)
     }
 

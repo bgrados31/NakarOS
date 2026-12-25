@@ -304,8 +304,8 @@ Column {
                 Keys.onReturnPressed: root.app.go("themes", t.id, true)
                 Keys.onSpacePressed: root.app.go("themes", t.id, true)
                 ThemeScene { id: view; width: parent.width; height: Math.round(width * 9 / 16); live: false; meta: root.metaOf(card.t); back: root.backOf(card.t); darkMode: root.dark; widgets: card.t.widgets.filter(w => w.enabled && !w.missing); infoOf: root.store.info }
-                Rectangle { anchors.fill: view; radius: 20; color: "transparent"; border { width: card.t.active || card.activeFocus ? 3 : over.containsMouse ? 2 : 0; color: card.t.active || card.activeFocus ? Theme.red : Theme.creamA(0.3) } }
-                Rectangle { visible: card.t.active; anchors { right: view.right; top: view.top; margins: 12 } width: 26; height: 26; radius: 13; color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
+                Rectangle { anchors.fill: view; radius: Theme.r(20); color: "transparent"; border { width: card.t.active || card.activeFocus ? 3 : over.containsMouse ? 2 : 0; color: card.t.active || card.activeFocus ? Theme.red : Theme.creamA(0.3) } }
+                Rectangle { visible: card.t.active; anchors { right: view.right; top: view.top; margins: 12 } width: 26; height: 26; radius: Theme.r(13); color: Theme.red; VIcon { anchors.centerIn: parent; name: "check"; size: 15; color: Theme.redText } }
                 Say { y: view.height + 8; width: parent.width; size: 14; strong: 640; text: card.t.name }
                 Say { y: view.height + 27; width: parent.width; quiet: true; size: 12.5; text: root.stateText(card.t) }
                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.app.go("themes", card.t.id, true) }
@@ -323,14 +323,14 @@ Column {
             Keys.onSpacePressed: root.openCreate("")
             Rectangle {
                 id: createBox
-                width: parent.width; height: Math.round(width * 9 / 16); radius: 20
+                width: parent.width; height: Math.round(width * 9 / 16); radius: Theme.r(20)
                 color: Theme.fade(Theme.panel, createMa.containsMouse ? 0.92 : 0.62)
                 border { width: createCard.activeFocus ? 2.5 : 1.5; color: createCard.activeFocus || createMa.containsMouse ? Theme.red : Theme.creamA(0.16) }
                 Column {
                     anchors.centerIn: parent; spacing: 8
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 44; height: 44; radius: 22
+                        width: 44; height: 44; radius: Theme.r(22)
                         color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                         VIcon { anchors.centerIn: parent; name: "plus"; size: 22; color: Theme.accentText }
                     }
@@ -377,7 +377,7 @@ Column {
                         width: body.width
                         Item {
                             width: parent.width; height: 60
-                            Rectangle { anchors.fill: parent; radius: 12; color: row.open ? Theme.fade(Theme.red, 0.12) : Theme.creamA(line.containsMouse ? 0.05 : 0) }
+                            Rectangle { anchors.fill: parent; radius: Theme.r(12); color: row.open ? Theme.fade(Theme.red, 0.12) : Theme.creamA(line.containsMouse ? 0.05 : 0) }
                             MouseArea { id: line; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.chosen = row.open ? "" : row.w.use }
                             WidgetPhoto { id: shot; x: 10; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 44; air: 4; info: row.info; opacity: row.w.enabled ? 1 : 0.45 }
                             Column {
@@ -450,7 +450,7 @@ Column {
                         Say { width: parent.width; size: 13.5; strong: 580; text: extra.w.name }
                         Say { width: parent.width; quiet: true; size: 12; text: root.origin(extra.w) }
                     }
-                    Rectangle { id: plus; anchors { right: parent.right; rightMargin: 12 } y: 127; width: 32; height: 32; radius: 16; color: extra.hot ? Theme.red : Theme.creamA(0.08); VIcon { anchors.centerIn: parent; name: "plus"; size: 16; color: extra.hot ? Theme.redText : Theme.cream } }
+                    Rectangle { id: plus; anchors { right: parent.right; rightMargin: 12 } y: 127; width: 32; height: 32; radius: Theme.r(16); color: extra.hot ? Theme.red : Theme.creamA(0.08); VIcon { anchors.centerIn: parent; name: "plus"; size: 16; color: extra.hot ? Theme.redText : Theme.cream } }
                     MouseArea { id: touch; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: extra.add() }
                 }
             }

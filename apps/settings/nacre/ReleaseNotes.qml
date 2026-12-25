@@ -28,7 +28,7 @@ Column {
             readonly property real pad: warns ? 12 : 0
             width: notes.width
             height: points.y + points.height + pad
-            Rectangle { visible: group.warns; anchors.fill: parent; radius: 12; color: Theme.fade(Theme.red, Theme.dark ? 0.16 : 0.10) }
+            Rectangle { visible: group.warns; anchors.fill: parent; radius: Theme.r(12); color: Theme.fade(Theme.red, Theme.dark ? 0.16 : 0.10) }
             Say { id: name; x: group.pad; y: group.pad; width: notes.names || group.width - group.pad * 2; wrapMode: Text.Wrap; size: 13; strong: 620; color: group.warns ? Theme.accentText : Theme.cream; text: group.modelData.name }
             Column {
                 id: points
@@ -41,7 +41,7 @@ Column {
                     delegate: Item {
                         required property string modelData
                         width: points.width; height: point.height
-                        Rectangle { y: 7; width: 4; height: 4; radius: 2; color: group.warns ? Theme.accentText : Theme.muted }
+                        Rectangle { y: 7; width: 4; height: 4; radius: Theme.r(2); color: group.warns ? Theme.accentText : Theme.muted }
                         Say { id: point; x: 14; width: parent.width - 14; wrapMode: Text.Wrap; size: 13; text: parent.modelData }
                     }
                 }

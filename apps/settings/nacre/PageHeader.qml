@@ -31,9 +31,11 @@ Item {
             width: parent.width
             height: Math.max(titleRow.implicitHeight, btns.visible ? btns.height : 0)
 
+            Rectangle { visible: Theme.angular; width: 3; height: parent.height - 4; anchors.verticalCenter: parent.verticalCenter; color: Theme.red }
             Row {
                 id: titleRow
                 anchors.left: parent.left
+                anchors.leftMargin: Theme.angular ? 15 : 0
                 anchors.right: btns.visible ? btns.left : parent.right
                 anchors.rightMargin: btns.visible ? 12 : 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -43,7 +45,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, parent.width - (modPill.visible ? modPill.width + 8 : 0))
                     title: true
-                    size: head.slim ? 20 : 24
+                    size: (head.slim ? 20 : 24) + (Theme.angular ? 9 : 0)
                     text: head.title
                 }
 
@@ -53,7 +55,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 24
                     width: modTxt.implicitWidth + 16
-                    radius: 12
+                    radius: Theme.r(12)
                     color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                     Say {
                         id: modTxt

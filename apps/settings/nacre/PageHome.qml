@@ -97,7 +97,7 @@ Column {
                 spacing: 12
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 44; height: 44; radius: 14
+                    width: 44; height: 44; radius: Theme.r(14)
                     color: Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14)
                     VIcon { anchors.centerIn: parent; name: "desktop"; size: 22; color: Theme.accentText }
                 }
@@ -216,9 +216,9 @@ Column {
                             spacing: 12
                             VIcon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: modelData.severity === "danger" ? "triangle" : "info"
+                                name: modelData.level === "danger" ? "triangle" : "info"
                                 size: 20
-                                color: modelData.severity === "danger" ? Theme.danger : Theme.accentText
+                                color: modelData.level === "danger" ? Theme.danger : Theme.accentText
                             }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -332,7 +332,7 @@ Column {
                         spacing: 12
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 36; height: 36; radius: 12
+                            width: 36; height: 36; radius: Theme.r(12)
                             clip: true
                             color: modelData.active ? Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.14) : Theme.creamA(0.08)
                             Image {
@@ -431,7 +431,7 @@ Column {
                     width: parent.width + 16
                     height: 36
                     Rectangle {
-                        anchors.fill: parent; radius: 10
+                        anchors.fill: parent; radius: Theme.r(10)
                         color: rcMa.containsMouse ? Theme.creamA(0.06) : "transparent"
                     }
                     Row {

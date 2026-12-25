@@ -6,7 +6,7 @@ Rectangle {
     id: photo
     property var info: null
     property real air: 8
-    radius: 12
+    radius: Theme.r(12)
     color: Theme.creamA(0.05)
     Image {
         id: pic

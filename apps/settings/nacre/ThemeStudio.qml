@@ -506,7 +506,7 @@ Column {
                                 id: swItem
                                 required property string modelData
                                 readonly property bool chosen: String(studio.lightColors.accent || "").toLowerCase() === modelData.toLowerCase()
-                                width: parent.sw; height: 32; radius: 10
+                                width: parent.sw; height: 32; radius: Theme.r(10)
                                 color: modelData
                                 border { width: chosen || activeFocus ? 2.5 : 1; color: chosen || activeFocus ? Theme.cream : Theme.fade("#000000", 0.16) }
                                 activeFocusOnTab: true
@@ -526,7 +526,7 @@ Column {
                 FieldRow {
                     text: qsTr("Hue and hex code")
                     Rectangle {
-                        width: 102; height: 34; radius: 17
+                        width: 102; height: 34; radius: Theme.r(17)
                         color: Theme.creamA(0.08)
                         border { width: hexIn.activeFocus ? 1.5 : 1; color: hexIn.activeFocus ? Theme.red : Theme.lineA(0.14) }
                         TextInput {
@@ -547,7 +547,7 @@ Column {
                         width: parent.width; height: 24
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width; height: 8; radius: 4
+                            width: parent.width; height: 8; radius: Theme.r(4)
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.00; color: "#ff4d4d" }
@@ -562,7 +562,7 @@ Column {
                         Rectangle {
                             x: Math.max(0, Math.min(parent.width - width, studio.hueValue * (parent.width - width)))
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 18; height: 18; radius: 9
+                            width: 18; height: 18; radius: Theme.r(9)
                             color: studio.hexFromHue(studio.hueValue)
                             border { width: 2; color: Theme.cream }
                         }
@@ -596,7 +596,7 @@ Column {
                             Rectangle {
                                 id: ps
                                 required property string modelData
-                                width: Math.floor((parent.width - 32) / 5); height: 30; radius: 9
+                                width: Math.floor((parent.width - 32) / 5); height: 30; radius: Theme.r(9)
                                 color: modelData
                                 border { width: activeFocus ? 2 : 1; color: activeFocus ? Theme.cream : Theme.fade("#000000", 0.18) }
                                 activeFocusOnTab: true
@@ -631,13 +631,13 @@ Column {
                         required property var modelData
                         text: modelData.label
                         Rectangle {
-                            width: 24; height: 24; radius: 8
+                            width: 24; height: 24; radius: Theme.r(8)
                             anchors.verticalCenter: parent.verticalCenter
                             color: studio.curColors[ckRow.modelData.k] || "#888888"
                             border { width: 1; color: Theme.lineA(0.2) }
                         }
                         Rectangle {
-                            width: 96; height: 32; radius: 16
+                            width: 96; height: 32; radius: Theme.r(16)
                             color: Theme.creamA(0.08)
                             border { width: cIn.activeFocus ? 1.5 : 1; color: cIn.activeFocus ? Theme.red : Theme.lineA(0.14) }
                             TextInput {
@@ -667,7 +667,7 @@ Column {
                     text: qsTr("Daytime")
                     hint: studio.photoLabel(studio.lightWallpaper)
                     RoundImage {
-                        width: 56; height: 34; radius: 8; icon: "image"
+                        width: 56; height: 34; radius: Theme.r(8); icon: "image"
                         source: studio.lightWallpaper ? Format.url(studio.lightWallpaper) : ""
                     }
                     RoundButton {
@@ -680,7 +680,7 @@ Column {
                     text: qsTr("Nighttime")
                     hint: studio.photoLabel(studio.darkWallpaper || studio.lightWallpaper)
                     RoundImage {
-                        width: 56; height: 34; radius: 8; icon: "image"
+                        width: 56; height: 34; radius: Theme.r(8); icon: "image"
                         source: (studio.darkWallpaper || studio.lightWallpaper) ? Format.url(studio.darkWallpaper || studio.lightWallpaper) : ""
                     }
                     RoundButton {
@@ -714,7 +714,7 @@ Column {
                             id: fRow
                             required property string modelData
                             readonly property bool chosen: studio.themeFont === modelData
-                            width: ListView.view.width; height: 36; radius: 10
+                            width: ListView.view.width; height: 36; radius: Theme.r(10)
                             color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.14) : Theme.creamA(fMa.containsMouse ? 0.08 : 0.03)
                             activeFocusOnTab: true
                             Keys.onReturnPressed: { studio.pushUndo(); studio.themeFont = modelData; studio.queueEdit({ font: modelData }); }
@@ -898,7 +898,7 @@ Column {
                                 id: shC
                                 required property var modelData
                                 readonly property bool chosen: studio.mascotCfg.color === modelData.id
-                                width: parent.cellW; height: 78; radius: 14
+                                width: parent.cellW; height: 78; radius: Theme.r(14)
                                 color: chosen ? Theme.fade(Theme.red, Theme.dark ? 0.22 : 0.13) : Theme.creamA(shM.containsMouse ? 0.08 : 0.04)
                                 border { width: chosen || activeFocus ? 2 : 1; color: chosen || activeFocus ? Theme.red : Theme.lineA(0.14) }
                                 activeFocusOnTab: true
