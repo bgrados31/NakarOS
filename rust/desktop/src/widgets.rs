@@ -337,6 +337,7 @@ mod tests {
             for w in in_folder(
                 &Path::new(t["path"].as_str().unwrap()).join("widgets"),
                 &format!("theme:{id}/"),
+                &V::Null,
             ) {
                 let (k, v) = key(&w);
                 cat.insert(k, v);
