@@ -105,8 +105,10 @@ Item {
         return g
     }
     readonly property var dock: { const p = pinned.map(a => a.id); return showRunning ? p.concat(Object.keys(groups).filter(k => !p.includes(k))) : p }
+    // Reading the list again replaces an app that the person changed, and the one it had before is left with what the system says: `all`
+    // makes whoever asks here look it up again
     function info(id) {
-        const a = DesktopEntries.byId(id), w = groups[id] ?? []
+        const a = all && DesktopEntries.byId(id), w = groups[id] ?? []
         return {id: id, app: a, name: a?.name ?? w[0]?.title ?? id, icon: a?.icon || w[0]?.icon || "application-x-executable", pinned: isPinned(id), windows: w, active: w.some(x => x.active), waiting: w.some(x => x.waiting)}
     }
 }
