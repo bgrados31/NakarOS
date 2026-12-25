@@ -28,6 +28,9 @@ GROUP_MAP = {
     "Flags": "flags",
 }
 
+# The font of the system (Noto Color Emoji) draws up to this version of Unicode: a newer one would be an empty box
+NEWEST = 17.0
+
 SKIN_TONES = {"1F3FB", "1F3FC", "1F3FD", "1F3FE", "1F3FF"}
 
 
@@ -97,7 +100,8 @@ def main():
         if any(c in SKIN_TONES for c in cps):
             continue
         cat = GROUP_MAP.get(group)
-        if not cat:
+        version = re.search(r"\bE(\d+\.\d+)\s", rest)
+        if not cat or (version and float(version.group(1)) > NEWEST):
             continue
         ch = "".join(chr(int(c, 16)) for c in cps)
         key = ch.replace("\ufe0f", "")

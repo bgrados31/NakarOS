@@ -9,7 +9,6 @@
 🙂	faces	0	Cara sonriendo ligeramente	cara sonriendo ligeramente slightly smiling face sonrisa happy smile
 🙃	faces	0	Cara al revés	cara al reves upside-down face hehe smile
 🫠	faces	0	Cara derritiéndose	cara derritiendose melting face calor derretido derretirse desaparecer fundirse liquido disappear dissolve embarrassed haha heat hot liquid lol melt sarcasm sarcastic
-🫫	faces	0	Cara resquebrajándose	cara resquebrajandose cracking face desmoronar enmascarar resiliencia revelar romper tension transformacion breaking crumbling masking resilience reveal transformation
 😉	faces	0	Cara guiñando el ojo	cara guinando el ojo winking face guino flirt heartbreaker sexy slide tease wink winks
 😊	faces	0	Cara feliz con ojos sonrientes	cara feliz con ojos sonrientes smiling face with eyes ojo rubor sonrisa blush eye glad satisfied smile
 😇	faces	0	Cara sonriendo con aureola	cara sonriendo con aureola smiling face with halo angel sonrisa angelic angels blessed fairy fairytale fantasy happy innocent peaceful smile spirit tale
@@ -199,8 +198,6 @@
 🫵	gestures	1	Dedo índice apuntándote a ti	dedo indice apuntandote a ti index pointing at the viewer apuntar tu finger hand poke you
 👍	gestures	1	Pulgar hacia arriba	pulgar hacia arriba thumbs up mano senal +1 good hand like thumb yes
 👎	gestures	1	Pulgar hacia abajo	pulgar hacia abajo thumbs down mano senal -1 bad dislike good hand no nope thumb
-🫹	gestures	1	Pulgar hacia la izquierda	pulgar hacia la izquierda leftwards thumb sign agarrar eso esto neutral senalar grip left point that this
-🫺	gestures	1	Pulgar hacia la derecha	pulgar hacia la derecha rightwards thumb sign agarrar eso esto neutral senalar grip point right that this
 ✊	gestures	1	Puño en alto	puno en alto raised fist cerrado mano punetazo clenched hand punch solidarity
 👊	gestures	1	Puño cerrado	puno cerrado oncoming fist punetazo absolutely agree boom bro bruh bump clenched correct hand knuckle pound punch rock ttyl
 🤛	gestures	1	Puño hacia la izquierda	puno hacia la izquierda left-facing fist leftwards
@@ -677,7 +674,6 @@
 🦪	nature	0	Ostra	ostra oyster buceo perla diving pearl
 🐌	nature	0	Caracol	caracol snail caracola molusco animal escargot garden nature slug
 🦋	nature	0	Mariposa	mariposa butterfly bonito insecto insect pretty
-🫌	nature	0	Mariposa monarca	mariposa monarca monarch butterfly cambio esperanza fragil insecto metamorfosis migracion oruga transformacion caterpillar change fragile hope insect metamorphosis migration transformation
 🐛	nature	0	Bicho	bicho bug gusano insecto animal garden insect
 🐜	nature	0	Hormiga	hormiga ant antenas insecto animal garden insect
 🐝	nature	0	Abeja	abeja honeybee insecto miel animal bee bumblebee honey insect nature spring
@@ -749,7 +745,6 @@
 🌶️	food	0	Chile picante	chile picante hot pepper planta
 🫑	food	0	Pimiento	pimiento bell pepper aji chile morron rojo verdura capsicum food vegetable
 🥒	food	0	Pepino	pepino cucumber comida pepinillo verdura food pickle vegetable
-🫝	food	0	Pepinillo	pepinillo pickle aperitivo condimento encurtido fermentar pepino salmuera brine condiment cucumber ferment gherkin relish trouble
 🥬	food	0	Verdura de hoja verde	verdura de hoja verde leafy green bok choy col kale lechuga pak choi burgers cabbage lettuce salad
 🥦	food	0	Brócoli	brocoli broccoli col repollo cabbage wild
 🧄	food	0	Ajo	ajo garlic condimento vampiro flavoring
@@ -970,7 +965,6 @@
 🚦	travel	0	Semáforo	semaforo vertical traffic light luz senales de trafico drove intersection signal stop stoplight
 🛑	travel	0	Señal de stop	senal de stop sign octagono parada octagonal
 🚧	travel	0	Obras	obras construction construccion senal de barrier
-🛙	travel	0	Faro	faro lighthouse baliza esperanza guia iluminacion luz mar maritimo navegacion senal beacon enlightenment guidance hope light maritime navigation sea signal
 ⚓	travel	0	Ancla	ancla anchor barco gancho ship tool
 🛟	travel	0	Salvavidas	salvavidas ring buoy flotador rescate seguridad socorrista float life lifesaver preserver rescue safety save saver swim
 ⛵	travel	0	Velero	velero sailboat barco de vela yate boat resort sailing sea yacht
@@ -1070,7 +1064,6 @@
 ☃️	travel	0	Muñeco de nieve con nieve	muneco de nieve con snowman cold man snow
 ⛄	travel	0	Muñeco de nieve	muneco de nieve snowman without snow sin cold man
 ☄️	travel	0	Cometa espacial	cometa espacial comet espacio meteorito space
-🪋	travel	0	Meteorito	meteorito meteor apocalipsis bola de fuego caida espacio estrella gravedad roca apocalypse falling fireball gravity rock space star
 🔥	travel	0	Fuego	fuego fire llama af burn flame hot lit litaf tool
 💧	travel	0	Gota	gota droplet agua comic sudor cold drop nature sad sweat tear water weather
 🌊	travel	0	Ola de mar	ola de mar water wave oceano nature ocean surf surfer surfing
@@ -1321,7 +1314,6 @@
 🖌️	objects	0	Pincel	pincel paintbrush pintar painting
 🖍️	objects	0	Lápiz de cera	lapiz de cera crayon
 📝	objects	0	Cuaderno de notas	cuaderno de notas memo comunicacion communication media notes pencil
-🪌	objects	0	Goma de borrar	goma de borrar eraser correccion deshacer dibujar eliminar equivocacion error escribir quitar correction delete drawing erase mistake remove rub undo writing
 💼	objects	0	Maletín	maletin briefcase cartera documentos office
 📁	objects	0	Carpeta de archivos	carpeta de archivos file folder archivo
 📂	objects	0	Carpeta de archivos abierta	carpeta de archivos abierta open file folder archivo
@@ -1351,7 +1343,6 @@
 🔐	objects	0	Candado cerrado y llave	candado cerrado y llave locked with key seguro bike closed lock secure
 🔑	objects	0	Llave	llave key contrasena keys lock major password unlock
 🗝️	objects	0	Llave antigua	llave antigua old key clue lock
-🪍	objects	0	Red con mango	red con mango net with handle atrapar capturar cazamariposas cazar malla pescar catch collect mesh trap
 🔨	objects	0	Martillo	martillo hammer herramienta home improvement repairs tool
 🪓	objects	0	Hacha	hacha axe cortar dividir hachuela madera talar ax chop hatchet split wood
 ⛏️	objects	0	Pico	pico pick herramienta mina hammer mining tool
