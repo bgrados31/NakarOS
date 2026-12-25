@@ -212,6 +212,12 @@ Scope {
 
     function commitScreen(screenName) {
         active = false
+        if (!video && frozenPath) {          // the picker would still be in a new one
+            const src = frozenPath
+            frozenPath = ""
+            runShot(["screen", "--from", src, "--copy"], false)
+            return
+        }
         cleanupFrozen()
         if (video) {
             startRecording(screenName, "")

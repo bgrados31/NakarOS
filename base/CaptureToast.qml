@@ -14,7 +14,7 @@ PanelWindow {
     readonly property bool isImage: info !== null && info.kind === "image"
     readonly property bool isVideo: info !== null && info.kind === "video"
 
-    visible: info !== null && !cap.active
+    visible: info !== null && !cap.active && !nakar.theme.draws.includes("shots")
     color: "transparent"
     anchors { right: true; bottom: true }
     margins { right: 16; bottom: 96 }

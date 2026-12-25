@@ -134,7 +134,7 @@ pub fn order(args: &[String]) -> Result<()> {
             let mut full_screen: Option<&str> = None;
             let mut it = rest.iter();
             while let Some(a) = it.next() {
-                if a == "--full_screen" {
+                if a == "--screen" {
                     full_screen = it.next().map(String::as_str);
                 }
             }
@@ -169,7 +169,7 @@ pub fn order(args: &[String]) -> Result<()> {
         "crop" => {
             ensure!(
                 rest.len() >= 5,
-                "Usage: nakar desktop capture crop SOURCE X Y W H [--scale S] [--full_screen P] [--save] [--copy]"
+                "Usage: nakar desktop capture crop SOURCE X Y W H [--scale S] [--screen NAME] [--save] [--copy]"
             );
             let origin = Path::new(&rest[0]);
             let x: i32 = rest[1]
@@ -197,7 +197,7 @@ pub fn order(args: &[String]) -> Result<()> {
                         i += 1;
                         scale = rest[i].parse::<f64>().unwrap_or(1.0).clamp(0.5, 4.0);
                     }
-                    "--full_screen" if i + 1 < rest.len() => {
+                    "--screen" if i + 1 < rest.len() => {
                         i += 1;
                         screen = rest[i].clone();
                     }
@@ -242,7 +242,18 @@ pub fn order(args: &[String]) -> Result<()> {
                 .map(String::as_str);
             let dir = if save { dir_images()? } else { temp_dir()? };
             let destination = unique_destination(&dir)?;
-            let (img, scale, _) = if let Some(nom) = name {
+            // the picture frozen for the picker: what the person saw, without the picker itself
+            let frozen = rest
+                .iter()
+                .position(|a| a == "--from")
+                .and_then(|i| rest.get(i + 1));
+            let (img, scale, _) = if let Some(file) = frozen {
+                let img = image::open(file)
+                    .context(nakar_language::t("Couldn't open frozen capture"))?
+                    .to_rgba8();
+                delete_frozen(Path::new(file));
+                (img, 1.0, Default::default())
+            } else if let Some(nom) = name {
                 screenshot2::call_capture(|p, fd| {
                     p.call(
                         "CaptureScreen",

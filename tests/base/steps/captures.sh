@@ -35,6 +35,21 @@ ipc capture dismiss; sleep .3
 ipc capture repeat; sleep .7
 check "repeats the last captured area" '"kind":"image"' ipc capture status
 
+# The whole screen, from the selector: what was there, without the selector in it, and the last area is still the same
+zone() { cat "$HOME/.local/state/nakar/capture-zone.json"; }; Z=$(zone)
+echo "$Z" | grep -qE '"screen":"[^"]+"' && ok "the last area remembers its screen" || ko "the last area remembers its screen" "$Z"
+ipc capture dismiss; sleep .5; photo no-picker; ipc capture start screen; check "the selector, with the screen" '"active":true,"mode":"screen"' ipc capture status; sleep .4; key 28; sleep .5
+check "the whole screen" '"kind":"image"' ipc capture status
+python3 -c '
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(p).convert("RGB") for p in sys.argv[1:])
+w, h = a.size
+# the top bar has the clock: only what is under it
+d = ImageChops.difference(a, b).crop((0, 80, w, h)).convert("L").point(lambda v: 255 * (v > 24)) if a.size == b.size else None
+sys.exit(d is None or sum(d.histogram()[255:]) > w * h * .002)' "$OUT/no-picker.png" "$(ipc capture status | jq -r .toast.path)" && ok "without the selector in it" || ko "without the selector in it" "$(ipc capture status)"
+[ "$Z" = "$(zone)" ] && ok "and the last area stays" || ko "and the last area stays" "$(zone)"
+
 # Open the annotation editor over the screenshot
 ipc capture annotate
 sleep 1.4

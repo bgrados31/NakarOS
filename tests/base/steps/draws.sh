@@ -24,3 +24,14 @@ notifies Correo '' 'Ha llegado algo' 'Un texto corto'; check "the notification i
 echo 'import QtQuick; Item { broken' >"$HOME/some/Panels.qml"; ipc theme set "$HOME/some" >/dev/null; sleep .5; ipc panel open control; sleep .8; photo fallen
 check "if its view fails, the base draws them all" '"fallen":\["panels"\]' ipc theme status; key 1
 echo '{"api":1,"name":"Some","draws":["control"]}' >"$HOME/some/theme.json"; ipc theme set "$HOME/some" >/dev/null; check "«draws» needs the view" 'draws' ipc theme status
+# «shots»: the countdown and the thumbnail of a screenshot are the theme's
+cat >"$HOME/some/Panels.qml" <<'Q'
+import QtQuick
+Item {
+    required property var nakar
+    readonly property string shot: nakar.captureApi.countdown > 0 ? "in " + nakar.captureApi.countdown : nakar.captureApi.toast?.kind ?? ""
+    onShotChanged: console.info("MINE", shot)
+}
+Q
+echo '{"api":1,"name":"Some","views":{"panels":"Panels.qml"},"draws":["shots"],"panels":false}' >"$HOME/some/theme.json"; ipc theme set "$HOME/some" >/dev/null; sleep .4
+ipc capture delay 3; ipc capture start screen; check "a theme can draw the countdown" 'MINE in 3' said; sleep .4; photo shots; ipc capture cancel; check "and Escape stops it" '"countdown":0' ipc capture status; ipc capture delay 0

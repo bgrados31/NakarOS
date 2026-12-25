@@ -11,7 +11,7 @@ Scope {
 
     // ── countdown when a delay was requested ──
     PanelWindow {
-        visible: root.cap.countdown > 0
+        visible: root.cap.countdown > 0 && !root.nakar.theme.draws.includes("shots")      // a theme can draw it, and the thumbnail
         color: "transparent"
         anchors { top: true }
         margins { top: 64 }
@@ -43,6 +43,7 @@ Scope {
         screen: root.cap.activeScreenObj()
         visible: root.cap.active
         color: "transparent"
+        WlrLayershell.namespace: "on-screen-display"       // KWin opens it at once: growing, the frozen screen would be seen twice
         anchors { top: true; bottom: true; left: true; right: true }
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
