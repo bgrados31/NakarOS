@@ -97,7 +97,8 @@ Item {
 
     // ── the bar: pinned items in place, followed by other open apps ──
     function entry(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id) }
-    function key(id) { return entry(id)?.id ?? id }
+    // Some apps bring a second, hidden entry for the same program (Brave does), and KWin may name either: the one people see counts
+    function key(id) { const e = entry(id); return !e ? id : !e.noDisplay ? e.id : all.find(a => a.startupClass && a.startupClass === e.startupClass)?.id ?? e.id }
     readonly property var groups: {
         const g = {}
         for (const w of windows?.list ?? []) { const k = key(w.app); (g[k] = g[k] || []).push(w) }
