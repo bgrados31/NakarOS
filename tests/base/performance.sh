@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Reproducible desktop benchmark: PSS/RSS and idle CPU (6 s) and opening latency of panels/start.
+# THEME=folder measures another theme, SIZE=1920x1080 another screen.
 # SESSION_ENV="NAME=value …" reaches KWin too: with it the graphics card can be chosen.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../language.sh"; screens
@@ -9,15 +10,16 @@ mkdir -m700 "$W/run"; mkdir -p "$W"/{.config,.cache,.local/state/nakar,bin}
 ln -s "$(command -v "${NAKAR_BIN:-/tmp/nakar-desktop/debug/nakar}")" "$W/bin/nakar"
 data=$W/.data; mkdir "$data"; cp -r "$repo"/{base,components,themes,apps} "$data/"
 cp "$repo/tests/base/rehearsal/System.qml" "$data/base/System.qml"
+[[ -z ${THEME:-} ]] || printf %s "$(realpath "$THEME")" >"$W/.local/state/nakar/theme"; size=${SIZE:-1400x860}
 
 systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec=45 -p TimeoutStopSec=3 \
     env -u DISPLAY -u SESSION_MANAGER -u DBUS_SESSION_BUS_ADDRESS -u XAUTHORITY PATH="$W/bin:$PATH" HOME="$W" \
     XDG_RUNTIME_DIR="$W/run" XDG_CONFIG_HOME="$W/.config" XDG_DATA_HOME="$W/.local/share" XDG_CACHE_HOME="$W/.cache" XDG_STATE_HOME="$W/.local/state" \
     DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent \
     QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-perf ${SESSION_ENV:-} \
-    NAKAR_LEVEL=complete NAKAR_DATA="$data" QML2_IMPORT_PATH="$data/components:/run/current-system/sw/lib/qt-6/qml" \
+    NAKAR_LEVEL=complete WIDTH="${size%x*}" HEIGHT="${size#*x}" NAKAR_DATA="$data" QML2_IMPORT_PATH="$data/components:/run/current-system/sw/lib/qt-6/qml" \
     dbus-run-session -- bash -u -s 2>/dev/null <<'X'
-kwin_wayland --virtual --width 1400 --height 860 --socket "$WAYLAND_DISPLAY" >/dev/null 2>&1 & K=$!
+kwin_wayland --virtual --width $WIDTH --height $HEIGHT --socket "$WAYLAND_DISPLAY" >/dev/null 2>&1 & K=$!
 trap 'kill -9 $K 2>/dev/null' EXIT
 for i in $(seq 80); do [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break; sleep .1; done
 nakar desktop >/dev/null 2>&1 & Q=$!       # `exec`s quickshell: same process
