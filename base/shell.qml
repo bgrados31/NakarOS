@@ -14,6 +14,7 @@ ShellRoot {
         readonly property alias widgets: widgets            // the ones placed in this theme: list, put, edit…
         readonly property alias windows: windows
         readonly property alias desktops: desktops
+        readonly property alias closings: closings          // the windows that close, and the programs that fall
         readonly property alias apps: apps
         readonly property alias clock: clock
         readonly property alias system: system
@@ -140,6 +141,7 @@ ShellRoot {
         onSnapAssistRequested: side => root.nakar.snapAssistSide = side
     }
     Desktops { id: desktops; windows: windows }
+    Closings { id: closings; windows: windows; desktops: desktops }
     Apps { id: apps; windows: windows; showRunning: !prefs.hasDesktopPrefs || !theme.supportsPref("dock.showRunning") || prefs.dock.showRunning }
     Finder { id: finder; nakar: root.nakar }
     Bin { id: trash; bin: root.nakar.bin }
