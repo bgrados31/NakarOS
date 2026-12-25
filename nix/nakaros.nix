@@ -68,7 +68,7 @@ in {
     default = lib.concatLists (lib.mapAttrsToList (language: map (c: "${language}_${c}.UTF-8/UTF-8")) countries);
     description = "Languages and regional formats included in the system.";
   };
-  imports = [ ./brand.nix ./screens.nix ./update.nix ./boot.nix ./create.nix ./person.nix ];
+  imports = [ ./brand.nix ./screens.nix ./face.nix ./update.nix ./boot.nix ./create.nix ./person.nix ];
 
   config = {
   # The newest kernel, not the long-lived one: a laptop bought this year has a Wi-Fi card that only the newest knows.
@@ -126,18 +126,7 @@ in {
   };
 
   # Each user writes here whether their login screen is light or dark (`nakar mode`); like /tmp, no one touches another user's
-  systemd.tmpfiles.rules = [ "d /var/lib/nakar/login 1777 root root -" "d /var/lib/nakar/faces 0755 root root -" "d /var/lib/nakar/bottles 1777 root root -" ];      # and there, the letters in a bottle sent between them
-  # The theme's drawing for signing in (rust/desktop/src/face.rs). There is no rule that lets it through: it always asks for an administrator's password
-  systemd.services."nakar-face@" = {
-    description = "Keep the sign-in screen of the theme of %i";
-    serviceConfig = {
-      Type = "oneshot"; ExecStart = "${nakar}/bin/nakar desktop login-face keep %i"; TimeoutStartSec = "1min";
-      StateDirectory = "nakar/faces"; StateDirectoryMode = "0755"; UMask = "0022"; MemoryMax = "400M";
-      CapabilityBoundingSet = "CAP_DAC_READ_SEARCH"; NoNewPrivileges = true; ProtectSystem = "strict"; ProtectHome = "read-only"; PrivateNetwork = true;
-      PrivateTmp = true; PrivateDevices = true; ProtectKernelTunables = true; ProtectKernelModules = true; ProtectControlGroups = true; ProtectClock = true;
-      RestrictAddressFamilies = "none"; RestrictNamespaces = true; LockPersonality = true; SystemCallArchitectures = "native"; SystemCallFilter = [ "@system-service" "~@privileged" ];
-    };
-  };
+  systemd.tmpfiles.rules = [ "d /var/lib/nakar/login 1777 root root -" "d /var/lib/nakar/bottles 1777 root root -" ];      # and there, the letters in a bottle sent between them
   environment.pathsToLink = [ "/share/nakar" ];
   # language: the lock screen looks for it among the system QML modules
   environment.systemPackages = [ nakar input kde.qtmultimedia (pkgs.callPackage ./windows.nix { }) (pkgs.callPackage ./language.nix { }) ];

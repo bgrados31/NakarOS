@@ -37,6 +37,7 @@
         probe-installer = (standard.extendModules { modules = [ { virtualisation.vmVariant = ./tests/installer/live.nix; } ]; }).config.system.build.vm;
         probe-boot = pkgs.callPackage ./tests/boot/boot.nix { };
         probe-screens = pkgs.callPackage ./tests/boot/screens.nix { };
+        probe-face = pkgs.callPackage ./tests/boot/face.nix { };
         vm = pkgs.writeShellApplication {
           name = "nakar-vm";
           runtimeInputs = [ pkgs.qemu_kvm pkgs.coreutils ];
