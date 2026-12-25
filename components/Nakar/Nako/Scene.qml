@@ -33,6 +33,7 @@ Item {
     function sign(id) { rig.sign(id) }
     function stress(mark) { rig.stress(mark) }
     readonly property string symbol: rig.symbol || rig.lastSymbol
+    readonly property bool drawn: rig.bare
     function focusField() { words.focusField() }
     function stay() {}
     function back() {}
@@ -70,8 +71,9 @@ Item {
     }
 
     component Spring: SpringAnimation { spring: 4.2; damping: .36; epsilon: .2 }
-    Nako {
+    Body {
         id: rig
+        nakar: root.nakar; nested: rests
         readonly property bool rests: !root.open
         visible: root.home || root.sinking
         onDone: g => { if (g === "sink") { root.sinking = false; rig.buried = false } }

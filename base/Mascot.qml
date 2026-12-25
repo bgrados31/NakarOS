@@ -19,6 +19,7 @@ Scope {
         const s = saved && typeof saved === "object" ? saved : {}
         const out = {}
         for (const k in d) out[k] = typeof s[k] === typeof d[k] ? s[k] : d[k]
+        if (out.name === d.name && root.called_) out.name = root.called_
         out.notify = Object.assign({battery: true, disk: true, network: true, devices: true, downloads: true, updates: true, music: true, weather: true, github: false}, s.notify)
         out.agent = Object.assign({kind: "", command: "", ask: true}, s.agent)     // kind: claude, codex, other
         out.breaks = Object.assign({on: false, minutes: 50}, s.breaks)
@@ -31,6 +32,22 @@ Scope {
     readonly property var own: nakar.theme.data.mascot ?? ({})      // {look, color, phrases: {moment: ["…"]}}
     // While the installer is open he is in there, asking the questions: there is only one of him
     readonly property bool enabled: cfg.enabled && !nakar.theme.entry && !nakar.windows.openIds.includes("org.nakar.installer")
+    // A figure drawn by the theme, while the person keeps the look of the theme: {view, figures: [{id, name}]}. The one chosen is kept by the theme
+    readonly property bool drawn: !!own.view && !!nakar.theme.source && (typeof saved?.look !== "string" || saved.look === "theme")
+    readonly property string view: drawn ? nakar.theme.asset(own.view) + "?" + nakar.theme.revision : ""
+    readonly property var figures: drawn ? (own.figures ?? []).map(f => ({id: f.id, name: nakar.theme.text(f.name)})) : []
+    readonly property string figure: (figures.find(f => f.id === nakar.theme.kept.figure) ?? figures[0])?.id ?? ""
+    function setFigure(id) { if (!figures.some(f => f.id === id)) return false; nakar.theme.keep("figure", id); return true }
+    readonly property string called_: figures.find(f => f.id === figure)?.name ?? ""       // its name, if the person gave it none
+    // Changes something the person decides (Settings › Mascot), for a theme with its own page for it: prefer({outings: "never"})
+    property var wished: null
+    function prefer(more) { wished = Object.assign({}, wished, more); if (!wish.running) wish.running = true }
+    Process {
+        id: wish
+        command: [root.nakar.bin, "settings", "mascot", "apply"]; stdinEnabled: true
+        onStarted: { write(JSON.stringify(root.wished) + "\n"); root.wished = null; stdinEnabled = false }
+        onExited: { stdinEnabled = true; if (root.wished) running = true }
+    }
     readonly property string look: cfg.look === "theme" ? own.look ?? "soft" : cfg.look
     property string colorNow: ""             // the one it put on today on a whim
     readonly property string color: colorNow || (cfg.color !== "theme" ? cfg.color : own.color ?? "theme")
@@ -102,7 +119,7 @@ Scope {
     property var recent: []
     property var heard: []                   // what was said and answered, to review with the arrow keys
     function line(moment, ...args) {
-        const list = (own.phrases?.[moment] ?? phrases.lines[moment]) || []
+        const mine = own.phrases?.[moment], list = (mine ? mine.map(t => nakar.theme.text(t)) : phrases.lines[moment]) || []
         const fresh = list.filter(t => !recent.includes(t)), text = pick(fresh.length ? fresh : list) ?? ""
         recent = [text].concat(recent).slice(0, 24)
         meant = signs[moment] ?? ""
@@ -431,12 +448,12 @@ Scope {
         spy: () => root.lookOver(),
         fishing: () => root.fish(),
         beach: () => root.lounge(),
-        castle: () => { root.body?.act("castle"); root.after(6100, () => root.say(root.line("castle"))) },
+        castle: () => { root.after(root.body?.act("castle") || 6100, () => root.say(root.line("castle"))) },
         treasure: () => root.body?.treasure(() => root.after(1500, () => root.say(treasures.found()))),
         sneeze: () => { root.body?.act("sneeze"); root.after(1250, () => root.say(root.line("sneeze"))) },
         fright: () => { root.body?.peek(); root.after(5200, () => { root.body?.back(); root.body?.act("scare"); root.say(root.line("fright")) }) }
     })
-    function prank(name) { const k = name || pick(Object.keys(pranks)); if (k === "wave" && !name && (!clear || Date.now() - lastWave < 40 * 60000)) return; if (out && pranks[k]) { lounging = false; pranks[k]() } }
+    function prank(name) { const k = name || pick(Object.keys(pranks).filter(p => !(own.without ?? []).includes(p))); if (k === "wave" && !name && (!clear || Date.now() - lastWave < 40 * 60000)) return; if (out && pranks[k]) { lounging = false; pranks[k]() } }
 
     // ── the wave ──
     property var sea: null                   // SeaSlot, while passing
@@ -736,7 +753,7 @@ Scope {
         onLoaded: { try { root.memory = JSON.parse(text() || "{}") } catch (e) {} }
     }
     function snapshot() {
-        return {enabled: enabled, out: out, called: called, clear: clear, asleep: asleep, mood: mood, look: look, color: color, wear: wear, field: field, hosted: hosted, landed: body?.landed ?? false, x: Math.round(body?.px ?? 0), h: Math.round(body?.h ?? 0), nest: nest !== null,
+        return {enabled: enabled, out: out, called: called, clear: clear, asleep: asleep, mood: mood, look: look, color: color, view: view !== "", figure: figure, name: cfg.name, drawn: body?.drawn ?? null, wear: wear, field: field, hosted: hosted, landed: body?.landed ?? false, x: Math.round(body?.px ?? 0), h: Math.round(body?.h ?? 0), nest: nest !== null,
             says: speech ? speech.text : "", buttons: speech ? speech.buttons.map(b => b.id) : [], game: game?.kind ?? "", busy: body?.busy ?? false,
             focus: focus.on, focusLeft: Math.round(focus.left / 1000), focusDone: focus.done, resting: focus.resting, errand: errands.doing, progress: errands.progress, bottles: bottles.unread.length, treasures: treasures.count, locked: locked,
             symbol: body?.symbol ?? "", listening: voice.listening, speaking: voice.speaking, mouth: voice.mouth, chirp: chirp.last, wave: swept, surfing: body?.surfing ?? false, spying: body?.spying ?? false, gesture: body?.gesture ?? "", lounging: lounging, ear: voice.canHear, voice: voice.canTalk}

@@ -1,5 +1,6 @@
 module Nakar.Nako
 Nako 1.0 Nako.qml
+Body 1.0 Body.qml
 Nest 1.0 Nest.qml
 Scene 1.0 Scene.qml
 Speech 1.0 Speech.qml

@@ -5,7 +5,7 @@ import Nakar.Nako
 Item {
     id: root
     required property var nakar
-    readonly property var c: nakar.theme.colors
+    readonly property var c: Object.assign({}, nakar.theme.colors, nakar.mascot.own.bubble)
     readonly property int pad: 16
     property real tail: width / 2
     readonly property alias typing: talk.mouthing
@@ -25,6 +25,6 @@ Item {
         width: parent.width; height: talk.implicitHeight + root.pad * 2 - 4
         radius: Math.min(20, Math.max(6, root.nakar.theme.radius)); color: root.c.raised
         border { width: 1; color: Qt.alpha(root.c.text, .12) }
-        Chat { id: talk; nakar: root.nakar; open: root.visible; x: root.pad; y: root.pad - 2; width: parent.width - root.pad * 2; height: implicitHeight }
+        Chat { id: talk; nakar: root.nakar; c: root.c; open: root.visible; x: root.pad; y: root.pad - 2; width: parent.width - root.pad * 2; height: implicitHeight }
     }
 }

@@ -7,7 +7,7 @@ Item {
     id: root
     required property var nakar
     readonly property var brain: nakar.mascot
-    readonly property var c: nakar.theme.colors
+    property var c: nakar.theme.colors
     readonly property var speech: brain.speech
     readonly property real fs: nakar.prefs.fontScale
     property bool open: true                 // currently visible

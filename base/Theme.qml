@@ -151,6 +151,7 @@ Scope {
             if (!/^((nakar|common):[A-Z]\w*|theme:[\w-]+\/[A-Z]\w*)$/.test(use) || !/^([\w-]+\/)*[\w-]+\.qml$/.test(t.faces[use])) return qsTr("Invalid widget face: %1").arg(use)
         const n = t.mascot
         if (n !== undefined && (typeof n !== "object" || Array.isArray(n) || ![undefined, "soft", "pixel"].includes(n.look) || !/^(theme|coral|pearl|mint|lilac|honey|#[0-9a-f]{6})$/i.test(n.color ?? "theme")
+            || n.view !== undefined && !/^[\w-]+\.qml$/.test(n.view) || !Array.isArray(n.figures ?? []) || Object.keys(n.bubble ?? {}).some(k => !["raised", "text", "muted", "accent", "onAccent"].includes(k) || !/^#[0-9a-f]{6}$/i.test(n.bubble[k])) || !Array.isArray(n.without ?? []) || (n.without ?? []).some(x => typeof x !== "string") || (n.figures ?? []).some(f => !/^[\w-]+$/.test(f?.id ?? "") || !f.name)
             || Object.values(n.phrases ?? {}).some(l => !Array.isArray(l) || !l.length || l.some(x => typeof x !== "string")))) return qsTr("Invalid mascot")
         const px = (v, a, b) => v === undefined || (typeof v === "number" && v >= a && v <= b), tint = v => v === undefined || ["accent", "line", "text", "muted"].includes(v) || /^#[0-9a-f]{6}$/i.test(v)
         for (const v of [t.windows ?? {}, t.dark?.windows ?? {}]) {
@@ -162,10 +163,10 @@ Scope {
         const term = t.terminal, hex = x => /^#[0-9a-f]{6}$/i.test(x)
         if (term !== undefined && (![term.background, term.text, term.cursor ?? term.text].every(hex) || !Array.isArray(term.colors) || term.colors.length !== 16 || !term.colors.every(hex)
             || !px(term.strength, 0, 1) || (term.image !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(term.image)))) return qsTr("The look of the terminal is not valid")
-        for (const w of [t.wallpaper, t.dark?.wallpaper])
         if (t.sounds !== undefined && (typeof t.sounds !== "object" || Array.isArray(t.sounds) || Object.keys(t.sounds).some(k => !/^[a-z][\w-]*$/.test(k) || !/^([\w-]+\/)*[\w-]+\.(ogg|oga|wav|flac)$/.test(t.sounds[k]))
             || !px(t.soundVolume, 0, 1))) return qsTr("The sounds of the theme are not valid")
         if (t.cursor !== undefined && !/^([\w-]+\/)*[\w-]+$/.test(t.cursor)) return qsTr("The cursor of the theme is not valid")
+        for (const w of [t.wallpaper, t.dark?.wallpaper])
             if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
         for (const w of t.wallpapers ?? [])
             if (!/^[\w-]+$/.test(w.id ?? "") || !w.name || [w.day, w.night ?? w.day].some(f => !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp|mp4|webm)$/.test(f ?? ""))) return qsTr("Invalid wallpaper: %1").arg(w.name ?? w.id)
@@ -176,8 +177,8 @@ Scope {
             if (["boot", "off"].includes(kind) ? !Array.isArray(t.moments[kind]?.layers) : !["enter", "reload", "leave"].includes(kind) || !/^[\w-]+\.qml$/.test(t.moments[kind])) return qsTr("Invalid moment: %1").arg(kind)
         if (t.lock !== undefined && (!/^[\w-]+\.qml$/.test(t.lock?.view ?? "") || !Array.isArray(t.lock.choices ?? []) || (t.lock.choices ?? []).some(c => !/^[\w-]+$/.test(c?.id ?? "") || !c.name
             || (c.picture !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(c.picture))))) return qsTr("The lock screen of the theme is not valid")
-        if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
         if (t.saver !== undefined && !/^[\w-]+\.qml$/.test(t.saver)) return qsTr("The screensaver of the theme is not valid")
+        if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
         const a = t.apps ?? {}
         for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})
             if (!/^#[0-9a-f]{6}$/i.test(colors[key])) return qsTr("Invalid app color: %1").arg(key)

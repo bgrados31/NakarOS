@@ -12,8 +12,9 @@ Item {
     visible: brain.enabled
     Component.onCompleted: brain.nest = root
     Component.onDestruction: if (brain.nest === root) brain.nest = null
-    Nako {
+    Body {
         id: rig
+        nakar: root.nakar; nested: true
         anchors.horizontalCenter: parent.horizontalCenter; y: root.here ? parent.height - size - 4 : parent.height
         size: Math.round(root.size * .74); shadow: false; claws: .72; pause: 4; settles: true; resting: root.nakar.effort.resting; still: root.brain.still
         look: root.brain.look; tone: root.brain.tone; shine: root.brain.shine; live: root.here

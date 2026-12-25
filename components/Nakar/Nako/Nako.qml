@@ -48,6 +48,15 @@ Item {
     readonly property bool asleep: mood === "asleep"
     readonly property real speed: size * 1.05 * pace
     signal done(string gesture)
+    // A theme draws another figure in its place (Body.qml): nothing is painted here, and it is told what happens
+    property bool bare: false
+    property bool ownSigns: false            // it also draws the symbols beside its head
+    signal began(string gesture)
+    signal signed(string symbol)
+    signal stressed(string mark)
+    signal bumped(real force)
+    signal swayed(real speed)
+    signal pushed(real dx, real dy)
 
     width: Math.round(size * 1.3); height: size
     readonly property var kinds: ({christmas_hat: ["head", 1], wool_hat: ["head", 2], pumpkin: ["head", 3], sun_glasses: ["eyes", 1], glasses_read: ["eyes", 2], scarf: ["neck", 1], headphones: ["ears", 1],
@@ -62,7 +71,7 @@ Item {
     readonly property var feeling: ({surprise: "exclaim", sad: "cloud", angry: "anger", inlove: "heart", joy: "sparks"})
     readonly property alias symbol: mark.kind
     readonly property alias lastSymbol: mark.last
-    function sign(id) { if (buried || digging) { sayLater = id; return } mark.show(id); wake() }
+    function sign(id) { if (buried || digging) { sayLater = id; return } mark.show(id); if (bare && mark.kind === id) signed(id); wake() }
     property string sayLater: ""
     readonly property bool signFresh: mark.shown && Date.now() - mark.since < 700
     function hint(id) { if (id && !signFresh && !mark.holds) sign(id) }
@@ -75,7 +84,7 @@ Item {
         if (digging || buried || asleep) return
         if (kind === "!") { springs.hop[1] += 150; springs.sq[1] -= 1.6; springs.eyeL[1] += 90; springs.eyeR[1] += 110 }
         else if (kind === "?") { accent.side = -accent.side; hint("question") } else if (kind === "…") hint("dots")
-        accent.kind = kind; accent.t = 0; wake()
+        accent.kind = kind; accent.t = 0; stressed(kind); wake()
     }
 
     // ── face: [eye shape, open, brow, smile, mouth open, mouth width, blush] ──
@@ -127,6 +136,7 @@ Item {
     property vector4d grains: Qt.vector4d(0, 0, 0, 0)
     property vector4d castle: Qt.vector4d(0, 0, 0, 0)
     property int castleSide: 1
+    property int lasts: 0                    // a figure of a theme says here, when a gesture begins, how long its own takes: 0, like Nako's
     property vector4d heapAt: Qt.vector4d(0, 1, 0, 0)       // where the mound is and how big it is
     // ── props: Prop.qml draws them ──
     property vector4d shade: Qt.vector4d(0, 1, 0, 0)
@@ -147,8 +157,9 @@ Item {
         if (!lengths[name]) return
         if ((digging || buried) && !["sink", "emerge", "peek"].includes(name)) { queued = name; return }      // halfway buried it does not stop: it finishes on the way out
         if (["bury", "fish", "launch"].includes(act.name)) { rod = load = loadMore = Qt.vector4d(0, 0, 0, 0); heapAt = Qt.vector4d(0, 1, 0, 0) }      // what it was in the middle of
-        act.name = name; act.t = 0; act.length = lengths[name]
+        act.name = name; act.t = 0; act.length = lengths[name]; lasts = 0
         gestureMood = moods[name] || ""
+        began(name)
         hint(meaning[name]); if (name === "breathe" && asleep) hint("zzz"); if (name === "sink") mark.clear()
         if (name === "look" || name === "curious") { look1 = Math.random() < .5 ? -1 : 1; look2 = Math.random() * 1.4 - .8 }
         if (name === "emerge" || name === "peek") buried = true
@@ -157,9 +168,9 @@ Item {
         wake()
     }
     // External forces: landing thud and sway while carried in the air
-    function bump(v) { springs.sq[1] += v; springs.eyeL[1] -= v * 26; springs.eyeR[1] -= v * 22; wake() }
-    function sway(v) { const q = Math.max(-1, Math.min(1, v / 900)); springs.lean[1] += q * 60; springs.tiltL[1] -= q * 140; springs.tiltR[1] -= q * 120; wake() }
-    function push(dx, dy) { springs.x[1] += dx * 190; springs.y[1] += dy * 90; springs.lean[1] += dx * 70; springs.sq[1] += 1.6; springs.tiltL[1] -= dx * 160; springs.tiltR[1] -= dx * 140; wake() }
+    function bump(v) { bumped(v); springs.sq[1] += v; springs.eyeL[1] -= v * 26; springs.eyeR[1] -= v * 22; wake() }
+    function sway(v) { swayed(v); const q = Math.max(-1, Math.min(1, v / 900)); springs.lean[1] += q * 60; springs.tiltL[1] -= q * 140; springs.tiltR[1] -= q * 120; wake() }
+    function push(dx, dy) { pushed(dx, dy); springs.x[1] += dx * 190; springs.y[1] += dy * 90; springs.lean[1] += dx * 70; springs.sq[1] += 1.6; springs.tiltL[1] -= dx * 160; springs.tiltR[1] -= dx * 140; wake() }
     function wake() { rest.stop(); engine.running = Qt.binding(() => rig.live && rig.visible && !engine.quiet); engine.quiet = false }
     function heed() { if (lull) { lull = 0; rest.interval = 1300 + Math.random() * 2800 } wake() }
     onAloftChanged: wake()
@@ -189,7 +200,7 @@ Item {
     Timer {
         id: rest
         interval: (1300 + Math.random() * 2800) * rig.patience
-        running: rig.live && rig.visible && engine.quiet && !rig.resting
+        running: rig.live && rig.visible && engine.quiet && !rig.resting && !rig.bare
         onTriggered: {
             rig.lull++
             interval = (1300 + Math.random() * 2800) * rig.patience
@@ -484,10 +495,11 @@ Item {
     property real flip: 0                    // spins all the way around, in degrees
     property real castleFade: 1
     readonly property bool sand: heap.x > 0 || grains.x > 0 || castle.x > 0
-    Loader { active: rig.sand; opacity: rig.castle.x > 0 ? rig.castleFade : 1; sourceComponent: Sand { host: rig; k: pen.k } }
-    Loader { active: rig.things; sourceComponent: Prop { host: rig; k: pen.k } }
+    Loader { active: rig.sand && !rig.bare; opacity: rig.castle.x > 0 ? rig.castleFade : 1; sourceComponent: Sand { host: rig; k: pen.k } }
+    Loader { active: rig.things && !rig.bare; sourceComponent: Prop { host: rig; k: pen.k } }
     ShaderEffect {
         id: pen
+        visible: !rig.bare
         transform: Rotation { origin.x: -pen.area.x * pen.k; origin.y: (12 + pen.pose.y - pen.area.y) * pen.k; angle: rig.flip }
         // Visible area around the body: room to jump, the umbrella, and raised claws
         readonly property real k: rig.size / 100
@@ -523,9 +535,9 @@ Item {
         vertexShader: "crab.vert.qsb"
         fragmentShader: "crab.frag.qsb"
     }
-    Loader { id: glow; active: rig.shape > 4.5; onLoaded: rig.wake(); sourceComponent: Shine { host: rig; k: pen.k } }
-    Loader { active: rig.loadMore.x > 0; sourceComponent: Prop { host: rig; k: pen.k; front: true } }
-    Loader { active: rig.sand; sourceComponent: Sand { host: rig; k: pen.k; front: true } }
+    Loader { id: glow; active: rig.shape > 4.5 && !rig.bare; onLoaded: rig.wake(); sourceComponent: Shine { host: rig; k: pen.k } }
+    Loader { active: rig.loadMore.x > 0 && !rig.bare; sourceComponent: Prop { host: rig; k: pen.k; front: true } }
+    Loader { active: rig.sand && !rig.bare; sourceComponent: Sand { host: rig; k: pen.k; front: true } }
     // Small, in the bar, the symbol is slightly larger so it reads well
-    Symbol { id: mark; k: pen.k * (rig.size < 40 ? 1.12 : 1); tone: rig.skin; pixel: rig.pixel; still: rig.still; visible: rig.live && rig.visible }
+    Symbol { id: mark; k: pen.k * (rig.size < 40 ? 1.12 : 1); tone: rig.skin; pixel: rig.pixel; still: rig.still; visible: rig.live && rig.visible && !rig.ownSigns }
 }

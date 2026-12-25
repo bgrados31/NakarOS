@@ -39,9 +39,10 @@ PanelWindow {
     function clampX(x) { return Math.max(size * .7, Math.min(width - size * .7, x)) }
     function finish() { mode = ""; rig.pace = 0; const f = done; done = null; if (f) f() }
 
-    function act(gesture) { if (["castle", "bury", "fish", "launch"].includes(gesture)) rig.castleSide = px > width - size * 2 ? -1 : 1; rig.play(gesture) }
+    function act(gesture) { if (["castle", "bury", "fish", "launch"].includes(gesture)) rig.castleSide = px > width - size * 2 ? -1 : 1; rig.play(gesture); return rig.lasts }
     function sign(id) { rig.sign(id) }
     readonly property string gesture: rig.gesture
+    readonly property bool drawn: rig.bare
     readonly property bool surfing: rig.surfing
     // Burrows into the sand and stays inside
     function sink(f) { done = f; rig.tunnel = 0; rig.haste = 1.25; under = true; mode = "dig"; rig.play("sink"); brain.cue("sinks") }
@@ -127,6 +128,9 @@ PanelWindow {
             if (rig.gesture !== "sink") { rig.play("sink"); brain.cue("sinks") }
             return
         }
+        // Its home is on the desktop itself, not in the bar: it walks up to it
+        const feet = brain.nest.feet
+        if (feet !== undefined && landed && h <= 0) return walkTo(nestX(), () => { if (feet > 60) root.rise(feet - floorUp, f); else f() }, true)
         const up = () => root.rise(4000, f)
         const x = nestX()
         if (landed && Math.abs(x - px) > 60) walkTo(x, up, true); else up()
@@ -139,6 +143,8 @@ PanelWindow {
         px = nestX(); vx = 0
         // Comes to peek behind a window without touching the floor
         if (how === "spies") { h = 0; mode = "dig"; rig.buried = true; return hiding.start() }
+        const feet = brain.nest?.feet
+        if (feet !== undefined && how !== "sand") { h = Math.max(0, feet - floorUp); if (h > 4) return drop(how === "umbrella"); h = 0; return Qt.callLater(finish) }
         // In the bar it is burrowing in: appears here once it is no longer visible there
         if (how === "sand") { h = 0; px = clampX(px + (Math.random() - .5) * Math.min(520, width * .4)); rig.buried = true; rig.haste = 1.15; mode = "dig"; return emerging.start() }
         h = height - size * .4
@@ -216,8 +222,9 @@ PanelWindow {
         width: rig.width; height: rig.height
         x: Math.round(root.px - width / 2); y: root.spying ? Math.round(stage.height - height * (root.peep * .72 - .06)) : Math.round(root.height - root.h - height - root.ground)
         visible: root.arrived
-        Nako {
+        Body {
             id: rig
+            nakar: root.nakar; held: root.mode === "drag"
             size: root.size
             look: root.brain.look; tone: root.brain.tone; shine: root.brain.shine; working: root.brain.working
             wear: root.holding ? [root.holding].concat(root.brain.wear) : root.brain.wear

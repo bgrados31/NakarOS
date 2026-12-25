@@ -310,6 +310,12 @@ Nako, a little crab, lives in the bar and occasionally strolls across the deskto
 | `color` | `theme` (the accent color—recommended so it adapts between day and night), `coral`, `pearl`, `mint`, `lilac`, `honey`, or `#rrggbb` |
 | `phrases` | Per-moment arrays that override the built-in lines. All moments and placeholders (`%1`) are listed in `base/Phrases.qml`. Jokes have two parts separated by `\|` |
 
+| `bubble` | Colours of its bubble on the desktop, if they are not those of the theme: `raised` (the paper), `text`, `muted`, `accent`, `onAccent`, in `#rrggbb` |
+| `without` | Things it does on its own that do not fit this theme: `wave`, `beach`, `fishing`, `treasure`, `castle`, `holidays`, `globe`… (`pranks` in `base/Mascot.qml`) |
+| `view`, `figures` | Another figure instead of Nako: see [Another figure](#another-figure) |
+
+`phrases` are translated like the other texts of the theme (`languages/es.json`).
+
 A theme cannot change Nako's permissions or chattiness—the user controls those in Settings › Mascot.
 
 If the theme draws its own bar, leave room for Nako. Otherwise, Nako walks on and off from the edge of the screen. Ideally, the bar has an expandable
@@ -325,6 +331,41 @@ The view must grant keyboard focus while `nako.writing`: `property var keys: nak
 Nako a resting spot and it hops down to the desktop to talk:
 
     Nest { nakar: root.nakar; size: 36 }      // `room` is the width occupied; `here` is true when home
+
+### Another figure
+
+A theme can draw its own mascot. What it does, says and knows is still the head of the desktop; the theme only draws the body:
+
+    "mascot": {
+      "view": "Pet.qml",
+      "figures": [{"id": "cat", "name": "Cat"}, {"id": "owl", "name": "Owl"}]
+    }
+
+`view` is a `.qml` at the theme root. It fills the place Nako would take, with its feet at the bottom middle, and receives:
+
+    Item {
+        required property var nakar
+        required property var rig            // what moves it
+        readonly property bool signs: true  // optional: it also draws the symbols beside its head; otherwise ours are shown
+    }
+
+| `rig.` | What it says |
+|---|---|
+| `size`, `facing` (1 or -1), `gaze` | How tall it is, which way it goes, where the pointer or whoever talks to it is |
+| `mood` | `normal`, `happy`, `sad`, `angry`, `surprise`, `asleep`, `thinking`, `dizzy`, `inlove`, `joy`, `wink` |
+| `pace` (0, 1, 2), `phase`, `speed` | Still, walking or running; `phase` grows by one with each step, and `speed` is in pixels per second |
+| `aloft`, `held`, `buried`, `digging`, `tunnel` | In the air, in the person's hand, under the floor, going in or out of it, moving underneath |
+| `talking`, `mouthOpen`, `chatter` | It speaks; how open its mouth is, from 0 to 100 (-1 if not known), or a made-up value from 0 to 1 |
+| `wear`, `working`, `nested`, `still`, `live` | What it should wear or hold, whether it is busy for the person, whether it rests in the bar, without motion, in sight |
+
+And it tells what happens with signals: `began(gesture)` and `done(gesture)` (the list is `lengths` in `components/Nakar/Nako/Nako.qml`), `signed(symbol)`, `stressed(mark)`,
+`bumped(force)` when it lands, `swayed(speed)` while it is carried, and `pushed(dx, dy)`. A gesture you do not know can be left out; if yours takes another time, say so as it begins, in milliseconds: `rig.lasts = 9000`, and what it says after it waits. If the view does not load, Nako comes back.
+
+With `figures`, the person chooses one: `nakar.mascot.figures`, `figure` (the chosen `id`) and `setFigure(id)`. Its name is the mascot's, unless the person gave it another. The figure is seen
+while the person leaves the style of the mascot in “Match theme”. In a view of your own, `Body` is the mascot whoever draws it, with the same properties as `Nako`.
+
+Its home does not have to be in the bar: set `nakar.mascot.nest` to an item with `property real feet`, how high its feet are over the floor, and it goes out from there and comes back walking.
+`nakar.mascot.prefer({outings: "never"})` changes what is in Settings › Mascot, for a page of your own.
 
 `nakar.mascot` exposes `summon()`, `home()`, `ask(text)`, `out`, and `mood`. To draw Nako elsewhere (a widget or an app), use
 the `Nako` component with `mood`, `play(gesture)`, `sign(symbol)`, `wear`, and `tone`; see its header for details. In phrases, `*text*` renders bold in the theme color.
@@ -380,6 +421,35 @@ Frames are rendered once and cached, so they have zero ongoing cost. Diagonal ch
 theme behind the text, cropped to fill the window, and `strength` how much of it is seen, from 0 to 1. If the person chose another
 profile for their terminal, or made one called «NakarOS», theirs stays.
 
+## Cursor
+
+`cursor` is a folder of the theme with a pointer in the usual format of Linux: an `index.theme` and a folder `cursors/`.
+
+    "cursor": "cursor"
+
+The person wears it on choosing the theme, unless they had picked one other than ours, and with another theme the one from before comes back. They can change it whenever they want in Settings.
+In `index.theme`, `Name` is what they read there, and `Inherits=breeze_cursors` covers the shapes yours does not have.
+
+## Screensaver
+
+`saver` is a view at the theme root that fills every screen while nobody is at the computer: `"saver": "Saver.qml"`. It receives `nakar` and `main` (`true` on the first screen).
+
+It neither locks nor turns off anything. It comes up after two minutes and only while the person keeps the computer awake, since otherwise the screen soon turns off by itself; they can ask for it always.
+It does not come up over a video, a full-screen window or a recording, and goes away with any key, press or movement. Meanwhile the brightness does not go over 20 %.
+Everything still in it burns the screen: move what is there, and change it now and then. The settings are in `nakar.saver`, for the theme to offer them where it likes:
+`on`, `always`, `wait` (seconds), `light` (0 to 1; 0 leaves the brightness alone), `set({wait: 300})`, `start(true)` to see it at once, and `showing`.
+
+## Sounds
+
+`sounds` gives each sound a file of the theme (`ogg`, `wav` or `flac`), and `soundVolume`, from 0 to 1, how loud they are until the person changes it (0.5).
+
+    "sounds": {"notice": "sounds/notice.ogg", "click": "sounds/click.ogg", "open": "sounds/open.ogg"},
+    "soundVolume": 0.45
+
+The names NakarOS already plays take the place of ours, where ours would play and with the same rules: `notice`, `message`, `done`, `error`, `alarm`, `timer`, `step`
+and the ones of the mascot, `nako-…` (`base/sounds/`). Any other name is of the theme: its views play it with `nakar.sound.play("click")`.
+At night all of them are lower, as ours are. Keep them short and quiet, and never play one just because the pointer goes over something.
+
 ## Light and dark
 
 `dark` overrides any properties for night mode: `colors`, `wallpaper`, and `apps.colors`. Anything omitted stays the same. Without `dark`, the theme
@@ -421,35 +491,6 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `lines` (`kind`: `asked`, `said`, `wrong` or `note`, and `text`), `history`, `complete(text, (from, ways) => …)`, `open(line)` (in the real one; without a line, only that) and the signal `ended(code)`. What needs a whole screen or a password opens there by itself
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
 - `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
-## Cursor
-
-`cursor` is a folder of the theme with a pointer in the usual format of Linux: an `index.theme` and a folder `cursors/`.
-
-    "cursor": "cursor"
-
-The person wears it on choosing the theme, unless they had picked one other than ours, and with another theme the one from before comes back. They can change it whenever they want in Settings.
-In `index.theme`, `Name` is what they read there, and `Inherits=breeze_cursors` covers the shapes yours does not have.
-
-## Screensaver
-
-`saver` is a view at the theme root that fills every screen while nobody is at the computer: `"saver": "Saver.qml"`. It receives `nakar` and `main` (`true` on the first screen).
-
-It neither locks nor turns off anything. It comes up after two minutes and only while the person keeps the computer awake, since otherwise the screen soon turns off by itself; they can ask for it always.
-It does not come up over a video, a full-screen window or a recording, and goes away with any key, press or movement. Meanwhile the brightness does not go over 20 %.
-Everything still in it burns the screen: move what is there, and change it now and then. The settings are in `nakar.saver`, for the theme to offer them where it likes:
-`on`, `always`, `wait` (seconds), `light` (0 to 1; 0 leaves the brightness alone), `set({wait: 300})`, `start(true)` to see it at once, and `showing`.
-
-## Sounds
-
-`sounds` gives each sound a file of the theme (`ogg`, `wav` or `flac`), and `soundVolume`, from 0 to 1, how loud they are until the person changes it (0.5).
-
-    "sounds": {"notice": "sounds/notice.ogg", "click": "sounds/click.ogg", "open": "sounds/open.ogg"},
-    "soundVolume": 0.45
-
-The names NakarOS already plays take the place of ours, where ours would play and with the same rules: `notice`, `message`, `done`, `error`, `alarm`, `timer`, `step`
-and the ones of the mascot, `nako-…` (`base/sounds/`). Any other name is of the theme: its views play it with `nakar.sound.play("click")`.
-At night all of them are lower, as ours are. Keep them short and quiet, and never play one just because the pointer goes over something.
-
   apps away: `hide(id, true)` and `hidden`, the list of their IDs; it is the launcher that leaves them out. `nakar image color ICON` prints the main color of an icon, by its name or its file. For the
   dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting}` for each; `windows` contains
   entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
@@ -473,6 +514,8 @@ At night all of them are lower, as ours are. Keep them short and quiet, and neve
 - `nakar.agenda`: the person's events and the public holidays of their country, worked out without the Internet. `on(date)` gives the events of a day (`id`, `date` as `"2026-10-11"`, `time` as `"14:30"` or `""` for all day, `title`, `remind`: minutes before, -1 for never, `repeat`: `""`, `week`, `month` or `year`),
   and `events` all of them. `save(event)` adds or changes one and gives its `id` (`""` if something is missing), `remove(id)`; the reminders pop up by themselves. `holiday(date)` is the name of a holiday or `""`, `holidays(year, month)` those of a month (`{date, name}`; January is 0). The country is the one of the time zone: `place` (`"CO"`, or `""`),
   `local`, `countries` (`{code, name}`), `country` (what was chosen: `auto`, a code or `none`) and `choose(code)`. `key(date)` and `day(key)` go from a date to its text and back
+- `nakar.sound`: the sounds of the theme. `play(name)`; `play(name, 90)` for something that repeats while it moves, at most once every 90 ms. `present` (the theme brings some), `on` and `setOn(on)` (the person does not want
+  the ones of the interface; the notifications have their own switch), `volume` and `setVolume(v)`. If the theme has a menu for the sound, that is the place for them
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
 - `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`, `project`, `terminal`).
@@ -514,8 +557,6 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
 | `tray` | A list of icons for background apps | |
 
-- `nakar.sound`: the sounds of the theme. `play(name)`; `play(name, 90)` for something that repeats while it moves, at most once every 90 ms. `present` (the theme brings some), `on` and `setOn(on)` (the person does not want
-  the ones of the interface; the notifications have their own switch), `volume` and `setVolume(v)`. If the theme has a menu for the sound, that is the place for them
 ### Components and icons
 
 Views can use `import Nakar.Parts` and, for rounded designs, `import Nakar.Nacre`—the same components used by apps.

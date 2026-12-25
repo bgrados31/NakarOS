@@ -492,6 +492,7 @@ ShellRoot {
         function letter(path: string): void { mascot.bottles.openFile(path) }      // a .bottle file
         function send(json: string): void { mascot.bottles.send(JSON.parse(json), () => {}) }
         function prank(name: string): void { mascot.prank(name) }
+        function figure(id: string): string { return String(mascot.setFigure(id)) }       // which of the figures of the theme
         function status(): string { return JSON.stringify(mascot.snapshot()) }
     }
     IpcHandler {
