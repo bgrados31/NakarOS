@@ -314,6 +314,17 @@ Switching themes never requires modifying any app.
 
 Frames are rendered once and cached, so they have zero ongoing cost. Diagonal chamfers are not possible here: KWin only clips rounded corners.
 
+## Terminal
+
+`terminal` gives the person's terminal (Konsole) the colours of the theme. Without it, it has the ones of NakarOS. The windows already open keep theirs.
+
+    "terminal": {"background": "#0b0f14", "text": "#ece8e1", "cursor": "#ff4655", "image": "terminal/night.png", "strength": 0.3,
+                 "colors": ["#1f2326", "#ff4655", …]}
+
+`colors` are the sixteen of any terminal: black, red, green, yellow, blue, magenta, cyan and white, and then the same ones, brighter. `image` is a picture of the
+theme behind the text, cropped to fill the window, and `strength` how much of it is seen, from 0 to 1. If the person chose another
+profile for their terminal, or made one called «NakarOS», theirs stays.
+
 ## Light and dark
 
 `dark` overrides any properties for night mode: `colors`, `wallpaper`, and `apps.colors`. Anything omitted stays the same. Without `dark`, the theme

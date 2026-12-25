@@ -137,6 +137,11 @@ ShellRoot {
     onFrameChanged: reframe.restart()
     Timer { id: reframe; interval: 250; running: true; onTriggered: if (!theme.error) shape.running = true }
     Process { id: shape; command: [root.nakar.bin, "settings", "frame"]; stdinEnabled: true; onStarted: { write(root.frame + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }
+    // And the colours of the terminal
+    readonly property string terminalLook: JSON.stringify(theme.terminal)
+    onTerminalLookChanged: recolour.restart()
+    Timer { id: recolour; interval: 250; running: true; onTriggered: if (!theme.error) painter.running = true }
+    Process { id: painter; command: [root.nakar.bin, "desktop", "terminal-look"]; stdinEnabled: true; onStarted: { write(root.terminalLook + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }
     Prefs { id: prefs }
     Widgets { id: widgets; theme: theme; bin: root.nakar.bin }
     Scenery { id: scenery; theme: theme; prefs: prefs }

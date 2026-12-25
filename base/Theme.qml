@@ -118,6 +118,8 @@ Scope {
     readonly property var supports: Array.isArray(raw.supports) ? raw.supports : []
     function supportsPref(key) { return !source || supports.includes(key) }
     readonly property var widgets: entry ? [] : (data.widgets ?? [])
+    // The colours of the person's terminal, if the theme gives them: received by `nakar desktop terminal-look`
+    readonly property var terminal: raw.terminal ? Object.assign({}, raw.terminal, raw.terminal.image ? {image: String(asset(raw.terminal.image)).replace(/^file:\/\//, "")} : {}) : null
     // Who draws panels and notifications: the theme, if it says so or if its bar expands over windows; otherwise, or if something fails, the base
     readonly property bool ownPanels: Object.keys(fallen).length === 0 && (raw.panels !== undefined ? raw.panels !== false : (!!data.views?.bar && (layout("bar").reach ?? 0) > 0))
     readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
@@ -153,6 +155,9 @@ Scope {
                 || !px(v.border?.width, 0, 4) || !tint(v.border?.color) || !tint(v.border?.inactive) || !px(v.title?.height, 34, 56) || ![undefined, "center", "left"].includes(v.title?.align)
                 || !px(v.glass?.blur, 1, 15) || !px(v.glass?.noise, 0, 14) || !px(v.glass?.saturation, 0, 200)) return qsTr("The window shape is not valid")
         }
+        const term = t.terminal, hex = x => /^#[0-9a-f]{6}$/i.test(x)
+        if (term !== undefined && (![term.background, term.text, term.cursor ?? term.text].every(hex) || !Array.isArray(term.colors) || term.colors.length !== 16 || !term.colors.every(hex)
+            || !px(term.strength, 0, 1) || (term.image !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(term.image)))) return qsTr("The look of the terminal is not valid")
         for (const w of [t.wallpaper, t.dark?.wallpaper])
             if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
         for (const w of t.wallpapers ?? [])

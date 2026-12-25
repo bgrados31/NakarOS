@@ -106,7 +106,9 @@ fn called(name: &str) -> Option<String> {
         .find(|e| e.file_name().to_string_lossy().ends_with(&end))?;
     let edid = fs::read(card.path().join("edid")).ok()?;
     edid.get(54..126)?
-        .chunks_exact(18)
+        .as_chunks::<18>()
+        .0
+        .iter()
         .find(|d| d[..4] == [0, 0, 0, 0xFC])
         .map(|d| {
             String::from_utf8_lossy(&d[5..])
