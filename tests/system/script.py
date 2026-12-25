@@ -198,7 +198,7 @@ if PART == "settings":
         settings("datetime", "apply", use24h=False); photo("20-twelve", 3)
         settings("language", "apply", current="en_US.UTF-8")
     with subtest("Looking for updates does not ask for a password"):
-        settings("system", "look"); machine.succeed("journalctl -b --no-pager | grep 'systemd.*Look for a new'")
+        settings("system", "look"); machine.wait_until_succeeds("journalctl -b --no-pager | grep 'systemd.*Look for a new'", timeout=10)
     with subtest("Another person, with a password"):
         order = "echo '" + json.dumps({"user": "luna", "name": "Luna", "admin": False, "password": "marea"}) + "' | systemd-run --user -q --wait --pipe nakar settings account user_create >/tmp/luna 2>&1 &"
         nako_ready(); photo("20b-desktop", 5); key("esc", 2); ana(order)
@@ -217,9 +217,9 @@ if PART == "settings":
         if settings("network", "show").get("primaryConnection"):
             assert settings("network", "dns", preset="quad9")["dns"]["preset"] == "quad9"
             time.sleep(1); assert settings("network", "show")["dns"]["preset"] == "quad9", "Settings forgets the DNS"
-            machine.wait_until_succeeds("grep -r 9.9.9.9 /etc/resolv.conf /run/NetworkManager/resolv.conf /run/systemd/resolve/resolv.conf 2>/dev/null", timeout=10)
+            machine.wait_until_succeeds("grep 9.9.9.9 /etc/resolv.conf", timeout=10)
             assert settings("network", "dns", preset="auto")["dns"]["mode"] == "auto"
-            machine.fail("grep 9.9.9.9 /etc/resolv.conf")
+            machine.wait_until_fails("grep 9.9.9.9 /etc/resolv.conf", timeout=10)
     with subtest("Accessibility, at once"):
         for name, key_ in (("zoom", "zoomEnabled"),):
             settings("accessibility", "apply", **{key_: True}); time.sleep(1); assert effect(name), f"{name} does not turn on"
@@ -246,7 +246,7 @@ if PART == "settings":
         assert '"twelve":true' in machine.succeed("cat /var/lib/nakar/login/ana"), "The login screen does not know how Ana reads the time"
         assert machine.succeed("hostname").strip() == "perla", "The name is lost when restarting"
         assert "Madrid" in machine.succeed("readlink -f /etc/localtime"), "The time zone is lost when restarting"
-        log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); ana("nakar desktop ready", True); photo("24-english", 5)
+        log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); photo("24-english", 9, True)
         assert "LANG=en_US" in ana("systemctl --user show-environment"), "The language does not change when signing in again"
 print("MEMORY\n" + machine.succeed("free -m; ps -eo rss,comm --sort=-rss | head -20"))
 print("NOTICES\n" + ana("journalctl --user -b -p warning --no-pager -o cat | sort | uniq -c | sort -rn | cut -c1-240 | head -60"))

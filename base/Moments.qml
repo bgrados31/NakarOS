@@ -45,7 +45,7 @@ Scope {
         if (theme.held) theme.release()
         if (now === "leave" && !trying) nakar.system.session.go(what, true)
     }
-    function close() { if (theme.held) theme.release(); now = ""; what = ""; trying = false; over = false; ready = false }
+    function close() { if (theme.held) theme.release(); opening = false; now = ""; what = ""; trying = false; over = false; ready = false }
     function failed() {
         console.warn("Theme: could not draw the moment", now) // untranslated
         broken = Object.assign({}, broken, {[from + now]: true})
@@ -97,14 +97,15 @@ Scope {
     readonly property bool known: theme.source !== "" && prefs.known
     // The bar and the dock wait for it, so that they do not peek out first; but never for long
     property bool late: false
-    readonly property bool waiting: pending && !late
-    Timer { running: root.pending; interval: 2500; onTriggered: root.late = true }
+    property bool opening: false             // it has been asked for, but it is not painted yet
+    readonly property bool waiting: (pending || opening) && !late
+    Timer { running: root.pending || root.opening; interval: 2500; onTriggered: root.late = true }
     onKnownChanged: Qt.callLater(enter)      // the folder of the theme is known just before its contents
     function enter() {
         if (!pending || !known) return
         pending = false
         const again = mark.text() !== ""
-        mark.setText("1"); play(again ? "reload" : "enter")
+        mark.setText("1"); opening = play(again ? "reload" : "enter")
     }
     Timer { running: root.now !== "" && root.now !== "leave" && !root.theme.held; interval: root.theme.entry ? 2600 : 900; onTriggered: root.ready = true }
     // It never stays: the most each one can last
@@ -121,5 +122,5 @@ Scope {
         onLoaded: { try { root.off = JSON.parse(text()).off ?? {} } catch (e) { root.off = {} } known = true }
         onLoadFailed: { root.off = {}; known = true }
     }
-    function snapshot() { return {theme: named(theme.source), has: kinds.filter(k => has(k)), now, what, over, trying, ready, last} }
+    function snapshot() { return {theme: named(theme.source), has: kinds.filter(k => has(k)), now, what, over, trying, ready, last, late} }
 }

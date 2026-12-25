@@ -3,6 +3,7 @@
 now() { ipc moments status; }
 check "signing in, it says hello" '"last":"enter"' now
 no "and it goes away by itself" '"now":"enter"' now
+check "the bar and the dock waited for it, not for the clock" '"late":false' now
 [ -s "$XDG_RUNTIME_DIR/nakar-entered" ] && ok "only once per session" || ko "only once per session" "no mark"
 
 # Loading: the theme that arrives covers the change

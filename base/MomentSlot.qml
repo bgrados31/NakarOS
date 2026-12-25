@@ -20,6 +20,8 @@ PanelWindow {
         id: all
         anchors.fill: parent; color: root.moments.back; focus: true
         opacity: root.entering ? 1 : 0
+        // Its first picture is out: now the bar and the dock can come up behind
+        Connections { target: all.Window.window; enabled: root.main && root.moments.opening; function onFrameSwapped() { root.moments.opening = false } }
         Component.onCompleted: if (!root.entering) opacity = 1
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Keys.onPressed: ev => { ev.accepted = true; if (!ev.isAutoRepeat) root.moments.finish() }
