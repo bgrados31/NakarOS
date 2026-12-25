@@ -19,7 +19,7 @@ PanelWindow {
     readonly property bool tall: mode === "fall" && !soaked || mode === "rise" || mode === "drag" || mode === "spy" || h > strip - size * 2.6
     implicitHeight: tall ? (screen?.height ?? 1080) : strip
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "nakar-nako"
+    WlrLayershell.namespace: "dock"           // KWin slides and fades the ones it does not know, and it was seen twice when it got home: this one moves by itself
     WlrLayershell.keyboardFocus: brain.field ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // The mask only tracks the item's own position, not its parent's: that is why `solid` hangs off the window
     mask: Region { item: solid; Region { item: bubble.visible ? bubble : null } }
@@ -58,8 +58,8 @@ PanelWindow {
         rig.facing = goal > px ? 1 : -1; rig.pace = quick || Math.abs(goal - px) > 420 ? 2 : 1; mode = "walk"
     }
     function somewhere() { const x = clampX(Math.random() * width); return Math.abs(x - px) < 160 ? clampX(px + (px > width / 2 ? -1 : 1) * (200 + Math.random() * 300)) : x }
-    // Nearby, walking. Far away, sometimes under the sand
-    function wander(f) { const x = somewhere(); if (!brain.still && Math.abs(x - px) > 360 && Math.random() < .5) burrow(x, f); else walkTo(x, f) }
+    // Nearby, walking. Far away, sometimes under the sand, unless its theme would rather see it run (`without: ["burrow"]`)
+    function wander(f) { const x = somewhere(); if (!brain.still && Math.abs(x - px) > 360 && Math.random() < .5 && !(brain.own.without ?? []).includes("burrow")) burrow(x, f); else walkTo(x, f) }
     // Burrows in, the mound travels, and it pops out there. If the path is long, halfway through it pokes its eyes out to see where it is going
     property bool peeked: false
     function burrow(x, f) {
@@ -144,7 +144,7 @@ PanelWindow {
         // Comes to peek behind a window without touching the floor
         if (how === "spies") { h = 0; mode = "dig"; rig.buried = true; return hiding.start() }
         const feet = brain.nest?.feet
-        if (feet !== undefined && how !== "sand") { h = Math.max(0, feet - floorUp); if (h > 4) return drop(how === "umbrella"); h = 0; return Qt.callLater(finish) }
+        if (feet !== undefined && how !== "sand") { h = Math.max(0, feet - floorUp); if (h > 4) return drop(how === "umbrella"); h = 0; rig.facing = px > width / 2 ? -1 : 1; return Qt.callLater(finish) }
         // In the bar it is burrowing in: appears here once it is no longer visible there
         if (how === "sand") { h = 0; px = clampX(px + (Math.random() - .5) * Math.min(520, width * .4)); rig.buried = true; rig.haste = 1.15; mode = "dig"; return emerging.start() }
         h = height - size * .4

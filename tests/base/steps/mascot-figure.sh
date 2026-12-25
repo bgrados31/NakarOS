@@ -14,9 +14,10 @@ Rectangle {
     onLogChanged: console.log("PET", rig.figure, log)
 }
 X
-sets 'del(.moments)|.mascot={view:"Pet.qml",figures:[{id:"cat",name:"Cat"},{id:"owl",name:"Owl"}],without:["wave"],phrases:{call:["Meow?"]}}'; sleep .8
+sets 'del(.moments)|.mascot={view:"Pet.qml",figures:[{id:"cat",name:"Cat"},{id:"owl",name:"Owl"}],without:["wave","burrow"],phrases:{call:["Meow?"]}}'; sleep .8
 check "the theme brings two figures" '"view":true,"figure":"cat","name":"Cat"' ipc mascot status
 ipc mascot call; sleep 1.5; check "it goes out drawn by the theme" '"drawn":true' ipc mascot status; check "with its phrases" 'Meow' ipc mascot status; photo cat
+ipc mascot quiet; ipc mascot prank tracks; sleep 1; for _ in {1..30}; do [[ $(ipc mascot status) == *'"landed":true'* ]] && break; sleep .2; done; dug=; for _ in {1..8}; do ipc mascot prank tracks; sleep .5; [[ $(ipc mascot status) == *'"landed":false'* ]] && dug=1; done; check "asked not to, it never burrows: it walks" '^$' echo "$dug"
 ipc mascot figure owl >/dev/null; check "the person chooses the other" '"figure":"owl","name":"Owl"' ipc mascot status
 check "and it is remembered" 'owl' cat "$XDG_STATE_HOME/nakar/themes/probe.json"
 check "one that does not exist, no" 'false' ipc mascot figure dog; sleep .6; photo owl

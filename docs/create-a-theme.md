@@ -311,7 +311,7 @@ Nako, a little crab, lives in the bar and occasionally strolls across the deskto
 | `phrases` | Per-moment arrays that override the built-in lines. All moments and placeholders (`%1`) are listed in `base/Phrases.qml`. Jokes have two parts separated by `\|` |
 
 | `bubble` | Colours of its bubble on the desktop, if they are not those of the theme: `raised` (the paper), `text`, `muted`, `accent`, `onAccent`, in `#rrggbb` |
-| `without` | Things it does on its own that do not fit this theme: `wave`, `beach`, `fishing`, `treasure`, `castle`, `holidays`, `globe`… (`pranks` in `base/Mascot.qml`) |
+| `without` | Things it does on its own that do not fit this theme: `wave`, `beach`, `fishing`, `treasure`, `castle`, `holidays`, `globe`… (`pranks` in `base/Mascot.qml`); `burrow`, going far under the sand: it runs instead |
 | `view`, `figures` | Another figure instead of Nako: see [Another figure](#another-figure) |
 
 `phrases` are translated like the other texts of the theme (`languages/es.json`).
