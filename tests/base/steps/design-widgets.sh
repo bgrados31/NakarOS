@@ -11,6 +11,8 @@ Item {
     id: plate
     required property var nakar
     property var options: ({})
+    property point corner
+    onCornerChanged: console.info("corner", corner.x, corner.y)
     property Region hit: Region { width: plate.width * plate.nakar.theme.scaling(plate.QsWindow.window?.screen) / 2; height: 999 }
     Rectangle { width: parent.width; height: parent.height; color: "#00ff00" }
     MouseArea { width: parent.width; height: 20; acceptedButtons: Qt.RightButton; onClicked: plate.nakar.toggleLauncher() }
@@ -25,6 +27,7 @@ p = [(x, y) for y in range(h) for x in range(w) if all(abs(a - b) < 9 for a, b i
 print(*(min(a), max(a) + 1) if (a := [q[0] for q in p]) else (0, 0), *(min(b), max(b) + 1) if (b := [q[1] for q in p]) else (0, 0))' "$OUT/$1.png" "$2"; }
 # on half the width: 960 - 30 of the dock - 50 of its place - 100 wide
 check "the widget is half as big, and at half the distance" '^780 880 45 95$' where placed 00ff00
+check "and it knows where it is on the screen" 'corner 780 45$' grep -a "corner 780" "$OUT/shell.log"
 check "the scene is drawn over the wallpaper" '^300 360 300 340$' where placed ff00ff
 right 800 50; check "the widget uses the right button if it wants to" '^open$' ipc launcher status; ipc launcher toggle; sleep .3
 right 800 85; sleep .5; click 840 115; check "and otherwise its menu opens" '"editing":true,"selected":"theme:drawn/Plate"' ipc widgets status

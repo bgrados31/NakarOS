@@ -13,7 +13,7 @@ Item {
         target: "data"
         function load(): string { return `${data.s.load.present} ${data.s.load.cpu} ${data.s.load.memory} ${data.s.load.temperature}` }
         function watch(on: bool): void { data.s.load.watch("data", on) }
-        function about(): string { return `${data.s.about.user} ${data.s.about.kernel} ${data.nakar.versions.current} ${data.nakar.captureApi.folder}` }
+        function about(): string { return `${data.s.about.user} ${data.s.about.host} ${data.s.about.kernel} ${data.nakar.versions.current} ${data.nakar.captureApi.folder}` }
         function sound(id: string): string { const a = data.nakar.appSound; return `${a.playing(id)} ${a.volume(id)} ${a.muted(id)}` }
         function volume(id: string, v: real): void { data.nakar.appSound.setVolume(id, v) }
         function mute(id: string, on: bool): void { data.nakar.appSound.setMuted(id, on) }
@@ -26,7 +26,7 @@ echo '{"api":1,"name":"Data","icon":"grid","width":20,"height":20}' >"$HOME/data
 echo '{"api":1,"name":"Data","widgets":[{"use":"widgets/Data.qml","width":20,"height":20}]}' >"$HOME/data/theme.json"
 ipc theme set "$HOME/data" >/dev/null; check "the load" '^true 0.23 0.41 52$' ipc data load
 check "it is measured only while somebody watches" '"watching":\["data"\]' ipc panel status; ipc data watch false; check "and not after" '"watching":\[\]' ipc panel status
-check "who, on what, and where captures go" '^ana 7\.3\.1 0\.1\.1 /.*/Capturas$' ipc data about
+check "who, on what, and where captures go" '^ana nakar 7\.3\.1 0\.1\.1 /.*/Capturas$' ipc data about
 
 check "an app that plays something" '^true 0.45 false$' ipc data sound firefox; check "and one that does not" '^false 1 false$' ipc data sound org.nakar.files
 ipc data volume firefox .2; ipc data mute firefox true; check "its volume and its silence are only its own" '"volume":0.9,"muted":false.*"volume":0.2,"muted":true' ipc panel status

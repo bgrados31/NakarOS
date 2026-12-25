@@ -155,8 +155,10 @@ Item {
     Binding { target: root.service; property: "measuring"; value: root.load.watchers.length > 0 }
     readonly property QtObject about: QtObject {
         readonly property string user: Quickshell.env("USER") ?? ""
+        readonly property string host: hostFile.text().trim()
         readonly property string kernel: (/^[\d.]+/.exec(kernelFile.text()) ?? [""])[0]
     }
+    FileView { id: hostFile; path: "/proc/sys/kernel/hostname"; blockLoading: true; printErrors: false }
     FileView { id: kernelFile; path: "/proc/sys/kernel/osrelease"; blockLoading: true; printErrors: false }
 
     // ── handled by `nakar service` ──

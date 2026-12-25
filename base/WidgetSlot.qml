@@ -33,6 +33,9 @@ PanelWindow {
         bottom: root.px(root.edge + (root.place.dy ?? 0))
     }
     required property rect free                 // area left free by the bar and the dock
+    // where its top left corner is on the screen, for the widget that opens something beside itself
+    readonly property point corner: Qt.point(free.x + (hx === "right" ? free.width - width - margins.right : margins.left), free.y + (hy === "bottom" ? free.height - height - margins.bottom : margins.top))
+    onCornerChanged: loader.dress()
     // under the widget, which may have its own use for the right button
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onPressed: m => root.menu(root.use, m.x, m.y) }
     Loader {
@@ -53,6 +56,6 @@ PanelWindow {
         readonly property var now: root.place
         onLoaded: dress()
         onNowChanged: dress()
-        function dress() { if (item) { item.options = now.options ?? {}; if ("place" in item) item.place = now } }
+        function dress() { if (item) { item.options = now.options ?? {}; if ("place" in item) item.place = now; if ("corner" in item) item.corner = root.corner } }
     }
 }

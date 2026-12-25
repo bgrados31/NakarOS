@@ -195,7 +195,7 @@ Keep what a widget does in one file and how it looks in another. Any theme that 
 `Widget` receives `nakar`, `options`, and `place`, and the face receives the whole widget as `required property var w`: `w.text`, `w.save()`, `w.nakar`, `w.options`.
 `WidgetCard` provides a background styled with the theme's shape and colors (`c` holds the colors and `family` holds the font); a face can choose not to use it.
 If a widget needs keyboard input, declare `readonly property bool keys: true`. One with gaps declares `property Region hit` (in pixels of the screen): clicks outside it go to
-the wallpaper. The right button opens the menu to move or hide it, except over the parts of the widget that use that button themselves.
+the wallpaper. One that opens something beside itself declares `property point corner`: where its top left corner is on the screen. The right button opens the menu to move or hide it, except over the parts of the widget that use that button themselves.
 
 To restyle a widget from another source, declare it in `theme.json`. If your face fails to load, the widget's own face is used instead:
 
@@ -357,7 +357,7 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |
 | `load` (how busy it is) | `present`, `cpu`, `memory`, `temperature` (of the processor, in degrees; 0 if unknown) | `watch("my name", true)` starts measuring every two seconds, and `false` stops: only while it can be seen |
-| `about` | `user`, `kernel` | |
+| `about` | `user`, `host` (the name of the computer), `kernel` | |
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
 | `tray` | A list of icons for background apps | |
 

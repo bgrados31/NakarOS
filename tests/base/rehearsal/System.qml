@@ -53,7 +53,7 @@ Item {
     }
     property var tray: []
     readonly property QtObject load: QtObject { property bool present: true; property real cpu: .23; property real memory: .41; property int temperature: 52; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
-    readonly property QtObject about: QtObject { property string user: "ana"; property string kernel: "7.3.1" }
+    readonly property QtObject about: QtObject { property string user: "ana"; property string host: "nakar"; property string kernel: "7.3.1" }
     readonly property QtObject night: QtObject { property bool present: true; property bool on: false; property int temperature: 4500; property string from: ""; property string to: ""; function toggle() { on = !on } function set(t) { on = true; temperature = t } }
     readonly property QtObject awake: QtObject { property bool present: true; property bool on: false; function toggle() { on = !on } }
     readonly property QtObject clipboard: QtObject {
