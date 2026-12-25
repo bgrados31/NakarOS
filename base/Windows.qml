@@ -62,7 +62,7 @@ Scope {
         const batch = thumbQueue.slice()
         thumbQueue = []
         const living = list.map(w => w.uuid).filter(u => u).join(",")
-        thumbProc.command = [root.bin, "desktop", "thumbnails", "--max", "480", "--living", living].concat(batch)
+        thumbProc.command = [root.bin, "desktop", "thumbnails", "--max", "480", "--alive", living].concat(batch)
         thumbProc.running = true
     }
     Timer { id: thumbBatch; interval: 25; onTriggered: root.flushThumbs() }

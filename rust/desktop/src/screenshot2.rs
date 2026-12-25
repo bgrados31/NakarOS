@@ -237,9 +237,10 @@ pub fn capture_window_in(
     max_side: Option<u32>,
     destination: &Path,
 ) -> Result<Meta> {
-    let (mut img, scale, window_id) = capture_with_proxy(proxy, |p, fd| {
-        p.call("CaptureWindow", &(uuid, options(false, true, false), fd))
-    })?;
+    let mut how = options(false, true, false);
+    how.insert("include-shadow", Value::from(false)); // a thumbnail is the window, not the air around it
+    let (mut img, scale, window_id) =
+        capture_with_proxy(proxy, |p, fd| p.call("CaptureWindow", &(uuid, how, fd)))?;
     if let Some(limit) = max_side
         && limit > 0
         && (img.width() > limit || img.height() > limit)
