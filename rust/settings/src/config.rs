@@ -271,3 +271,17 @@ pub fn es_nixos() -> bool {
     }
     Path::new("/etc/NIXOS").exists()
 }
+
+/// An order that may need permission: the system can ask for the password. Without saying so, it refuses and nobody is asked.
+pub fn ask<B, R>(to: &zbus::blocking::Proxy, order: &str, what: &B) -> zbus::Result<R>
+where
+    B: serde::ser::Serialize + zbus::zvariant::DynamicType,
+    R: for<'d> zbus::zvariant::DynamicDeserialize<'d>,
+{
+    to.call_with_flags(
+        order,
+        zbus::proxy::MethodFlags::AllowInteractiveAuth.into(),
+        what,
+    )?
+    .ok_or(zbus::Error::InvalidReply)
+}

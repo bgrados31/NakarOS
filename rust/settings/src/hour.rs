@@ -176,7 +176,7 @@ pub fn datetime_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
                 "/org/freedesktop/timedate1",
                 "org.freedesktop.timedate1",
             )
-            .and_then(|p| p.call::<_, _, ()>("SetTimezone", &(tz, false)))
+            .and_then(|p| config::ask::<_, ()>(&p, "SetTimezone", &(tz, false)))
             .map_err(|_| failure("perm", t("Could not change time zone")))?;
         }
     }
@@ -191,7 +191,7 @@ pub fn datetime_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
             "/org/freedesktop/timedate1",
             "org.freedesktop.timedate1",
         )
-        .and_then(|p| p.call::<_, _, ()>("SetNTP", &(ntp, false)))
+        .and_then(|p| config::ask::<_, ()>(&p, "SetNTP", &(ntp, false)))
         .map_err(|_| failure("perm", t("Could not change automatic clock sync")))?;
     }
 

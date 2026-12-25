@@ -580,7 +580,7 @@ pub fn rename(opt: &V, system: Option<&Connection>) -> Result<V> {
         "/org/freedesktop/hostname1",
         "org.freedesktop.hostname1",
     )?;
-    p.call::<_, _, ()>("SetStaticHostname", &(name, true))
+    config::ask::<_, ()>(&p, "SetStaticHostname", &(name, true))
         .map_err(|_| failure("perm", t("Could not change computer name")))?;
     let mut data = read()?;
     data["ok"] = json!(true);

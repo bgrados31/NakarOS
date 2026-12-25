@@ -182,24 +182,22 @@ pub fn fingerprint_register(opt: &V, system: Option<&Connection>) -> Result<V> {
         "net.reactivated.Fprint.Device",
     )?;
     let user = user();
-    dev.call::<_, _, ()>("Claim", &(user.as_str(),))
+    config::ask::<_, ()>(&dev, "Claim", &(user.as_str(),))
         .map_err(|_| failure("perm", t("Could not claim fingerprint reader")))?;
     // The reader says how each touch went; the finger is learned when it says it is done
     let mut touches = dev.receive_signal("EnrollStatus")?;
-    let res = dev
-        .call::<_, _, ()>("EnrollStart", &(finger,))
-        .and_then(|()| {
-            for touch in &mut touches {
-                let (how, done): (String, bool) = touch.body().deserialize()?;
-                if how == "enroll-completed" {
-                    return Ok(());
-                }
-                if done {
-                    return Err(zbus::Error::Failure(how));
-                }
+    let res = config::ask::<_, ()>(&dev, "EnrollStart", &(finger,)).and_then(|()| {
+        for touch in &mut touches {
+            let (how, done): (String, bool) = touch.body().deserialize()?;
+            if how == "enroll-completed" {
+                return Ok(());
             }
-            Err(zbus::Error::InterfaceNotFound)
-        });
+            if done {
+                return Err(zbus::Error::Failure(how));
+            }
+        }
+        Err(zbus::Error::InterfaceNotFound)
+    });
     let _ = dev.call::<_, _, ()>("EnrollStop", &());
     let _ = dev.call::<_, _, ()>("Release", &());
     res.map_err(|_| failure("apply", t("Could not enroll fingerprint")))?;
@@ -226,8 +224,8 @@ pub fn fingerprint_delete(system: Option<&Connection>) -> Result<V> {
         "net.reactivated.Fprint.Device",
     )?;
     let user = user();
-    dev.call::<_, _, ()>("DeleteEnrolledFingers", &(user.as_str(),))
-        .or_else(|_| dev.call::<_, _, ()>("DeleteEnrolledFingers2", &()))
+    config::ask::<_, ()>(&dev, "DeleteEnrolledFingers", &(user.as_str(),))
+        .or_else(|_| config::ask::<_, ()>(&dev, "DeleteEnrolledFingers2", &()))
         .map_err(|_| failure("perm", t("Could not clear enrolled fingerprints")))?;
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
@@ -272,19 +270,18 @@ pub fn user_create(opt: &V, system: Option<&Connection>) -> Result<V> {
         "/org/freedesktop/Accounts",
         "org.freedesktop.Accounts",
     )?;
-    let path = mgr
-        .call::<_, _, OwnedObjectPath>("CreateUser", &(uname, fullname, admin))
+    let path = config::ask::<_, OwnedObjectPath>(&mgr, "CreateUser", &(uname, fullname, admin))
         .map_err(|_| failure("perm", t("Permission denied or user already exists")))?;
     // Without a password, nobody could sign in with it
     let hash = generate_hash_sha_512(password)?;
-    Proxy::new(
+    let new = Proxy::new(
         bus,
         "org.freedesktop.Accounts",
         path.as_str(),
         "org.freedesktop.Accounts.User",
-    )?
-    .call::<_, _, ()>("SetPassword", &(hash.as_str(), ""))
-    .map_err(|_| failure("perm", t("Permission denied while changing password")))?;
+    )?;
+    config::ask::<_, ()>(&new, "SetPassword", &(hash.as_str(), ""))
+        .map_err(|_| failure("perm", t("Permission denied while changing password")))?;
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
     Ok(data)
@@ -321,7 +318,7 @@ pub fn user_remove(opt: &V, system: Option<&Connection>) -> Result<V> {
         "/org/freedesktop/Accounts",
         "org.freedesktop.Accounts",
     )?;
-    mgr.call::<_, _, ()>("DeleteUser", &(uid, remove_files))
+    config::ask::<_, ()>(&mgr, "DeleteUser", &(uid, remove_files))
         .map_err(|_| failure("perm", t("Could not delete account")))?;
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
@@ -398,7 +395,7 @@ pub fn apply(opt: &V, system: Option<&Connection>) -> Result<V> {
                 "org.freedesktop.Accounts.User",
             )
         {
-            set_ok = p.call::<_, _, ()>("SetRealName", &(trimmed,)).is_ok();
+            set_ok = config::ask::<_, ()>(&p, "SetRealName", &(trimmed,)).is_ok();
         }
         if !set_ok {
             let body = json!({"name": trimmed});
@@ -429,7 +426,8 @@ pub fn apply(opt: &V, system: Option<&Connection>) -> Result<V> {
                     "org.freedesktop.Accounts.User",
                 )
             {
-                let _ = p.call::<_, _, ()>("SetIconFile", &(face.to_string_lossy().as_ref(),));
+                let _ =
+                    config::ask::<_, ()>(&p, "SetIconFile", &(face.to_string_lossy().as_ref(),));
             }
         }
     }
@@ -858,7 +856,7 @@ pub fn change_password(opt: &V, system: Option<&Connection>) -> Result<V> {
         "org.freedesktop.Accounts.User",
     )
     .map_err(|_| failure("perm", t("Could not reach AccountsService")))?;
-    p.call::<_, _, ()>("SetPassword", &(hash.as_str(), ""))
+    config::ask::<_, ()>(&p, "SetPassword", &(hash.as_str(), ""))
         .map_err(|_| failure("perm", t("Permission denied while changing password")))?;
 
     Ok(json!({"ok": true}))

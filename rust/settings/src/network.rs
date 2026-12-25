@@ -996,6 +996,11 @@ pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     reapply(bus, cpath);
 
     let mut data = read(Some(bus))?;
+    // For an instant there is no main connection to ask: what was just set is known
+    if mode == "manual" {
+        data["dns"] =
+            json!({"mode": mode, "preset": preset_of(mode, &servers), "servers": servers});
+    }
     data["ok"] = json!(true);
     Ok(data)
 }

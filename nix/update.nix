@@ -47,7 +47,7 @@ in {
   # Preparing a version changes nothing until reboot: admins do not have to enter their password
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, who) {
-      if (action.id == "org.freedesktop.systemd1.manage-units" && ["nakar-look.service", "nakar-update.service"].includes(action.lookup("unit")) &&
+      if (action.id == "org.freedesktop.systemd1.manage-units" && ["nakar-look.service", "nakar-update.service"].indexOf(action.lookup("unit")) >= 0 &&
           action.lookup("verb") == "start" && who.local && who.active && who.isInGroup("wheel"))
         return polkit.Result.YES;
     });

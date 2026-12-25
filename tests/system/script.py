@@ -69,6 +69,11 @@ def log_in():
     raise Exception("The session does not open")
 
 
+def nako_ready():
+    """The entry of the session is over and Nako has begun to show the desktop around: until then, and until it is closed, the keyboard is theirs."""
+    machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user show nakar-welcome -p Result -p ExecMainStatus -p ExecMainExitTimestampMonotonic' | grep -v '=0$' | grep Monotonic", timeout=30)
+
+
 # Three machines share the work: `keys` and `life` at the same time, and then `settings`. All must get in and end without a crash.
 start_all()
 with subtest("The login screen"):
@@ -87,7 +92,7 @@ with subtest("The desktop"):
 if PART == "keys":
     with subtest("Nako introduces itself once"):
         # The first time Nako shows the desktop around; once declined, it does not come back
-        machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user show nakar-welcome -p Result -p ExecMainStatus -p ExecMainExitTimestampMonotonic' | grep -v '=0$' | grep Monotonic", timeout=30); photo("03b-presentation", 5)
+        nako_ready(); photo("03b-presentation", 5)
         machine.fail("pgrep -f [a]pps.welcome"); machine.send_key("esc"); photo("03c-saltada", 4)
         ana("systemctl --user start nakar-welcome"); photo("03d-no-returns", 2, True)
     with subtest("The keys are ours"):
@@ -183,7 +188,7 @@ if PART == "settings":
         """An order of Settings, from a program opened in Ana's session like Settings is."""
         said = ana(f"echo {shlex.quote(json.dumps(what))} | systemd-run --user -q --wait --pipe nakar settings {area} {action}", True)
         answer = json.loads(said.strip().splitlines()[-1]) if said.strip() else {}
-        assert answer.get("ok") is not False and answer, f"{area} {action} {what}: {said}"
+        assert answer.get("ok") is not False and "error" not in answer and answer, f"{area} {action} {what}: {said}"
         return answer
     effect = lambda name: "true" in ana(f"busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s {name}")
     with subtest("The time zone and the name of the computer"):
@@ -192,18 +197,26 @@ if PART == "settings":
         settings("machine", "rename", hostname="perla"); assert machine.succeed("hostname").strip() == "perla"
         settings("datetime", "apply", use24h=False); photo("20-twelve", 3)
         settings("language", "apply", current="en_US.UTF-8")
+    with subtest("Looking for updates does not ask for a password"):
+        settings("system", "look"); machine.succeed("journalctl -b --no-pager | grep 'systemd.*Look for a new'")
     with subtest("Another person, with a password"):
         order = "echo '" + json.dumps({"user": "luna", "name": "Luna", "admin": False, "password": "marea"}) + "' | systemd-run --user -q --wait --pipe nakar settings account user_create >/tmp/luna 2>&1 &"
-        ana(order); photo("21-asks", 8)
+        nako_ready(); photo("20b-desktop", 5); key("esc", 2); ana(order)
+        machine.wait_until_succeeds("journalctl -b --no-pager | grep -q 'polkit-kde.*REQUEST'", timeout=15); photo("21-asks", 5)
         for _ in range(3):
             machine.send_chars("ana\n")
             if not machine.execute("timeout 6 sh -c 'until id luna; do sleep .3; done'")[0]: break
-        print("LUNA", machine.succeed("cat /tmp/luna; id luna"))
-        assert "luna" in ana("echo marea | su luna -c 'id -un'"), "Luna cannot sign in"
+        print("LUNA", machine.succeed("cat /tmp/luna")); machine.succeed("id luna")
+        # For real, on another console: name and password
+        here = machine.succeed("cat /sys/class/tty/tty0/active").strip().removeprefix("tty")
+        machine.succeed("chvt 6"); machine.wait_until_succeeds("pgrep -f '[a]getty.*tty6'", timeout=10); time.sleep(1)
+        machine.send_chars("luna\n"); time.sleep(1.5); machine.send_chars("marea\n")
+        machine.wait_until_succeeds("pgrep -u luna bash", timeout=15); machine.send_chars("exit\n"); machine.succeed(f"chvt {here}"); time.sleep(1)
     with subtest("The network asks where it is told"):
         print("NETWORK", ana("nmcli device; nmcli connection show --active"))
         if settings("network", "show").get("primaryConnection"):
             assert settings("network", "dns", preset="quad9")["dns"]["preset"] == "quad9"
+            time.sleep(1); assert settings("network", "show")["dns"]["preset"] == "quad9", "Settings forgets the DNS"
             machine.wait_until_succeeds("grep -r 9.9.9.9 /etc/resolv.conf /run/NetworkManager/resolv.conf /run/systemd/resolve/resolv.conf 2>/dev/null", timeout=10)
             assert settings("network", "dns", preset="auto")["dns"]["mode"] == "auto"
             machine.fail("grep 9.9.9.9 /etc/resolv.conf")
@@ -237,5 +250,7 @@ if PART == "settings":
 print("MEMORY\n" + machine.succeed("free -m; ps -eo rss,comm --sort=-rss | head -20"))
 print("NOTICES\n" + ana("journalctl --user -b -p warning --no-pager -o cat | sort | uniq -c | sort -rn | cut -c1-240 | head -60"))
 with subtest("Nothing crashed"):
+    # The permissions are written in JavaScript: a mistake there leaves everyone without them, and says so only here
+    machine.fail("journalctl -b --no-pager | grep 'Error evaluating admin rules'")
     print("CRASHES\n" + machine.execute("coredumpctl list --no-pager")[1])
     assert "SIG" not in machine.execute("coredumpctl list --no-pager")[1], "Some program crashed"

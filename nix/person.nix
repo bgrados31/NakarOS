@@ -15,10 +15,10 @@ in {
     ${lib.optionalString (zone != null) ''[ -L /etc/localtime ] || ln -sf ${lib.escapeShellArg "/etc/zoneinfo/${zone}"} /etc/localtime''}
     ${lib.optionalString (name != "") ''[ -s /etc/hostname ] || echo ${lib.escapeShellArg name} >/etc/hostname''}
   '';
-  # Whoever runs the computer does not type the password for this
+  # Whoever runs the computer does not type the password for this. polkit speaks an old JavaScript: no `includes`
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, who) {
-      if (["org.freedesktop.timedate1.set-timezone", "org.freedesktop.hostname1.set-static-hostname", "org.freedesktop.hostname1.set-hostname"].includes(action.id) &&
+      if (["org.freedesktop.timedate1.set-timezone", "org.freedesktop.hostname1.set-static-hostname", "org.freedesktop.hostname1.set-hostname"].indexOf(action.id) >= 0 &&
           who.local && who.active && who.isInGroup("wheel"))
         return polkit.Result.YES;
     });

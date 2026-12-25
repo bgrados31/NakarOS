@@ -436,7 +436,13 @@ fn live_mode(session: Option<Connection>, system: Option<Connection>) -> i32 {
                 // They wait for something out there: meanwhile, the rest of Settings has to answer
                 | ("bluetooth", "connect" | "disconnect" | "forget")
                 | ("network", "wifi_connect" | "wifi_scan" | "vpn_connect")
-                | ("account", "fingerprint_register" | "user_create")
+                // and these, for a password
+                | (
+                    "account",
+                    "apply" | "password" | "fingerprint_register" | "fingerprint_delete" | "user_create" | "user_remove"
+                )
+                | ("datetime", "apply")
+                | ("machine", "rename")
         );
         if is_slow {
             let flag = Arc::new(AtomicBool::new(false));

@@ -10,7 +10,7 @@ Singleton {
     property var chosen: ({})
     readonly property string usual: Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]ss|\s*t+$/g, "")
     readonly property bool twelve: chosen.use24h ? chosen.use24h === "false" : /a/i.test(usual)
-    readonly property string format: twelve === /a/i.test(usual) ? usual : twelve ? "h:mm AP" : "H:mm"    // untranslated
+    readonly property string format: twelve === /a/i.test(usual) ? usual : twelve ? (Qt.locale().name.startsWith("en") ? "h:mm AP" : "h:mm ap") : "H:mm"    // untranslated
     readonly property int firstDay: chosen.firstDayOfWeek ? Number(chosen.firstDayOfWeek) % 7 : Qt.locale().firstDayOfWeek      // 0 is Sunday
     function time(date) { return Qt.locale().toString(date, format) }
     function bare(date) { const h = date.getHours(); return (twelve ? h % 12 || 12 : h) + ":" + String(date.getMinutes()).padStart(2, "0") }
