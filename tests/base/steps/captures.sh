@@ -79,10 +79,15 @@ ipc panel open capture; sleep .6; photo panel-recording; key 1; sleep .3
 ipc capture pauseRecording; check "goes on" '"paused":false' ipc capture status
 key 125+42+19; check "the same keys finish it" '"kind":"video"' ipc capture status; sleep .3; photo recorded
 ipc capture dismiss
-key 125+42+19; check "Meta+Shift+R, an area" '"active":true,"mode":"record"' ipc capture status; key 3; check "2, a window" '"mode":"record-window"' ipc capture status
+key 125+42+19; check "Meta+Shift+R, an area" '"active":true,"mode":"record"' ipc capture status; sleep .4; key 3; check "2, a window" '"mode":"record-window"' ipc capture status
 key 5; check "4, back to photos" '"mode":"window"' ipc capture status; key 1
 sleep .3; key 125+42+19; check "again an area" '"active":true,"mode":"record"' ipc capture status; sleep .4
 drag 320 200 1080 620; sleep .3; photo picker-area-video; key 28; sleep .8
 check "Enter records it" '"recording":true' ipc capture status
 grep -q '|3[12][0-9],[12][0-9][0-9] 7[56][0-9]x4[12][0-9]|true|false|' "$HOME/recorded" && ok "only that area" || ko "only that area" "$(cat "$HOME/recorded")"
 ipc capture stopRecording; check "and it is saved" '"kind":"video"' ipc capture status
+# The sides can be dragged too, and the whole screen is framed
+ipc capture dismiss; ipc capture start zone; check "an area once more" '"active":true' ipc capture status; sleep .4
+drag 400 250 900 600; sleep .2; drag 900 420 1000 420; sleep .3; photo picker-side; key 28; sleep .8
+check "a side can be stretched" '"w":60[0-9],' ipc capture status
+ipc capture dismiss; ipc capture start screen; check "the whole screen" '"mode":"screen"' ipc capture status; photo picker-screen; key 1

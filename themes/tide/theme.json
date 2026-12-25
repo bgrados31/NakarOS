@@ -44,5 +44,5 @@
     "appearance.fontScale", "appearance.transparency", "appearance.animations", "appearance.level", "appearance.rotate",
     "notifications"
   ],
-  "views": {"bar": "Islands.qml", "dock": "Shore.qml", "launcher": "Finder.qml", "switcher": "Changer.qml", "overview": "Overview.qml"}
+  "views": {"bar": "Islands.qml", "dock": "Shore.qml", "launcher": "Finder.qml", "switcher": "Changer.qml", "overview": "Overview.qml", "capture": "Capture.qml"}
 }

@@ -13,6 +13,7 @@ PanelSheet 1.0 PanelSheet.qml
 Today 1.0 Today.qml
 Toggler 1.0 Toggler.qml
 Music 1.0 Music.qml
+Picker 1.0 Picker.qml
 PanelPage 1.0 PanelPage.qml
 Display 1.0 Display.qml
 Clipboard 1.0 Clipboard.qml
