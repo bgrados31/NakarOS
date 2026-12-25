@@ -13,6 +13,9 @@ add_library(org.nakar.window MODULE decoration.cpp)
 target_link_libraries(org.nakar.window PRIVATE Qt6::Gui KF6::CoreAddons KF6::ConfigCore KDecoration3::KDecoration)
 add_library(nakarwindows MODULE order.cpp)
 target_link_libraries(nakarwindows PRIVATE Qt6::Gui KF6::CoreAddons KWin::kwin)
-set_target_properties(org.nakar.window nakarwindows PROPERTIES PREFIX "")      # KDE looks them up by their exact name
+add_library(nakarlight MODULE light.cpp)
+target_link_libraries(nakarlight PRIVATE Qt6::Gui KF6::CoreAddons KF6::ConfigCore KWin::kwin)
+set_target_properties(org.nakar.window nakarwindows nakarlight PROPERTIES PREFIX "")      # KDE looks them up by their exact name
 install(TARGETS org.nakar.window LIBRARY DESTINATION lib/qt-6/plugins/org.kde.kdecoration3)
 install(TARGETS nakarwindows LIBRARY DESTINATION lib/qt-6/plugins/kwin/plugins)
+install(TARGETS nakarlight LIBRARY DESTINATION lib/qt-6/plugins/kwin/effects/plugins)

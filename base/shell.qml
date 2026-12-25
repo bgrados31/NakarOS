@@ -135,7 +135,9 @@ ShellRoot {
     Timer { id: settled; interval: 120; onTriggered: root.nakar.inserting = false }        // a moment for the app to take the keys
     Theme { id: theme }
     // Curve, border, shadow, and title bar of all windows
-    readonly property string frame: JSON.stringify(theme.windows)
+    // The light of the one in front rests when the computer saves or nobody is there, and when the person wants no motion
+    readonly property bool lit: !!theme.windows.glow || !!theme.windows.current || !!theme.windows.corners || Array.isArray(theme.windows.border?.color)
+    readonly property string frame: JSON.stringify(lit ? Object.assign({calm: device.quality !== "complete", still: effort.saving || effort.away || device.quality === "light" || !prefs.animations}, theme.windows) : theme.windows)
     onFrameChanged: reframe.restart()
     Timer { id: reframe; interval: 250; running: true; onTriggered: if (!theme.error) shape.running = true }
     Process { id: shape; command: [root.nakar.bin, "settings", "frame"]; stdinEnabled: true; onStarted: { write(root.frame + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }

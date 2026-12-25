@@ -26,7 +26,9 @@ struct Shape {
     QList<qreal> radius;         // top-left, top-right, bottom-right, bottom-left
     qreal height, shadow, edge, buttons;
     QColor color, off;      // of the edge; with no color, the usual nearly invisible one
+    QColor bar, barOff, ink;   // of the title bar; with no color, those of the program
     bool left;             // the title, next to the buttons
+    bool light;            // windows/light.cpp draws around it
     static Shape reads() {
         const auto g = KSharedConfig::openConfig(QStringLiteral("kwinrc"))->group(QStringLiteral("Nakar"));
         Shape f;
@@ -39,7 +41,11 @@ struct Shape {
         f.buttons = std::clamp(g.readEntry("Buttons", 10.0), 0.0, button / 2);
         f.color = QColor(g.readEntry("EdgeColor", QString()));
         f.off = QColor(g.readEntry("EdgeColorOff", QString()));
+        f.bar = QColor(g.readEntry("BarColor", QString()));
+        f.barOff = QColor(g.readEntry("BarColorOff", QString()));
+        f.ink = QColor(g.readEntry("BarText", QString()));
         f.left = g.readEntry("Title", QString()) == QLatin1String("left");
+        f.light = g.hasKey("Light");
         return f;
     }
     qreal greater() const { return *std::max_element(radius.begin(), radius.end()); }
@@ -82,9 +88,15 @@ public:
     explicit Frame(QObject *parent = nullptr, const QVariantList &args = {}) : Decoration(parent, args) {}
     bool init() override;
     void paint(QPainter *p, const QRectF &zone) override;
-    QColor background() const { return window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar); }
-    QColor foreground() const { return window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Foreground); }
+    QColor background() const {
+        const bool front = window()->isActive();
+        if (shape.bar.isValid()) return front || !shape.barOff.isValid() ? shape.bar : shape.barOff;
+        return window()->color(front ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
+    }
+    QColor foreground() const { return shape.bar.isValid() && shape.ink.isValid() ? shape.ink : window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Foreground); }
     bool withBar() const { return style() == Style::Titled && !window()->windowClass().contains(QLatin1String("org.nakar.")); }
+    // Whole pixels at any scale: half of one would leave a line between the bar and the window
+    qreal high() const { const qreal s = window()->scale(); return std::round(shape.height * s) / s; }
     Shape shape = Shape::reads();
 private:
     void measures();
@@ -156,6 +168,7 @@ bool Frame::init() {
     }
     connect(v, &DecoratedWindow::sizeChanged, this, &Frame::measures);
     connect(v, &DecoratedWindow::maximizedChanged, this, [this] { wears(); measures(); update(); });
+    connect(v, &DecoratedWindow::scaleChanged, this, [this] { wears(); measures(); });
     connect(v, &DecoratedWindow::activeChanged, this, [this] { wears(); update(); });
     connect(v, &DecoratedWindow::paletteChanged, this, [this] { wears(); update(); });
     connect(v, &DecoratedWindow::captionChanged, this, [this] { update(titleBar()); });
@@ -176,17 +189,18 @@ void Frame::wears() {
     const QColor its = window()->isActive() || !shape.off.isValid() ? shape.color : shape.off;
     const QColor ink = its.isValid() ? its : night ? QColor(255, 255, 255, 38) : QColor(7, 38, 47, 34);
     const BorderOutline edge = full || shape.edge <= 0 ? BorderOutline() : BorderOutline(shape.edge, ink, curve);
-    setBorders(QMarginsF(0, withBar() ? shape.height : 0, 0, 0));
+    setBorders(QMarginsF(0, withBar() ? high() : 0, 0, 0));
     setBorderRadius(curve);
     setBorderOutline(edge);
     setResizeOnlyBorders(full || !window()->isResizeable() ? QMarginsF() : QMarginsF(shore, shore, shore, shore));
-    setShadow(full || shape.shadow <= 0 ? nullptr : cast(shape.greater(), window()->isActive(), shape.shadow));
+    // Even without a shadow, the room of one: KWin only draws the light of the theme within it
+    setShadow(full || (shape.shadow <= 0 && !shape.light) ? nullptr : cast(shape.greater(), window()->isActive(), shape.shadow));
     setOpaque(full);
 }
 
 void Frame::measures() {
     if (!withBar()) return;
-    const qreal height = shape.height;
+    const qreal height = high();
     const qreal width = window()->width();
     setTitleBar(QRectF(0, 0, width, height));
     left->setPos(QPointF(margin, (height - button) / 2));
@@ -196,7 +210,7 @@ void Frame::measures() {
 
 void Frame::paint(QPainter *p, const QRectF &zone) {
     if (!withBar()) return;
-    const qreal height = shape.height;
+    const qreal height = high();
     const QRectF bar(0, 0, size().width(), height);
     if (!zone.intersects(bar)) return;
     // the top curve is drawn here: KWin only clips the content's

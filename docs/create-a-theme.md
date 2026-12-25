@@ -402,13 +402,23 @@ Switching themes never requires modifying any app.
 | Key | Value |
 |---|---|
 | `radius` | Corner curve from 0 to 40, or four numbers clockwise starting from top-left. Defaults to the theme's `radius`, capped at 20 |
-| `border` | `width` from 0 to 4; `color` for the active window and `inactive` for others: `#rrggbb` or `accent`, `line`, `text`, `muted` |
+| `border` | `width` from 0 to 4; `color` for the active window and `inactive` for others: `#rrggbb` or `accent`, `line`, `text`, `muted`. `color` can also be a list of 2 to 8: a gradient, that goes around once every `turn` seconds (1 to 600; without it, it stays) |
 | `shadow` | Shadow strength: 0 none, 1 normal, 2 double |
-| `title` | `height` from 34 to 56, and `align`, `center` or `left`. Applies only to apps without their own title bar |
+| `title` | `height` from 34 to 56, and `align`, `center` or `left`; `color`, `inactive` and `text`, its colors (`color` and `text` go together; without them, those of the program). Applies only to apps without their own title bar |
 | `buttons` | Corner radius for title bar button backgrounds, from 0 to 15 |
 | `glass` | How the screen blurs what is behind see-through windows and views: `blur` from 1 to 15, `noise` from 0 to 14, `saturation` from 0 to 200 (100, the colors as they are). Without it, as KWin does or as the person chose |
+| `glow` | Light around the active window: `range` from 1 to 50 and `colors`, from 1 to 8 `#rrggbb` or `#rrggbbaa`; `inactive`, the color of the other windows'. `inside` (`range` up to 80, `colors`), the one that falls inwards |
+| `current` | Energy that runs along the edge of the active window: `color`, `hot` (its core), `count` from 1 to 4, `length` (how much of the edge each one takes, 0.02 to 1), `swing` (how far it strays, 0 to 12) and `lap`, seconds per lap |
+| `corners` | The four corners of the active window, marked: `color`, `length`, `width` and `out`, the distance to the window |
 
-Frames are rendered once and cached, so they have zero ongoing cost. Diagonal chamfers are not possible here: KWin only clips rounded corners.
+    "border": {"width": 2, "color": ["#12324a", "#4fd8ff", "#12324a"], "turn": 9}, "glow": {"range": 22, "colors": ["#4fd8ff33"]},
+    "current": {"color": "#4fd8ff", "hot": "#ffffff", "count": 2, "length": 0.24, "swing": 5, "lap": 11}, "corners": {"color": "#e8f4f8", "out": 6}
+
+The gradient, `glow`, `current` and `corners` are drawn by the graphics card (`windows/light.cpp`), only in a band around the window in front, 60 times a second
+in `complete` quality and 30 in `balanced`. They hold still in `light`, without animations, on power saver or low battery, and when nobody is there; behind a
+full-screen window, nothing is drawn. When a window comes to the front, its frame is drawn from the corners. Maximized windows have none.
+
+Without them, frames are rendered once and cached, so they have zero ongoing cost. Diagonal chamfers are not possible here: KWin only clips rounded corners.
 
 ## Terminal
 

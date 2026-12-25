@@ -1,4 +1,4 @@
-# Window borders and ordering (windows/): two KWin modules built for the system's KWin version.
+# Window borders, their light, and ordering (windows/): three KWin modules built for the system's KWin version.
 { stdenv, cmake, ninja, kdePackages }:
 stdenv.mkDerivation {
   pname = "nakar-windows";

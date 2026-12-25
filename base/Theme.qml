@@ -37,7 +37,9 @@ Scope {
     readonly property var windows: {
         const w = Object.assign({}, raw.windows, night ? raw.dark?.windows : {}), paint = c => c && !c.startsWith("#") ? String(colors[c]).slice(0, 7) : c
         const out = Object.assign({}, w, {radius: w.radius ?? Math.min(radius, 20)})
-        if (w.border) out.border = {width: w.border.width, color: paint(w.border.color), inactive: paint(w.border.inactive)}
+        const several = Array.isArray(w.border?.color)
+        if (w.border) out.border = {width: w.border.width, color: several ? w.border.color.map(paint) : paint(w.border.color), inactive: paint(w.border.inactive), turn: w.border.turn}
+        if (w.title) out.title = Object.assign({}, w.title, {color: paint(w.title.color), inactive: paint(w.title.inactive), text: paint(w.title.text)})
         return out
     }
     readonly property string wallpaper: data.wallpaper ? asset(data.wallpaper) : ""
@@ -154,11 +156,15 @@ Scope {
             || n.view !== undefined && !/^[\w-]+\.qml$/.test(n.view) || !Array.isArray(n.figures ?? []) || Object.keys(n.bubble ?? {}).some(k => !["raised", "text", "muted", "accent", "onAccent"].includes(k) || !/^#[0-9a-f]{6}$/i.test(n.bubble[k])) || !Array.isArray(n.without ?? []) || (n.without ?? []).some(x => typeof x !== "string") || (n.figures ?? []).some(f => !/^[\w-]+$/.test(f?.id ?? "") || !f.name)
             || Object.values(n.phrases ?? {}).some(l => !Array.isArray(l) || !l.length || l.some(x => typeof x !== "string")))) return qsTr("Invalid mascot")
         const px = (v, a, b) => v === undefined || (typeof v === "number" && v >= a && v <= b), tint = v => v === undefined || ["accent", "line", "text", "muted"].includes(v) || /^#[0-9a-f]{6}$/i.test(v)
+        const veils = v => v === undefined || (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every(c => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)))
         for (const v of [t.windows ?? {}, t.dark?.windows ?? {}]) {
             const r = Array.isArray(v.radius) ? v.radius : [v.radius]
-            if (Object.keys(v).some(k => !["radius", "border", "shadow", "title", "buttons", "glass"].includes(k)) || ![1, 4].includes(r.length) || r.some(x => !px(x, 0, 40)) || !px(v.shadow, 0, 2) || !px(v.buttons, 0, 15)
-                || !px(v.border?.width, 0, 4) || !tint(v.border?.color) || !tint(v.border?.inactive) || !px(v.title?.height, 34, 56) || ![undefined, "center", "left"].includes(v.title?.align)
-                || !px(v.glass?.blur, 1, 15) || !px(v.glass?.noise, 0, 14) || !px(v.glass?.saturation, 0, 200)) return qsTr("The window shape is not valid")
+            if (Object.keys(v).some(k => !["radius", "border", "shadow", "title", "buttons", "glass", "glow", "current", "corners"].includes(k)) || ![1, 4].includes(r.length) || r.some(x => !px(x, 0, 40)) || !px(v.shadow, 0, 2) || !px(v.buttons, 0, 15)
+                || !px(v.border?.width, 0, 4) || (Array.isArray(v.border?.color) ? !v.border.color.every(tint) || v.border.color.length < 2 || v.border.color.length > 8 : !tint(v.border?.color)) || !tint(v.border?.inactive) || !px(v.border?.turn, 1, 600) || !px(v.title?.height, 34, 56) || !tint(v.title?.color) || !tint(v.title?.inactive) || !tint(v.title?.text) || !!v.title?.color !== !!v.title?.text || ![undefined, "center", "left"].includes(v.title?.align)
+                || !px(v.glass?.blur, 1, 15) || !px(v.glass?.noise, 0, 14) || !px(v.glass?.saturation, 0, 200)
+                || !px(v.glow?.range, 1, 50) || !veils(v.glow?.colors) || !veils(v.glow?.inactive && [v.glow.inactive]) || !px(v.glow?.inside?.range, 1, 80) || !veils(v.glow?.inside?.colors)
+                || v.current && (!v.current.color || !veils([v.current.color]) || !veils(v.current.hot && [v.current.hot]) || !px(v.current.count, 1, 4) || !px(v.current.length, .02, 1) || !px(v.current.swing, 0, 12) || !px(v.current.lap, 2, 600))
+                || v.corners && (!v.corners.color || !veils([v.corners.color]) || !px(v.corners.length, 2, 80) || !px(v.corners.width, .5, 6) || !px(v.corners.out, 0, 30))) return qsTr("The window shape is not valid")
         }
         const term = t.terminal, hex = x => /^#[0-9a-f]{6}$/i.test(x)
         if (term !== undefined && (![term.background, term.text, term.cursor ?? term.text].every(hex) || !Array.isArray(term.colors) || term.colors.length !== 16 || !term.colors.every(hex)
