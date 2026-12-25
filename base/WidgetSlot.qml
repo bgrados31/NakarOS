@@ -28,9 +28,10 @@ PanelWindow {
     anchors { left: root.hx !== "right"; right: root.hx === "right"; top: root.hy !== "bottom"; bottom: root.hy === "bottom" }
     margins {
         left: root.hx === "center" ? Math.round((root.free.width - root.width) / 2) + root.px(root.place.dx ?? 0) : root.px(root.edge + (root.place.dx ?? 0))
-        right: root.px(root.edge + (root.place.dx ?? 0))
+        // what is drawn starts at its top left corner: that is the one laid on whole pixels, whatever edge it hangs from
+        right: root.px(root.edge + (root.place.dx ?? 0) + root.place.width) - root.width
         top: root.hy === "center" ? Math.round((root.free.height - root.height) / 2) + root.px(root.place.dy ?? 0) : root.px(root.edge + (root.place.dy ?? 0))
-        bottom: root.px(root.edge + (root.place.dy ?? 0))
+        bottom: root.px(root.edge + (root.place.dy ?? 0) + root.place.height) - root.height
     }
     required property rect free                 // area left free by the bar and the dock
     // where its top left corner is on the screen, for the widget that opens something beside itself
