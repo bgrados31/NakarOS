@@ -169,6 +169,7 @@ Scope {
         else tasks.requestActivate(index)
     }
     function activate(row) { if (valid(row)) tasks.requestActivate(tasks.makeModelIndex(row)) }
+    function minimize(row) { if (valid(row) && !tasks.data(tasks.makeModelIndex(row), TM.AbstractTasksModel.IsMinimized)) tasks.requestToggleMinimized(tasks.makeModelIndex(row)) }
     function activateUuid(uuid) { const r = rowByUuid(uuid); if (r >= 0) activate(r) }
     function moveToDesktop(row, desktopId) {
         if (!valid(row) || !desktopId) return

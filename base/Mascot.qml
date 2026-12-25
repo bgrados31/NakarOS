@@ -497,12 +497,7 @@ Scope {
     }
     // ── trash: buries what gets thrown away. Purely visual: the file manager moved the file, and it is still in the trash ──
     property double lastBurial: 0
-    property string trash: ""
-    Process { running: true; command: ["sh", "-c", 'd="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"; umask 077; mkdir -p "$d" && printf %s "$d"']; stdout: StdioCollector { onStreamFinished: root.trash = text } }
-    LazyLoader {
-        active: root.enabled && root.cfg.tricks && !root.still && root.trash !== ""
-        Watch { folder: "file://" + root.trash; showDirs: true; onArrived: root.bury() }
-    }
+    Connections { target: root.nakar.trash; enabled: root.enabled && root.cfg.tricks && !root.still; function onThrown() { root.bury() } }
     function bury() {
         if (blocked || still || nakar.notices.quiet || level < 1 || speech || field || game || body?.busy || swept || Date.now() - lastBurial < 120000 || cfg.outings === "never" && !out || !clear && cfg.outings !== "always" && !standing) return
         lastBurial = Date.now(); lounging = false

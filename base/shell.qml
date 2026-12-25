@@ -16,6 +16,7 @@ ShellRoot {
         readonly property alias apps: apps
         readonly property alias clock: clock
         readonly property alias system: system
+        readonly property alias trash: trash                // count, folder, open, empty
         readonly property alias spareCard: device.spare  // there is a powerful graphics card programs can ask for
         readonly property alias quality: device.quality     // "complete", "balanced", or "light"
         readonly property alias effort: effort              // resting: hold decorative motion (saver, low battery, nobody there, covered)
@@ -126,6 +127,7 @@ ShellRoot {
     Desktops { id: desktops; windows: windows }
     Apps { id: apps; windows: windows; showRunning: !prefs.hasDesktopPrefs || !theme.supportsPref("dock.showRunning") || prefs.dock.showRunning }
     Finder { id: finder; nakar: root.nakar }
+    Bin { id: trash; bin: root.nakar.bin }
     Service { id: service }
     System { id: system; service: service }
     Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops }
