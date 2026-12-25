@@ -23,6 +23,9 @@ Item {
         function weigh(pid: int): bool { data.nakar.windows.weigh(); return data.nakar.windows.memory[pid] > 1e6 }
         function visit(id: string): bool { return data.nakar.apps.visit(id) }
         function used(id: string): string { data.nakar.apps.used(id); return JSON.stringify(data.nakar.apps.usage[id]) }
+        function keep(key: string, value: string): string { data.nakar.theme.keep(key, value); return JSON.stringify(data.nakar.theme.kept) }
+        function write(ch: string): bool { data.nakar.insertText(ch, true); return data.nakar.inserting && data.nakar.panel === "emojis" }
+        function writing(): bool { return data.nakar.inserting }
         function hide(id: string, on: bool): string { data.nakar.apps.hide(id, on); return JSON.stringify(data.nakar.apps.hidden) }
     }
 }
@@ -51,3 +54,7 @@ ipc data hide one true >/dev/null; check "an app can be put away" '^\["one","two
 check "it is remembered" '^\["one","two"\]$' cat "$XDG_CONFIG_HOME/nakar/hidden-apps.json"; check "and brought back" '^\["two"\]$' ipc data hide one false
 check "the color of an icon, by its file" '^#f[0-9a-f]\{5\}$' "${NAKAR_BIN:-nakar}" image color "$HOME/red.svg"
 check "an app without windows cannot be visited" "^false$" ipc data visit nobody; check "what is used is counted" '^\[1,[0-9]*\]$' ipc data used nobody
+ipc data keep favorites one >/dev/null; check "a theme remembers its things" '^{"favorites":"one","place":"two"}$' ipc data keep place two
+ipc theme set tide >/dev/null; sleep .5; check "in a file of its own" '"place":"two"' cat "$HOME/.local/state/nakar/themes/data.json"; ipc theme set "$HOME/data" >/dev/null
+check "and has them when it comes back" '^{"favorites":"one","place":"two","more":""}$' ipc data keep more ""
+ipc panel open emojis >/dev/null; check "a panel can stay open while it writes" "^true$" ipc data write "🙂"; check "until it is done" "^false$" ipc data writing

@@ -340,7 +340,8 @@ The user can set a custom image or video with `nakar background FILE` or from Ga
 
 A view declares `required property var nakar`. A `Widget` receives it automatically; a standalone widget also declares `required property var options`.
 
-- `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme, `scaling(screen)` when the theme declares `design` (1 otherwise)
+- `nakar.theme`: `colors`, `font`, `radius`, `night`, `supports`, `supportsPref(key)`, `asset("image.png")` for files inside the theme, `scaling(screen)` when the theme declares `design` (1 otherwise). What the theme has to remember
+  from one session to the next goes in `kept`: `keep("favorites", [...])` writes it and `kept.favorites` reads it; each theme has its own
 - `nakar.prefs`: live Settings preferences (`bar`, `dock`, `desktop`, `appearance`, `notifications`, `level`, `animations`, `fontScale`, `transparency`, `rotateEnabled`). In `theme.json`, `"supports": [...]` declares which preferences the theme honors so Settings hides unsupported ones
 - `nakar.windows`: `list` (each with `row`, `app`, `title`, `icon`, `active`, `minimized`, `waiting`, `uuid`, `pid`, `desktops`, `allDesktops`), `mru`, `toggle(row)`,
   `activate(row)`, `activateUuid(uuid)`, `minimize(row)`, `close(row)`, `closeUuid(uuid)`, `moveToDesktop(row, id)`, `arrange("left")` and other positions, `overview()`, `showDesktop()`, `activeTitle`, `activeIcon`.
@@ -370,6 +371,8 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
 - `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`).
   `nakar.show(name, page)` toggles it
+- `nakar.paste(id)` pastes something from the clipboard history where the person was, and `nakar.insertText("🙂")` writes a character there: the panel closes first.
+  With `insertText(character, true)` it stays open, and its window must let go of the keyboard while `nakar.inserting` is true
 - `nakar.quality`: `complete`, `balanced`, or `light`, depending on GPU capability. In `light`, disable effects and animations
 - `nakar.effort`: `resting` is true with the power saver, a low battery, nobody at the computer, or a full-screen window. Hold decorative motion meanwhile;
   `hidden(screen)` tells whether a window covers the whole wallpaper

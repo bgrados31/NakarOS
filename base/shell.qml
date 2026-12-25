@@ -104,16 +104,21 @@ ShellRoot {
         function capture(what, delaySec) { captureCtrl.start(what || "zone", delaySec) }
         function captureDirect(what) { captureCtrl.start(what || "screen", 0, true) }
         function paste(id) { system.clipboard.copy(id); panel = ""; Quickshell.execDetached([bin, "paste"]) }
-        function insertText(ch) {
-            if (!ch) return
-            panel = ""
-            Quickshell.execDetached(["sh", "-c", '"$1" desktop emojis use "$2" --copy >/dev/null 2>&1 && "$1" paste', "sh", bin, ch]) // untranslated
+        // Writes a character where the person was. The panel closes first; with `stay` it does not, and while `inserting` its window has to let go of the keyboard
+        property bool inserting: false
+        function insertText(ch, stay) {
+            if (!ch || inserting) return
+            const order = ["sh", "-c", '"$1" desktop emojis use "$2" --copy >/dev/null 2>&1 && "$1" paste', "sh", bin, ch] // untranslated
+            if (stay !== true) { panel = ""; Quickshell.execDetached(order); return }
+            inserting = true; typist.command = order; typist.running = true
         }
         // one of our apps, and where: launch("settings", "appearance")
         function launch(app, where) { launcherOpen = false; panel = ""; Quickshell.execDetached([bin, "app", app].concat(where ? [where] : [])) }
         readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
     }
 
+    Process { id: typist; onExited: settled.restart() }
+    Timer { id: settled; interval: 120; onTriggered: root.nakar.inserting = false }        // a moment for the app to take the keys
     Theme { id: theme }
     // Curve, border, shadow, and title bar of all windows
     readonly property string frame: JSON.stringify(theme.windows)

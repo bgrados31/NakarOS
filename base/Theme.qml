@@ -84,6 +84,17 @@ Scope {
         onLoadFailed: Qt.callLater(() => { if (turn + 1 < root.tongues.length) turn++ })
     }
 
+    // What the theme remembers from one session to the next: `kept.name`, and `keep("name", value)` to change it. Each theme has its own
+    property var kept: ({})
+    function keep(key, value) { if (!source) return; kept = Object.assign({}, kept, {[key]: value}); notebook.setText(JSON.stringify(kept) + "\n") }
+    FileView {
+        id: notebook
+        path: root.source ? (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/themes/" + root.source.split("/").pop() + ".json" : ""
+        blockLoading: true; printErrors: false; atomicWrites: true
+        onPathChanged: root.kept = {}
+        onLoaded: { try { root.kept = JSON.parse(text()) ?? {} } catch (e) { root.kept = {} } }
+    }
+
     // Drawn for a screen this wide (`design`): on any other, the bar and the dock keep their proportions. A portrait or square
     // screen does not go by its width, which would leave everything tiny, but by its shorter side
     readonly property int design: raw.design ?? 0
