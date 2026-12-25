@@ -110,7 +110,7 @@ Scope {
     readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
     // A theme that draws only some, in its view `panels` ("draws": ["control", "today", "notices"]): the base keeps drawing the others
     readonly property var draws: Object.keys(fallen).length === 0 && !entry && data.views?.panels ? raw.draws ?? [] : []
-    readonly property var canDraw: ["control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "notices"]
+    readonly property var canDraw: ["control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "notices", "alerts"]
     function viewFailed(slot) { fallen = Object.assign({}, fallen, {[slot]: true}) }
 
     function check(t) {
@@ -156,7 +156,7 @@ Scope {
         if (a.shape !== undefined && !["angular", "round"].includes(a.shape)) return qsTr("Invalid shape")
         if (a.mark !== undefined && !/^[MLHVCSQTAZ0-9 .,-]+$/i.test(a.mark)) return qsTr("Invalid emblem")
         if (t.panels !== undefined && typeof t.panels !== "boolean" && !(Array.isArray(t.panels) && t.panels.every(x => typeof x === "string"))) return qsTr("“panels” can only be true, false or a list of panels")
-        if (t.draws !== undefined && !(Array.isArray(t.draws) && t.draws.every(x => canDraw.includes(x)))) return qsTr("“draws” can only list panels and “notices”")
+        if (t.draws !== undefined && !(Array.isArray(t.draws) && t.draws.every(x => canDraw.includes(x)))) return qsTr("“draws” can only list panels, “notices” and “alerts”")
         if (!!t.views?.panels !== (t.draws ?? []).length > 0) return qsTr("The view “panels” and “draws” go together")
         if (t.design !== undefined && !(t.design >= 800 && t.design <= 7680)) return qsTr("Invalid design width")
         if (t.radius !== undefined && !(t.radius >= 0 && t.radius <= 40)) return qsTr("Invalid radius")

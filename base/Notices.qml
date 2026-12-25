@@ -13,6 +13,7 @@ Scope {
     property var windows: null
     property var desktops: null
     property var apps: null
+    property var quiets: []              // what the theme already tells in its own way: "battery"
     property var list: []                // newest to oldest: {id, app, appId, icon, title, body, image, time, urgent, actions, reply, sound, ms (how long it pops up; 0 until it is answered)}
     property var fresh: []               // currently popping up
     readonly property int count: list.length
@@ -109,6 +110,7 @@ Scope {
         return "notice"
     }
     function take(n) {
+        if (quiets.includes(n.hints?.["x-nakar-kind"])) return
         n.tracked = true
         const entry = DesktopEntries.heuristicLookup(n.desktopEntry || n.appName)
         const rule = appRuleFor(n, entry)

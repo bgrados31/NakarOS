@@ -10,14 +10,15 @@ Item {
     // Any state from a test: `ipc fake set battery.level 0.12`, `ipc fake set sound.micBusy true`
     IpcHandler {
         target: "fake"
-        function set(what: string, value: string): void { const [part, name] = what.split("."); root[part][name] = JSON.parse(value) }
+        function set(what: string, value: string): void { const [part, name] = what.split("."); if (name) root[part][name] = JSON.parse(value); else root[part] = JSON.parse(value) }
     }
     function did(...a) { log = log.concat([a.join(" ")]) }
     readonly property QtObject sound: QtObject {
         property bool present: true; property real volume: .62; property bool muted: false
         function setVolume(v) { muted = false; volume = Math.max(0, Math.min(1, v)) }
         function toggleMute() { muted = !muted }
-        property bool micPresent: true; property real micVolume: .8; property bool micMuted: false; property bool micBusy: false
+        property bool micPresent: true; property real micVolume: .8; property bool micMuted: false; property var micApps: []; property bool micBusy: micApps.length > 0
+        property QtObject voices: QtObject { property bool mine: false; property var others: []; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
         function setMic(v) { micVolume = v } function toggleMic() { micMuted = !micMuted }
         property int out: 1
         readonly property var outputs: [{id: 1, name: "Altavoces", current: out === 1}, {id: 2, name: "Auriculares de Ana", current: out === 2}]
@@ -64,6 +65,8 @@ Item {
     }
     property var tray: []
     readonly property QtObject load: QtObject { property bool present: true; property real cpu: .23; property real memory: .41; property int temperature: 52; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
+    property var warnings: ({})
+    readonly property QtObject locks: QtObject { property bool present: true; property bool caps: false; property bool num: false; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
     readonly property QtObject about: QtObject { property string user: "ana"; property string host: "nakar"; property string kernel: "7.3.1" }
     readonly property QtObject night: QtObject { property bool present: true; property bool on: false; property int temperature: 4500; property string from: ""; property string to: ""; function toggle() { on = !on } function set(t) { on = true; temperature = t } }
     readonly property QtObject awake: QtObject { property bool present: true; property bool on: false; function toggle() { on = !on } }

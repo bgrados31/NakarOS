@@ -41,6 +41,10 @@ Scope {
     Topic { name: "care" }
     property bool networking: false     // the address and the shared network are read only while somebody looks at them
     Topic { name: "network"; wanted: root.networking }
+    property bool warning: false        // the heat and the disks, only if somebody is going to say it
+    Topic { name: "warnings"; wanted: root.warning }
+    property bool locking: false        // Caps Lock and Num Lock
+    Topic { name: "locks"; wanted: root.locking }
     property bool measuring: false      // the load is measured only while somebody looks at it
     Topic { name: "load"; wanted: root.measuring }
     Socket {

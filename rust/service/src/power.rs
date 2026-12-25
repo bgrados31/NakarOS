@@ -2,6 +2,7 @@
 //! - Idle via Wayland (`ext-idle-notify-v1`): dim brightness, turn off screen (`org_kde_kwin_dpms`), and suspend (logind).
 //! - Low battery via UPower: single notification at 20 % and 10 %; at 4 %, notification and suspend half a minute later.
 //! - If PowerDevil (Plasma) is running, it takes over: nothing is done here.
+//! - Caps Lock and Num Lock, that KWin tells (`org_kde_kwin_keystate`), for whoever wants to show them.
 //! - Automatic reload via inotify on `~/.config/nakar/power.json` without periodic polling.
 use super::*;
 use inotify::{Inotify, WatchMask};
@@ -22,6 +23,7 @@ use wayland_protocols_plasma::dpms::client::{
     org_kde_kwin_dpms::{self, OrgKdeKwinDpms},
     org_kde_kwin_dpms_manager::OrgKdeKwinDpmsManager,
 };
+use wayland_protocols_plasma::keystate::client::org_kde_kwin_keystate::{self, OrgKdeKwinKeystate};
 use zbus::zvariant::Value;
 
 const UPOWER: &str = "org.freedesktop.UPower";
@@ -176,13 +178,15 @@ fn plasma_sends(session: Option<&Connection>) -> bool {
     })
 }
 
-fn notify(session: Option<&Connection>, title: &str, body: &str, urgent: bool) {
+/// `kind`: what it is about, for a theme that already tells it in its own way.
+fn notify(session: Option<&Connection>, title: &str, body: &str, urgent: bool, kind: &str) {
     let Some(bus) = session else { return };
     let Ok(p) = Proxy::new(bus, NOTIFS, "/org/freedesktop/Notifications", NOTIFS) else {
         return;
     };
     let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
     hints.insert("urgency", Value::U8(if urgent { 2 } else { 1 }));
+    hints.insert("x-nakar-kind", Value::from(kind));
     let _ = p.call::<_, _, u32>(
         "Notify",
         &(
@@ -234,6 +238,9 @@ struct IdleState {
     dimmed_prev: Option<f64>,
     screen_is_off: bool,
     cfg: Arc<Mutex<(EnergyCfg, bool)>>,
+    /// Caps Lock and Num Lock, as KWin says they are
+    locks: [bool; 2],
+    keys: Option<OrgKdeKwinKeystate>,
 }
 
 impl IdleState {
@@ -335,6 +342,11 @@ impl Dispatch<wl_registry::WlRegistry, ()> for IdleState {
                 "org_kde_kwin_dpms_manager" if state.dpms_mgr.is_none() => {
                     state.dpms_mgr = Some(reg.bind(name, version.min(1), qh, ()));
                 }
+                "org_kde_kwin_keystate" if state.keys.is_none() => {
+                    let keys: OrgKdeKwinKeystate = reg.bind(name, version.min(1), qh, ());
+                    keys.fetchStates();
+                    state.keys = Some(keys);
+                }
                 "wl_output" => {
                     let out: WlOutput = reg.bind(name, version.min(2), qh, ());
                     if let Some(mgr) = &state.dpms_mgr {
@@ -404,6 +416,28 @@ impl Dispatch<OrgKdeKwinDpms, ()> for IdleState {
     }
 }
 
+impl Dispatch<OrgKdeKwinKeystate, ()> for IdleState {
+    fn event(
+        state: &mut Self,
+        _: &OrgKdeKwinKeystate,
+        ev: org_kde_kwin_keystate::Event,
+        _: &(),
+        _: &WlConnection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let org_kde_kwin_keystate::Event::StateChanged { key, state: now } = ev
+            && let Some(lock) = state.locks.get_mut(key as usize)
+        {
+            *lock = now == org_kde_kwin_keystate::State::Locked as u32;
+            let [caps, num] = state.locks;
+            state
+                .app
+                .locks
+                .publish(json!({"present": true, "caps": caps, "num": num}));
+        }
+    }
+}
+
 impl Dispatch<ExtIdleNotificationV1, IdleKind> for IdleState {
     fn event(
         state: &mut Self,
@@ -470,6 +504,7 @@ fn suspend_exhausted(app: Arc<Service>, cfg: Arc<Mutex<(EnergyCfg, bool)>>) {
         nakar_language::t("Battery critically low"),
         nakar_language::t("Your computer will sleep in a few seconds. Plug in the charger."),
         true,
+        "suspending",
     );
     thread::spawn(move || {
         let (lock, grace) = {
@@ -529,6 +564,7 @@ fn evaluate_battery(
             nakar_language::t("Very low battery"),
             nakar_language::t("Less than 10% battery remaining. Plug in the charger."),
             true,
+            "battery",
         );
     } else if next == 1 && notices {
         notify(
@@ -536,6 +572,7 @@ fn evaluate_battery(
             nakar_language::t("Low battery"),
             nakar_language::t("Less than 20% battery remaining."),
             false,
+            "battery",
         );
     }
 }
@@ -649,6 +686,8 @@ pub(super) fn start(app: Arc<Service>, notices: bool) {
             dimmed_prev: None,
             screen_is_off: false,
             cfg: cfg_wl,
+            locks: [false; 2],
+            keys: None,
         };
         conn.display().get_registry(&qh, ());
         let _ = queue.roundtrip(&mut state);

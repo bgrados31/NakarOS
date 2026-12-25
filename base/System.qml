@@ -20,7 +20,10 @@ Item {
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio)
     readonly property var playing: nodes.filter(n => n.isStream && n.isSink)
-    PwObjectTracker { objects: [root.sink, root.source].concat(root.playing).filter(n => n) }
+    readonly property var recording: nodes.filter(n => n.isStream && !n.isSink)
+    // Discord and other web apps call their sound «WEBRTC VoiceEngine»: then, the name of the program
+    function appName(n) { const p = n.properties ?? {}, name = p["application.name"] || p["application.process.binary"] || ""; return /^webrtc/i.test(name) && p["application.process.binary"] || name }
+    PwObjectTracker { objects: [root.sink, root.source].concat(root.playing, root.recording).filter(n => n) }
     function nodeName(n) { return n.description || n.nickname || n.name }
     function level(n, v) { if (n?.audio) { n.audio.muted = false; n.audio.volume = Math.max(0, Math.min(1, v)) } }
     readonly property QtObject sound: QtObject {
@@ -32,7 +35,10 @@ Item {
         readonly property bool micPresent: !!root.source?.audio
         readonly property real micVolume: root.source?.audio?.volume ?? 0
         readonly property bool micMuted: root.source?.audio?.muted ?? false
-        readonly property bool micBusy: root.nodes.some(n => n.isStream && !n.isSink)      // some app is listening
+        // The apps that listen: neither what records the speakers nor what only measures how loud it is
+        readonly property var micApps: [...new Set(root.recording.filter(n => String(n.properties?.["stream.capture.sink"]) !== "true" && String(n.properties?.["stream.monitor"]) !== "true").map(root.appName).filter(a => a))]
+        readonly property bool micBusy: micApps.length > 0
+        readonly property alias voices: voices         // who is talking, while a view watches: mine, others, watch(who, on)
         function setMic(v) { root.level(root.source, v) }
         function toggleMic() { if (micPresent) root.source.audio.muted = !root.source.audio.muted }
         readonly property var outputs: root.nodes.filter(n => n.isSink && !n.isStream).map(n => ({id: n.id, name: root.nodeName(n), current: n === root.sink}))
@@ -44,6 +50,7 @@ Item {
         function setStream(id, v) { root.level(root.playing.find(n => n.id === id), v) }
         function muteStream(id, on) { const n = root.playing.find(n => n.id === id); if (n?.audio) n.audio.muted = on }
     }
+    Voices { id: voices; sound: root.sound; source: root.source; playing: root.playing; named: root.appName }
     readonly property QtObject brightness: QtObject {
         readonly property var data: root.service.state.brightness ?? ({})
         readonly property bool present: data.present === true
@@ -212,6 +219,17 @@ Item {
         function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
     }
     Binding { target: root.service; property: "measuring"; value: root.load.watchers.length > 0 }
+    // What is worth warning about: `hot` (degrees; 0, it is not) and `disks` running out of space ({path, free, size, level: 10 or 5}). While somebody watches
+    readonly property var warnings: service.state.warnings ?? ({})
+    readonly property QtObject locks: QtObject {
+        readonly property var data: root.service.state.locks ?? ({})
+        readonly property bool present: data.present === true
+        readonly property bool caps: data.caps === true
+        readonly property bool num: data.num === true
+        property var watchers: []
+        function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
+    }
+    Binding { target: root.service; property: "locking"; value: root.locks.watchers.length > 0 }
     readonly property QtObject about: QtObject {
         readonly property string user: Quickshell.env("USER") ?? ""
         readonly property string host: hostFile.text().trim()

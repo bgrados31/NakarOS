@@ -6229,7 +6229,7 @@
   "": "Fechas",
   "installer": "Fechas"
  },
- "“draws” can only list panels and “notices”": "«draws» solo puede listar paneles y «notices»",
+ "“draws” can only list panels, “notices” and “alerts”": "«draws» solo puede llevar paneles, «notices» y «alerts»",
  "The view “panels” and “draws” go together": "La vista «panels» y «draws» van juntas",
  "Copied to the clipboard": "Copiado al portapapeles",
  "Couldn't do that": "No se pudo"

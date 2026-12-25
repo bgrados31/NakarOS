@@ -120,15 +120,13 @@ fn memory(info: &str) -> f64 {
     }
 }
 /// The sensor of the processor: its number changes from one start to the next, and asking all of them could wake a sleeping card.
-fn sensor(root: &Path) -> Option<PathBuf> {
+pub(super) fn sensor(root: &Path) -> Option<PathBuf> {
     let named = |dir: &str, file: &str, names: &[&str]| {
         fs::read_dir(root.join(dir))
             .ok()?
             .flatten()
             .map(|e| e.path())
-            .find(|p| {
-                fs::read_to_string(p.join(file)).is_ok_and(|n| names.contains(&n.trim()))
-            })
+            .find(|p| fs::read_to_string(p.join(file)).is_ok_and(|n| names.contains(&n.trim())))
     };
     named(
         "sys/class/hwmon",
@@ -155,7 +153,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nakar-load-{}", std::process::id()));
         for (file, text) in [
             ("proc/stat", "cpu  100 0 100 800 0 0 0 0 50 0\ncpu0 1 1\n"),
-            ("proc/meminfo", "MemTotal: 1000 kB\nMemFree: 1 kB\nMemAvailable: 250 kB\n"),
+            (
+                "proc/meminfo",
+                "MemTotal: 1000 kB\nMemFree: 1 kB\nMemAvailable: 250 kB\n",
+            ),
             ("sys/class/hwmon/hwmon0/name", "amdgpu\n"),
             ("sys/class/hwmon/hwmon0/temp1_input", "90000\n"),
             ("sys/class/hwmon/hwmon3/name", "k10temp\n"),

@@ -64,7 +64,7 @@ To share it with everyone, see [The gallery](gallery.md).
 | `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
 | `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`, `panels`, `scene`: a `.qml` file at the theme root. `scene` is what the theme draws over the wallpaper and under everything else (an entrance, snow): it fills the screen, takes no clicks, and should keep nothing visible while it has nothing to show |
 | `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
-| `draws` | With the view `panels`: the ones it draws, such as `["control", "today", "notices"]`. The base draws the others |
+| `draws` | With the view `panels`: the ones it draws, such as `["control", "today", "notices"]`. The base draws the others. `"alerts"` also asks for the ones of the computer, see [Alerts](#alerts-of-the-computer) |
 | `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
 | `wallpaperId` | Optional: the `id` of the one in `wallpapers` that is there until the person picks another. It is how a theme starts with a video; `wallpaper` is still the image shown in the lists of themes |
@@ -162,6 +162,23 @@ The base keeps drawing the others. That view is loaded once and is not inside an
 its panels, or when `nakar.notices.fresh` has something if it draws `"notices"`. Its window closes with a click outside and with Escape, and takes the keyboard only while
 it is open (`WlrLayershell.keyboardFocus`). `nakar.panelPage` says which page was asked for (`wifi`, `bluetooth`, `sound`, `display`), and the theme may have
 pages of its own. If the view fails, the base draws everything again.
+
+### Alerts of the computer
+
+With `"alerts"` in `draws`, NakarOS tells the theme what happens to the computer, one thing at a time, and stops showing its own battery notices. The view draws
+`nakar.alerts.current` while it is not `null`:
+
+| Key | What it is |
+|---|---|
+| `id`, `kind` | A new number for each one, and what happened: `plugged`, `unplugged`, `full`, `low`, `lower`, `critical`, `device`, `deviceGone`, `deviceLow`, `offline`, `online`, `output`, `drive`, `driveSafe`, `driveGone`, `drivePulled`, `hot`, `disk` |
+| `tone` | `good`, `info`, `warn` or `urgent` |
+| `level` | From 0 to 1, for a gauge; -1 if it has none |
+| `name` | The device, the network, the drive or the output, when there is one |
+| `opens`, `stays` | Whether a click leads somewhere, and whether it waits for the person instead of leaving by itself |
+
+Depending on the kind it also has `left` (seconds of battery), `stops`, `degrees`, `path`, `free`, `size`, `almost` or `wired`. The words are the theme's. `nakar.alerts.act()` is the click,
+`dismiss()` moves on to the next one, and `lasts` is how many milliseconds each stays. Nothing is announced of how things already were when the session starts or the computer
+wakes up.
 
 You do not need to rebuild the panel contents. `import Nakar.Panels` provides `Control`, `Today`, `Session`, `Clipboard`, `Emojis`, `CapturePanel`, `Background`, `WindowPanel`, `Letter`, `Nook`, and
 `NoticeCard`—the exact same panels used by the base—ready to drop into your theme's chrome. See `base/PanelsSlot.qml` for a short usage example.
@@ -361,7 +378,8 @@ Always check `present`: not every computer has every device. Levels range from 0
 
 | Component | Read | Actions |
 |---|---|---|
-| `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)`, `muteStream(id, on)` |
+| `sound` | `present`, `volume`, `muted`, `micPresent`, `micVolume`, `micMuted`, `micBusy`, `micApps` (the names of those listening), `outputs`, `inputs`, `streams` | `setVolume(v)`, `toggleMute()`, `setMic(v)`, `toggleMic()`, `pickOutput(id)`, `pickInput(id)`, `setStream(id, v)`, `muteStream(id, on)` |
+| `sound.voices` (who talks in a call) | `mine`, `others` (ids of `streams`). For an app, `nakar.appSound.talking(id)` | `watch("my name", true)`, and `false` when it cannot be seen. It only listens while an app already uses the microphone |
 | `brightness` | `present`, `level` | `set(v)` |
 | `battery` | `present`, `level`, `charging` (plugged in), `filling` (and gaining charge, not held at its limit), `left` (seconds; 0 if unknown), `health` (against a new one; -1 if unknown), `cycles` (-1 if unknown), `canLimit`, `limit` (the percentage it stops charging at), `once` (to the top this time only), `stops` (where it stops now) | `setLimit(percent)`, `setOnce(on)` |
 | `power` | `present`, `profile` (`saver`, `balanced`, `performance`), `options`, `auto` (`on`, and the profile for `ac` and for `battery`) | `set(profile)`, `setAuto(on)`, `setFor("battery", profile)` |
@@ -374,6 +392,8 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `awake` (keep awake) | `present`, `on` | `toggle()` |
 | `clipboard` | `present`, `entries` (`id`, `kind`, `preview`, `thumb`, `starred`, `ts`, `size`) | `copy(id)`, `star(id, on)`, `remove(id)`, `clear()` |
 | `load` (how busy it is) | `present`, `cpu`, `memory`, `temperature` (of the processor, in degrees; 0 if unknown) | `watch("my name", true)` starts measuring every two seconds, and `false` stops: only while it can be seen |
+| `locks` (of the keyboard) | `present`, `caps`, `num` | `watch("my name", true)`, and `false` stops |
+| `warnings` | `hot` (degrees; 0, it is not), `disks` running out of space (`path`, `free`, `size`, `level`: 10 or 5). Only while the theme draws `"alerts"` | |
 | `about` | `user`, `host` (the name of the computer), `kernel` | |
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
 | `tray` | A list of icons for background apps | |

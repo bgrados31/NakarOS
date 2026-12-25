@@ -22,6 +22,7 @@ Scope {
     function playing(id) { return mine(id).length > 0 }
     function volume(id) { return chosen[id]?.volume ?? mine(id)[0]?.volume ?? 1 }
     function muted(id) { return chosen[id]?.muted ?? mine(id).some(s => s.muted) }
+    function talking(id) { const others = sound.voices?.others ?? []; return others.length > 0 && mine(id).some(s => others.includes(s.id)) }      // somebody, in a call of it
     function keep(id, what) { chosen = Object.assign({}, chosen, {[id]: Object.assign({}, chosen[id], what)}) }
     function setVolume(id, v) { keep(id, {volume: Math.max(0, Math.min(1, v)), muted: false}); for (const s of mine(id)) dress(id, s) }
     function setMuted(id, on) { keep(id, {muted: on}); for (const s of mine(id)) dress(id, s) }

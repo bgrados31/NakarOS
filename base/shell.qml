@@ -22,6 +22,7 @@ ShellRoot {
         readonly property alias effort: effort              // resting: hold decorative motion (saver, low battery, nobody there, covered)
         readonly property alias notices: notices            // notices: list, fresh, dismiss, act…
         readonly property alias alarms: alarms              // Clock's items: upcoming, timers, reminders
+        readonly property alias alerts: alerts              // what happens to the computer, for a theme that announces it itself
         readonly property alias agenda: agenda              // events with reminders, and public holidays
         readonly property alias sky: sky                    // current weather: now, icon, word, find, choose
         readonly property alias orders: orders              // run natural-language requests: ask(text, cb)
@@ -131,11 +132,12 @@ ShellRoot {
     Apps { id: apps; windows: windows; showRunning: !prefs.hasDesktopPrefs || !theme.supportsPref("dock.showRunning") || prefs.dock.showRunning }
     Finder { id: finder; nakar: root.nakar }
     Bin { id: trash; bin: root.nakar.bin }
-    Service { id: service }
+    Service { id: service; warning: alerts.wanted }
     System { id: system; service: service }
     AppSound { id: appSound; sound: system.sound; apps: apps }
-    Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops; apps: apps }
+    Notices { id: notices; active: !theme.entry; prefs: prefs; clock: clock; windows: windows; desktops: desktops; apps: apps; quiets: alerts.wanted ? ["battery"] : [] }
     Alarms { id: alarms; notices: notices; clock: clock; bin: root.nakar.bin }
+    Alerts { id: alerts; system: system; clock: clock; bin: root.nakar.bin; wanted: theme.draws.includes("alerts") }
     Agenda { id: agenda; notices: notices; clock: clock; onOpenRequested: if (root.nakar.panel !== "today") root.nakar.show("today", "calendar") }
     Mode { id: mode; clock: clock }
     Effort { id: effort; system: system; windows: windows; desktops: desktops }
@@ -275,6 +277,13 @@ ShellRoot {
         function status(): string {
             return JSON.stringify({name: theme.name, error: theme.error, fallen: Object.keys(theme.fallen), panels: theme.ownPanels ? "theme" : "base", accent: theme.colors.accent, revision: theme.revision})
         }
+    }
+    IpcHandler {
+        target: "alerts"
+        function status(): string { return JSON.stringify(alerts.status()) }
+        function drive(event: string): void { alerts.drive(JSON.parse(event)) }
+        function act(): void { alerts.act() }
+        function dismiss(): void { alerts.dismiss() }
     }
     IpcHandler {
         target: "agenda"

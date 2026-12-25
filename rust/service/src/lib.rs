@@ -8,6 +8,7 @@ mod load;
 mod network;
 mod notifications;
 mod power;
+mod warnings;
 use serde_json::{Value as Json, json};
 use std::{
     env, fmt, fs,
@@ -69,6 +70,8 @@ struct Service {
     awake: Topic,
     sess: Topic,
     load: load::Load,
+    warnings: warnings::Warnings,
+    locks: Topic,
     care: care::Care,
     curtain: curtain::Curtain,
     backlight: brightness::Controller,
@@ -120,6 +123,9 @@ impl Service {
                 if name == "load" {
                     self.load.wake();
                 }
+                if name == "warnings" {
+                    self.warnings.wake();
+                }
                 return match name {
                     "network" => &self.net,
                     "nightlight" => &self.light,
@@ -128,6 +134,8 @@ impl Service {
                     "awake" => &self.awake,
                     "session" => &self.sess,
                     "load" => &self.load.topic,
+                    "warnings" => &self.warnings.topic,
+                    "locks" => &self.locks,
                     "care" => &self.care.topic,
                     "leaving" => &self.curtain.topic,
                     _ => return Ok(()),
@@ -233,6 +241,8 @@ fn run(without_notices: bool) -> Result<()> {
         awake,
         sess,
         load: Default::default(),
+        warnings: Default::default(),
+        locks: Default::default(),
         care: Default::default(),
         curtain: Default::default(),
         backlight,
