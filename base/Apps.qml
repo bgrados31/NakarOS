@@ -25,6 +25,16 @@ Item {
         onFileChanged: reload()
         onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) root.pinnedIds = l.filter(x => typeof x === "string") } catch (e) { console.warn("Pinned: file cannot be read") } }
     }
+    // Put away by the person, for a launcher that lets them: it keeps them out of its list, and shows them on request
+    property var hidden: []
+    function hide(id, on) { hidden = hidden.filter(h => h !== id).concat(on ? [id] : []); away.setText(JSON.stringify(hidden)) }
+    FileView {
+        id: away
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/nakar/hidden-apps.json"
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) root.hidden = l.filter(x => typeof x === "string") } catch (e) { console.warn("Hidden apps: file cannot be read") } }
+    }
     FileView {
         id: uses
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/uses.json"

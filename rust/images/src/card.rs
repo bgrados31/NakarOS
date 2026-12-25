@@ -154,7 +154,7 @@ fn list_scenes(folder: &Path) -> Vec<PathBuf> {
 
 // ---- Icon lookup (original order + $XDG_DATA_DIRS/icons and pixmaps) ----
 
-fn search_icon(name: &str) -> Option<PathBuf> {
+pub(crate) fn search_icon(name: &str) -> Option<PathBuf> {
     let direct = Path::new(name);
     if direct.is_file() {
         return Some(direct.to_path_buf());
@@ -352,7 +352,7 @@ fn icon_range(path: &Path) -> u32 {
 fn load_icon(path: &Path, size: usize) -> Option<Vec<[f32; 4]>> {
     let s_path = path.to_string_lossy().to_ascii_lowercase();
     let (rgba, w, h) = if s_path.ends_with(".svg") || s_path.ends_with(".svgz") {
-        renderizar_svg(path, size as u32)?
+        render_svg(path, size as u32)?
     } else {
         let img = crate::open_image(path, false)?.to_rgba8();
         let w = img.width() as usize;
@@ -397,7 +397,7 @@ fn load_icon(path: &Path, size: usize) -> Option<Vec<[f32; 4]>> {
     Some(out)
 }
 
-fn renderizar_svg(path: &Path, size: u32) -> Option<(Vec<u8>, usize, usize)> {
+pub(crate) fn render_svg(path: &Path, size: u32) -> Option<(Vec<u8>, usize, usize)> {
     let data = fs::read(path).ok()?;
     let opt = resvg::usvg::Options::default();
     let tree = resvg::usvg::Tree::from_data(&data, &opt).ok()?;

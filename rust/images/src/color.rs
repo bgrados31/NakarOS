@@ -1,4 +1,4 @@
-//! Primary color of an icon (`nakar image color ICON.png`).
+//! Primary color of an icon (`nakar image color ICON`): a picture, an `.svg` or the name of one of the icon theme.
 //!
 //! Reproduces `icon-color.py`:
 //! - Exact Pillow bicubic resize to 48x48 (premultiplied RGBA, 22-bit fixed-point
@@ -16,14 +16,29 @@ const DESTINATION: u32 = 48;
 pub fn main(args: &[String]) -> i32 {
     let result = args
         .first()
-        .and_then(|p| calculate_color(Path::new(p)))
+        .and_then(|p| {
+            let path = Path::new(p);
+            if path.is_file() {
+                calculate_color(path)
+            } else {
+                calculate_color(&crate::card::search_icon(p)?)
+            }
+        })
         .unwrap_or_default();
     println!("{result}");
     0
 }
 
 pub(crate) fn calculate_color(path: &Path) -> Option<String> {
-    let img = crate::open_image(path, false)?.to_rgba8();
+    let drawn = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg") || e.eq_ignore_ascii_case("svgz"));
+    let img = if drawn {
+        let (px, w, h) = crate::card::render_svg(path, 64)?;
+        RgbaImage::from_raw(w as u32, h as u32, px)?
+    } else {
+        crate::open_image(path, false)?.to_rgba8()
+    };
     if img.width() == 0 || img.height() == 0 {
         return None;
     }
