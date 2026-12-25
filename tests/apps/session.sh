@@ -63,7 +63,7 @@ drag() { python3 "$REPO/tests/apps/control.py" drag "$@"; }
 size() { sed -i "s/^size=.*/size=${1/x/,}/" "$HOME/.config/kwinrulesrc"; busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure; sleep .4; }
 probe() { quickshell ipc --pid $Q call qa "$@" 2>&1; }
 start() {
-    if [ -n "$ORIGINAL" ]; then MEDIA_FILE="${1:-}" AUDIO_FILE="${1:-}" quickshell -p "$ORIGINAL" >>"$OUT/app.log" 2>&1 & Q=$!
+    if [ -n "$ORIGINAL" ]; then MEDIA_FILE="${1:-}" AUDIO_FILE="${1:-}" DOCS_FILE="${1:-}" PACK_FILE="${1:-}" PACK_CREATE="" ARSENAL_DIR="${1:-$HOME}" quickshell -p "$ORIGINAL" >>"$OUT/app.log" 2>&1 & Q=$!
     else "$NAKAR_BIN" app "$APP" ${1:+"$1"} >>"$OUT/app.log" 2>&1 & Q=$!; fi
     for i in $(seq 60); do quickshell ipc --pid $Q show >/dev/null 2>&1 && return; kill -0 $Q 2>/dev/null || break; sleep .1; done; echo 'The application did not start'
 }

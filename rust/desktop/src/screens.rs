@@ -25,6 +25,8 @@ const MOST_TOTAL: u64 = 80 << 20;
 const MOST_SIDE: u32 = 4096;
 /// Seconds the desktop can wait for the screen to finish
 const MOST_HOLD: f64 = 4.0;
+/// Pictures needed before this many seconds are loaded before anything is seen
+const FIRST_INSTANT: f64 = 0.02;
 /// A layer that is still empty
 const NOTHING: &str = "nothing";
 const PLACE: &str = "/var/lib/nakar/screens";
@@ -391,6 +393,9 @@ const PLYMOUTH_THEME: &str = concat!(
 const PLYMOUTH_DAEMON: &str = "[Daemon]\nShowDelay=0\nDeviceTimeout=8\nTheme=nakaros-theme\n";
 
 /// Our words in Plymouth's language: only numbers leave the description.
+///
+/// Decoding every picture before showing any would leave the screen black for seconds on a slow computer: those of the first instant go
+/// first, and the rest arrive one by one, in the order they are needed, with the scene already in sight.
 fn script(kind: &str, s: &Scene) -> String {
     let mut o = String::new();
     let k = kind;
@@ -406,7 +411,9 @@ fn script(kind: &str, s: &Scene) -> String {
         "  Window.SetBackgroundTopColor({0:.4}, {1:.4}, {2:.4}); Window.SetBackgroundBottomColor({0:.4}, {1:.4}, {2:.4});",
         c[0], c[1], c[2]
     );
-    let _ = writeln!(o, "  pick = nk_pick({picks});");
+    let _ = writeln!(o, "  global.nk_picked = nk_pick({picks});");
+    // When each picture is needed, and how it is loaded
+    let mut queue: Vec<(f64, String)> = Vec::new();
     let mut n = 0;
     for (i, l) in s.layers.iter().enumerate() {
         let frames = if l.many == Many::Frames {
@@ -416,7 +423,7 @@ fn script(kind: &str, s: &Scene) -> String {
         };
         let _ = writeln!(
             o,
-            "  l.cover = {}; l.x = {:.4}; l.y = {:.4}; l.at = {:.3}; l.until = {:.3}; l.fade = {:.3}; l.play = {:.3}; l.repeat = {}; l.zoom = {:.3}; l.count = {frames}; l.z = {}; l.shown = -1;",
+            "  l.cover = {}; l.x = {:.4}; l.y = {:.4}; l.at = {:.3}; l.until = {:.3}; l.fade = {:.3}; l.play = {:.3}; l.repeat = {}; l.zoom = {:.3}; l.count = {frames}; l.z = {}; global.nk_layer[{i}] = nk_ready(l); l = NULL;",
             u8::from(l.cover),
             l.x,
             l.y,
@@ -428,24 +435,39 @@ fn script(kind: &str, s: &Scene) -> String {
             l.zoom,
             100 + i
         );
-        for j in 0..l.images.len() {
-            if l.many == Many::Frames || l.images.len() == 1 {
-                let at = if l.many == Many::Frames { j } else { 0 };
-                let _ = writeln!(
-                    o,
-                    "  l.image[{at}] = nk_fit(Image(\"{kind}-{n}.png\"), l.cover);"
-                );
-            } else {
-                let _ = writeln!(
-                    o,
-                    "  if (pick == {j}) l.image[0] = nk_fit(Image(\"{kind}-{n}.png\"), l.cover);"
+        if l.many == Many::Pick && l.images.len() > 1 {
+            let mut one = String::new();
+            for j in 0..l.images.len() {
+                let _ = write!(
+                    one,
+                    "if (global.nk_picked == {j}) nk_put({i}, 0, \"{kind}-{}.png\"); ",
+                    n + j
                 );
             }
-            n += 1;
+            queue.push((l.at, one));
+        } else {
+            for j in 0..l.images.len() {
+                queue.push((
+                    l.at + l.play * j as f64 / frames as f64,
+                    format!("nk_put({i}, {j}, \"{kind}-{}.png\"); ", n + j),
+                ));
+            }
         }
-        let _ = writeln!(o, "  global.nk_layer[{i}] = nk_ready(l); l = NULL;");
+        n += l.images.len();
     }
-    let _ = writeln!(o, "  global.nk_count = {};\n}}", s.layers.len());
+    queue.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let first = queue.iter().filter(|q| q.0 < FIRST_INSTANT).count();
+    let _ = writeln!(
+        o,
+        "  global.nk_count = {}; global.nk_images = {}; global.nk_loaded = 0;\n  while (global.nk_loaded < {first}) {{ nk_{k}_image(global.nk_loaded); global.nk_loaded++; }}\n}}",
+        s.layers.len(),
+        queue.len()
+    );
+    let _ = writeln!(o, "fun nk_{k}_image(n) {{");
+    for (q, (_, load)) in queue.iter().enumerate() {
+        let _ = writeln!(o, "  if (n == {q}) {{ {load}return; }}");
+    }
+    o.push_str("}\n");
     o
 }
 
@@ -556,7 +578,10 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
         let has = u8::from(scenes.iter().any(|s| s.0 == kind));
         let _ = writeln!(text, "nk_has_{kind} = {has};");
         if has == 0 {
-            let _ = writeln!(text, "fun nk_{kind}_load() {{ }}");
+            let _ = writeln!(
+                text,
+                "fun nk_{kind}_load() {{ }}\nfun nk_{kind}_image(n) {{ }}"
+            );
         }
     }
     text.push_str(COMMON);
@@ -682,6 +707,12 @@ mod tests {
         assert!(
             s.starts_with("# ours") && s.contains("nk_pick(2)") && s.contains("nk_has_off = 1")
         );
+        // What is seen first is loaded first; the rest, with the scene already in sight
+        assert!(s.contains("while (global.nk_loaded < 1)"));
+        assert!(s.contains("if (n == 0) { nk_put(0, 0, \"boot-0.png\"); return; }"));
+        assert!(s.contains(
+            "if (n == 1) { if (global.nk_picked == 0) nk_put(1, 0, \"boot-1.png\"); if (global.nk_picked == 1) nk_put(1, 0, \"boot-2.png\"); return; }"
+        ));
         assert!(
             fs::read_to_string(place.join("plymouthd.conf"))
                 .unwrap()

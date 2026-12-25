@@ -8,22 +8,25 @@ fun nk_fit(image, cover) {
     if (cover) k = Math.Max(Window.GetWidth() / image.GetWidth(), Window.GetHeight() / image.GetHeight());
     return image.Scale(Math.Int(image.GetWidth() * k + 0.5), Math.Int(image.GetHeight() * k + 0.5));
 }
-fun nk_ready(l) {
+fun nk_ready(l) { l.got = 0; l.shown = -1; l.sprite = Sprite(); l.sprite.SetOpacity(0); return l; }
+# One picture of a layer, just read
+fun nk_put(layer, n, file) {
+    l = global.nk_layer[layer]; image = nk_fit(Image(file), l.cover);
     # What arrives large and settles: its sizes, already made
-    if (l.zoom != 1 && l.count == 1 && l.image[0].GetWidth() > 0) {
-        whole = l.image[0]; l.count = 8; l.repeat = 0;
-        for (i = 0; i < 8; i++) { r = 1 - i / 7; z = 1 + (l.zoom - 1) * r * r; l.image[i] = whole.Scale(Math.Max(1, whole.GetWidth() * z), Math.Max(1, whole.GetHeight() * z)); }
-    }
-    l.sprite = Sprite(); l.sprite.SetOpacity(0);
-    return l;
+    if (l.zoom != 1 && l.count == 1 && image.GetWidth() > 0) {
+        l.repeat = 0;
+        for (i = 0; i < 8; i++) { r = 1 - i / 7; z = 1 + (l.zoom - 1) * r * r; l.image[i] = image.Scale(Math.Max(1, image.GetWidth() * z), Math.Max(1, image.GetHeight() * z)); }
+        l.count = 8; l.got = 8;
+    } else { l.image[n] = image; l.got = n + 1; }
 }
 fun nk_draw(l, t) {
-    if (t < l.at || (l.until > 0 && t >= l.until)) { l.sprite.SetOpacity(0); return; }
+    if (l.got == 0 || t < l.at || (l.until > 0 && t >= l.until)) { l.sprite.SetOpacity(0); return; }
     u = t - l.at; n = 0;
     if (l.count > 1) {
         n = Math.Int(u / l.play * l.count);
         if (l.repeat) n = n % l.count;
         if (n >= l.count) n = l.count - 1;
+        if (n >= l.got) n = l.got - 1;          # still on its way: the one before
     }
     if (n != l.shown) {
         l.shown = n; image = l.image[n]; l.sprite.SetImage(image);
@@ -31,13 +34,20 @@ fun nk_draw(l, t) {
     }
     if (l.fade > 0) l.sprite.SetOpacity(nk_in(u / l.fade)); else l.sprite.SetOpacity(1);
 }
-nk_mode = Plymouth.GetMode(); nk_count = 0; nk_asking = 0; nk_frame = 0;
+nk_mode = Plymouth.GetMode(); nk_count = 0; nk_asking = 0; nk_frame = 0; nk_images = 0; nk_loaded = 0; nk_clock = 0; nk_began = -1;
 if (nk_mode == "shutdown" || nk_mode == "reboot") { if (nk_has_off) nk_off_load(); }
 else if (nk_mode == "boot") { if (nk_has_boot) nk_boot_load(); }
+# The time that has really passed: a slow computer skips pictures instead of leaving the scene half done when the desktop arrives
+fun nk_time(time, amount) { if (global.nk_began < 0) global.nk_began = time; global.nk_clock = time - global.nk_began; }
 fun nk_refresh() {
     global.nk_frame++;
+    if (global.nk_loaded < global.nk_images) {
+        if (global.nk_mode == "boot") nk_boot_image(global.nk_loaded); else nk_off_image(global.nk_loaded);
+        global.nk_loaded++;
+    }
     if (global.nk_asking) return;
-    for (i = 0; i < global.nk_count; i++) nk_draw(global.nk_layer[i], global.nk_frame / 50);
+    t = global.nk_frame / 50; if (global.nk_clock > t) t = global.nk_clock;
+    for (i = 0; i < global.nk_count; i++) nk_draw(global.nk_layer[i], t);
 }
 # The password of a disk is always asked our way, with nothing on top
 fun nk_key(text, count) {
@@ -47,5 +57,5 @@ fun nk_key(text, count) {
 fun nk_normal() { global.nk_asking = 0; normal(); bar.SetOpacity(0); }
 if (nk_count > 0) {
     symbol.SetOpacity(0); bar.SetOpacity(0);
-    Plymouth.SetRefreshFunction(nk_refresh); Plymouth.SetDisplayPasswordFunction(nk_key); Plymouth.SetDisplayNormalFunction(nk_normal);
+    Plymouth.SetRefreshFunction(nk_refresh); Plymouth.SetBootProgressFunction(nk_time); Plymouth.SetDisplayPasswordFunction(nk_key); Plymouth.SetDisplayNormalFunction(nk_normal);
 }
