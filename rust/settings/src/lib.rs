@@ -16,6 +16,7 @@ mod machine;
 mod mascot;
 mod network;
 mod notifications;
+mod pointer;
 mod power;
 mod printers;
 mod privacy;
@@ -185,6 +186,8 @@ fn dispatch(
 
         // 8c. The shape of windows, set by the theme
         ("frame", "" | "apply") => frame::put(opt, session),
+        // and the pointer it brings
+        ("theme-cursor", "" | "apply") => pointer::put(opt, session),
 
         // 9. Mouse, touchpad, keyboard, touch, and tablet
         ("input", "" | "show" | "read") => ok_wrap(input::read(session)),

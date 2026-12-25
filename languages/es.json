@@ -6298,5 +6298,8 @@
  "You’ll see it the next time you sign in": "La verás la próxima vez que inicies sesión",
  "The sign-in screen is the one of NakarOS again": "La pantalla de inicio de sesión vuelve a ser la de NakarOS",
  "Also when signing in": "También al iniciar sesión",
- "It asks for an administrator’s password. What is seen there stays the same even if the theme changes": "Pide la contraseña de un administrador. Lo que se ve ahí no cambia aunque cambie el tema"
+ "It asks for an administrator’s password. What is seen there stays the same even if the theme changes": "Pide la contraseña de un administrador. Lo que se ve ahí no cambia aunque cambie el tema",
+ "The sounds of the theme are not valid": "Los sonidos del tema no son válidos",
+ "The cursor of the theme is not valid": "El cursor del tema no es válido",
+ "The screensaver of the theme is not valid": "El salvapantallas del tema no es válido"
 }

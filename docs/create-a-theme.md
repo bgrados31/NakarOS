@@ -421,6 +421,35 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `lines` (`kind`: `asked`, `said`, `wrong` or `note`, and `text`), `history`, `complete(text, (from, ways) => …)`, `open(line)` (in the real one; without a line, only that) and the signal `ended(code)`. What needs a whole screen or a password opens there by itself
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
 - `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
+## Cursor
+
+`cursor` is a folder of the theme with a pointer in the usual format of Linux: an `index.theme` and a folder `cursors/`.
+
+    "cursor": "cursor"
+
+The person wears it on choosing the theme, unless they had picked one other than ours, and with another theme the one from before comes back. They can change it whenever they want in Settings.
+In `index.theme`, `Name` is what they read there, and `Inherits=breeze_cursors` covers the shapes yours does not have.
+
+## Screensaver
+
+`saver` is a view at the theme root that fills every screen while nobody is at the computer: `"saver": "Saver.qml"`. It receives `nakar` and `main` (`true` on the first screen).
+
+It neither locks nor turns off anything. It comes up after two minutes and only while the person keeps the computer awake, since otherwise the screen soon turns off by itself; they can ask for it always.
+It does not come up over a video, a full-screen window or a recording, and goes away with any key, press or movement. Meanwhile the brightness does not go over 20 %.
+Everything still in it burns the screen: move what is there, and change it now and then. The settings are in `nakar.saver`, for the theme to offer them where it likes:
+`on`, `always`, `wait` (seconds), `light` (0 to 1; 0 leaves the brightness alone), `set({wait: 300})`, `start(true)` to see it at once, and `showing`.
+
+## Sounds
+
+`sounds` gives each sound a file of the theme (`ogg`, `wav` or `flac`), and `soundVolume`, from 0 to 1, how loud they are until the person changes it (0.5).
+
+    "sounds": {"notice": "sounds/notice.ogg", "click": "sounds/click.ogg", "open": "sounds/open.ogg"},
+    "soundVolume": 0.45
+
+The names NakarOS already plays take the place of ours, where ours would play and with the same rules: `notice`, `message`, `done`, `error`, `alarm`, `timer`, `step`
+and the ones of the mascot, `nako-…` (`base/sounds/`). Any other name is of the theme: its views play it with `nakar.sound.play("click")`.
+At night all of them are lower, as ours are. Keep them short and quiet, and never play one just because the pointer goes over something.
+
   apps away: `hide(id, true)` and `hidden`, the list of their IDs; it is the launcher that leaves them out. `nakar image color ICON` prints the main color of an icon, by its name or its file. For the
   dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting}` for each; `windows` contains
   entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
@@ -485,6 +514,8 @@ Always check `present`: not every computer has every device. Levels range from 0
 | `session` | `can` (`suspend`, `hibernate`, `lock`) | `go("lock")`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown` |
 | `tray` | A list of icons for background apps | |
 
+- `nakar.sound`: the sounds of the theme. `play(name)`; `play(name, 90)` for something that repeats while it moves, at most once every 90 ms. `present` (the theme brings some), `on` and `setOn(on)` (the person does not want
+  the ones of the interface; the notifications have their own switch), `volume` and `setVolume(v)`. If the theme has a menu for the sound, that is the place for them
 ### Components and icons
 
 Views can use `import Nakar.Parts` and, for rounded designs, `import Nakar.Nacre`—the same components used by apps.

@@ -30,6 +30,7 @@ ShellRoot {
         readonly property alias orders: orders              // run natural-language requests: ask(text, cb)
         readonly property alias mascot: mascot              // Nako: come, home, say, ask, nest
         readonly property alias moments: moments             // what fills the screen when entering, loading and leaving
+        readonly property alias saver: saver                // what the theme shows while nobody is there: on, always, wait, light, set, start
         readonly property alias service: service
         readonly property alias tour: tour                  // the tour: start, stop, slots
         readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
@@ -38,6 +39,7 @@ ShellRoot {
         readonly property alias terminal: terminal          // a small terminal to draw: lines, run, stop, complete…
         readonly property alias finder: finder              // launcher search: text, results, open…
         readonly property alias appSound: appSound          // the sound of each app: playing, volume, muted
+        readonly property alias sound: themeSounds          // the sounds the theme brings: play("click"), on, volume
         readonly property var versions: mascot.versions     // NakarOS itself: current, now (what there is to install)
         readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
         property bool panelOpen: false                      // a panel is open
@@ -142,6 +144,12 @@ ShellRoot {
     onTerminalLookChanged: recolour.restart()
     Timer { id: recolour; interval: 250; running: true; onTriggered: if (!theme.error) painter.running = true }
     Process { id: painter; command: [root.nakar.bin, "desktop", "terminal-look"]; stdinEnabled: true; onStarted: { write(root.terminalLook + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }
+    // And the pointer
+    readonly property string pointer: JSON.stringify({folder: theme.cursor})
+    onPointerChanged: repoint.restart()
+    Timer { id: repoint; interval: 250; running: true; onTriggered: if (!theme.error) hand.running = true }
+    Process { id: hand; command: [root.nakar.bin, "settings", "theme-cursor"]; stdinEnabled: true; onStarted: { write(root.pointer + "\n"); stdinEnabled = false } onExited: stdinEnabled = true }
+    ThemeSounds { id: themeSounds; theme: theme }
     Prefs { id: prefs }
     Widgets { id: widgets; theme: theme; bin: root.nakar.bin }
     Scenery { id: scenery; theme: theme; prefs: prefs }
@@ -170,6 +178,8 @@ ShellRoot {
     Orders { id: orders; nakar: root.nakar }
     Mascot { id: mascot; nakar: root.nakar }
     Moments { id: moments; nakar: root.nakar }
+    Saver { id: saver; nakar: root.nakar }
+    Variants { model: saver.showing ? Quickshell.screens : []; SaverSlot { required property var modelData; screen: modelData; nakar: root.nakar } }
     Tour { id: tour; nakar: root.nakar }
     Variants { model: moments.now ? Quickshell.screens : []; MomentSlot { required property var modelData; screen: modelData; nakar: root.nakar } }
     LazyLoader { active: tour.active; TourSlot { nakar: root.nakar; screen: Quickshell.screens[0] } }
@@ -304,6 +314,21 @@ ShellRoot {
         function status(): string {
             return JSON.stringify({name: theme.name, error: theme.error, fallen: Object.keys(theme.fallen), panels: theme.ownPanels ? "theme" : "base", accent: theme.colors.accent, revision: theme.revision})
         }
+    }
+    IpcHandler {
+        target: "saver"
+        function status(): string { return JSON.stringify(saver.snapshot()) }
+        function start(): void { saver.start(true) }
+        function stop(): void { saver.stop() }
+        function set(change: string): void { saver.set(JSON.parse(change)) }
+    }
+    IpcHandler {
+        target: "sounds"
+        function play(name: string): void { themeSounds.play(name) }
+        function own(name: string): void { Sound.play(name) }
+        function turn(on: bool): void { themeSounds.setOn(on) }
+        function volume(v: real): void { themeSounds.setVolume(v) }
+        function status(): string { return JSON.stringify({names: Object.keys(theme.sounds), on: themeSounds.on, volume: themeSounds.volume, recent: themeSounds.recent, file: Sound.last}) }
     }
     IpcHandler {
         target: "alerts"

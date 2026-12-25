@@ -120,6 +120,10 @@ Scope {
     readonly property var widgets: entry ? [] : (data.widgets ?? [])
     // The colours of the person's terminal, if the theme gives them: received by `nakar desktop terminal-look`
     readonly property var terminal: raw.terminal ? Object.assign({}, raw.terminal, raw.terminal.image ? {image: String(asset(raw.terminal.image)).replace(/^file:\/\//, "")} : {}) : null
+    readonly property string cursor: raw.cursor ? decodeURIComponent(String(asset(raw.cursor)).replace(/^file:\/\//, "")) : ""      // the folder of its pointer: received by `nakar settings theme-cursor`
+    // Its sounds, name to file: the ones named as ours take their place, and the others play when its views ask for them
+    readonly property var sounds: { const l = {}; for (const k in raw.sounds ?? {}) l[k] = decodeURIComponent(String(asset(raw.sounds[k])).replace(/^file:\/\//, "")); return l }
+    readonly property real soundVolume: raw.soundVolume ?? .5
     // Who draws panels and notifications: the theme, if it says so or if its bar expands over windows; otherwise, or if something fails, the base
     readonly property bool ownPanels: Object.keys(fallen).length === 0 && (raw.panels !== undefined ? raw.panels !== false : (!!data.views?.bar && (layout("bar").reach ?? 0) > 0))
     readonly property var drawnPanels: ownPanels && Array.isArray(raw.panels) ? raw.panels : []      // of the newer panels, the ones it also draws
@@ -159,6 +163,9 @@ Scope {
         if (term !== undefined && (![term.background, term.text, term.cursor ?? term.text].every(hex) || !Array.isArray(term.colors) || term.colors.length !== 16 || !term.colors.every(hex)
             || !px(term.strength, 0, 1) || (term.image !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(term.image)))) return qsTr("The look of the terminal is not valid")
         for (const w of [t.wallpaper, t.dark?.wallpaper])
+        if (t.sounds !== undefined && (typeof t.sounds !== "object" || Array.isArray(t.sounds) || Object.keys(t.sounds).some(k => !/^[a-z][\w-]*$/.test(k) || !/^([\w-]+\/)*[\w-]+\.(ogg|oga|wav|flac)$/.test(t.sounds[k]))
+            || !px(t.soundVolume, 0, 1))) return qsTr("The sounds of the theme are not valid")
+        if (t.cursor !== undefined && !/^([\w-]+\/)*[\w-]+$/.test(t.cursor)) return qsTr("The cursor of the theme is not valid")
             if (w !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(w)) return qsTr("Invalid wallpaper")
         for (const w of t.wallpapers ?? [])
             if (!/^[\w-]+$/.test(w.id ?? "") || !w.name || [w.day, w.night ?? w.day].some(f => !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp|mp4|webm)$/.test(f ?? ""))) return qsTr("Invalid wallpaper: %1").arg(w.name ?? w.id)
@@ -170,6 +177,7 @@ Scope {
         if (t.lock !== undefined && (!/^[\w-]+\.qml$/.test(t.lock?.view ?? "") || !Array.isArray(t.lock.choices ?? []) || (t.lock.choices ?? []).some(c => !/^[\w-]+$/.test(c?.id ?? "") || !c.name
             || (c.picture !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(c.picture))))) return qsTr("The lock screen of the theme is not valid")
         if (t.supports !== undefined && (!Array.isArray(t.supports) || t.supports.some(x => typeof x !== "string"))) return qsTr("Invalid supports list")
+        if (t.saver !== undefined && !/^[\w-]+\.qml$/.test(t.saver)) return qsTr("The screensaver of the theme is not valid")
         const a = t.apps ?? {}
         for (const colors of [a.colors, t.dark?.apps?.colors]) for (const key in colors ?? {})
             if (!/^#[0-9a-f]{6}$/i.test(colors[key])) return qsTr("Invalid app color: %1").arg(key)
@@ -193,7 +201,7 @@ Scope {
         if (error) { console.warn("Tema:", error); next = {} }
         held = null         // another one was waiting: whoever comes last wins
         // The studio changes a color of the active theme: what is drawn stays and only changes color
-        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.design, t.draws])
+        const pieces = t => JSON.stringify([t.views, t.entry, t.widgets, t.fonts, t.layout, t.faces, t.moments, t.saver, t.mascot?.view, t.design, t.draws])
         if (!error && source === folder && raw.api && !force && pieces(raw) === pieces(next)) { raw = next; return }
         if (!error && source && next.api && gate?.(next, folder)) { held = next; return }
         put(next)
