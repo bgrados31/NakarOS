@@ -40,9 +40,9 @@ systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec="${LIMIT:-55
     QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-e LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 NAKAR_LEVEL="${LEVEL:-complete}" ${SESSION_ENV:-} ${ENTERS:+NAKAR_SESSION=1} ${VOICE:+NAKAR_VOICE_ENGINE="$repo/tests/base/rehearsal/voice.sh"} ${NAKAR_VOICE:+NAKAR_VOICE="$NAKAR_VOICE" NAKAR_VOICE_MICRO="${NAKAR_VOICE_MICRO:-}" NAKAR_VOICE_SPEAKER="${NAKAR_VOICE_SPEAKER:-}"} \
     NAKAR_DATA="$data" QML2_IMPORT_PATH="$data/components:${NAKAR_QML:+$NAKAR_QML:}/run/current-system/sw/lib/qt-6/qml" \
     LANG="$NAKAR_LANGUAGE" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" QT_PLUGIN_PATH="$NAKAR_QT_PLUGINS" \
-    OUT="$out" SCALE="${SCALE:-1}" WIDTH="${size%x*}" HEIGHT="${size#*x}" REPO="$repo" dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'
+    OUT="$out" SCREENS="${SCREENS:-1}" SCALE="${SCALE:-1}" WIDTH="${size%x*}" HEIGHT="${size#*x}" REPO="$repo" dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'
 ulimit -c 0
-kwin_wayland --virtual --width $WIDTH --height $HEIGHT --socket $WAYLAND_DISPLAY >$OUT/kwin.log 2>&1 & K=$!
+kwin_wayland --virtual --output-count $SCREENS --width $WIDTH --height $HEIGHT --socket $WAYLAND_DISPLAY >$OUT/kwin.log 2>&1 & K=$!
 trap 'kill -9 $K 2>/dev/null' EXIT
 for i in $(seq 100); do [ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ] && break; sleep .1; done
 [ "$SCALE" = 1 ] || kscreen-doctor "output.1.scale.$SCALE" >/dev/null 2>&1      # the mouse of the steps counts in points: 1536x864 at 1.25

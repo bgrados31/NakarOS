@@ -63,7 +63,7 @@ To share it with everyone, see [The gallery](gallery.md).
 | `design` | Optional: the width of the screen the theme was drawn for, such as `1920`. On any other screen the `size` and `reach` of `layout` grow or shrink with it, and so do the widgets, whose places and sizes are in pixels of the drawing; the views scale what they draw by `nakar.theme.scaling(screen)`. Without it, sizes are the same everywhere |
 | `layout` | `bar` and `dock`, each with `edge` (`top`, `bottom`, `left`, `right`), `size` (0 to 200; 0 hides it), and `reach` (0 to 800, see below) |
 | `views` | `bar`, `dock`, `launcher`, `switcher`, `overview`, `capture`, `panels`, `scene`: a `.qml` file at the theme root. `capture` is what fills the screen while the person chooses what to capture or record, over the picture in `nakar.captureApi.frozenPath`; `Picker` of `Nakar.Panels` does all the work and lets you replace only the outline (`frame`) and the magnifier (`lens`): `themes/tide/Capture.qml` is the example. `scene` is what the theme draws over the wallpaper and under everything else (an entrance, snow): it fills the screen, takes no clicks, and should keep nothing visible while it has nothing to show |
-| `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
+| `panels` | `true` if the theme draws its own panels and notifications; `false` to leave them to the base; or an array if it also draws newer panels (`"letter"`, `"nook"`, `"project"`). When omitted, see [Panels and notifications](#panels-and-notifications) |
 | `draws` | With the view `panels`: the ones it draws, such as `["control", "today", "notices"]`. The base draws the others. `"alerts"` also asks for the ones of the computer, see [Alerts](#alerts-of-the-computer). `"shots"` is what comes before and after a screenshot: the countdown and its thumbnail. `"recorder"` is the recorder: its controls, and what is seen while it records |
 | `wallpaper` | A `.png`, `.jpg`, or `.webp` image. **`.svg` is not supported**: convert it first with `rsvg-convert` (included with "Creator tools") |
 | `wallpapers` | Wallpapers offered in the picker. Videos (`.mp4` or `.webm`) are supported here too |
@@ -146,7 +146,7 @@ it is best to leave it that way: your bar only needs buttons to open them.
     MouseArea { anchors.fill: parent; onClicked: nakar.show("control") }     // or "today", "session", "clipboard"…
 
 A theme can render panels itself—like `themes/tide/Islands.qml`, where the bar expands into the panel. A theme is assumed to draw them if its bar
-defines `reach`; setting `"panels": true` or `false` makes it explicit. Panels added later to NakarOS (`letter`, messages in a bottle, and `nook`, Nako's beach)
+defines `reach`; setting `"panels": true` or `false` makes it explicit. Panels added later to NakarOS (`letter`, messages in a bottle, `nook`, Nako's beach, and `project`, sharing the picture with another screen)
 continue to be rendered by the base until the theme opts in with `"panels": ["letter", "nook"]`, so older themes never lose new features. When drawing panels yourself, the view must:
 
 1. watch `nakar.panel` and display whichever panel is active—all of them, since an unhandled panel means a dead button;
@@ -180,7 +180,7 @@ Depending on the kind it also has `left` (seconds of battery), `stops`, `degrees
 `dismiss()` moves on to the next one, and `lasts` is how many milliseconds each stays. Nothing is announced of how things already were when the session starts or the computer
 wakes up.
 
-You do not need to rebuild the panel contents. `import Nakar.Panels` provides `Control`, `Today`, `Session`, `Clipboard`, `Emojis`, `CapturePanel`, `Background`, `WindowPanel`, `Letter`, `Nook`, and
+You do not need to rebuild the panel contents. `import Nakar.Panels` provides `Control`, `Today`, `Session`, `Clipboard`, `Emojis`, `CapturePanel`, `Background`, `WindowPanel`, `Letter`, `Nook`, `Project`, and
 `NoticeCard`—the exact same panels used by the base—ready to drop into your theme's chrome. See `base/PanelsSlot.qml` for a short usage example.
 
 ## Widgets
@@ -349,6 +349,8 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `thumb` is a component that previews a window (pass `uuid` and `nakar`; uses live PipeWire or on-demand capture, with zero idle cost)
 - `nakar.closings`: the windows that close, for a theme that wants to tell it. `watch(this, true)` begins and `watch(this, false)` ends (also in `Component.onDestruction`); meanwhile, the signal `closed(window)` brings
   `{app, title, screen, hidden, crashed, ahead}`: `hidden`, it was minimized or on another desktop; `crashed`, its program fell or was killed; `ahead`, the apps of the windows used after it. The dialogs of an app do not count
+- `nakar.projection`: sharing the picture with a projector or a second screen (Super+P opens the panel `project`; again, it calls `step(1)`). `modes` (`pc`, `mirror`, `extend`, `second`), `mode` (the one there is; empty until it is known), `main` and `others`
+  (`name`, `label`, `on`, `own`: it is a laptop's), `alone`, `index` (the one about to be chosen), `usable(i)`, `step(d)`, `choose(i)`, `busy` (the one being put) and `error`
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
 - `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
   apps away: `hide(id, true)` and `hidden`, the list of their IDs; it is the launcher that leaves them out. `nakar image color ICON` prints the main color of an icon, by its name or its file. For the
@@ -376,7 +378,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   `local`, `countries` (`{code, name}`), `country` (what was chosen: `auto`, a code or `none`) and `choose(code)`. `key(date)` and `day(key)` go from a date to its text and back
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
-- `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`).
+- `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`, `project`).
   `nakar.show(name, page)` toggles it
 - `nakar.paste(id)` pastes something from the clipboard history where the person was, and `nakar.insertText("🙂")` writes a character there: the panel closes first.
   With `insertText(character, true)` it stays open, and its window must let go of the keyboard while `nakar.inserting` is true

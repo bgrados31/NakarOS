@@ -114,7 +114,7 @@ Item {
     Droplet {
         id: center
         nakar: root.nakar
-        readonly property real measure: root.panel === "today" ? Math.min(760, root.wide - 40) : root.panel === "background" ? Math.min(720, root.wide - 40) : root.panel === "clipboard" || root.panel === "emojis" ? 480 : root.panel === "letter" ? Math.min(600, root.wide - 40) : root.panel === "nook" ? Math.min(640, root.wide - 40) : root.panel === "session" ? Math.min(560, root.wide - 40) : 420
+        readonly property real measure: root.panel === "today" ? Math.min(760, root.wide - 40) : root.panel === "background" ? Math.min(720, root.wide - 40) : root.panel === "clipboard" || root.panel === "emojis" ? 480 : root.panel === "letter" || root.panel === "project" ? Math.min(600, root.wide - 40) : root.panel === "nook" ? Math.min(640, root.wide - 40) : root.panel === "session" ? Math.min(560, root.wide - 40) : 420
         anchors.horizontalCenter: parent.horizontalCenter
         visible: !right.its || root.width / 2 > 400 + 14 + rest.implicitWidth / 2 + 30
         y: 6
@@ -160,7 +160,7 @@ Item {
         PanelSheet {
             id: centerSheet
             open: root.inCenter; wide: center.measure - 40; margin: 20; limit: root.height - 130
-            piece: root.panel === "clipboard" ? clipboard : root.panel === "emojis" ? emojis : root.panel === "capture" ? capture : root.panel === "background" ? background : root.panel === "session" ? session : root.panel === "letter" ? letter : root.panel === "nook" ? nook : today
+            piece: root.panel === "clipboard" ? clipboard : root.panel === "emojis" ? emojis : root.panel === "capture" ? capture : root.panel === "background" ? background : root.panel === "session" ? session : root.panel === "letter" ? letter : root.panel === "nook" ? nook : root.panel === "project" ? project : today
         }
         Component { id: today; Today { nakar: root.nakar } }
         Component { id: clipboard; Clipboard { nakar: root.nakar } }
@@ -170,6 +170,7 @@ Item {
         Component { id: session; Session { nakar: root.nakar } }
         Component { id: letter; Letter { nakar: root.nakar } }
         Component { id: nook; Nook { nakar: root.nakar } }
+        Component { id: project; Project { nakar: root.nakar } }
     }
 
     // ── popup notifications (obey `notifications.json` -> `position`) ──

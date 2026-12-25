@@ -12,6 +12,7 @@ pub mod lean;
 mod mode;
 mod pack;
 mod photo;
+mod projection;
 pub use mode::mode;
 mod screens;
 pub(crate) mod screenshot2;

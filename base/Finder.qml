@@ -52,6 +52,7 @@ Scope {
         if (s.bluetooth.present) add(qsTr("Bluetooth"), "bluetooth", qsTr("bluetooth headphones controller"), () => n.show("control", "bluetooth"), s.bluetooth.on ? qsTr("On") : qsTr("Off"))
         if (s.sound.present) add(qsTr("Sound"), "speaker", qsTr("sound volume audio speakers microphone"), () => n.show("control", "sound"), qsTr("Outputs, microphone, and per-app volume"))
         if (s.brightness.present || s.night.present) add(qsTr("Display"), "sun", qsTr("display screen brightness light"), () => n.show("control", "screen"), qsTr("Brightness, night light, and appearance"))
+        add(qsTr("Project"), "window", qsTr("project projector second screen duplicate extend monitor hdmi"), () => n.show("project"), qsTr("Duplicate or extend to another screen"))
         if (s.night.present) add(s.night.on ? qsTr("Turn off night light") : qsTr("Night light"), "lamp", qsTr("night light warm blue light"), () => s.night.toggle(), qsTr("Rest your eyes"))
         if (s.awake.present) add(s.awake.on ? qsTr("Allow sleep") : qsTr("Keep awake"), "coffee", qsTr("keep awake caffeine prevent sleep"), () => s.awake.toggle(), qsTr("Screen won't turn off"))
         add(n.notices.quiet ? qsTr("Resume notifications") : qsTr("Do not disturb"), n.notices.quiet ? "bell" : "belloff", qsTr("do not disturb mute notifications silent"), () => n.notices.setQuiet(!n.notices.quiet))

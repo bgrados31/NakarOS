@@ -35,7 +35,7 @@
     "bar": {"edge": "top", "size": 50, "reach": 800},
     "dock": {"edge": "bottom", "size": 78, "reach": 420}
   },
-  "panels": ["letter", "nook"],
+  "panels": ["letter", "nook", "project"],
   "moments": {"enter": "Moment.qml", "reload": "Moment.qml", "leave": "Moment.qml"},
   "supports": [
     "bar.visible", "bar.edge", "bar.size", "bar.autoHide", "bar.zones",

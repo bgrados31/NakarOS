@@ -34,17 +34,21 @@ ShellRoot {
         readonly property alias tour: tour                  // the tour: start, stop, slots
         readonly property alias wallpaper: scenery          // the active wallpaper and the ones available to pick
         readonly property alias mode: mode                  // light, dark, or by time of day
+        readonly property alias projection: projection      // sharing the picture with another screen: mode, others, choose…
         readonly property alias finder: finder              // launcher search: text, results, open…
         readonly property alias appSound: appSound          // the sound of each app: playing, volume, muted
         readonly property var versions: mascot.versions     // NakarOS itself: current, now (what there is to install)
         readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
         property bool panelOpen: false                      // a panel is open
-        property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook"
+        property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project"
         onPanelChanged: panelOpen = panel !== ""
         onPanelOpenChanged: if (!panelOpen) panel = ""; else if (!panel) panel = "control"
         property string panelPage: ""                       // what to open it to: "wifi", "bluetooth", "sound", "screen" in control; "shutdown", "reboot"… in session; "write", "list" in letters; "beach", "showcase" in nook
+        property string aside: ""                           // one this theme does not know, though it draws its own: the base draws it and its views do not hear of it
         function show(name, page) {
             launcherOpen = false; switcherOpen = false; overviewOpen = false
+            if (name === "project" && theme.ownPanels && !theme.drawnPanels.includes(name)) { panel = ""; aside = aside ? "" : name; return }
+            aside = ""
             panelPage = page ?? ""; panel = panel === name && !page ? "" : name
         }
         property bool launcherOpen: false
@@ -153,6 +157,7 @@ ShellRoot {
     Alerts { id: alerts; system: system; clock: clock; bin: root.nakar.bin; wanted: theme.draws.includes("alerts") }
     Agenda { id: agenda; notices: notices; clock: clock; onOpenRequested: if (root.nakar.panel !== "today") root.nakar.show("today", "calendar") }
     Mode { id: mode; clock: clock }
+    Projection { id: projection; nakar: root.nakar }
     Effort { id: effort; system: system; windows: windows; desktops: desktops }
     Sky { id: sky; bin: root.nakar.bin; online: system.network.connected }
     Orders { id: orders; nakar: root.nakar }
@@ -383,7 +388,9 @@ ShellRoot {
         function toggle(): void { root.nakar.show("control") }
         function open(name: string): void { root.nakar.show(name) }
         function page(name: string, page: string): void { if (root.nakar.panel === name) root.nakar.panelPage = page; else root.nakar.show(name, page) }
-        function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel, page: root.nakar.panelPage, quality: device.quality, system: system.snapshot()}) }
+        function project(): void { if (projection.shown) projection.step(1); else root.nakar.show("project") }       // again, the next way
+        function projected(): string { return JSON.stringify({mode: projection.mode, index: projection.index, others: projection.others.length, busy: projection.busy, error: projection.error}) }
+        function status(): string { return JSON.stringify({open: root.nakar.panelOpen, panel: root.nakar.panel || root.nakar.aside, page: root.nakar.panelPage, quality: device.quality, system: system.snapshot()}) }
     }
     IpcHandler {
         target: "notices"
