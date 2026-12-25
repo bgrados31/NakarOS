@@ -20,6 +20,8 @@ Item {
         function mute(id: string, on: bool): void { data.nakar.appSound.setMuted(id, on) }
         function pid(id: string): int { return data.nakar.apps.info(id).windows[0]?.pid ?? 0 }
         function quit(id: string, force: bool): void { data.nakar.apps.quit(id, force) }
+        function visit(id: string): bool { return data.nakar.apps.visit(id) }
+        function used(id: string): string { data.nakar.apps.used(id); return JSON.stringify(data.nakar.apps.usage[id]) }
         function hide(id: string, on: bool): string { data.nakar.apps.hide(id, on); return JSON.stringify(data.nakar.apps.hidden) }
     }
 }
@@ -46,3 +48,4 @@ ipc data quit org.kde.kwrite false; wait $demo; [ $? != 137 ] && ok "asked, it c
 ipc data hide one true >/dev/null; check "an app can be put away" '^\["one","two"\]$' ipc data hide two true
 check "it is remembered" '^\["one","two"\]$' cat "$XDG_CONFIG_HOME/nakar/hidden-apps.json"; check "and brought back" '^\["two"\]$' ipc data hide one false
 check "the color of an icon, by its file" '^#f[0-9a-f]\{5\}$' "${NAKAR_BIN:-nakar}" image color "$HOME/red.svg"
+check "an app without windows cannot be visited" "^false$" ipc data visit nobody; check "what is used is counted" '^\[1,[0-9]*\]$' ipc data used nobody

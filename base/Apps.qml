@@ -83,8 +83,18 @@ Item {
     function execute(entry, strong) { Quickshell.execDetached({command: [bin, "run"].concat(strong || entry.categories?.includes("Game") ? ["--strong"] : [], entry.command), workingDirectory: entry.workingDirectory}) }
     function launch(app, strong) {
         execute(app, strong)
-        const u = Object.assign({}, usage); u[app.id] = [(u[app.id]?.[0] ?? 0) + 1, Date.now()]
+        used(app.id)
+    }
+    function used(id) {        // for `frequent`, when it was opened in another way: one of its actions
+        const u = Object.assign({}, usage); u[id] = [(u[id]?.[0] ?? 0) + 1, Date.now()]
         usage = u; uses.setText(JSON.stringify(u))
+    }
+
+    // Go to the window of an app that was used last; false if it has none
+    function visit(id) {
+        const w = groups[id] ?? []
+        if (w.length) windows.activate((windows.mru.find(m => w.some(x => x.uuid === m.uuid)) ?? w[0]).row)
+        return w.length > 0
     }
 
     // Close all the windows of an app; `force`, end it without asking (the engine of Activity, which refuses with what holds the session)
