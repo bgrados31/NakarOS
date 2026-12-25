@@ -267,6 +267,7 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
         .unwrap_or_default();
     let mut active_conns: HashMap<String, (String, String, u32)> = HashMap::new();
     let mut primary_conn_path = String::new();
+    let mut settling = String::new();
     let primary_active = nm
         .get_property::<OwnedObjectPath>("PrimaryConnection")
         .ok()
@@ -289,8 +290,21 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
             if ap.as_str() == primary_active {
                 primary_conn_path = conn.clone();
             }
+            // 1 and 2: connecting and connected. 0x80: brought up by another program, not ours to change
+            if settling.is_empty()
+                && matches!(state, 1 | 2)
+                && matches!(ctype.as_str(), "802-3-ethernet" | "802-11-wireless")
+                && ac.get_property::<u32>("StateFlags").unwrap_or(0) & 0x80 == 0
+            {
+                settling.clone_from(&conn);
+            }
             active_conns.insert(conn, (ap.as_str().to_string(), ctype, state));
         }
+    }
+
+    // For a couple of seconds after any change no connection is the main one, though the network goes on
+    if primary_conn_path.is_empty() {
+        primary_conn_path = settling;
     }
 
     let profiles = list_profiles(bus);
@@ -996,11 +1010,6 @@ pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     reapply(bus, cpath);
 
     let mut data = read(Some(bus))?;
-    // For an instant there is no main connection to ask: what was just set is known
-    if mode == "manual" {
-        data["dns"] =
-            json!({"mode": mode, "preset": preset_of(mode, &servers), "servers": servers});
-    }
     data["ok"] = json!(true);
     Ok(data)
 }

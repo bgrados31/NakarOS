@@ -627,7 +627,7 @@ async def main():
         @dbus_property(access=PropertyAccess.READ)
         def ActiveConnections(self) -> "ao": return list(st["active"].keys())
         @dbus_property(access=PropertyAccess.READ)
-        def PrimaryConnection(self) -> "o": return "/nm/act/1" if st["wifi_enabled"] else "/"
+        def PrimaryConnection(self) -> "o": return "/nm/act/1" if st["wifi_enabled"] and not st.get("settling") else "/"
 
     class ActiveIface(ServiceInterface):
         def __init__(self, path): super().__init__("org.freedesktop.NetworkManager.Connection.Active"); self.p = path
@@ -845,6 +845,8 @@ async def main():
     rc, d = await asyncio.to_thread(call, ["network", "vpn_import"], {{"path": {str(ovpn_file)!r}}})
     assert rc == 0 and any(v["name"] == "house" and v["kind"] == "openvpn" for v in d["vpns"]), d
 
+    # NetworkManager has no main connection for a moment after each change: Settings must neither forget nor refuse
+    st["settling"] = True
     rc, d = await asyncio.to_thread(call, ["network", "dns"], {{"mode": "manual", "servers": ["1.1.1.1", "9.9.9.9"]}})
     assert rc == 0 and d["dns"] == {{"mode": "manual", "preset": "custom", "servers": ["1.1.1.1", "9.9.9.9"]}}, d
     # The connection in use learns it at once: it does not wait for the next time it connects
@@ -853,6 +855,7 @@ async def main():
     assert rc == 0 and d["dns"]["preset"] == "quad9" and st["conns"]["/nm/conn/1"]["ipv6"]["dns-data"].value[0].startswith("2620:fe"), (d, st)
     rc, d = await asyncio.to_thread(call, ["network", "dns"], {{"preset": "auto"}})
     assert rc == 0 and d["dns"]["mode"] == "auto" and "dns-data" not in st["conns"]["/nm/conn/1"]["ipv4"], (d, st)
+    st["settling"] = False
 
     rc, d = await asyncio.to_thread(call, ["network", "proxy"], {{"mode": "manual", "http": "http://127.0.0.1:8080"}})
     assert rc == 0 and d["proxy"]["mode"] == "manual", d
