@@ -88,10 +88,10 @@ pub fn datetime_read(system: Option<&Connection>) -> Result<V> {
     }
 
     let rc = config::config_dir().join("plasma-localerc");
-    let use_24h = config::ini_get(&rc, "Formats", "use24h").is_none_or(|s| s != "false");
-    let first_day: u32 = config::ini_get(&rc, "Formats", "firstDayOfWeek")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1); // 1 = lunes
+    // Without a choice, what the language does: the page and the clocks work it out
+    let use_24h = config::ini_get(&rc, "Formats", "use24h").map(|s| s != "false");
+    let first_day: Option<u32> =
+        config::ini_get(&rc, "Formats", "firstDayOfWeek").and_then(|s| s.parse().ok());
     let measurement = config::ini_get(&rc, "Formats", "LC_MEASUREMENT")
         .map(|s| {
             if s.starts_with("en_US") {
@@ -106,14 +106,13 @@ pub fn datetime_read(system: Option<&Connection>) -> Result<V> {
         .unwrap_or_else(|| "long".into());
 
     let mut modified = Vec::new();
-    if !use_24h || first_day != 1 {
+    if use_24h.is_some() || first_day.is_some() {
         modified.push("clock");
     }
     if measurement != "metric" || date_format != "long" {
         modified.push("region");
     }
 
-    let nixos = config::es_nixos();
     Ok(json!({
         "timezone": timezone,
         "timezones": available_zones(),
@@ -123,14 +122,9 @@ pub fn datetime_read(system: Option<&Connection>) -> Result<V> {
         "firstDayOfWeek": first_day,
         "measurement": measurement,
         "dateFormat": date_format,
-        "timezoneManaged": nixos,
-        "ntpManaged": nixos,
-        "needs": if nixos { json!("rebuild") } else { json!(null) },
-        "reason": if nixos {
-            json!(t("On NixOS timezone and automatic clock sync are configured in the system"))
-        } else {
-            json!(null)
-        },
+        "timezoneManaged": config::fixed("localtime"),
+        // NixOS decides which services run: there, the clock always sets itself
+        "ntpManaged": config::es_nixos(),
         "modified": modified,
     }))
 }
@@ -138,16 +132,16 @@ pub fn datetime_read(system: Option<&Connection>) -> Result<V> {
 pub fn datetime_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     let rc = config::config_dir().join("plasma-localerc");
     let mut edits: Vec<(&str, &str, Option<String>)> = Vec::new();
-    let mut managed_hit = false;
 
-    if let Some(u24) = opt.get("use24h").and_then(V::as_bool) {
-        edits.push(("Formats", "use24h", Some(u24.to_string())));
+    // null: as the language does
+    if let Some(u24) = opt.get("use24h") {
+        edits.push(("Formats", "use24h", u24.as_bool().map(|b| b.to_string())));
     }
-    if let Some(fd) = opt.get("firstDayOfWeek").and_then(V::as_u64) {
+    if let Some(fd) = opt.get("firstDayOfWeek") {
         edits.push((
             "Formats",
             "firstDayOfWeek",
-            Some(fd.clamp(1, 7).to_string()),
+            fd.as_u64().map(|d| d.clamp(1, 7).to_string()),
         ));
     }
     if let Some(ms) = opt.get("measurement").and_then(V::as_str) {
@@ -168,9 +162,14 @@ pub fn datetime_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     }
 
     if let Some(tz) = opt.get("timezone").and_then(V::as_str) {
-        if config::es_nixos() {
-            managed_hit = true;
-        } else if let Some(bus) = system {
+        ensure!(
+            !config::fixed("localtime"),
+            failure(
+                "managed",
+                t("The time zone is fixed in this computer's system configuration")
+            )
+        );
+        if let Some(bus) = system {
             Proxy::new(
                 bus,
                 "org.freedesktop.timedate1",
@@ -182,27 +181,22 @@ pub fn datetime_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
         }
     }
 
-    if let Some(ntp) = opt.get("ntp").and_then(V::as_bool) {
-        if config::es_nixos() {
-            managed_hit = true;
-        } else if let Some(bus) = system {
-            Proxy::new(
-                bus,
-                "org.freedesktop.timedate1",
-                "/org/freedesktop/timedate1",
-                "org.freedesktop.timedate1",
-            )
-            .and_then(|p| p.call::<_, _, ()>("SetNTP", &(ntp, false)))
-            .map_err(|_| failure("perm", t("Could not change automatic clock sync")))?;
-        }
+    if let Some(ntp) = opt.get("ntp").and_then(V::as_bool)
+        && !config::es_nixos()
+        && let Some(bus) = system
+    {
+        Proxy::new(
+            bus,
+            "org.freedesktop.timedate1",
+            "/org/freedesktop/timedate1",
+            "org.freedesktop.timedate1",
+        )
+        .and_then(|p| p.call::<_, _, ()>("SetNTP", &(ntp, false)))
+        .map_err(|_| failure("perm", t("Could not change automatic clock sync")))?;
     }
 
     let mut data = datetime_read(system)?;
     data["ok"] = json!(true);
-    if managed_hit {
-        data["managed"] = json!(true);
-        data["needs"] = json!("rebuild");
-    }
     Ok(data)
 }
 
@@ -307,8 +301,8 @@ pub fn language_apply(opt: &V) -> Result<V> {
 pub fn restore(system: Option<&Connection>) -> Result<V> {
     datetime_apply(
         &json!({
-            "use24h": true,
-            "firstDayOfWeek": 1,
+            "use24h": null,
+            "firstDayOfWeek": null,
             "measurement": "metric",
             "dateFormat": "long",
         }),

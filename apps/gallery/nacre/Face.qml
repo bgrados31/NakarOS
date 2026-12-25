@@ -167,7 +167,7 @@ Item {
                 back: !face.win.home ? (face.win.fromHome && !ed.open) : face.query !== "" || !!face.remembered || face.open !== ""
                 icon: "photos"
                 title: ed.open ? qsTr("Edit") : !face.win.home ? (face.win.cur ? library.dayName(library.when(face.win.cur)) : "") : face.query ? qsTr("Search") : face.remembered ? face.remembered.title : face.album ? face.album.name : qsTr("Gallery")
-                detail: ed.open ? Format.baseName(ed.path) : !face.win.home ? (face.win.cur ? (face.win.items.length > 1 ? qsTr("%1  ·  %2 of %3").arg(Qt.formatDateTime(new Date(library.when(face.win.cur)), "HH:mm")).arg(face.win.index + 1).arg(face.win.items.length) : Qt.formatDateTime(new Date(library.when(face.win.cur)), "HH:mm")) : "")
+                detail: ed.open ? Format.baseName(ed.path) : !face.win.home ? (face.win.cur ? (face.win.items.length > 1 ? qsTr("%1  ·  %2 of %3").arg(LocalTime.time(new Date(library.when(face.win.cur)))).arg(face.win.index + 1).arg(face.win.items.length) : LocalTime.time(new Date(library.when(face.win.cur)))) : "")
                     : face.gridUp && face.shown.length ? (grid.here || Format.plural(face.shown.length, qsTr("item"), qsTr("items"))) : ""
                 onBackClicked: face.back()
                 Item {

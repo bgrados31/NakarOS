@@ -489,7 +489,10 @@ echo '{{}}' | "{NAKAR}" settings screens show
         assert read("repetido")["code"] == "busy" and read("repetido")["owner"]["action"] == "Window Maximize"
         assert read("raro")["code"] == "input"
         assert res[3]["ac"]["screenOffMin"] == 12 and res[3]["lockMin"] == 3 and res[3]["lockOnSuspend"] is True
-        assert (work / ".config/nakar/power.json").exists() and not (work / ".config/powerdevilrc").exists()
+        # The service that turns the screen off reads its own file: it has to say the same as Settings
+        assert (work / ".config/nakar/power.json").exists()
+        turns = (work / ".config/powerdevilrc").read_text()
+        assert "[AC][Display]" in turns and "TurnOffDisplayIdleTimeoutSec=720" in turns and "AutoSuspendAction=0" in turns, turns
         assert res[4]["present"] is True and len(res[4]["outputs"]) >= 1
     return "C.5 (KWin virtual + reinicio: entrada, hora, atajos, energia.json/kscreenlockerrc, pantallas)"
 
@@ -634,6 +637,8 @@ async def main():
         def Type(self) -> "s": return st["active"][self.p][1]
         @dbus_property(access=PropertyAccess.READ)
         def State(self) -> "u": return st["active"][self.p][2]
+        @dbus_property(access=PropertyAccess.READ)
+        def Devices(self) -> "ao": return ["/nm/dev/wifi"]
 
     class DevIface(ServiceInterface):
         def __init__(self, dtype, iface, ip4): super().__init__("org.freedesktop.NetworkManager.Device"); self.dt, self.ifc, self.ip4 = dtype, iface, ip4
@@ -757,6 +762,9 @@ async def main():
             return reply("ao", ["/nm/ap/1", "/nm/ap/2"])
         if m.interface == "org.freedesktop.NetworkManager.Device.Wireless" and m.member == "RequestScan":
             return reply()
+        if m.interface == "org.freedesktop.NetworkManager.Device" and m.member == "Reapply":
+            st["reapplied"] = st.get("reapplied", 0) + 1
+            return reply()
         if m.interface == "org.freedesktop.NetworkManager.Settings":
             if m.member == "ListConnections":
                 return reply("ao", list(st["conns"].keys()))
@@ -838,7 +846,13 @@ async def main():
     assert rc == 0 and any(v["name"] == "house" and v["kind"] == "openvpn" for v in d["vpns"]), d
 
     rc, d = await asyncio.to_thread(call, ["network", "dns"], {{"mode": "manual", "servers": ["1.1.1.1", "9.9.9.9"]}})
-    assert rc == 0 and d["dns"]["mode"] == "manual" and "1.1.1.1" in d["dns"]["servers"], d
+    assert rc == 0 and d["dns"] == {{"mode": "manual", "preset": "custom", "servers": ["1.1.1.1", "9.9.9.9"]}}, d
+    # The connection in use learns it at once: it does not wait for the next time it connects
+    assert st["reapplied"] == 1, st
+    rc, d = await asyncio.to_thread(call, ["network", "dns"], {{"preset": "quad9"}})
+    assert rc == 0 and d["dns"]["preset"] == "quad9" and st["conns"]["/nm/conn/1"]["ipv6"]["dns-data"].value[0].startswith("2620:fe"), (d, st)
+    rc, d = await asyncio.to_thread(call, ["network", "dns"], {{"preset": "auto"}})
+    assert rc == 0 and d["dns"]["mode"] == "auto" and "dns-data" not in st["conns"]["/nm/conn/1"]["ipv4"], (d, st)
 
     rc, d = await asyncio.to_thread(call, ["network", "proxy"], {{"mode": "manual", "http": "http://127.0.0.1:8080"}})
     assert rc == 0 and d["proxy"]["mode"] == "manual", d
@@ -1153,6 +1167,8 @@ def test_e_5_power_disks_account_system_diagnostics():
         alert_ids = [a["id"] for a in lines[-1]["alerts"]]
         assert rc == 0 and "battery_wear" in alert_ids and "system_update" in alert_ids and "no_backup" not in alert_ids, (lines[-1], ms)
 
+        env["NAKAR_ETC"] = str(work / "etc")
+        (work / "etc/static").mkdir(parents=True)
         # 3. D-Bus falsos: UPower GetHistory 24h + UDisks2 SMART + Fprint huella + AccountsService usuarios
         script = f"""
 import asyncio, json, os, subprocess
@@ -1219,11 +1235,25 @@ async def main():
                 return reply()
             if m.member == "EnrollStart":
                 if m.body[0] not in enrolled: enrolled.append(m.body[0])
+                async def touches():
+                    for how, done in (("enroll-stage-passed", False), ("enroll-completed", True)):
+                        await asyncio.sleep(0.05)
+                        bus.send(Message.new_signal(m.path, "net.reactivated.Fprint.Device", "EnrollStatus", "sb", [how, done]))
+                asyncio.ensure_future(touches())
                 return reply()
             if m.member in ("DeleteEnrolledFingers", "DeleteEnrolledFingers2"):
                 enrolled.clear(); return reply()
         if m.interface == "org.freedesktop.Accounts" and m.member == "ListCachedUsers":
             return reply("ao", ["/u/1000", "/u/1001"])
+        if m.interface == "org.freedesktop.Accounts" and m.member in ("CreateUser", "DeleteUser"):
+            people.append((m.member, *m.body))
+            return reply("o", "/u/1001") if m.member == "CreateUser" else reply()
+        if m.interface == "org.freedesktop.Accounts.User" and m.member == "SetPassword":
+            people.append((m.path, m.body[0]))
+            return reply()
+        if m.interface in ("org.freedesktop.hostname1", "org.freedesktop.timedate1") and m.member.startswith("Set"):
+            named.append((m.member, m.body[0]))
+            return reply()
         if m.interface == "org.freedesktop.systemd1.Manager":
             if m.member == "GetUnitFileState":
                 return reply("s", "static")
@@ -1236,9 +1266,10 @@ async def main():
         return None
 
     started_units = []
+    people, named = [], []
     reboot_calls = []
     bus.add_message_handler(handle)
-    for name in ["org.freedesktop.UPower", "org.freedesktop.UDisks2", "net.reactivated.Fprint", "org.freedesktop.Accounts", "org.freedesktop.systemd1", "org.freedesktop.login1"]:
+    for name in ["org.freedesktop.UPower", "org.freedesktop.UDisks2", "net.reactivated.Fprint", "org.freedesktop.Accounts", "org.freedesktop.systemd1", "org.freedesktop.login1", "org.freedesktop.hostname1", "org.freedesktop.timedate1"]:
         assert (await bus.request_name(name, NameFlag.REPLACE_EXISTING)).value == 1, name
 
     def call(args, opt=None):
@@ -1258,6 +1289,26 @@ async def main():
     assert rc == 0 and "left-index-finger" in cu["fingerprint"]["enrolled"], cu
     rc, cu = await asyncio.to_thread(call, ["account", "fingerprint_delete"])
     assert rc == 0 and cu["fingerprint"]["enrolled"] == [], cu
+
+    # A new person comes with a password: without one, nobody could sign in
+    rc, cu = await asyncio.to_thread(call, ["account", "user_create"], {{"user": "ana", "name": "Ana", "admin": False}})
+    assert rc != 0 and people == [], (cu, people)
+    rc, cu = await asyncio.to_thread(call, ["account", "user_create"], {{"user": "ana", "name": "Ana", "admin": False, "password": "marea"}})
+    assert rc == 0 and people[0] == ("CreateUser", "ana", "Ana", 0) and people[1][0] == "/u/1001" and people[1][1].startswith("$6$"), (cu, people)
+    rc, cu = await asyncio.to_thread(call, ["account", "user_remove"], {{"uid": 1001, "confirm": True}})
+    assert rc == 0 and people[2][:2] == ("DeleteUser", 1001), (cu, people)
+
+    # The name and the time zone change, unless the configuration of the system fixes them
+    etc = os.environ["NAKAR_ETC"]
+    rc, _ = await asyncio.to_thread(call, ["machine", "rename"], {{"hostname": "perla"}})
+    assert rc == 0 and named == [("SetStaticHostname", "perla")], named
+    rc, hr = await asyncio.to_thread(call, ["datetime", "apply"], {{"timezone": "America/Lima"}})
+    assert rc == 0 and named[1:] == [("SetTimezone", "America/Lima")] and hr["timezoneManaged"] is False, (hr, named)
+    for what in ("hostname", "localtime"):
+        open(etc + "/static/" + what, "w").close()
+    rc, _ = await asyncio.to_thread(call, ["machine", "rename"], {{"hostname": "otra"}})
+    rc2, _ = await asyncio.to_thread(call, ["datetime", "apply"], {{"timezone": "Europe/Madrid"}})
+    assert rc != 0 and rc2 != 0 and len(named) == 2, (rc, rc2, named)
 
     # Actualizaciones reales por systemd1 + impresoras cups.socket + reinicio por login1
     rc, sis = await asyncio.to_thread(call, ["system"])
@@ -1409,9 +1460,16 @@ def main():
     ]
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(tests)) as ex:
         futs = {ex.submit(fn): fn.__name__ for fn in tests}
+        failed = []
         for fut in concurrent.futures.as_completed(futs):
-            print(f"OK {fut.result()}", flush=True)
+            if wrong := fut.exception():
+                failed.append(futs[fut])
+                print(f"FAILED {futs[fut]}: {str(wrong).replace(chr(92) + 'n', chr(10))[-1800:]}", flush=True)
+            else:
+                print(f"OK {fut.result()}", flush=True)
     dt = time.monotonic() - t0
+    if failed:
+        sys.exit(f"{len(failed)} failed: {', '.join(failed)}")
     print(f"All settings tests passed ({dt:.2f} s)", flush=True)
     assert dt < 30.0, f"Exceeded 30 s ({dt:.2f} s)"
 

@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Nakar.Nako
+import Nakar.Parts
 
 Scope {
     id: root
@@ -712,7 +713,7 @@ Scope {
             if (what ? moment(what, [d.getFullYear()], {every: 0, act: "celebrate", sign: "sparks"}) : moment(h < 12 ? "days" : h < 19 ? "afternoons" : "nights", [], {need: 2, every: 0, act: "greet"})) remember({day: key})
         }
         const night = h < 4 || (h === 23 && d.getMinutes() >= 30)
-        if (cfg.late && night && Date.now() - upSince > 20 * 60000) { const n = Qt.formatDate(new Date(d.getTime() - 5 * 3600000), "yyyy-MM-dd"); if (memory.night !== n && moment("late", [Qt.formatTime(d, Qt.locale().timeFormat(Locale.ShortFormat))], {every: 0, come: true, mood: "asleep"})) remember({night: n}) }
+        if (cfg.late && night && Date.now() - upSince > 20 * 60000) { const n = Qt.formatDate(new Date(d.getTime() - 5 * 3600000), "yyyy-MM-dd"); if (memory.night !== n && moment("late", [LocalTime.time(d)], {every: 0, come: true, mood: "asleep"})) remember({night: n}) }
         const mins = Math.floor((Date.now() - upSince) / 60000)
         if (cfg.breaks.on && mins >= cfg.breaks.minutes && moment("rest", [mins], {need: 0, every: 0, come: true, prop: "coffee_mug", act: "stretch"})) upSince = Date.now()
         if (cfg.tricks && downloads && level > 1 && d.getMinutes() % 20 === 10) errands.lookDownloads()

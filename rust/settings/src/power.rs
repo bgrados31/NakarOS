@@ -70,14 +70,110 @@ fn set_power_profile(system: Option<&Connection>, profile: &str) -> Result<()> {
     bail!(failure("perm", t("Could not change power profile")))
 }
 
-fn lid_managed_by_logind() -> bool {
-    if config::es_nixos() {
-        return true;
+/// The one that turns the screen off, suspends and minds the lid is KDE's service: it is told in its own file.
+/// `power.json` is ours, and also serves whoever starts without that service.
+fn hand_over(session: Option<&Connection>, saved: &V) -> Result<()> {
+    let file = config::config_dir().join("powerdevilrc");
+    let mut edits: Vec<(String, &str, String)> = Vec::new();
+    for (profile, ours) in [
+        ("AC", "ac"),
+        ("Battery", "battery"),
+        ("LowBattery", "battery"),
+    ] {
+        let sect = &saved[ours];
+        let secs = |min: &str, ms: &str| {
+            sect[ms]
+                .as_u64()
+                .map_or_else(|| sect[min].as_u64().unwrap_or(0) * 60, |ms| ms / 1000)
+        };
+        let (off, sleep) = (
+            secs("screenOffMin", "screenOffMs"),
+            secs("suspendMin", "suspendMs"),
+        );
+        let lid = match sect["lidAction"].as_str() {
+            Some("nothing") => 0,
+            Some("hibernate") => 2,
+            Some("lock") => 32,
+            _ => 1,
+        };
+        let (screen, suspend) = (
+            format!("{profile}][Display"),
+            format!("{profile}][SuspendAndShutdown"),
+        );
+        edits.push((
+            screen.clone(),
+            "TurnOffDisplayWhenIdle",
+            (off > 0).to_string(),
+        ));
+        edits.push((screen.clone(), "DimDisplayWhenIdle", (off > 0).to_string()));
+        if off > 0 {
+            edits.push((
+                screen.clone(),
+                "TurnOffDisplayIdleTimeoutSec",
+                off.to_string(),
+            ));
+            edits.push((screen, "DimDisplayIdleTimeoutSec", (off / 2).to_string()));
+        }
+        edits.push((
+            suspend.clone(),
+            "AutoSuspendAction",
+            u8::from(sleep > 0).to_string(),
+        ));
+        if sleep > 0 {
+            edits.push((
+                suspend.clone(),
+                "AutoSuspendIdleTimeoutSec",
+                sleep.to_string(),
+            ));
+        }
+        edits.push((suspend, "LidAction", lid.to_string()));
     }
-    fs::read_to_string("/etc/systemd/logind.conf").is_ok_and(|s| {
-        s.lines()
-            .any(|l| l.trim_start().starts_with("HandleLidSwitch="))
-    })
+    let news: Vec<(&str, &str, Option<String>)> = edits
+        .iter()
+        .filter(|(group, key, value)| config::ini_get(&file, group, key).as_ref() != Some(value))
+        .map(|(group, key, value)| (group.as_str(), *key, Some(value.clone())))
+        .collect();
+    if news.is_empty() {
+        return Ok(());
+    }
+    config::ini_tell(session, &file, &news)?;
+    if let Some(bus) = session
+        && let Ok(p) = Proxy::new(
+            bus,
+            "org.kde.Solid.PowerManagement",
+            "/org/kde/Solid/PowerManagement",
+            "org.kde.Solid.PowerManagement",
+        )
+    {
+        let _ = p.call::<_, _, ()>("refreshStatus", &());
+    }
+    Ok(())
+}
+
+/// Before signing in: what Settings shows is what the computer will do.
+pub fn prepare() -> Result<()> {
+    hand_over(None, &read_power_json())
+}
+
+/// Minutes left until empty and until full, according to UPower.
+fn time_left(system: Option<&Connection>) -> (V, V) {
+    let minutes = |key: &str| {
+        system
+            .and_then(|bus| {
+                Proxy::new(
+                    bus,
+                    "org.freedesktop.UPower",
+                    "/org/freedesktop/UPower/devices/DisplayDevice",
+                    "org.freedesktop.UPower.Device",
+                )
+                .ok()?
+                .get_property::<i64>(key)
+                .ok()
+            })
+            .filter(|s| *s > 0)
+            .map_or(V::Null, |s| json!(s / 60))
+    };
+    (minutes("TimeToEmpty"), minutes("TimeToFull"))
 }
 
 fn read_power_json() -> V {
@@ -207,7 +303,7 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
     } else {
         Vec::new()
     };
-    let lid_managed = lid_managed_by_logind();
+    let (to_empty, to_full) = time_left(system);
 
     let ac_off = saved["ac"]["screenOffMin"].as_u64().unwrap_or(10);
     let ac_its = saved["ac"]["suspendMin"].as_u64().unwrap_or(0);
@@ -250,6 +346,8 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
             "cycles": bat["cycles"],
             "status": bat["status"],
             "watts": bat["watts"],
+            "timeToEmptyMin": to_empty,
+            "timeToFullMin": to_full,
             "screenOffMin": bat_off,
             "suspendMin": bat_its,
             "lidAction": bat_lid,
@@ -259,8 +357,6 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
         },
         "lockMin": eff_lock,
         "lockOnSuspend": lock_on_suspend,
-        "lidManaged": lid_managed,
-        "needs": if lid_managed { json!("rebuild") } else { json!(null) },
         "modified": modified,
     }))
 }
@@ -334,6 +430,7 @@ pub fn apply(opt: &V, session: Option<&Connection>, system: Option<&Connection>)
             &power_json_path(),
             serde_json::to_string_pretty(&saved)?.as_bytes(),
         )?;
+        hand_over(session, &saved)?;
     }
     if !lock_edits.is_empty() {
         let lock = config::config_dir().join("kscreenlockerrc");

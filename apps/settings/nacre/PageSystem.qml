@@ -158,7 +158,14 @@ Column {
         ASection {
             app: root.app; anchorId: "clock"
             title: qsTr("Date & time")
+            FieldRow {
+                visible: !!root.hr.ntpManaged
+                text: qsTr("Automatic date & time")
+                hint: qsTr("Syncs the clock over the internet")
+                value: qsTr("Always on")
+            }
             Toggle {
+                visible: !root.hr.ntpManaged
                 width: parent.width
                 text: qsTr("Automatic date & time")
                 hint: qsTr("Syncs the clock over the internet")
@@ -201,7 +208,7 @@ Column {
                         { id: "24", label: qsTr("24 h") },
                         { id: "12", label: qsTr("12 h") }
                     ]
-                    current: root.hr.use24h === false ? "12" : "24"
+                    current: LocalTime.twelve ? "12" : "24"
                     onPicked: id => root.app.applyChange("datetime", "apply", { use24h: id === "24" }, null, qsTr("Clock format updated"))
                 }
             }
@@ -214,7 +221,7 @@ Column {
                         { id: "7", label: qsTr("Sunday") },
                         { id: "6", label: qsTr("Saturday") }
                     ]
-                    current: String(root.hr.firstDayOfWeek || 1)
+                    current: String(LocalTime.firstDay || 7)
                     onPicked: id => root.app.applyChange("datetime", "apply", { firstDayOfWeek: Number(id) }, null, qsTr("First day of week updated"))
                 }
             }
@@ -372,7 +379,7 @@ Column {
                         visible: modelData.user !== root.cu.user
                         size: 28; danger: true; icon: "trash"; tip: qsTr("Delete account")
                         onClicked: root.app.ask.confirm(qsTr("Delete account “%1”").arg(modelData.user), qsTr("Requires administrator confirmation."), function() {
-                            root.app.applyChange("account", "user_remove", { user: modelData.user, confirm: true }, null, qsTr("Account deleted"));
+                            root.app.applyChange("account", "user_remove", { uid: modelData.uid, confirm: true }, null, qsTr("Account deleted"));
                         }, qsTr("DELETE"))
                     }
                 }
@@ -711,7 +718,7 @@ Column {
             app: root.app; anchorId: "machine"
             title: qsTr("About this computer")
             FieldRow { visible: !!root.eq.hostname; text: qsTr("Computer name"); value: root.eq.hostname || "" }
-            FieldRow { text: qsTr("System"); value: root.dg.version ? qsTr("NakarOS %1").arg(root.dg.version) : "NakarOS" }
+            FieldRow { text: qsTr("System"); value: root.news.current ? qsTr("NakarOS %1").arg(root.news.current) : "NakarOS" }
             FieldRow { visible: !!root.eq.kernel; text: qsTr("Kernel"); value: root.eq.kernel || "" }
             FieldRow { visible: !!root.eq.cpu; text: qsTr("Processor"); value: root.eq.cpu || "" }
             FieldRow { visible: !!(root.eq.gpus && root.eq.gpus.length); text: qsTr("Graphics"); value: root.eq.gpus ? root.eq.gpus.join(", ") : "" }
@@ -754,7 +761,7 @@ Column {
                 model: root.dg.checks || []
                 delegate: FieldRow {
                     required property var modelData
-                    text: modelData.label || modelData.name || ""
+                    text: modelData.name || ""
                     hint: modelData.detail || ""
                     VIcon {
                         name: modelData.status === "error" ? "close" : modelData.status === "absent" ? "info" : "check"

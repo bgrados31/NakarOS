@@ -42,7 +42,7 @@ Item {
                             RoundButton { icon: "refresh"; tip: qsTr("Start again"); onClicked: page.app.againTimer(card.t.id) }
                             RoundButton { label: qsTr("+1 min"); tip: qsTr("One more minute"); onClicked: page.app.moreTimer(card.t.id) }
                         }
-                        Say { anchors.right: parent.right; anchors.rightMargin: 20; y: 113; quiet: true; size: 13; text: card.over ? qsTr("Time is up") : card.going ? qsTr("Until %1").arg(Qt.formatTime(new Date(card.t.end), "h:mm")) : qsTr("Paused") }
+                        Say { anchors.right: parent.right; anchors.rightMargin: 20; y: 113; quiet: true; size: 13; text: card.over ? qsTr("Time is up") : card.going ? qsTr("Until %1").arg(LocalTime.time(new Date(card.t.end))) : qsTr("Paused") }
                     }
                 }
             }

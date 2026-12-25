@@ -138,6 +138,7 @@ fn prepare() -> Result<()> {
             dress(&data, v).unwrap_or_else(|e| eprintln!("nakar session: {e:#}"));
         }
     }
+    nakar_settings::prepare().unwrap_or_else(|e| eprintln!("nakar session: {e:#}"));
     let mark = folder("XDG_STATE_HOME", ".local/state")?.join("nakar/session");
     if fs::read_to_string(&mark).is_ok_and(|v| v.trim().parse() == Ok(VERSION)) {
         return Ok(());

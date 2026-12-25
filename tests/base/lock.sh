@@ -79,7 +79,7 @@ kwin_wayland --virtual --width 1400 --height 860 --socket "$WAYLAND_DISPLAY" >"$
 trap 'kill -9 $K 2>/dev/null' EXIT
 for i in $(seq 80); do [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break; sleep .1; done
 sleep .4
-"$GREET" --testing --shell org.nakar.lock >"$OUT/greet.log" 2>&1 & G=$!
+QT_FORCE_STDERR_LOGGING=1 "$GREET" --testing --shell org.nakar.lock >"$OUT/greet.log" 2>&1 & G=$!
 sleep 3.0
 if kill -0 "$G" 2>/dev/null; then
     echo "✔ kscreenlocker_greet --testing started org.nakar.lock ($MODE)"

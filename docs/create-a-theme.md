@@ -383,6 +383,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 - `nakar.effort`: `resting` is true with the power saver, a low battery, nobody at the computer, or a full-screen window. Hold decorative motion meanwhile;
   `hidden(screen)` tells whether a window covers the whole wallpaper
 - `nakar.clock.date`, `nakar.launcherOpen`, `nakar.toggleLauncher()`, `nakar.capture("zone")`
+- `LocalTime` from `Nakar.Parts`: `LocalTime.time(nakar.clock.date)` writes the time the way the person chose (12 or 24 hours), `LocalTime.bare(…)` the same without "p. m." for big clocks, and `LocalTime.firstDay` is the first day of the week. Never write "h:mm" by hand
 
 ### The computer: `nakar.system`
 

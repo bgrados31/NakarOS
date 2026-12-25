@@ -17,7 +17,7 @@ Widget {
         return list.sort((x, y) => x.at - y.at)[0] ?? null
     }
     readonly property bool hasAlarm: alarm !== null
-    readonly property string hourAlarm: hasAlarm ? Qt.formatTime(new Date(alarm.at), Qt.locale().timeFormat(Locale.ShortFormat)) : ""
+    readonly property string hourAlarm: hasAlarm ? P.LocalTime.time(new Date(alarm.at)) : ""
     readonly property string nameAlarm: hasAlarm ? alarm.name : ""
     readonly property string dayAlarm: {
         if (!hasAlarm) return ""
@@ -41,7 +41,7 @@ Widget {
                 return {
                     id: t.id,
                     name: t.name || qsTr("Timer"),
-                    hour: Qt.formatTime(new Date(t.end), Qt.locale().timeFormat(Locale.ShortFormat)),
+                    hour: P.LocalTime.time(new Date(t.end)),
                     remains: remains
                 }
             })

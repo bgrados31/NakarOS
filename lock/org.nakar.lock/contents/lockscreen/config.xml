@@ -18,6 +18,7 @@
     <entry name="wallpaper" type="String"><default></default></entry>
     <entry name="clockPlace" type="String"><default>center</default></entry>
     <entry name="clockSize" type="Double"><default>1</default></entry>
+    <entry name="clockFormat" type="String"><default></default></entry>
     <entry name="clockStack" type="Bool"><default>false</default></entry>
     <entry name="clockAccent" type="Bool"><default>false</default></entry>
     <entry name="veil" type="Double"><default>-1</default></entry>

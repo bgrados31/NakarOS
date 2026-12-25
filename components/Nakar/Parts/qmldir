@@ -1,5 +1,6 @@
 module Nakar.Parts
 singleton Theme 1.0 Theme.qml
+singleton LocalTime 1.0 LocalTime.qml
 Format 1.0 Format.js
 AppWindow 1.0 AppWindow.qml
 Copier 1.0 Copier.qml

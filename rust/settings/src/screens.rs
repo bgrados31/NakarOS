@@ -1,7 +1,6 @@
 //! Displays and night light via `kscreen-doctor -j` and KWin D-Bus, with detached rollback (setsid) after 15 s.
 use super::*;
 use std::{
-    collections::HashMap,
     os::unix::process::CommandExt,
     process::{Command, Stdio},
     thread,
@@ -184,22 +183,6 @@ pub fn brightness_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
     Ok(out)
 }
 
-/// The same notice KDE's own settings give, so that whoever has the file open reads it again.
-fn tell(session: Option<&Connection>, file: &str, edits: &[(&str, &str, Option<String>)]) {
-    let Some(bus) = session else { return };
-    let mut what: HashMap<&str, Vec<&[u8]>> = HashMap::new();
-    for (group, key, _) in edits {
-        what.entry(group).or_default().push(key.as_bytes());
-    }
-    let _ = bus.emit_signal(
-        None::<&str>,
-        file,
-        "org.kde.kconfig.notify",
-        "ConfigChanged",
-        &(what,),
-    );
-}
-
 /// How the screen would look, without saving anything. KWin takes it back by itself after a while.
 pub fn lighting_preview(opt: &V, session: Option<&Connection>) -> Result<V> {
     if let Some(bus) = session {
@@ -278,15 +261,8 @@ pub fn lighting_apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         !edits.is_empty() || !times.is_empty(),
         failure("input", t("No night light changes"))
     );
-    for (path, name, list) in [
-        (&hours, "/knighttimerc", &times),
-        (&kwin, "/kwinrc", &edits),
-    ] {
-        if !list.is_empty() {
-            config::ini_patch(path, list)?;
-            tell(session, name, list);
-        }
-    }
+    config::ini_tell(session, &hours, &times)?;
+    config::ini_tell(session, &kwin, &edits)?;
 
     let mut data = read(session)?;
     data["ok"] = json!(true);

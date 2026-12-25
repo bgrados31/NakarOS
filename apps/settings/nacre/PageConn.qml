@@ -16,7 +16,8 @@ Column {
     readonly property var network: app && app.be && app.be.network ? app.be.network : ({})
     readonly property var bt: app && app.be && app.be.bluetooth ? app.be.bluetooth : ({})
     readonly property var wifi: network.wifi || ({})
-    readonly property var eth: network.ethernet || ({})
+    readonly property var eth: network.wired || ({})
+    readonly property string ssid: wifi.connected ? wifi.ssid || "" : ""        // the one in use
     readonly property var dns: network.dns || ({})
     readonly property var proxy: network.proxy || ({})
     readonly property var vpns: network.vpns || []
@@ -81,23 +82,24 @@ Column {
                 width: parent.width
                 icon: "globe"
                 text: qsTr("DNS servers")
-                value: root.dns.preset === "cloudflare" ? "Cloudflare (1.1.1.1)" : root.dns.preset === "quad9" ? "Quad9 (9.9.9.9)" : root.dns.preset === "google" ? "Google (8.8.8.8)" : root.dns.preset === "custom" ? qsTr("Custom") : qsTr("Automatic")
+                value: root.dns.preset === "cloudflare" ? "Cloudflare (1.1.1.1)" : root.dns.preset === "quad9" ? "Quad9 (9.9.9.9)" : root.dns.preset === "google" ? "Google (8.8.8.8)" : root.dns.preset === "custom" ? (root.dns.servers || []).join(", ") : qsTr("Automatic")
                 onOpened: from => root.app.openPick(from, [
                     { label: qsTr("Automatic (from router)"), on: !root.dns.preset || root.dns.preset === "auto", fn: function() { root.app.applyChange("network", "dns", { preset: "auto" }, null, qsTr("DNS set to automatic")); } },
                     { label: "Cloudflare (1.1.1.1)", on: root.dns.preset === "cloudflare", fn: function() { root.app.applyChange("network", "dns", { preset: "cloudflare" }, null, qsTr("Cloudflare applied")); } },
                     { label: "Quad9 (9.9.9.9)", on: root.dns.preset === "quad9", fn: function() { root.app.applyChange("network", "dns", { preset: "quad9" }, null, qsTr("Quad9 applied")); } },
-                    { label: "Google (8.8.8.8)", on: root.dns.preset === "google", fn: function() { root.app.applyChange("network", "dns", { preset: "google" }, null, qsTr("Google applied")); } }
+                    { label: "Google (8.8.8.8)", on: root.dns.preset === "google", fn: function() { root.app.applyChange("network", "dns", { preset: "google" }, null, qsTr("Google applied")); } },
+                    { label: qsTr("Custom…"), on: root.dns.preset === "custom", fn: () => root.app.openAddress("dns", root.dns.preset === "custom" ? (root.dns.servers || []).join(", ") : "") }
                 ])
             }
             PickRow {
                 width: parent.width
                 icon: "tools"
                 text: qsTr("Network proxy")
-                value: root.proxy.mode === "manual" ? qsTr("Manual") : root.proxy.mode === "auto" ? qsTr("Automatic") : qsTr("None")
+                value: root.proxy.mode === "manual" ? root.proxy.http || qsTr("Manual") : root.proxy.mode === "auto" ? qsTr("Automatic") : qsTr("None")
                 onOpened: from => root.app.openPick(from, [
                     { label: qsTr("None"), on: !root.proxy.mode || root.proxy.mode === "none", fn: function() { root.app.applyChange("network", "proxy", { mode: "none" }, null, qsTr("Proxy disabled")); } },
-                    { label: qsTr("Manual"), on: root.proxy.mode === "manual", fn: function() { root.app.applyChange("network", "proxy", { mode: "manual", http: root.proxy.http || "127.0.0.1:8080" }, null, qsTr("Manual proxy")); } },
-                    { label: qsTr("Automatic"), on: root.proxy.mode === "auto", fn: function() { root.app.applyChange("network", "proxy", { mode: "auto", pacUrl: root.proxy.pacUrl || "" }, null, qsTr("Automatic proxy")); } }
+                    { label: qsTr("Manual"), on: root.proxy.mode === "manual", fn: () => root.app.openAddress("proxy", root.proxy.http || "") },
+                    { label: qsTr("Automatic"), on: root.proxy.mode === "auto", fn: () => root.app.openAddress("pac", root.proxy.pacUrl || "") }
                 ])
             }
         }
@@ -110,10 +112,10 @@ Column {
             count: root.eth.connected ? qsTr("Connected", "device") : qsTr("Unplugged")
             FieldRow {
                 text: root.eth.connected ? qsTr("Status") : qsTr("No cable connected")
-                value: root.eth.connected ? (root.eth.speed ? qsTr("%1 Mbps").arg(root.eth.speed) : qsTr("Connected", "device")) : ""
+                value: root.eth.connected ? (root.eth.speedMbps ? qsTr("%1 Mbps").arg(root.eth.speedMbps) : qsTr("Connected", "device")) : ""
             }
-            FieldRow { visible: !!root.eth.connected && !!root.eth.ipv4; text: qsTr("IP address"); value: root.eth.ipv4 || "" }
-            FieldRow { visible: !!root.eth.connected && !!root.eth.gateway; text: qsTr("Router"); value: root.eth.gateway || "" }
+            FieldRow { visible: !!root.eth.connected && !!(root.eth.ip4 && root.eth.ip4.address); text: qsTr("IP address"); value: root.eth.ip4 ? root.eth.ip4.address || "" : "" }
+            FieldRow { visible: !!root.eth.connected && !!(root.eth.ip4 && root.eth.ip4.gateway); text: qsTr("Router"); value: root.eth.ip4 ? root.eth.ip4.gateway || "" : "" }
             FieldRow { visible: !!root.eth.connected && !!root.eth.mac; text: qsTr("Hardware address"); value: root.eth.mac || "" }
         }
 
@@ -160,7 +162,7 @@ Column {
             whole: true
             app: root.app; anchorId: "wifi"
             title: qsTr("Wi‑Fi")
-            count: root.wifi.activeSsid || ""
+            count: root.ssid
             tools: [
                 RoundButton {
                     size: 28; soft: true; icon: "refresh"
@@ -171,7 +173,7 @@ Column {
             Toggle {
                 width: parent.width
                 text: qsTr("Wi‑Fi")
-                hint: root.wifi.activeSsid ? qsTr("Connected to “%1”").arg(root.wifi.activeSsid) : qsTr("Nearby Wi‑Fi networks")
+                hint: root.ssid ? qsTr("Connected to “%1”").arg(root.ssid) : qsTr("Nearby Wi‑Fi networks")
                 on: !!root.wifi.enabled
                 onToggled: {
                     var prev = !!root.wifi.enabled;
@@ -181,10 +183,10 @@ Column {
                 }
             }
             FieldRow {
-                visible: !!root.wifi.activeSsid
+                visible: root.ssid !== ""
                 text: qsTr("Current network")
-                value: root.wifi.activeSsid || ""
-                RoundButton { size: 30; soft: true; icon: "grid"; label: qsTr("QR"); onClicked: root.app.showWifiQr(root.wifi.activeSsid) }
+                value: root.ssid
+                RoundButton { size: 30; soft: true; icon: "grid"; label: qsTr("QR"); onClicked: root.app.showWifiQr(root.ssid) }
                 RoundButton { size: 30; soft: true; icon: "close"; label: qsTr("Disconnect"); onClicked: root.app.applyChange("network", "wifi_disconnect", {}, null, qsTr("Wi‑Fi disconnected")) }
                 RoundButton { size: 30; soft: true; icon: "plus"; label: qsTr("Hidden"); onClicked: root.app.openWifiConnect("", true) }
             }
@@ -193,9 +195,9 @@ Column {
                 delegate: FieldRow {
                     required property var modelData
                     text: modelData.ssid || qsTr("Hidden network")
-                    hint: modelData.active ? qsTr("Connected · %1%").arg(modelData.strength || 0) : qsTr("Signal %1%").arg(modelData.strength || 0)
+                    hint: modelData.connected ? qsTr("Connected · %1%").arg(modelData.strength || 0) : qsTr("Signal %1%").arg(modelData.strength || 0)
                     RoundButton {
-                        visible: !modelData.active
+                        visible: !modelData.connected
                         size: 30; soft: true; label: qsTr("Connect")
                         onClicked: {
                             if (modelData.saved || modelData.security === "open") root.app.applyChange("network", "wifi_connect", { ssid: modelData.ssid }, null, qsTr("Connected to “%1”").arg(modelData.ssid));
@@ -238,7 +240,7 @@ Column {
                 title: qsTr("Bluetooth is off")
                 text: qsTr("Turn it on to connect headphones, speakers, or controllers.")
                 action: qsTr("Turn on Bluetooth")
-                onClicked: root.app.applyChange("bluetooth", "activate", { powered: true }, null, qsTr("Bluetooth turned on"))
+                onClicked: root.app.applyChange("bluetooth", "activate", { enabled: true }, null, qsTr("Bluetooth turned on"))
             }
         }
 
@@ -252,10 +254,10 @@ Column {
                 Toggle {
                     width: parent.width
                     text: qsTr("Bluetooth")
-                    hint: root.bt.adapterName ? qsTr("Adapter: %1").arg(root.bt.adapterName) : qsTr("Wireless accessories")
+                    hint: root.bt.alias ? qsTr("Adapter: %1").arg(root.bt.alias) : qsTr("Wireless accessories")
                     on: !!root.bt.powered
-                    onToggled: root.app.applyChange("bluetooth", "activate", { powered: false }, function() {
-                        root.app.be.call("bluetooth", "activate", { powered: true });
+                    onToggled: root.app.applyChange("bluetooth", "activate", { enabled: false }, function() {
+                        root.app.be.call("bluetooth", "activate", { enabled: true });
                     }, qsTr("Bluetooth turned off"))
                 }
                 Toggle {
@@ -263,7 +265,7 @@ Column {
                     text: qsTr("Discoverable by other devices")
                     hint: qsTr("Allows nearby devices to discover this computer")
                     on: !!root.bt.discoverable
-                    onToggled: root.app.applyChange("bluetooth", "visible", { discoverable: !root.bt.discoverable }, null, qsTr("Discoverability updated"))
+                    onToggled: root.app.applyChange("bluetooth", "visible", { enabled: !root.bt.discoverable }, null, qsTr("Discoverability updated"))
                 }
             }
 
@@ -274,7 +276,7 @@ Column {
                     RoundButton {
                         size: 28; soft: true; icon: "search"
                         label: root.bt.discovering ? qsTr("Stop") : qsTr("Search")
-                        onClicked: root.app.be.call("bluetooth", "search", { active: !root.bt.discovering })
+                        onClicked: root.app.applyChange("bluetooth", "search", { enabled: !root.bt.discovering }, null, "")
                     }
                 ]
                 FieldRow {
@@ -293,12 +295,12 @@ Column {
                         RoundButton {
                             size: 30; soft: true
                             label: modelData.connected ? qsTr("Disconnect") : qsTr("Connect")
-                            onClicked: root.app.applyChange("bluetooth", modelData.connected ? "disconnect" : "connect", { path: modelData.path }, null, modelData.connected ? qsTr("Disconnected", "bluetooth") : qsTr("Connecting…"))
+                            onClicked: root.app.applyChange("bluetooth", modelData.connected ? "disconnect" : "connect", { id: modelData.id }, null, modelData.connected ? qsTr("Disconnected", "bluetooth") : qsTr("Connecting…"))
                         }
                         RoundButton {
                             visible: !!modelData.paired
                             size: 30; danger: true; icon: "trash"; tip: qsTr("Forget")
-                            onClicked: root.app.applyChange("bluetooth", "forget", { path: modelData.path }, null, qsTr("Device forgotten"))
+                            onClicked: root.app.applyChange("bluetooth", "forget", { id: modelData.id }, null, qsTr("Device forgotten"))
                         }
                     }
                 }

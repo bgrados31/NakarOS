@@ -33,7 +33,7 @@ Item {
         property int align: Text.AlignHCenter
         spacing: 4 * scene.k
         Text {
-            readonly property string now: Qt.formatTime(new Date(), "h:mm")
+            readonly property string now: scene.clock.stack ? LocalTime.bare(new Date()) : LocalTime.time(new Date())
             width: parent.width; horizontalAlignment: hours.align
             text: scene.clock.stack ? now.replace(":", "\n") : now
             lineHeight: scene.clock.stack ? 0.86 : 1

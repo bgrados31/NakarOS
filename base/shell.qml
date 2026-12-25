@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Nakar.Parts as Parts
 
 ShellRoot {
     id: root
@@ -178,7 +179,7 @@ ShellRoot {
         onAccent: String(theme.colors.onAccent),
         danger: theme.night ? "#ff7a75" : "#c02a2a",
         wallpaper: lockStyle.photo(theme.night) || scenery.still || scenery.file || "",
-        clockPlace: lockStyle.place, clockSize: String(lockStyle.size), clockStack: lockStyle.stack ? "true" : "false", clockAccent: lockStyle.accent ? "true" : "false",
+        clockFormat: Parts.LocalTime.format, clockPlace: lockStyle.place, clockSize: String(lockStyle.size), clockStack: lockStyle.stack ? "true" : "false", clockAccent: lockStyle.accent ? "true" : "false",
         veil: String(lockStyle.veil), bare: lockStyle.bare ? "true" : "false",
         showNotices: prefs.notifications.showOnLock !== "off" ? "true" : "false"
     })

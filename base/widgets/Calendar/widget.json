@@ -10,8 +10,9 @@
       "id": "start",
       "label": "Week starts on",
       "type": "choice",
-      "default": "lunes",
+      "default": "",
       "choices": [
+        {"id": "", "label": "Same as the system"},
         {"id": "lunes", "label": "Monday"},
         {"id": "domingo", "label": "Sunday"}
       ]

@@ -1,5 +1,5 @@
 # All of NakarOS in a virtual machine: boot, login, desktop, shortcuts, and apps. See run.sh.
-# Split across two machines running in parallel (`part`: "keys" or "life") to take half the time.
+# Split across machines (`part`: "keys", "life" or "settings") so that they can run at the same time.
 { testers, part, script ? ./script.py }:
 testers.runNixOSTest {
   name = "nakaros-${part}";

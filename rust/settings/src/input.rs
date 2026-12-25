@@ -435,7 +435,7 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         if let Some(n) = m.get("naturalScroll").and_then(V::as_bool) {
             kcm_edits.push(("Mouse", "XLbInptNaturalScroll", Some(n.to_string())));
         }
-        apply_devices_dbus(session, false, m);
+        apply_devices_dbus(session, Kind::Mouse, m);
     }
 
     if let Some(tp) = opt.get("touchpad").and_then(V::as_object) {
@@ -463,18 +463,20 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         {
             kcm_edits.push(("Touchpad", "clickMethod", Some(cm.to_string())));
         }
-        apply_devices_dbus(session, true, tp);
+        apply_devices_dbus(session, Kind::Touchpad, tp);
     }
 
     if let Some(ts) = opt.get("touchscreen").and_then(V::as_object)
         && let Some(en) = ts.get("enabled").and_then(V::as_bool)
     {
         kcm_edits.push(("TouchScreen", "enabled", Some(en.to_string())));
+        apply_devices_dbus(session, Kind::Touchscreen, ts);
     }
 
     if let Some(tb) = opt.get("tablet").and_then(V::as_object) {
         if let Some(lh) = tb.get("leftHanded").and_then(V::as_bool) {
             kcm_edits.push(("Tablet", "leftHanded", Some(lh.to_string())));
+            apply_devices_dbus(session, Kind::Tablet, tb);
         }
         if let Some(am) = tb.get("areaMode").and_then(V::as_str)
             && matches!(am, "full" | "proportional")
@@ -483,12 +485,35 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         }
     }
 
-    if !kb_edits.is_empty() {
-        config::ini_patch(&kxkb, &kb_edits)?;
+    // A mouse plugged in tomorrow starts like the ones of today
+    for (from, to) in [
+        ("Mouse", "Libinput][Defaults][Pointer"),
+        ("Touchpad", "Libinput][Defaults][Touchpad"),
+    ] {
+        let Some(group) = opt.get(from.to_lowercase().as_str()).and_then(V::as_object) else {
+            continue;
+        };
+        for (key, name) in [
+            ("leftHanded", "LeftHanded"),
+            ("naturalScroll", "NaturalScroll"),
+            ("tapToClick", "TapToClick"),
+            ("disableWhileTyping", "DisableWhileTyping"),
+        ] {
+            if let Some(on) = group.get(key).and_then(V::as_bool) {
+                kcm_edits.push((to, name, Some(on.to_string())));
+            }
+        }
+        if let Some(s) = group.get("speed").and_then(V::as_f64) {
+            let s = format!("{:.3}", s.clamp(-1.0, 1.0));
+            kcm_edits.push((to, "PointerAcceleration", Some(s)));
+        }
+        if let Some(flat) = group.get("flat").and_then(V::as_bool) {
+            let profile = if flat { "1" } else { "2" };
+            kcm_edits.push((to, "PointerAccelerationProfile", Some(profile.into())));
+        }
     }
-    if !kcm_edits.is_empty() {
-        config::ini_patch(&kcm, &kcm_edits)?;
-    }
+    config::ini_tell(session, &kxkb, &kb_edits)?;
+    config::ini_tell(session, &kcm, &kcm_edits)?;
 
     // Notifies KWin and the layout manager to apply immediately.
     if let Some(bus) = session {
@@ -512,11 +537,16 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
     Ok(data)
 }
 
-fn apply_devices_dbus(
-    session: Option<&Connection>,
-    es_touchpad: bool,
-    vals: &serde_json::Map<String, V>,
-) {
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Mouse,
+    Touchpad,
+    Touchscreen,
+    Tablet,
+}
+
+/// Changes it right now on the devices that are plugged in. KWin remembers it for each one.
+fn apply_devices_dbus(session: Option<&Connection>, kind: Kind, vals: &serde_json::Map<String, V>) {
     let Some(bus) = session else { return };
     let Ok(mgr) = Proxy::new(
         bus,
@@ -545,10 +575,25 @@ fn apply_devices_dbus(
         ) else {
             continue;
         };
-        if !dev.get_property::<bool>("pointer").unwrap_or(false) {
+        let is = |name: &str| dev.get_property::<bool>(name).unwrap_or(false);
+        let this = if is("tabletTool") || is("tabletPad") {
+            Kind::Tablet
+        } else if is("touch") {
+            Kind::Touchscreen
+        } else if is("touchpad") {
+            Kind::Touchpad
+        } else if is("pointer") {
+            Kind::Mouse
+        } else {
+            continue;
+        };
+        if this != kind {
             continue;
         }
-        if dev.get_property::<bool>("touchpad").unwrap_or(false) != es_touchpad {
+        if kind == Kind::Touchscreen {
+            if let Some(on) = vals.get("enabled").and_then(V::as_bool) {
+                let _ = dev.set_property("enabled", on);
+            }
             continue;
         }
         if let Some(s) = vals.get("speed").and_then(V::as_f64) {

@@ -845,8 +845,9 @@ pub fn follow(cancel: &Arc<AtomicBool>, id: Option<&V>) -> Result<V> {
     thread::spawn(move || {
         for line in io::BufReader::new(out).lines().map_while(io::Result::ok) {
             // Each order of ours is a "client" that comes and goes: following them would never end
+            // untranslated: from here
             if !line.contains(" on client") {
-                // untranslated
+                // untranslated: to here
                 heard.store(true, Ordering::Relaxed);
             }
         }

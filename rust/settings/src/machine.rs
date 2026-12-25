@@ -491,9 +491,23 @@ pub fn space_clean(opt: &V) -> Result<V> {
                 let _ = delete_content(&data.join("Trash/info"));
                 cleaned.push("trash");
             }
-            "thumbnails" | "caches" => {
+            "thumbnails" => {
                 freed = freed.saturating_add(delete_content(&cache.join("nakar/thumbnails")));
                 freed = freed.saturating_add(delete_content(&cache.join("thumbnails")));
+                cleaned.push(target);
+            }
+            // What the graphics card and the package viewer make again on their own when they need it
+            "caches" => {
+                for folder in [
+                    "nakar/packages-view",
+                    "mesa_shader_cache",
+                    "mesa_shader_cache_db",
+                    "nvidia/GLCache",
+                    "qtshadercache-x86_64-little_endian-lp64",
+                    "qtshadercache-x86_64-little_endian-llp64",
+                ] {
+                    freed = freed.saturating_add(delete_content(&cache.join(folder)));
+                }
                 cleaned.push(target);
             }
             "packages-view" => {
@@ -553,13 +567,11 @@ pub fn rename(opt: &V, system: Option<&Connection>) -> Result<V> {
                 t("Use only letters, numbers, and hyphens (no spaces or leading hyphen)"),
             )
         })?;
-    if config::es_nixos() {
-        return Ok(json!({
-            "ok": false,
-            "code": "managed",
-            "needs": "rebuild",
-            "error": t("On NixOS the hostname is set in your system configuration (networking.hostName)."),
-        }));
+    if config::fixed("hostname") {
+        bail!(failure(
+            "managed",
+            t("The name of this computer is fixed in its system configuration")
+        ));
     }
     let bus = system.ok_or_else(|| failure("perm", t("hostnamed is not available")))?;
     let p = Proxy::new(
@@ -626,6 +638,16 @@ pub fn anonymize_text(raw: &str, user: &str, hostname: &str, ssids: &[String]) -
 }
 
 /// Copy-ready diagnostic report without personal data.
+/// What NetworkManager says of the way out, in words
+fn reach(network: &V) -> &'static str {
+    match network["connectivity"].as_str() {
+        Some("full") => t("Internet access"),
+        Some("portal") => t("It asks to sign in on a web page"),
+        Some("limited") => t("Connected, without internet"),
+        _ => t("Disconnected"),
+    }
+}
+
 pub fn diagnostic_show(session: Option<&Connection>, system: Option<&Connection>) -> Result<V> {
     let eq = read()?;
     let network_st = network::read(system).unwrap_or_else(|_| json!({"present": false}));
@@ -644,7 +666,7 @@ pub fn diagnostic_show(session: Option<&Connection>, system: Option<&Connection>
 
     let checks = vec![
         json!({"name": t("Graphical session"), "ok": kwin_ok, "status": if kwin_ok { "ok" } else { "absent" }, "detail": if kwin_ok { t("Active") } else { t("Not detected") }}),
-        json!({"name": t("Network service"), "ok": network_st["present"] == true, "status": if network_st["present"] == true { "ok" } else { "absent" }, "detail": if network_st["present"] == true { network_st["connectivity"].as_str().unwrap_or("active") } else { t("Unavailable") }}),
+        json!({"name": t("Network service"), "ok": network_st["present"] == true, "status": if network_st["present"] == true { "ok" } else { "absent" }, "detail": if network_st["present"] == true { reach(&network_st) } else { t("Unavailable") }}),
         json!({"name": "Bluetooth", "ok": bt_st["present"] == true, "status": if bt_st["present"] == true { "ok" } else { "absent" }, "detail": if bt_st["present"] == true { t("Adapter present") } else { t("No adapter") }}),
         json!({"name": t("Sound"), "ok": snd_st["present"] == true, "status": if snd_st["present"] == true { "ok" } else { "absent" }, "detail": if snd_st["present"] == true { t("Active") } else { t("Unavailable") }}),
         json!({"name": t("Drive health"), "ok": !drives.iter().any(|d| d["health"] == "failing"), "status": if drives.iter().any(|d| d["health"] == "failing") { "error" } else if drives.is_empty() { "absent" } else { "ok" }, "detail": if drives.iter().any(|d| d["health"] == "failing") { t("Needs attention") } else if drives.is_empty() { t("No data") } else { t("Healthy") }}),
@@ -727,10 +749,12 @@ pub fn diagnostic_show(session: Option<&Connection>, system: Option<&Connection>
         (t("Drives"), disks_str),
         (
             t("Connectivity"),
-            network_st["connectivity"]
-                .as_str()
-                .unwrap_or(t("no service"))
-                .to_string(),
+            if network_st["present"] == true {
+                reach(&network_st)
+            } else {
+                t("no service")
+            }
+            .to_string(),
         ),
         ("Bluetooth", there(bt_st["present"] == true).to_string()),
         (t("Sound"), there(snd_st["present"] == true).to_string()),
@@ -747,7 +771,7 @@ pub fn diagnostic_show(session: Option<&Connection>, system: Option<&Connection>
         "drives": drives,
         "checks": checks,
         "report": report,
-        "hostnameManaged": config::es_nixos(),
+        "hostnameManaged": config::fixed("hostname"),
     }))
 }
 
@@ -762,6 +786,10 @@ pub fn summary_startup(session: Option<&Connection>, system: Option<&Connection>
         system::read(system).unwrap_or_else(|_| json!({"nixos": false, "generations": []}));
     let bright = screens::read_brightness();
     let _ = session;
+    let sound = sound::read().unwrap_or_else(|_| json!({}));
+    let speaker = sound["outputs"]
+        .as_array()
+        .and_then(|l| l.iter().find(|o| o["default"] == true));
 
     let mut alerts = Vec::new();
 
@@ -855,6 +883,12 @@ pub fn summary_startup(session: Option<&Connection>, system: Option<&Connection>
             "activeTheme": ap_st["activeTheme"],
         },
         "brightness": bright,
+        "power": { "battery": bat },
+        "sound": speaker.map_or(V::Null, |s| json!({
+            "outputName": s["description"],
+            "volume": s["volume"],
+            "muted": s["muted"],
+        })),
         "nixos": sis_st["nixos"],
         "currentGeneration": sis_st["currentGeneration"],
         "alerts": alerts,

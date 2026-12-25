@@ -513,15 +513,9 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         )?;
     }
     let cfg = config::config_dir();
-    if !kde_edits.is_empty() {
-        config::ini_patch(&cfg.join("kdeglobals"), &kde_edits)?;
-    }
-    if !kcm_edits.is_empty() {
-        config::ini_patch(&cfg.join("kcminputrc"), &kcm_edits)?;
-    }
-    if !kwin_edits.is_empty() {
-        config::ini_patch(&cfg.join("kwinrc"), &kwin_edits)?;
-    }
+    config::ini_tell(session, &cfg.join("kdeglobals"), &kde_edits)?;
+    config::ini_tell(session, &cfg.join("kcminputrc"), &kcm_edits)?;
+    config::ini_tell(session, &cfg.join("kwinrc"), &kwin_edits)?;
     if (!kcm_edits.is_empty() || !kwin_edits.is_empty() || !kde_edits.is_empty())
         && let Some(bus) = session
         && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin")

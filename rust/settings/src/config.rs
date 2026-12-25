@@ -6,6 +6,34 @@ use std::{
     os::unix::fs::{MetadataExt, PermissionsExt},
 };
 
+/// Saves the changes and gives the same notice KDE's own settings give, so that whoever has the file open (KWin, above all)
+/// reads it again at once. Without it, many settings would wait for the next sign-in.
+pub fn ini_tell(
+    session: Option<&zbus::blocking::Connection>,
+    path: &Path,
+    edits: &[(&str, &str, Option<String>)],
+) -> Result<()> {
+    if edits.is_empty() {
+        return Ok(());
+    }
+    ini_patch(path, edits)?;
+    let (Some(bus), Some(name)) = (session, path.file_name().and_then(|n| n.to_str())) else {
+        return Ok(());
+    };
+    let mut what: std::collections::HashMap<&str, Vec<&[u8]>> = std::collections::HashMap::new();
+    for (group, key, _) in edits {
+        what.entry(group).or_default().push(key.as_bytes());
+    }
+    let _ = bus.emit_signal(
+        None::<&str>,
+        format!("/{name}"),
+        "org.kde.kconfig.notify", // untranslated
+        "ConfigChanged",
+        &(what,),
+    );
+    Ok(())
+}
+
 pub fn home_dir() -> PathBuf {
     env::var_os("HOME")
         .filter(|s| !s.is_empty())
@@ -229,6 +257,12 @@ pub fn ini_patch(path: &Path, edits: &[(&str, &str, Option<String>)]) -> Result<
         out.push(b'\n');
     }
     write_atomic(&target, &out)
+}
+
+/// Whether a file of /etc (`localtime`, `hostname`) is written in the system configuration: then it cannot be changed from here.
+pub fn fixed(what: &str) -> bool {
+    let etc = env::var_os("NAKAR_ETC").map_or_else(|| PathBuf::from("/etc"), PathBuf::from);
+    etc.join("static").join(what).symlink_metadata().is_ok()
 }
 
 pub fn es_nixos() -> bool {

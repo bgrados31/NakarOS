@@ -7,7 +7,7 @@ section 4; check "Ctrl+4: videos" '"tab":"videos".*"previews":1'
 section 1; key 29+33; sleep .3; key 25 38 30 21 30; check "Ctrl+F: searches by folder" '"searches":"playa".*"previews":3'; key 1; sleep .1; key 1; check "Esc stops searching, and does not close" '"searches":""'
 equal "searches by month and year" 2 ver 'l.search("enero 2026").filter(it => !it.shot && !it.video).length'
 key 29+30; check "Ctrl+A: todas" '"chosen":12'; sleep .3; photo chosen; key 1; check "Esc: ninguna" '"chosen":0'
-key 78; check "+: larger" '"zoom":3'; key 74 74 74; check "−: by years" '"zoom":0'; sleep .4; photo years
+key 78; check "+: larger" '"zoom":3'; for _ in 1 2 3; do key 74; sleep .1; done; check "−: by years" '"zoom":0'; sleep .4; photo years
 cp "$P/Playa/IMG_20250610_120000.jpg" "$P/IMG_20261201_120000.jpg"; check "a new photo appears on its own" '"photos":13' 6
 rm "${P:?}/IMG_20261201_120000.jpg"; check "and if deleted, disappears" '"photos":12' 6
 close; rm -r "${P:?}" "$HOME/Videos"; mkdir "$P"; begin; check "no photos" '"ready":true,"photos":0'; photo empty

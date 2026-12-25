@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Nakar.Parts
 
 Scope {
     id: root
@@ -21,7 +22,7 @@ Scope {
         return ({clear: night ? qsTr("Clear night") : qsTr("Clear sky"), lights: qsTr("Partly cloudy"), clouds: qsTr("Cloudy"), fog: qsTr("Fog"),
                  rain: qsTr("Rain"), snow: qsTr("Snow"), storm: qsTr("Thunderstorm")})[sky] ?? ""
     }
-    function hour(h) { const d = new Date(2000, 0, 1, h); return Qt.formatTime(d, Qt.locale().timeFormat(Locale.ShortFormat)) }
+    function hour(h) { const d = new Date(2000, 0, 1, h); return LocalTime.time(d) }
     // "around 5", or "around 1"
     function about(h) { return (h % 12 === 1 ? qsTr("%1", "singular") : qsTr("%1")).arg(hour(h)) }
     function reload() { config.reload() }

@@ -184,7 +184,22 @@ pub fn fingerprint_register(opt: &V, system: Option<&Connection>) -> Result<V> {
     let user = user();
     dev.call::<_, _, ()>("Claim", &(user.as_str(),))
         .map_err(|_| failure("perm", t("Could not claim fingerprint reader")))?;
-    let res = dev.call::<_, _, ()>("EnrollStart", &(finger,));
+    // The reader says how each touch went; the finger is learned when it says it is done
+    let mut touches = dev.receive_signal("EnrollStatus")?;
+    let res = dev
+        .call::<_, _, ()>("EnrollStart", &(finger,))
+        .and_then(|()| {
+            for touch in &mut touches {
+                let (how, done): (String, bool) = touch.body().deserialize()?;
+                if how == "enroll-completed" {
+                    return Ok(());
+                }
+                if done {
+                    return Err(zbus::Error::Failure(how));
+                }
+            }
+            Err(zbus::Error::InterfaceNotFound)
+        });
     let _ = dev.call::<_, _, ()>("EnrollStop", &());
     let _ = dev.call::<_, _, ()>("Release", &());
     res.map_err(|_| failure("apply", t("Could not enroll fingerprint")))?;
@@ -244,6 +259,11 @@ pub fn user_create(opt: &V, system: Option<&Connection>) -> Result<V> {
             )
         })?;
     let fullname = opt["name"].as_str().unwrap_or(uname).trim();
+    let password = opt["password"].as_str().unwrap_or("");
+    ensure!(
+        password.len() >= 4 && !password.contains('\0'),
+        failure("input", t("New password must be at least 4 characters"))
+    );
     let admin = i32::from(opt["admin"].as_bool().unwrap_or(false));
     let bus = system.ok_or_else(|| failure("perm", t("AccountsService is not available")))?;
     let mgr = Proxy::new(
@@ -252,8 +272,19 @@ pub fn user_create(opt: &V, system: Option<&Connection>) -> Result<V> {
         "/org/freedesktop/Accounts",
         "org.freedesktop.Accounts",
     )?;
-    mgr.call::<_, _, OwnedObjectPath>("CreateUser", &(uname, fullname, admin))
+    let path = mgr
+        .call::<_, _, OwnedObjectPath>("CreateUser", &(uname, fullname, admin))
         .map_err(|_| failure("perm", t("Permission denied or user already exists")))?;
+    // Without a password, nobody could sign in with it
+    let hash = generate_hash_sha_512(password)?;
+    Proxy::new(
+        bus,
+        "org.freedesktop.Accounts",
+        path.as_str(),
+        "org.freedesktop.Accounts.User",
+    )?
+    .call::<_, _, ()>("SetPassword", &(hash.as_str(), ""))
+    .map_err(|_| failure("perm", t("Permission denied while changing password")))?;
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
     Ok(data)

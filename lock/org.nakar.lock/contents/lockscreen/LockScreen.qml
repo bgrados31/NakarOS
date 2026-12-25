@@ -427,7 +427,7 @@ Item {
         id: clock
         property int align: Text.AlignHCenter
         spacing: 4
-        readonly property string hour: Qt.formatTime(root.now, Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
+        readonly property string hour: Qt.locale().toString(root.now, (root.hasCfg && config.clockFormat) || Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
         Text {
             width: parent.width
             horizontalAlignment: clock.align

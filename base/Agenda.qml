@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Nakar.Hours
+import Nakar.Parts
 
 Scope {
     id: root
@@ -83,7 +84,7 @@ Scope {
         if (ripe.length) { later = later.filter(l => l.at > now); ripe.forEach(l => tell(l.ev, l.start)) }
     }
     function when(ev, start) {
-        const now = new Date(), days = Math.round((day(key(start)) - day(key(now))) / 86400000), mins = Math.round((start - now) / 60000), time = Qt.formatTime(start, "h:mm")
+        const now = new Date(), days = Math.round((day(key(start)) - day(key(now))) / 86400000), mins = Math.round((start - now) / 60000), time = LocalTime.time(start)
         const name = days === 0 ? qsTr("Today") : days === 1 ? qsTr("Tomorrow") : days === -1 ? qsTr("Yesterday") : Qt.locale().toString(start, qsTr("dddd, MMMM d"))
         if (!ev.time) return qsTr("%1, all day").arg(name)
         if (mins > 0 && mins < 60) return qsTr("In %1 min, at %2").arg(mins).arg(time)

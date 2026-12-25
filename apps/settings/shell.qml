@@ -354,6 +354,14 @@ AppWindow {
         wifiDlg.popup();
     }
 
+    // An address the person types: "dns", "proxy" or "pac"
+    function openAddress(what, now) {
+        addressDlg.what = what;
+        adText.text = now || "";
+        addressDlg.error = "";
+        addressDlg.popup();
+    }
+
     function openPasswordDialog() {
         pwCur.text = "";
         pwNew.text = "";
@@ -389,6 +397,8 @@ AppWindow {
         usUser.text = "";
         usName.text = "";
         usAdmin.checked = false;
+        usPass.text = "";
+        usAgain.text = "";
         userDlg.error = "";
         userDlg.popup();
     }
@@ -468,6 +478,34 @@ AppWindow {
             }
             Check { id: showWifiPw; text: qsTr("Show password"); checked: false; onToggled: checked = !checked }
             Check { id: wifiHiddenCheck; text: qsTr("Hidden network"); checked: false; onToggled: checked = !checked }
+        }
+    }
+
+    // ---- Address dialog: DNS, proxy ----
+    Dialog {
+        id: addressDlg
+        property string what: ""
+        readonly property var says: ({
+            dns: { title: qsTr("DNS servers"), about: qsTr("One or more addresses, separated by commas."), hint: qsTr("Address (e.g. 1.1.1.1, 9.9.9.9)"), done: qsTr("DNS updated") },
+            proxy: { title: qsTr("Network proxy"), about: qsTr("The address of the proxy and its port."), hint: qsTr("Address (e.g. 192.168.1.10:8080)"), done: qsTr("Manual proxy") },
+            pac: { title: qsTr("Automatic proxy"), about: qsTr("The address of the file that says which proxy to use."), hint: qsTr("Address (e.g. http://example.org/proxy.pac)"), done: qsTr("Automatic proxy") }
+        })[what] ?? ({ title: "", about: "", hint: "", done: "" })
+        title: says.title.toUpperCase()
+        subtitle: says.about
+        accept: qsTr("Apply").toUpperCase()
+        canAccept: adText.text.trim() !== ""
+        onAccepted: {
+            const text = adText.text.trim();
+            const payload = what === "dns" ? { mode: "manual", servers: text.split(/[\s,;]+/).filter(s => s) } : what === "pac" ? { mode: "auto", pacUrl: text } : { mode: "manual", http: text };
+            win.be.call("network", what === "dns" ? "dns" : "proxy", payload, r => {
+                if (r.ok) { addressDlg.close(); win.toast.show(says.done); }
+                else addressDlg.error = r.error || "";
+            });
+        }
+        onVisibleChanged: if (!visible) win.refocus()
+        Column {
+            width: parent.width; spacing: 10
+            TextField { id: adText; width: parent.width; hint: addressDlg.says.hint; icon: "globe"; onAccepted: if (addressDlg.canAccept) addressDlg.accepted() }
         }
     }
 
@@ -583,9 +621,11 @@ AppWindow {
         title: qsTr("Add person to computer").toUpperCase()
         subtitle: qsTr("Create a new user account via the system accounts service.")
         accept: qsTr("Create").toUpperCase()
-        canAccept: usUser.text.trim() !== ""
+        canAccept: usUser.text.trim() !== "" && usPass.text.length >= 4 && usPass.text === usAgain.text
         onAccepted: {
-            win.be.call("account", "user_create", { user: usUser.text.trim(), name: usName.text.trim() || usUser.text.trim(), admin: usAdmin.checked }, function(r) {
+            busy = true; error = "";
+            win.be.call("account", "user_create", { user: usUser.text.trim(), name: usName.text.trim() || usUser.text.trim(), password: usPass.text, admin: usAdmin.checked }, function(r) {
+                userDlg.busy = false;
                 if (r.ok) { userDlg.close(); win.toast.show(qsTr("Account created")); }
                 else userDlg.error = r.error || qsTr("Could not create account");
             });
@@ -595,6 +635,8 @@ AppWindow {
             width: parent.width; spacing: 10
             TextField { id: usUser; width: parent.width; hint: qsTr("Username (lowercase, no spaces)") }
             TextField { id: usName; width: parent.width; hint: qsTr("Display name") }
+            TextField { id: usPass; width: parent.width; hint: qsTr("Password (at least 4 characters)"); icon: "lock"; input.echoMode: TextInput.Password }
+            TextField { id: usAgain; width: parent.width; hint: qsTr("Repeat the password"); icon: "lock"; input.echoMode: TextInput.Password; onAccepted: if (userDlg.canAccept) userDlg.accepted() }
             Check { id: usAdmin; text: qsTr("Administrator account"); checked: false; onToggled: checked = !checked }
         }
     }

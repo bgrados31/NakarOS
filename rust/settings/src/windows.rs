@@ -274,7 +274,7 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
             .iter()
             .map(|(s, k, v)| (s.as_str(), k.as_str(), v.clone()))
             .collect();
-        config::ini_patch(&rc, &refs)?;
+        config::ini_tell(session, &rc, &refs)?;
     }
     if let Some(bus) = session
         && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin")

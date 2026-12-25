@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The whole of NakarOS in virtual machines (QEMU with KVM): login, session, shortcuts, applications, lock and recovery. It never touches this computer.
-# Usage: run.sh OUTPUT [REVISION]     Leaves the pictures and one log per machine. The two machines run at the same time.
+# Usage: run.sh OUTPUT [REVISION]     Leaves the pictures and one log per machine. Two machines run at the same time, and then a third one. PART=settings runs only that one.
 # With REVISION it tests that commit and not what is half done in the folder.
 set -euo pipefail
 mkdir -p "$1"; output=$(realpath "$1"); cd "$(dirname "$0")/../.."
@@ -13,5 +13,6 @@ one() {
     if ((r)); then echo "  ✘ $1: see $output/$1/log.txt"; grep -m5 '^Exception\|Error:\|!!!' "$output/$1/log.txt" || true; else echo "  ✔ $1 in $(sed -n 's/.*test script finished in //p' "$output/$1/log.txt")"; fi
     return "$r"
 }
-LIMIT=${LIMIT:-300}; one keys & a=$!; one life & b=$!
-r=0; wait "$a" || r=1; wait "$b" || r=1; exit "$r"
+r=0; [[ -z ${PART:-} ]] || { one "$PART"; exit; }
+one keys & a=$!; one life & b=$!
+wait "$a" || r=1; wait "$b" || r=1; one settings || r=1; exit "$r"

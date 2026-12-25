@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Nakar.Parts
 
 Scope {
     id: root
@@ -54,7 +55,7 @@ Scope {
     function percent(v) { return Math.round(v * 100) }
     function confirm(text, run, done) { pending = {run: run, done: done}; return {ok: true, text: text, confirms: true} }
     function confirmLater(text, run) { pending = {run: run, later: true}; return {ok: true, text: text, confirms: true} }
-    function time(ms) { return Qt.formatTime(new Date(ms), Qt.locale().timeFormat(Locale.ShortFormat)) }
+    function time(ms) { return LocalTime.time(new Date(ms)) }
     function day(ms) {
         const d = new Date(ms), today = new Date(nakar.clock.date), gap = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000)
         return gap === 0 ? qsTr("today") : gap === 1 ? qsTr("tomorrow") : gap < 7 ? Qt.locale().toString(d, "dddd") : Qt.locale().toString(d, "d MMM")    // untranslated

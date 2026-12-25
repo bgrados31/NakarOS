@@ -1,0 +1,23 @@
+# A laptop connected to everything: what the engine says (its real shapes, as in tests/settings/run.py) reaches the screen
+begin; sleep .6
+says() { local r; r=$(probe ver "$3"); if [ "$r" = "$2" ]; then ok "$1"; else ko "$1" "$r"; fi; }
+# Is this written somewhere on the page?
+shown() { says "shows «$1»" true "(function f(i){return !!i&&i.visible!==false&&((typeof i.text==='string'&&i.text.includes('$1'))||(typeof i.hint==='string'&&i.hint.includes('$1'))||Array.from(i.children||[]).some(f))})(win.look.page)"; }
+answer() { probe ver "win.be.setArea('$1', $2), 1" >/dev/null; sleep .5; }
+page=win.look.page
+ir network .5
+answer network '{ok:true,present:true,connectivity:"full",airplane:false,modified:[],primaryConnection:"/c/1",wired:{present:true,connected:true,interface:"eth0",speedMbps:1000,ip4:{address:"192.168.1.40",gateway:"192.168.1.1",dns:["192.168.1.1"]},ip6:"",mac:""},wifi:{present:true,enabled:true,hardwareEnabled:true,connected:true,ssid:"Marea",strength:86,interface:"wlan0",ip4:{},ip6:"",mac:"",networks:[{ssid:"Marea",connected:true,saved:true,secure:true,security:"wpa2",strength:86,band:"5 GHz",apPath:"",connPath:"",metered:false,priority:0},{ssid:"Café",connected:false,saved:false,secure:false,security:"open",strength:54,band:"2.4 GHz",apPath:"",connPath:"",metered:false,priority:0}]},vpns:[],dns:{mode:"manual",preset:"quad9",servers:["9.9.9.9","149.112.112.112"]},proxy:{mode:"none",http:"",https:"",socks:"",noProxy:"",pacUrl:""}}'
+rule network-connected; shown Marea; photo network
+probe ver "win.openAddress('dns', '9.9.9.9, 149.112.112.112')" >/dev/null; sleep .5; photo address; probe ver "addressDlg.close()" >/dev/null
+ir bluetooth .5
+answer bluetooth '{ok:true,present:true,powered:true,discoverable:false,discovering:false,alias:"perla",address:"",devices:[{id:"/d/1",name:"Auriculares de Ana",kind:"audio-headphones",icon:"audio-headphones",connected:true,paired:true,trusted:true,battery:85,address:""},{id:"/d/2",name:"Teclado",icon:"input-keyboard",connected:false,paired:true,trusted:true,battery:null,address:""}]}'
+rule bluetooth-connected; shown "Auriculares de Ana"; photo bluetooth
+ir power .5
+answer power '{ok:true,onBattery:true,battery:{screenOffMin:5,suspendMin:15,lidAction:"suspend",present:true,percent:72,charging:false,status:"Discharging",health:68,cycles:412,watts:8.4,timeToEmptyMin:194,timeToFullMin:null,chargeLimit:80,chargeLimitPresent:true,history24h:[]},profilePresent:true,profile:"balanced",profiles:["power-saver","balanced","performance"],ac:{screenOffMin:10,suspendMin:0,lidAction:"suspend"},lockMin:5,lockOnSuspend:true,modified:[]}'
+rule power-battery; photo power
+ir datetime .5; photo datetime
+ir account .5; photo account
+probe ver "win.openAddUser()" >/dev/null; sleep .5; photo person; probe ver "userDlg.close()" >/dev/null
+ir printers .5
+answer printers '{ok:true,present:true,active:true,jobs:[],modified:[],printers:[{name:"Oficina",state:"idle",default:true},{name:"Casa",state:"idle",default:false}]}'
+rule printers-two; shown Oficina; photo printers

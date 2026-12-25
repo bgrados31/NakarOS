@@ -265,7 +265,7 @@ Column {
             readonly property var cards: [
                 {
                     page: "network", icon: "wifi", title: qsTr("Network"),
-                    value: home.network.airplane ? qsTr("Airplane mode") : (home.network.connected ? (home.network.ssid || home.network.type || qsTr("Connected", "device")) : qsTr("Not connected")),
+                    value: home.network.airplane ? qsTr("Airplane mode") : (home.network.connected ? (home.network.name || qsTr("Connected", "device")) : qsTr("Not connected")),
                     active: !!home.network.connected && !home.network.airplane,
                     thumb: ""
                 },

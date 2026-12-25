@@ -291,7 +291,7 @@ Column {
                     readonly property int kelvin: Math.round((6000 - shown * 3500) / 100) * 100
                     property int seen: 0
                     function save(k) {
-                        root.app.applyChange("screens", "lighting", { temperature: k }, null, qsTr("Night light: %1 K").arg(k), () => root.app.be.call("screens", "lighting_preview", { stop: true }));
+                        root.app.applyChange("screens", "lighting", { temperature: k }, null, qsTr("Night light: %1 K").arg(k), () => root.app.be.call("screens", "lighting_preview", {}));
                     }
                     Accessible.role: Accessible.Slider; Accessible.name: qsTr("Warmth")
                     width: 140

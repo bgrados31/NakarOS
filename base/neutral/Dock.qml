@@ -180,7 +180,7 @@ Rectangle {
         }
         Text {
             MouseArea { anchors { fill: parent; margins: -6 } onClicked: root.nakar.show("today") }
-            text: Qt.locale().toString(root.nakar.clock.date, Qt.locale().timeFormat(Locale.ShortFormat)) + "\n" + Qt.locale().toString(root.nakar.clock.date, Qt.locale().dateFormat(Locale.ShortFormat))
+            text: LocalTime.time(root.nakar.clock.date) + "\n" + Qt.locale().toString(root.nakar.clock.date, Qt.locale().dateFormat(Locale.ShortFormat))
             horizontalAlignment: Text.AlignRight
             color: root.c.text; font { family: root.nakar.theme.font; pixelSize: 12 }
         }

@@ -61,7 +61,7 @@ Item {
         var a = pal.accent || Theme.red;
         return darkMode ? Theme.mix(a, "#ffffff", 0.22) : Theme.mix(a, "#000000", 0.30);
     }
-    readonly property string nowTime: Qt.formatTime(new Date(), "h:mm")
+    readonly property string nowTime: LocalTime.time(new Date())
     readonly property var dockIcons: [
         "org.nakar.files",
         "org.nakar.gallery",

@@ -19,3 +19,27 @@ measure() {
     local r; r=$(probe measure)
     if echo "$r" | grep -q '"ok":true'; then ok "alignment $1 ($r)"; else ko "alignment $1" "$r"; fi
 }
+
+# Screenshots and automatic rule in one mode (light or dark), wide (1280x820), medium (900x640), narrow (300x560) and short (700x260)
+at_all_sizes() {
+    local m=$1 sz p
+    mode "$m" .3
+    for sz in 1280x820 900x640 300x560 700x260; do
+        size "$sz"; sleep .3
+        ir startup .3; rule "startup-$m-$sz"; photo "startup-$m-$sz"
+        if [ "$sz" = "1280x820" ]; then
+            for p in network bluetooth screens sound themes appearance desktop windows notifications input shortcuts apps power storage printers datetime account privacy accessibility system about; do
+                ir "$p" .25; rule "$p-$m-$sz"; photo "$p-$m-$sz"
+            done
+        elif [ "$sz" = "900x640" ]; then
+            for p in network screens sound windows input datetime privacy about; do
+                ir "$p" .25; rule "$p-$m-$sz"; photo "$p-$m-$sz"
+            done
+        else
+            for p in network screens themes appearance windows input datetime; do
+                ir "$p" .25; rule "$p-$m-$sz"; photo "$p-$m-$sz"
+            done
+        fi
+    done
+    alive && ok "stays alive at all sizes"
+}

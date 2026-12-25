@@ -77,7 +77,7 @@ In the NakarOS design, you do not need to write these measurements by hand:
 ## The automatic ruler
 
 In tests, `rule NAME` measures the window and fails if anything starts or ends off its alignment line, reporting which item failed and by how many pixels. Add one for
-each screen and each size in `sizes.steps`. It inspects items carrying one of these `objectName` values (`Slab` and `SectionHead` set theirs automatically):
+each screen and each size in the `sizes*.steps`. It inspects items carrying one of these `objectName` values (`Slab` and `SectionHead` set theirs automatically):
 
 - `edge`: the first item in a row starts on the left line, none exceeds the right line, and gaps within a row are uniform.
 - `row`: same as above without checking gap uniformity, for rows of miscellaneous controls.

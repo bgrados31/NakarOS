@@ -90,8 +90,8 @@ Column {
 
     function lidLabel(a) {
         if (a === "lock") return qsTr("Lock");
-        if (a === "ignore") return qsTr("Do nothing");
-        if (a === "poweroff") return qsTr("Shut down");
+        if (a === "nothing") return qsTr("Do nothing");
+        if (a === "hibernate") return qsTr("Hibernate");
         return qsTr("Sleep");
     }
 
@@ -272,7 +272,7 @@ Column {
                     if (mins > 0) return qsTr("%1% · %2 (%3 min)").arg(pct).arg(st).arg(Math.round(mins));
                     return qsTr("%1% · %2").arg(pct).arg(st);
                 }
-                value: root.bat.powerW ? qsTr("%1 W").arg(Qt.locale().toString(Number(root.bat.powerW), "f", 1)) : ""
+                value: root.bat.watts ? qsTr("%1 W").arg(Qt.locale().toString(Number(root.bat.watts), "f", 1)) : ""
                 below: Rectangle {
                     width: parent.width; height: 10; radius: 5
                     color: Theme.creamA(0.12); clip: true
@@ -346,7 +346,7 @@ Column {
             PickRow {
                 width: parent.width
                 text: qsTr("Turn off screen after")
-                readonly property var grp: root.powerTab === "battery" ? (root.en.batteryPower || root.en.battery || ({})) : (root.en.ac || ({}))
+                readonly property var grp: root.powerTab === "battery" ? (root.en.battery || ({})) : (root.en.ac || ({}))
                 value: root.minLabel(grp.screenOffMin)
                 onOpened: from => root.app.openPick(from, [0, 3, 5, 10, 15, 30].map(function(m) {
                     return { label: root.minLabel(m), on: Number(grp.screenOffMin || 0) === m, fn: function() {
@@ -358,7 +358,7 @@ Column {
             PickRow {
                 width: parent.width
                 text: qsTr("Put computer to sleep after")
-                readonly property var grp: root.powerTab === "battery" ? (root.en.batteryPower || root.en.battery || ({})) : (root.en.ac || ({}))
+                readonly property var grp: root.powerTab === "battery" ? (root.en.battery || ({})) : (root.en.ac || ({}))
                 value: root.minLabel(grp.suspendMin)
                 onOpened: from => root.app.openPick(from, [0, 10, 15, 30, 60].map(function(m) {
                     return { label: root.minLabel(m), on: Number(grp.suspendMin || 0) === m, fn: function() {
@@ -371,12 +371,12 @@ Column {
                 visible: !!root.bat.present
                 width: parent.width
                 text: qsTr("When closing the lid")
-                readonly property var grp: root.powerTab === "battery" ? (root.en.batteryPower || root.en.battery || ({})) : (root.en.ac || ({}))
+                readonly property var grp: root.powerTab === "battery" ? (root.en.battery || ({})) : (root.en.ac || ({}))
                 value: root.lidLabel(grp.lidAction)
                 onOpened: from => root.app.openPick(from, [
                     { id: "suspend", l: qsTr("Sleep") },
                     { id: "lock", l: qsTr("Lock") },
-                    { id: "ignore", l: qsTr("Do nothing") }
+                    { id: "nothing", l: qsTr("Do nothing") }
                 ].map(function(o) {
                     return { label: o.l, on: (grp.lidAction || "suspend") === o.id, fn: function() {
                         var p = {}; p[root.powerTab] = { lidAction: o.id };
@@ -494,8 +494,8 @@ Column {
             Repeater {
                 model: [
                     { id: "trash", title: qsTr("Trash"), hint: qsTr("Files moved to Trash") },
-                    { id: "thumbs", title: qsTr("Thumbnails"), hint: qsTr("Previews that regenerate automatically") },
-                    { id: "cache", title: qsTr("Temporary files"), hint: qsTr("Caches without touching your personal files") }
+                    { id: "thumbnails", title: qsTr("Thumbnails"), hint: qsTr("Previews that regenerate automatically") },
+                    { id: "caches", title: qsTr("Temporary files"), hint: qsTr("Caches without touching your personal files") }
                 ]
                 delegate: FieldRow {
                     required property var modelData
@@ -504,7 +504,7 @@ Column {
                     RoundButton {
                         size: 30; soft: true; label: qsTr("Clean")
                         onClicked: root.app.ask.confirm(qsTr("Clean %1").arg(modelData.title.toLowerCase()), modelData.hint, function() {
-                            root.app.applyChange("space", "clean", { target: modelData.id }, null, qsTr("%1 cleared").arg(modelData.title), function() {
+                            root.app.applyChange("space", "clean", { targets: [modelData.id] }, null, qsTr("%1 cleared").arg(modelData.title), function() {
                                 root.app.be.loadArea("space", true);
                             });
                         }, qsTr("CLEAN"))
@@ -577,6 +577,7 @@ Column {
                         required property var modelData
                         text: modelData.default ? qsTr("%1 (default)").arg(modelData.name) : modelData.name
                         hint: modelData.state === "paused" ? qsTr("Paused") : qsTr("Ready")
+                        RoundButton { visible: !modelData.default; size: 30; soft: true; icon: "check"; tip: qsTr("Use by default"); onClicked: root.app.applyChange("printers", "default", { name: modelData.name }, null, qsTr("Default printer changed")) }
                         RoundButton { size: 30; soft: true; label: qsTr("Test"); onClicked: root.app.applyChange("printers", "probe", { name: modelData.name }, null, qsTr("Test page sent")) }
                         RoundButton { size: 30; soft: true; icon: modelData.state === "paused" ? "play" : "pause"; tip: modelData.state === "paused" ? qsTr("Resume") : qsTr("Pause"); onClicked: root.app.applyChange("printers", "pause", { name: modelData.name, paused: modelData.state !== "paused" }, null, qsTr("Status updated")) }
                         RoundButton { size: 30; danger: true; icon: "trash"; tip: qsTr("Remove"); onClicked: root.app.ask.confirm(qsTr("Remove %1").arg(modelData.name), qsTr("This printer will be removed."), function() { root.app.applyChange("printers", "remove", { name: modelData.name }, null, qsTr("Printer removed")); }, qsTr("REMOVE")) }

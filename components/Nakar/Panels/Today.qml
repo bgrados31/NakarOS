@@ -15,7 +15,7 @@ Item {
     Column {
         id: right
         x: root.two ? parent.width - width : 0; width: root.two ? 300 : parent.width; spacing: 6
-        Say { title: true; size: 60; text: Qt.formatTime(root.today, "h:mm") }
+        Say { title: true; size: 60; text: LocalTime.bare(root.today) }
         Say { quiet: true; size: 15; text: { const d = Qt.locale().toString(root.today, qsTr("dddd, MMMM d")); return d[0].toUpperCase() + d.slice(1) } }
         // what is coming up next
         RoundButton {
@@ -24,7 +24,7 @@ Item {
             readonly property date wings: new Date(tally ? tally.end : a.upcoming ? a.upcoming.at : 0)
             visible: tally !== null || a.upcoming !== null
             size: 34; soft: true; icon: tally ? "timer" : "bell"; tip: qsTr("Open Clock")
-            label: Qt.formatTime(wings, "h:mm") + (wings.toDateString() === root.today.toDateString() ? "" : " · " + Qt.locale().toString(wings, "dddd"))
+            label: LocalTime.time(wings) + (wings.toDateString() === root.today.toDateString() ? "" : " · " + Qt.locale().toString(wings, "dddd"))
             onClicked: root.nakar.launch("clock")
         }
         Item { width: 1; height: 8 }

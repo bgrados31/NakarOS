@@ -69,7 +69,7 @@ def log_in():
     raise Exception("The session does not open")
 
 
-# Two machines share the work and run at the same time: `keys` and `life`. Both must get in and end without a crash.
+# Three machines share the work: `keys` and `life` at the same time, and then `settings`. All must get in and end without a crash.
 start_all()
 with subtest("The login screen"):
     last = frame(); greeter_ready(); photo("01-input", 8)
@@ -117,7 +117,7 @@ if PART == "keys":
         preview = {g["name"] for g in groups if not g["internal"]}; print("VISIBLE", sorted(preview), "DETRÁS", sorted(g["name"] for g in groups if g["internal"]))
         assert "Firefox" in preview and not {n for n in preview if "powerdevil" in n.lower() or "sd-pam" in n or n in ("Nakar", "Escritorio", "Servicios", "Udevadm", "Findmnt")}, "Activity mixes system processes with open apps"
         ana("pkill -f [a]pps.activity")
-else:
+if PART == "life":
     with subtest("A timer rings without Clock open"):
         ana("""mkdir -p ~/.config/nakar; f=~/.config/nakar/clock.json; n=$(date +%s%3N); echo '{"timerList":[{"id":"t","name":"Pasta","total":3000,"end":'$((n+3000))'}]}' >$f""")
         machine.wait_until_succeeds("pgrep -f '[p]w-play.*timer.ogg'", timeout=15); photo("13c-plays", 1)
@@ -177,6 +177,63 @@ else:
         since = machine.succeed("date '+%F %T'").strip(); machine.succeed("loginctl terminate-user ana"); machine.succeed("systemctl restart display-manager")
         greeter_ready(since); photo("16-input-chosen", 6)
         print("INPUT", machine.succeed("cat /var/lib/nakar/login/ana; ls -l /var/lib/nakar/login"))
+if PART == "settings":
+    # What the person changes in Settings happens for real, with nobody asking for a password that is not needed, and is still there after restarting
+    def settings(area, action, **what):
+        """An order of Settings, from a program opened in Ana's session like Settings is."""
+        said = ana(f"echo {shlex.quote(json.dumps(what))} | systemd-run --user -q --wait --pipe nakar settings {area} {action}", True)
+        answer = json.loads(said.strip().splitlines()[-1]) if said.strip() else {}
+        assert answer.get("ok") is not False and answer, f"{area} {action} {what}: {said}"
+        return answer
+    effect = lambda name: "true" in ana(f"busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s {name}")
+    with subtest("The time zone and the name of the computer"):
+        assert settings("datetime", "apply", timezone="Europe/Madrid")["timezoneManaged"] is False
+        assert "Madrid" in machine.succeed("readlink /etc/localtime; timedatectl"), "The time zone did not change"
+        settings("machine", "rename", hostname="perla"); assert machine.succeed("hostname").strip() == "perla"
+        settings("datetime", "apply", use24h=False); photo("20-twelve", 3)
+        settings("language", "apply", current="en_US.UTF-8")
+    with subtest("Another person, with a password"):
+        order = "echo '" + json.dumps({"user": "luna", "name": "Luna", "admin": False, "password": "marea"}) + "' | systemd-run --user -q --wait --pipe nakar settings account user_create >/tmp/luna 2>&1 &"
+        ana(order); photo("21-asks", 8)
+        for _ in range(3):
+            machine.send_chars("ana\n")
+            if not machine.execute("timeout 6 sh -c 'until id luna; do sleep .3; done'")[0]: break
+        print("LUNA", machine.succeed("cat /tmp/luna; id luna"))
+        assert "luna" in ana("echo marea | su luna -c 'id -un'"), "Luna cannot sign in"
+    with subtest("The network asks where it is told"):
+        print("NETWORK", ana("nmcli device; nmcli connection show --active"))
+        if settings("network", "show").get("primaryConnection"):
+            assert settings("network", "dns", preset="quad9")["dns"]["preset"] == "quad9"
+            machine.wait_until_succeeds("grep -r 9.9.9.9 /etc/resolv.conf /run/NetworkManager/resolv.conf /run/systemd/resolve/resolv.conf 2>/dev/null", timeout=10)
+            assert settings("network", "dns", preset="auto")["dns"]["mode"] == "auto"
+            machine.fail("grep 9.9.9.9 /etc/resolv.conf")
+    with subtest("Accessibility, at once"):
+        for name, key_ in (("zoom", "zoomEnabled"),):
+            settings("accessibility", "apply", **{key_: True}); time.sleep(1); assert effect(name), f"{name} does not turn on"
+            settings("accessibility", "apply", **{key_: False}); time.sleep(1); assert not effect(name), f"{name} does not turn off"
+        # A key held down: slow to repeat, it writes one letter; quick, many
+        letters = {}
+        for how, wait in (("slow", 2000), ("quick", 200)):
+            settings("input", "apply", keyboard={"repeatDelay": wait, "repeatRate": 40}); time.sleep(.5)
+            ana(f"systemd-run --user -q konsole -e sh -c 'read x; echo \"$x\" >/tmp/held-{how}'"); photo(f"22-held-{how}", 6)
+            machine.send_monitor_command("sendkey j 900"); time.sleep(1.4); machine.send_key("ret")
+            machine.wait_until_succeeds(f"test -s /tmp/held-{how}", timeout=10); letters[how] = len(machine.succeed(f"cat /tmp/held-{how}").strip())
+        print("HELD", letters); assert letters["slow"] == 1 and letters["quick"] > 5, f"The keyboard does not repeat as asked: {letters}"
+    with subtest("The screen turns off by itself"):
+        dark = lambda: len(set(frame())) < 8
+        settings("power", "apply", ac={"screenOffMs": 10000, "suspendMin": 0}, lockMin=0); time.sleep(2)
+        machine.send_key("shift"); assert not dark(), "The screen was already off"
+        end = time.monotonic() + 40
+        while not dark() and time.monotonic() < end: time.sleep(1)
+        assert dark(), "The screen stays on: " + ana("cat ~/.config/powerdevilrc", True)
+        machine.send_key("shift"); time.sleep(2); assert not dark(), "The screen does not come back"
+        settings("power", "apply", ac={"screenOffMin": 0, "suspendMin": 0})
+    with subtest("And after restarting"):
+        machine.shutdown(); machine.start(); greeter_ready(); photo("23-greeter", 6)
+        assert machine.succeed("hostname").strip() == "perla", "The name is lost when restarting"
+        assert "Madrid" in machine.succeed("readlink -f /etc/localtime"), "The time zone is lost when restarting"
+        log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); photo("24-english", 8)
+        assert "LANG=en_US" in ana("systemctl --user show-environment"), "The language does not change when signing in again"
 print("MEMORY\n" + machine.succeed("free -m; ps -eo rss,comm --sort=-rss | head -20"))
 print("NOTICES\n" + ana("journalctl --user -b -p warning --no-pager -o cat | sort | uniq -c | sort -rn | cut -c1-240 | head -60"))
 with subtest("Nothing crashed"):

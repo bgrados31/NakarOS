@@ -1,5 +1,6 @@
 import QtQuick
 import Nakar.Widgets
+import Nakar.Parts
 
 Widget {
     id: root
@@ -7,7 +8,7 @@ Widget {
 
     property int jump: 0
     readonly property date today: nakar.clock.date
-    readonly property int firstDay: options.start === "domingo" ? 0 : 1
+    readonly property int firstDay: options.start === "domingo" ? 0 : options.start === "lunes" ? 1 : LocalTime.firstDay
     readonly property date month: new Date(today.getFullYear(), today.getMonth() + jump, 1)
     readonly property string title: {
         const t = Qt.locale().toString(month, "MMMM yyyy")

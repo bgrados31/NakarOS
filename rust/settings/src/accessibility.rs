@@ -149,15 +149,9 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
         kacc_edits.push(("Bell", "VisibleBell", Some(vb.to_string())));
     }
 
-    if !kwin_edits.is_empty() {
-        config::ini_patch(&kwin, &kwin_edits)?;
-    }
-    if !kacc_edits.is_empty() {
-        config::ini_patch(&kacc, &kacc_edits)?;
-    }
-    if !kde_edits.is_empty() {
-        config::ini_patch(&kde, &kde_edits)?;
-    }
+    config::ini_tell(session, &kwin, &kwin_edits)?;
+    config::ini_tell(session, &kacc, &kacc_edits)?;
+    config::ini_tell(session, &kde, &kde_edits)?;
     if let Some(bus) = session
         && let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin")
     {

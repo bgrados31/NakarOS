@@ -133,7 +133,7 @@ Item {
                 Repeater { model: [9, 15, 11]; Rectangle { required property int modelData; width: 3; height: modelData; radius: 1.5; color: root.signals.music; anchors.verticalCenter: parent.verticalCenter } }
             }
             Say { visible: root.width > 640; anchors.verticalCenter: parent.verticalCenter; quiet: true; text: root.nakar.mascot.focus.on || root.nakar.mascot.focus.resting ? root.nakar.mascot.focus.say() : Qt.locale().toString(root.nakar.clock.date, qsTr("ddd, MMM d")).replace(/\./g, "") }
-            Say { anchors.verticalCenter: parent.verticalCenter; title: true; size: Math.round(19 * root.fontScale); text: Qt.formatTime(root.nakar.clock.date, "h:mm") }
+            Say { anchors.verticalCenter: parent.verticalCenter; title: true; size: Math.round(19 * root.fontScale); text: LocalTime.time(root.nakar.clock.date) }
             Rectangle { visible: root.nakar.notices.unseen > 0 && !root.nakar.notices.quiet; width: 8; height: 8; radius: 4; color: root.c.accent; anchors.verticalCenter: parent.verticalCenter }
             VIcon { visible: root.nakar.notices.quiet; name: "belloff"; size: 16; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
         }

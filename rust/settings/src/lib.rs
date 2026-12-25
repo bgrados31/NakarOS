@@ -433,6 +433,10 @@ fn live_mode(session: Option<Connection>, system: Option<Connection>) -> i32 {
                 | ("system", "diff")
                 | ("diagnostic", "" | "show" | "read")
                 | ("sound", "test_speaker" | "test_micro" | "listen" | "follow")
+                // They wait for something out there: meanwhile, the rest of Settings has to answer
+                | ("bluetooth", "connect" | "disconnect" | "forget")
+                | ("network", "wifi_connect" | "wifi_scan" | "vpn_connect")
+                | ("account", "fingerprint_register" | "user_create")
         );
         if is_slow {
             let flag = Arc::new(AtomicBool::new(false));
@@ -489,6 +493,11 @@ pub fn autostart_action(opt: &V) -> Result<V> {
 }
 
 /// Every radio off, or as they were before.
+/// Before signing in (`nakar session prepare`).
+pub fn prepare() -> Result<()> {
+    power::prepare()
+}
+
 pub fn airplane(on: bool, system: &Connection) -> Result<()> {
     network::airplane(&json!({"enabled": on}), Some(system)).map(|_| ())
 }

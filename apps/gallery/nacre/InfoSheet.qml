@@ -31,7 +31,7 @@ Item {
             id: col
             width: parent.width; spacing: 4
             Say { width: parent.width; title: true; size: 19; wrapMode: Text.Wrap; maximumLineCount: 2; text: sheet.cur && sheet.cur.time ? sheet.lib.dayName(sheet.lib.when(sheet.cur)) : qsTr("No date") }
-            Say { width: parent.width; quiet: true; size: 13; text: sheet.cur && sheet.cur.time ? Qt.formatDateTime(new Date(sheet.lib.when(sheet.cur)), "HH:mm") : "" }
+            Say { width: parent.width; quiet: true; size: 13; text: sheet.cur && sheet.cur.time ? LocalTime.time(new Date(sheet.lib.when(sheet.cur))) : "" }
             Item { width: 1; height: 8 }
             Item {
                 width: parent.width; height: name.implicitHeight + 20

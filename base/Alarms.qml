@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Nakar.Hours
+import Nakar.Parts
 
 Scope {
     id: root
@@ -36,7 +37,7 @@ Scope {
     function check() {
         const now = Date.now(), from = seen
         seen = now
-        for (const a of alarms) { const t = Hours.due(a, from, now); if (t) ring("alarm-" + a.id, a.name || qsTr("Alarm"), Qt.formatTime(new Date(t), "h:mm"), t, "alarm") }
+        for (const a of alarms) { const t = Hours.due(a, from, now); if (t) ring("alarm-" + a.id, a.name || qsTr("Alarm"), LocalTime.time(new Date(t)), t, "alarm") }
         for (const c of timers) if (c.end > from && c.end <= now) ring("timer-" + c.id, c.name || qsTr("Time's up"), qsTr("%1 timer").arg(Hours.span(c.total)), c.end, "timer")
         // A reminder is not lost while the computer is off: it fires on wake
         const gone = reminders.filter(r => !r.days?.length && r.when <= now)
@@ -57,7 +58,7 @@ Scope {
     }
     function tell(r, at) {
         const id = "reminder-" + r.id, late = Date.now() - at > 120000
-        const title = r.words || qsTr("It's time"), body = late ? qsTr("It was at %1").arg(Qt.formatTime(new Date(at), "h:mm")) : qsTr("You asked me to remind you")
+        const title = r.words || qsTr("It's time"), body = late ? qsTr("It was at %1").arg(LocalTime.time(new Date(at))) : qsTr("You asked me to remind you")
         Sound.play("notice")
         notices.raise({id: id, app: qsTr("Reminder"), title: title, body: body, urgent: true, actions: [{id: "done", text: qsTr("Done")}, {id: "later", text: qsTr("In 10 minutes")}]}, key => {
             hushed(id)
@@ -68,7 +69,7 @@ Scope {
     function ring(id, title, body, at, sound) {
         const alarm = sound === "alarm"
         if (Date.now() - at > lateMin * 60000)
-            return notices.raise({id: id, title: alarm ? qsTr("The %1 alarm didn't ring").arg(Qt.formatTime(new Date(at), "h:mm")) : title, body: qsTr("The computer was asleep"), urgent: false, actions: []}, key => { if (key === "default") open() })
+            return notices.raise({id: id, title: alarm ? qsTr("The %1 alarm didn't ring").arg(LocalTime.time(new Date(at))) : title, body: qsTr("The computer was asleep"), urgent: false, actions: []}, key => { if (key === "default") open() })
         const actions = [{id: "stop", text: qsTr("Stop")}]
         if (alarm) actions.push({id: "later", text: qsTr("5 more minutes")})
         ringing = ringing.filter(r => r.id !== id).concat([{id: id, sound: sound, until: Date.now() + 180000}])

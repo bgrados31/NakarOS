@@ -311,13 +311,18 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
         let ignore_auto_dns = map
             .get("ipv4")
             .is_some_and(|i| bool_v(i, "ignore-auto-dns"));
-        let mut custom_dns = Vec::new();
-        if let Some(ip4) = map.get("ipv4")
-            && let Some(val) = ip4.get("dns")
-            && let Ok(nums) = Vec::<u32>::try_from(val.clone())
-        {
-            custom_dns = nums.into_iter().map(u32_a_ip4).collect();
-        }
+        // The modern spelling, or the one profiles from before still carry
+        let custom_dns: Vec<String> = map.get("ipv4").map_or_else(Vec::new, |ip4| {
+            let modern = ip4
+                .get("dns-data")
+                .and_then(|v| Vec::<String>::try_from(v.clone()).ok())
+                .filter(|l| !l.is_empty());
+            modern.unwrap_or_else(|| {
+                ip4.get("dns")
+                    .and_then(|v| Vec::<u32>::try_from(v.clone()).ok())
+                    .map_or_else(Vec::new, |l| l.into_iter().map(u32_a_ip4).collect())
+            })
+        });
         if cpath == &primary_conn_path && ignore_auto_dns && !custom_dns.is_empty() {
             dns_mode = "manual".into();
             dns_servers = custom_dns.clone();
@@ -580,6 +585,7 @@ pub fn read(system: Option<&Connection>) -> Result<V> {
         "vpns": vpns,
         "dns": {
             "mode": dns_mode,
+            "preset": preset_of(&dns_mode, &dns_servers),
             "servers": dns_servers,
         },
         "proxy": proxy,
@@ -860,9 +866,83 @@ pub fn wifi_qr(opt: &V, system: Option<&Connection>) -> Result<V> {
     Ok(qr)
 }
 
+/// The well-known ones, with their addresses on both networks.
+const RESOLVERS: &[(&str, [&str; 2], [&str; 2])] = &[
+    (
+        "cloudflare",
+        ["1.1.1.1", "1.0.0.1"],
+        ["2606:4700:4700::1111", "2606:4700:4700::1001"],
+    ),
+    (
+        "quad9",
+        ["9.9.9.9", "149.112.112.112"],
+        ["2620:fe::fe", "2620:fe::9"],
+    ),
+    (
+        "google",
+        ["8.8.8.8", "8.8.4.4"],
+        ["2001:4860:4860::8888", "2001:4860:4860::8844"],
+    ),
+];
+
+fn preset_of(mode: &str, servers: &[String]) -> &'static str {
+    if mode != "manual" {
+        return "auto";
+    }
+    RESOLVERS
+        .iter()
+        .find(|(_, four, _)| servers.iter().eq(four.iter()))
+        .map_or("custom", |r| r.0)
+}
+
+/// The connections already on take the change without being cut.
+fn reapply(bus: &Connection, cpath: &str) {
+    let Ok(nm) = nm_proxy(bus) else { return };
+    let actives = nm
+        .get_property::<Vec<OwnedObjectPath>>("ActiveConnections")
+        .unwrap_or_default();
+    for active in actives {
+        let Ok(p) = Proxy::new(
+            bus,
+            NM_DEST,
+            active.as_str(),
+            "org.freedesktop.NetworkManager.Connection.Active",
+        ) else {
+            continue;
+        };
+        if p.get_property::<OwnedObjectPath>("Connection")
+            .is_ok_and(|c| c.as_str() == cpath)
+        {
+            for device in p
+                .get_property::<Vec<OwnedObjectPath>>("Devices")
+                .unwrap_or_default()
+            {
+                if let Ok(d) = Proxy::new(
+                    bus,
+                    NM_DEST,
+                    device.as_str(),
+                    "org.freedesktop.NetworkManager.Device",
+                ) {
+                    let _ = d.call::<_, _, ()>("Reapply", &(SettingsMap::new(), 0u64, 0u32));
+                }
+            }
+        }
+    }
+}
+
 pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
-    let mode = opt["mode"].as_str().unwrap_or("auto");
-    let servers: Vec<String> = opt["servers"]
+    let known = opt["preset"]
+        .as_str()
+        .and_then(|p| RESOLVERS.iter().find(|r| r.0 == p));
+    let mode = match opt["preset"].as_str() {
+        Some("auto") => "auto",
+        Some(_) => "manual",
+        None => opt["mode"].as_str().unwrap_or("auto"),
+    };
+    let six: Vec<String> =
+        known.map_or_else(Vec::new, |r| r.2.iter().map(ToString::to_string).collect());
+    let chosen = known.map_or_else(|| opt["servers"].clone(), |r| json!(r.1));
+    let servers: Vec<String> = chosen
         .as_array()
         .into_iter()
         .flatten()
@@ -871,7 +951,7 @@ pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
         .filter(|s| !s.is_empty())
         .map(ToString::to_string)
         .collect();
-    let nums: Vec<u32> = if mode == "manual" {
+    if mode == "manual" {
         ensure!(
             !servers.is_empty(),
             failure(
@@ -879,20 +959,15 @@ pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
                 t("Enter at least one valid DNS address (e.g. 1.1.1.1)")
             )
         );
-        let mut parsed = Vec::new();
         for s in &servers {
-            let n = ip4_a_u32(s).ok_or_else(|| {
+            ip4_a_u32(s).ok_or_else(|| {
                 failure(
                     "input",
                     nakar_language::tr!("Invalid DNS address: {address}", address = s),
                 )
             })?;
-            parsed.push(n);
         }
-        parsed
-    } else {
-        Vec::new()
-    };
+    }
 
     let bus = system.ok_or_else(|| failure("tool", t("NetworkManager is not available")))?;
     let cur = read(Some(bus))?;
@@ -903,21 +978,61 @@ pub fn dns_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
         .ok_or_else(|| failure("apply", t("No active connection to change DNS on")))?;
 
     update_profile(bus, cpath, |map| {
-        let ip4 = map.entry("ipv4".into()).or_default();
-        if mode == "manual" {
-            ip4.insert("ignore-auto-dns".into(), OwnedValue::from(true));
-            if let Ok(ov) = OwnedValue::try_from(Value::from(nums.clone())) {
-                ip4.insert("dns".into(), ov);
+        for (which, list) in [("ipv4", &servers), ("ipv6", &six)] {
+            let ip = map.entry(which.into()).or_default();
+            // NetworkManager says it twice, in two ways: the old one must not stay behind contradicting the new one
+            ip.remove("dns");
+            ip.remove("dns-data");
+            // Without its own addresses, the router's would slip in through the other network
+            ip.insert("ignore-auto-dns".into(), OwnedValue::from(mode == "manual"));
+            if mode == "manual"
+                && !list.is_empty()
+                && let Ok(ov) = OwnedValue::try_from(Value::from(list.clone()))
+            {
+                ip.insert("dns-data".into(), ov);
             }
-        } else {
-            ip4.insert("ignore-auto-dns".into(), OwnedValue::from(false));
-            ip4.remove("dns");
         }
     })?;
+    reapply(bus, cpath);
 
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
     Ok(data)
+}
+
+/// KDE's programs and Chromium read the file above. Firefox, GTK programs and Flatpak ones ask here.
+fn tell_the_rest(proxy: &V) {
+    let word = |v: &str| format!("'{}'", v.replace(['\\', '\''], ""));
+    let write = |key: &str, value: String| {
+        let _ = std::process::Command::new("dconf") // untranslated
+            .args(["write", &format!("/system/proxy/{key}"), &value])
+            .stderr(std::process::Stdio::null())
+            .status();
+    };
+    let text = |key: &str| proxy[key].as_str().unwrap_or("");
+    for (kind, key) in [("http", "http"), ("https", "https"), ("socks", "socks")] {
+        let whole = text(key);
+        let bare = whole.split_once("://").map_or(whole, |(_, r)| r);
+        let (host, port) = bare
+            .trim_end_matches('/')
+            .rsplit_once(':')
+            .unwrap_or((bare, "8080"));
+        write(&format!("{kind}/host"), word(host));
+        write(
+            &format!("{kind}/port"),
+            port.parse::<u16>().unwrap_or(8080).to_string(),
+        );
+    }
+    write("autoconfig-url", word(text("pacUrl")));
+    let away: Vec<String> = text("noProxy")
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(word)
+        .collect();
+    write("ignore-hosts", format!("[{}]", away.join(", ")));
+    // The last one: when it changes, everything else is already in place
+    write("mode", word(text("mode")));
 }
 
 pub fn proxy_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
@@ -942,6 +1057,12 @@ pub fn proxy_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
             failure("input", t("Specify the automatic PAC file URL"))
         );
     }
+    // One address is for everything, unless told otherwise
+    let https = if https.is_empty() {
+        http.clone()
+    } else {
+        https
+    };
 
     let obj = json!({
         "mode": mode,
@@ -970,9 +1091,10 @@ pub fn proxy_apply(opt: &V, system: Option<&Connection>) -> Result<V> {
             ("Proxy Settings", "httpsProxy", Some(https)),       // untranslated
             ("Proxy Settings", "socksProxy", Some(socks)),       // untranslated
             ("Proxy Settings", "Proxy Config Script", Some(pac)), // untranslated
-            ("Proxy Settings", "NoProxyFor", Some(no_proxy)),    // untranslated
+            ("Proxy Settings", "NoProxyFor", Some(no_proxy.clone())), // untranslated
         ],
     )?;
+    tell_the_rest(&obj);
 
     let mut data = read(system)?;
     data["ok"] = json!(true);
