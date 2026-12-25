@@ -11,7 +11,7 @@ Scope {
 
     // ── countdown when a delay was requested ──
     PanelWindow {
-        visible: root.cap.countdown > 0 && !root.nakar.theme.draws.includes("shots")      // a theme can draw it, and the thumbnail
+        visible: root.cap.countdown > 0 && !root.nakar.theme.draws.includes(root.cap.soon ? "recorder" : "shots")      // a theme can draw it, and the thumbnail
         color: "transparent"
         anchors { top: true }
         margins { top: 64 }

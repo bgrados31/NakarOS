@@ -56,14 +56,22 @@ fn watch(tx: Sender<Event>) -> Result<()> {
 }
 
 /// The recording controls are on the screen, but not in the video. KWin does not tell scripts the name of a panel,
-/// so it is known by its place and height (`base/RecordHud.qml`). The script stays for the whole session.
+/// so it is known by its place and height: the ones of `base/RecordHud.qml`, or those a theme says (`NAKAR_CONTROLS`, "Y,HEIGHT").
+/// The script stays for the whole session.
 fn hide_controls() -> Result<()> {
-    const SCRIPT: &str = r#"const hide = w => { if (w.skipTaskbar && !w.caption && w.y == 64 && w.height == 47) w.excludeFromCapture = true }
+    const SCRIPT: &str = r#"const hide = w => { if (w.skipTaskbar && !w.caption && w.y == Y && w.height == HEIGHT) w.excludeFromCapture = true }
 workspace.windowList().forEach(hide)
 workspace.windowAdded.connect(hide)
 "#; // untranslated
-    let script = glib::user_runtime_dir().join("nakar-recording.js");
-    fs::write(&script, SCRIPT)?;
+    let (y, height) = place(&std::env::var("NAKAR_CONTROLS").unwrap_or_default());
+    let name = format!("nakar-recording-{y}-{height}"); // untranslated
+    let script = glib::user_runtime_dir().join(format!("{name}.js"));
+    fs::write(
+        &script,
+        SCRIPT
+            .replace("HEIGHT", &height.to_string())
+            .replace("== Y", &format!("== {y}")),
+    )?;
     let call = |extra: &[&str]| {
         Command::new("busctl")
             .args([
@@ -78,9 +86,16 @@ workspace.windowAdded.connect(hide)
             .output()
     };
     let path = script.to_string_lossy();
-    call(&["loadScript", "ss", &path, "nakar-recording"])?; // untranslated
+    call(&["loadScript", "ss", &path, &name])?; // untranslated
     call(&["start"])?;
     Ok(())
+}
+
+/// Where the controls are, from "Y,HEIGHT"; without it, the pill of the base.
+fn place(text: &str) -> (i32, i32) {
+    text.split_once(',')
+        .and_then(|(y, height)| Some((y.parse().ok()?, height.parse().ok()?)))
+        .unwrap_or((64, 47))
 }
 
 fn file() -> Result<PathBuf> {
@@ -397,4 +412,16 @@ fn sizes() {
     assert_eq!(size(1201, 901, i32::MAX), (1200, 900));
     assert_eq!(size(5120, 1440, 4096), (4096, 1152));
     assert_eq!(size(1, 1, 4096), (2, 2));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::place;
+
+    #[test]
+    fn the_controls_are_where_the_theme_says() {
+        assert_eq!(place("212,32"), (212, 32));
+        assert_eq!(place(""), (64, 47));
+        assert_eq!(place("212"), (64, 47));
+    }
 }

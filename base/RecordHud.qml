@@ -1,5 +1,5 @@
 // Floating controls while recording the screen with `nakar record`. 0 % CPU when not recording.
-// They are not in the video: `hide_controls` in `rust/recorder` knows them by their place and height, 64 and 47.
+// They are not in the video: `hide_controls` in `rust/recorder` knows them by their place and height, 64 and 47 (those of a theme, by `captureApi.controls`).
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -17,7 +17,7 @@ PanelWindow {
         return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
     }
 
-    visible: cap.recording
+    visible: cap.recording && !cap.drawn            // a theme can draw it
     color: "transparent"
     anchors { top: true; right: true }
     margins { top: 64; right: 16 }

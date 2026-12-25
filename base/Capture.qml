@@ -35,7 +35,14 @@ Scope {
     property bool recordPaused: false
     property int recordSeconds: 0
     property string recordPath: ""
-
+    // For a theme that draws the recorder: the keys show it first, with what to record still to choose; `lead` seconds pass between choosing and
+    // recording; and its controls, {y, height} on the desktop, are known by their place to leave them out of the video
+    readonly property bool drawn: nakar.theme.draws.includes("recorder")
+    property bool offering: false
+    onDrawnChanged: if (!drawn) { offering = false; lead = 0; controls = null }
+    property int lead: 0
+    property var controls: null
+    property var soon: null                // {screen, what}: chosen, and counting down
     readonly property string folder: String(StandardPaths.writableLocation(StandardPaths.PicturesLocation)).replace("file://", "") + "/Capturas"      // where they are kept
 
     // Corner thumbnail after capturing or recording
@@ -93,6 +100,8 @@ Scope {
 
     function start(what, delaySec, direct) {
         if (recording && what === "record") { stopRecording(); return }      // the same keys that start it
+        if (soon && what === "record") { cancel(); return }
+        if (what === "record" && drawn && direct === undefined) { nakar.panel = ""; offering = !offering; return }
         nakar.panel = ""
         nakar.launcherOpen = false
         nakar.switcherOpen = false
@@ -116,6 +125,7 @@ Scope {
         prepTimer.stop()
         countdown = 0
         active = false
+        soon = null
         cleanupFrozen()
     }
 
@@ -125,6 +135,7 @@ Scope {
     }
 
     function launchAction() {
+        if (soon) { const it = soon; soon = null; record(it.screen, it.what); return }
         if (!interactive && pendingMode === "screen") {
             runShot(["screen", "--copy"], true)
         } else if (!interactive && pendingMode === "window") {
@@ -291,6 +302,9 @@ Scope {
     // `what`: an area "X,Y WxH", a window "window=ID", or nothing for the whole screen
     function startRecording(screenName, what) {
         if (recording) return
+        if (lead > 0) { soon = {screen: screenName, what: what}; countdown = lead; countTimer.restart() } else record(screenName, what)
+    }
+    function record(screenName, what) {
         const outName = screenName || (Quickshell.screens[0]?.name ?? "")
         recordSeconds = 0
         recordPath = ""
@@ -299,6 +313,7 @@ Scope {
         recording = true
         const engine = Quickshell.env("NAKAR_RECORDER")
         recProc.command = (engine ? [engine] : [bin, "record"]).concat([outName, what, String(recordAudio), String(recordMic && micReady)])
+        recProc.environment = {NAKAR_CONTROLS: controls ? controls.y + "," + controls.height : null}
         recProc.running = true
     }
 
@@ -315,6 +330,8 @@ Scope {
             delay: delay,
             countdown: countdown,
             recording: recording,
+            offering: offering,
+            soon: soon !== null,
             recordSeconds: recordSeconds,
             paused: recordPaused,
             mic: recordMic,

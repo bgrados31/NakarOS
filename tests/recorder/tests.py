@@ -52,6 +52,8 @@ def verify(path, size, audio, finished=True):
             sp.run(ff + ["-frames:v", "1", "-y", sample], check=True)
         assert np.allclose(image[30, 30], [25, 52, 103], atol=10), image[30, 30]
         assert np.allclose(image[130, 30], [25, 52, 103], atol=10), "the recording controls are in the video"
+        if "NAKAR_CONTROLS" in os.environ:
+            assert np.allclose(image[195, 30], [25, 52, 103], atol=10), "the controls of a theme are in the video"
         image = image[150:, 150:]
     assert np.allclose(image[30, 30], [0, 221, 150], atol=10), image[30, 30]
     assert np.allclose(image[120, 180], [253, 112, 33], atol=10), image[120, 180]
@@ -140,6 +142,9 @@ def lengths(path):
 
 if part in ("", "basic"):
     record("SIGINT")
+    os.environ["NAKAR_CONTROLS"] = "120,20"      # a theme draws them, somewhere else
+    record("SIGINT")
+    del os.environ["NAKAR_CONTROLS"]
     record("SIGTERM", "100,100 300x200", size=(450, 300))
     record("SIGKILL padre")
     record("SIGKILL motor")

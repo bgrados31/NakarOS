@@ -35,3 +35,6 @@ Item {
 Q
 echo '{"api":1,"name":"Some","views":{"panels":"Panels.qml"},"draws":["shots"],"panels":false}' >"$HOME/some/theme.json"; ipc theme set "$HOME/some" >/dev/null; sleep .4
 ipc capture delay 3; ipc capture start screen; check "a theme can draw the countdown" 'MINE in 3' said; sleep .4; photo shots; ipc capture cancel; check "and Escape stops it" '"countdown":0' ipc capture status; ipc capture delay 0
+
+echo '{"api":1,"name":"Some","views":{"panels":"Panels.qml"},"draws":["recorder"],"panels":false}' >"$HOME/some/theme.json"; ipc theme set "$HOME/some" >/dev/null; sleep .4
+ipc capture start record; sleep .3; check "a theme can draw the recorder: the keys show it first" '"recording":false,"offering":true' ipc capture status; ipc capture start record; sleep .3; check "and put it away" '"offering":false' ipc capture status
