@@ -1,0 +1,53 @@
+{
+ "version": "0.1.3",
+ "date": "2026-12-25",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "Settings that really do what they say, a volume mixer, and an app for themes.",
+   "new": [
+    "Themes: an app to find, make, and share themes, wallpapers, and lock screens",
+    "Volume mixer with Windows + Ctrl + V: each app at its own volume and on its own device",
+    "Screen recorder with microphone, pause, one window, or part of the screen",
+    "Night light with your own hours, and a warmth you see while you move it",
+    "Agenda with reminders and the holidays of eight countries",
+    "Windows + P: only this screen, duplicate, extend, or only the second one",
+    "Windows + X: a terminal"
+   ],
+   "better": [
+    "12 or 24 hours and the first day of the week, the same everywhere, also on the login screen",
+    "Your own DNS and proxy addresses, and the default printer",
+    "Capturing the screen has a new frame, easier to adjust"
+   ],
+   "fixed": [
+    "Settings showed the wrong state or did nothing in network, Bluetooth, battery, sleep, lid, time zone, computer name, and storage",
+    "Adding, removing, or renaming people on the computer",
+    "Checking for updates asked for a password",
+    "A gray bar flashed when signing in, and the dock could show up before the greeting"
+   ]
+  },
+  "es": {
+   "summary": "Ajustes que hacen de verdad lo que dicen, un mezclador de volumen y una aplicación de temas.",
+   "new": [
+    "Temas: una aplicación para encontrar, crear y compartir temas, fondos y pantallas de bloqueo",
+    "Mezclador de volumen con Windows + Ctrl + V: cada aplicación con su volumen y en su aparato",
+    "Grabador de pantalla con micrófono, pausa, una sola ventana o una parte de la pantalla",
+    "Luz nocturna con tu propio horario y una calidez que ves mientras la mueves",
+    "Agenda con recordatorios y los festivos de ocho países",
+    "Windows + P: solo esta pantalla, duplicar, ampliar o solo la segunda",
+    "Windows + X: una terminal"
+   ],
+   "better": [
+    "12 o 24 horas y el primer día de la semana, iguales en todas partes, también en la pantalla de entrada",
+    "Tus propias direcciones de DNS y proxy, y la impresora predeterminada",
+    "La captura de pantalla tiene un marco nuevo, más fácil de ajustar"
+   ],
+   "fixed": [
+    "Ajustes mostraba mal el estado o no hacía nada en red, Bluetooth, batería, suspensión, tapa, zona horaria, nombre del equipo y almacenamiento",
+    "Añadir, quitar o cambiar el nombre de personas en el equipo",
+    "Buscar actualizaciones pedía la contraseña",
+    "Una barra gris asomaba al entrar, y los iconos de abajo podían aparecer antes del saludo"
+   ]
+  }
+ }
+}

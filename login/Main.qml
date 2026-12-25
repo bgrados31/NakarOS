@@ -14,7 +14,7 @@ Rectangle {
     // How they chose to read the time; undefined if they did not choose: then, as the language does
     property var twelve
     readonly property string usual: Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]ss|\s*t+$/g, "")
-    readonly property string clockFormat: twelve === undefined || twelve === /a/i.test(usual) ? usual : twelve ? (Qt.locale().name.startsWith("en") ? "h:mm AP" : "h:mm ap") : "H:mm"
+    readonly property string clockFormat: twelve === undefined || twelve === /a/i.test(usual) ? usual : twelve ? (Qt.locale().name.startsWith("en") ? "h:mm AP" : "h:mm ap") : "H:mm"    // untranslated
     readonly property string hour: Qt.formatTime(now, "HH:mm")
     readonly property bool dark: chosen.mode === "dark" || chosen.mode === "auto" && (chosen.night > chosen.day ? hour >= chosen.night || hour < chosen.day : hour >= chosen.night && hour < chosen.day)
     function lookMode() {
