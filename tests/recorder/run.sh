@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Compresses with the processor. ENCODER=va|va-low-power|nvidia tries the graphics card of this machine.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../language.sh"
 cd "$(dirname "$0")/../.."
@@ -16,7 +17,7 @@ systemd-run --user --wait --pipe --collect --quiet --working-directory="$PWD" \
     HOME="$work" XDG_RUNTIME_DIR="$work/run" XDG_CONFIG_HOME="$work/config" \
     XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" \
     PIPEWIRE_RUNTIME_DIR="$work/run" PULSE_SERVER="unix:$work/run/pulse/native" \
-    GST_PLUGIN_SYSTEM_PATH_1_0="$plugins" LIBGL_ALWAYS_SOFTWARE=1 NAKAR_ENCODER=software WAYLAND_DISPLAY=nakar \
+    GST_PLUGIN_SYSTEM_PATH_1_0="$plugins" LIBGL_ALWAYS_SOFTWARE=1 NAKAR_ENCODER="${ENCODER:-software}" WAYLAND_DISPLAY=nakar \
     QT_QPA_PLATFORM=wayland QML2_IMPORT_PATH=/run/current-system/sw/lib/qt-6/qml \
     dbus-run-session -- bash -eu -s -- "$nakar" "${1:-}" "${2:-}" <<'SESSION'
 trap 'tail -n 12 "$HOME"/*.log' ERR

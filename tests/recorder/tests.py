@@ -124,7 +124,7 @@ def loudest(path):
 def begin(region, *sources):
     p = sp.Popen([nakar, "record", "Virtual-0", region, *sources], stdout=sp.PIPE)
     start = json.loads(p.stdout.readline())
-    assert start["phase"] == "recording" and start["encoder"] == "software", start
+    assert start["phase"] == "recording" and start["encoder"] == os.environ["NAKAR_ENCODER"], start
     return p, Path(start["path"])
 
 

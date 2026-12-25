@@ -145,7 +145,7 @@ fn pipe(
     let pipeline = gst::parse::launch(&format!(
         // untranslated
         "pipewiresrc target-object={serial} keepalive-time=200 resend-last=true !
-         videorate name=rate drop-only=true max-rate=60 ! {} ! h264parse name=video ! video/x-h264,stream-format=avc !
+         videorate name=rate drop-only=true max-rate=60 ! {} ! h264parse ! video/x-h264,stream-format=avc !
          queue ! mp4mux name=mux fragment-duration=1000 fragment-mode=first-moov-then-finalise !
          filesink name=file sync=false buffer-mode=unbuffered {sound}",
         encoder.chain
@@ -205,15 +205,11 @@ fn pipe(
         gst::PadProbeReturn::Ok
     });
     let start = tx.clone();
-    pipeline
-        .by_name("video")
-        .unwrap()
-        .static_pad("src")
-        .unwrap()
-        .add_probe(gst::PadProbeType::BUFFER, move |_, _| {
-            let _ = start.send(Event::First);
-            gst::PadProbeReturn::Remove
-        });
+    // Counted from the first picture that comes in: a graphics card keeps a few before giving any back
+    entry.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
+        let _ = start.send(Event::First);
+        gst::PadProbeReturn::Remove
+    });
     pipeline.bus().unwrap().set_sync_handler(move |_, m| {
         match m.view() {
             gst::MessageView::Error(e) => {
