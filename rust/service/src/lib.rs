@@ -193,7 +193,7 @@ fn recover_screens() {
         thread::spawn(move || child.wait());
     }
 }
-/// Where this was kept up to 0.1.3.
+/// Where this was kept up to 0.1.2.
 const FORMER: &str = "ryoku";
 
 /// What was in the former folder comes along, once: the clipboard and the night light of whoever updates.

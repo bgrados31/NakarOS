@@ -12,7 +12,8 @@
     "Night light with your own hours, and a warmth you see while you move it",
     "Agenda with reminders and the holidays of eight countries",
     "Windows + P: only this screen, duplicate, extend, or only the second one",
-    "Windows + X: a terminal"
+    "Windows + X: a terminal",
+    "Themes can bring their own lock screen, sounds, pointer, and screen saver; the sign-in screen only changes with an administrator’s password"
    ],
    "better": [
     "12 or 24 hours and the first day of the week, the same everywhere, also on the login screen",
@@ -20,6 +21,7 @@
     "Capturing the screen has a new frame, easier to adjust"
    ],
    "fixed": [
+    "Settings opened on an empty page, and Activity did not list the apps",
     "Settings showed the wrong state or did nothing in network, Bluetooth, battery, sleep, lid, time zone, computer name, and storage",
     "Adding, removing, or renaming people on the computer",
     "Checking for updates asked for a password",
@@ -35,7 +37,8 @@
     "Luz nocturna con tu propio horario y una calidez que ves mientras la mueves",
     "Agenda con recordatorios y los festivos de ocho países",
     "Windows + P: solo esta pantalla, duplicar, ampliar o solo la segunda",
-    "Windows + X: una terminal"
+    "Windows + X: una terminal",
+    "Los temas pueden traer su pantalla de bloqueo, sonidos, puntero y salvapantallas; la de entrada solo cambia con la contraseña de un administrador"
    ],
    "better": [
     "12 o 24 horas y el primer día de la semana, iguales en todas partes, también en la pantalla de entrada",
@@ -43,6 +46,7 @@
     "La captura de pantalla tiene un marco nuevo, más fácil de ajustar"
    ],
    "fixed": [
+    "Ajustes se abría en una página vacía y Actividad no mostraba las aplicaciones",
     "Ajustes mostraba mal el estado o no hacía nada en red, Bluetooth, batería, suspensión, tapa, zona horaria, nombre del equipo y almacenamiento",
     "Añadir, quitar o cambiar el nombre de personas en el equipo",
     "Buscar actualizaciones pedía la contraseña",
