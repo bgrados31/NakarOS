@@ -60,7 +60,7 @@ StorePage {
 
     property var all: []           // { path, size, time, cat }, newest first
     property string wallpaper: ""
-    property string cardPath: ""
+    readonly property string cardPath: decodeURIComponent(String(Theme.crest.portrait?.picture || "").replace("file://", ""))      // the one the desktop wears
     property real now: Date.now()
     function newest(k) { return all.find(a => a.cat === k) || null; }
     // t: the file's time in seconds, for a screenshot's title
@@ -109,12 +109,6 @@ StorePage {
         watchChanges: true; printErrors: false
         onFileChanged: reload()
         onLoaded: store.wallpaper = text().trim().split("\n")[0]
-    }
-    FileView {
-        path: store.h + "/.local/state/valorant-ui-card.json"
-        watchChanges: true; printErrors: false
-        onFileChanged: reload()
-        onLoaded: { try { store.cardPath = JSON.parse(text()).path || ""; } catch (e) { store.cardPath = ""; } }
     }
     // FAVORITAS: the ones she marked (win.favs, newest mark first) that still exist, with their size and time
     property var favItems: []

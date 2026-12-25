@@ -247,11 +247,11 @@ impl Store {
     fn new() -> Self {
         let base = variable("XDG_CACHE_HOME")
             .map_or_else(|| folder_personal().join(".cache"), PathBuf::from)
-            .join("valorant-ui/store");
+            .join("nakar/store");
         Self {
             file: base.join("translations.json"),
             fallen: base.join("translate-down"),
-            url: env::var("VALORANT_STORE_TRANSLATE").unwrap_or_else(|_| SERVICE.into()),
+            url: env::var("NAKAR_STORE_TRANSLATE").unwrap_or_else(|_| SERVICE.into()),
         }
     }
 
@@ -321,7 +321,7 @@ impl Store {
         // Texts go on stdin to avoid hitting the argument limit.
         let mut child = Command::new("curl")
             .args(["-fsS", "--max-time", "8", "-A"])
-            .args(["Mozilla/5.0 (valorant-store)", "--data-binary", "@-"])
+            .args(["Mozilla/5.0 (nakar-store)", "--data-binary", "@-"])
             .arg(&self.url)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

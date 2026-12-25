@@ -1,6 +1,6 @@
 V=$HOME/Videos/Formatos; mkdir -p "$V"; kinds="mp4:mpeg4 webm:libvpx mkv:mpeg4 mov:mpeg4 avi:mpeg4 m4v:mpeg4 wmv:wmv2 flv:flv mpg:mpeg2video mpeg:mpeg2video ogv:libtheora 3gp:mpeg4 ts:mpeg2video"
-for t in $kinds; do ffmpeg -loglevel error -nostdin -y -f lavfi -i testsrc2=s=320x240:r=10:d=3 -c:v "${t#*:}" "$V/video.${t%:*}" & done; wait $(jobs -p | grep -v "^$K$")
+encoders=""; for t in $kinds; do ffmpeg -loglevel error -nostdin -y -f lavfi -i testsrc2=s=320x240:r=10:d=3 -c:v "${t#*:}" "$V/video.${t%:*}" & encoders+=" $!"; done; wait $encoders
 begin "$V/video.mp4"
 for t in $kinds; do t=${t%:*}; open "$V/video.$t"; check "$t plays" "\"n\":13,\"name\":\"video.$t\",\"ready\":true.*\"playing\":true" 6; done
-done() { local n=0 t; for t in $kinds; do [ -s "$HOME/.cache/valorant-ui/wall-thumbs/$(printf %s "$V/video.${t%:*}" | md5sum | cut -d' ' -f1).jpg" ] && n=$((n + 1)); done; echo $n; }
-for i in $(seq 40); do [ "$(done)" = 13 ] && break; sleep .2; done; si "13 miniaturas" [ "$(done)" = 13 ]; close
+made() { local n=0 t; for t in $kinds; do [ -s "$HOME/.cache/nakar/wall-thumbs/$(printf %s "$V/video.${t%:*}" | md5sum | cut -d' ' -f1).jpg" ] && n=$((n + 1)); done; echo $n; }
+for i in $(seq 40); do [ "$(made)" = 13 ] && break; sleep .2; done; si "13 miniaturas" [ "$(made)" = 13 ]; close

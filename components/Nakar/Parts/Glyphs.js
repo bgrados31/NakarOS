@@ -1,6 +1,6 @@
 .pragma library
 
-// Angular glyphs in the Valorant client's style, 24x24. "§" is replaced by the
+// Angular glyphs, 24x24. "§" is replaced by the
 // requested colour (not a letter: path data uses C for curves). Shapes are filled polygons (no strokes) so they stay crisp
 // at any size, like the client's icon set.
 

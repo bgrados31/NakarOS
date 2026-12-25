@@ -60,7 +60,7 @@ AppWindow {
     FolderListModel {
         id: folder
         // with no file, a folder that does not exist: an empty one would read the working directory
-        folder: Format.url(win.dir || "/nonexistent-valorant-media")
+        folder: Format.url(win.dir || "/nonexistent-media")
         showDirs: false
         showHidden: false
         caseSensitive: false        // "Photo.Jpg" too
@@ -192,7 +192,7 @@ AppWindow {
     IdleInhibitor { window: win; enabled: win.showing && !win.showPaused || win.stage && win.stage.showsVideo && win.stage.playing }
 
     // ── video thumbnails for the swatches and the backdrop (cache shared with the wallpaper tray) ──
-    readonly property string thumbDir: cacheDir + "/valorant-ui/wall-thumbs"
+    readonly property string thumbDir: cacheDir + "/nakar/wall-thumbs"
     property var thumbsMade: ({})   // made or remade while open: their URL changes once, so only they load again
     property var thumbsQueue: []
     function thumbsFor(d) {

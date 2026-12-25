@@ -1,10 +1,10 @@
 //! Watcher `discord` (replaces `discord-voice.py`).
 //!
 //! Tracks the Discord voice channel via the local RPC socket
-//! (`$XDG_RUNTIME_DIR/discord-ipc-N` or `VALORANT_DISCORD_IPC`) and prints one
+//! (`$XDG_RUNTIME_DIR/discord-ipc-N` or `NAKAR_DISCORD_IPC`) and prints one
 //! sorted JSON line per state change for `Voice.qml`.
 //!
-//! Honors `VALORANT_DISCORD_IPC` and `VALORANT_DISCORD_TOKEN_URL` for tests
+//! Honors `NAKAR_DISCORD_IPC` and `NAKAR_DISCORD_TOKEN_URL` for tests
 //! against `fake_discord.py`, and exits if its parent dies (`PR_SET_PDEATHSIG`).
 
 use std::collections::{BTreeMap, VecDeque};
@@ -224,7 +224,7 @@ impl Rpc {
 }
 
 fn paths_sockets() -> Vec<String> {
-    if let Ok(path) = env::var("VALORANT_DISCORD_IPC")
+    if let Ok(path) = env::var("NAKAR_DISCORD_IPC")
         && !path.is_empty()
     {
         return vec![path];
@@ -300,7 +300,7 @@ fn request_token(rpc: &mut Rpc, emitter: &mut Emitter) -> Result<Option<String>,
         .and_then(Value::as_str)
         .ok_or_else(|| ErrorRpc::Other("missing code in AUTHORIZE".to_string()))?; // untranslated
 
-    let url = env::var("VALORANT_DISCORD_TOKEN_URL")
+    let url = env::var("NAKAR_DISCORD_TOKEN_URL")
         .ok()
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| DEFAULT_TOKEN_URL.to_string());

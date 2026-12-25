@@ -243,7 +243,7 @@ def thumbnails():
     p = d / "árbol #%.mp4"
     ff("-f", "lavfi", "-i", "testsrc2=s=128x96:d=3", p)
     output = execute("bash", ref / "valorant/wall-thumbs.sh", d)
-    cache = home / "cache/valorant-ui/wall-thumbs"
+    cache = home / "cache/nakar/wall-thumbs"
     file = cache / (hashlib.md5(os.fsencode(p)).hexdigest() + ".jpg")
     prior = file.read_bytes()
     file.unlink()

@@ -26,7 +26,7 @@ systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec=170 -p Timeo
     DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent \
     QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=nakar-h LIBGL_ALWAYS_SOFTWARE=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 \
     QML2_IMPORT_PATH="$repo/compat:${NAKAR_QML:+$NAKAR_QML:}/run/current-system/sw/lib/qt-6/qml" \
-    VALORANT_STORE_TRANSLATE=off NAKAR_BIN="${NAKAR_BIN:-nakar}" OUT="$out" REPO="$repo" STEPS="${STEPS:+$(realpath "$STEPS")}" GST="${GST:-}" LANG=es_CO.UTF-8 BASE="$repo/base" THEME="$W/theme" \
+    NAKAR_STORE_TRANSLATE=off NAKAR_BIN="${NAKAR_BIN:-nakar}" OUT="$out" REPO="$repo" STEPS="${STEPS:+$(realpath "$STEPS")}" GST="${GST:-}" LANG=es_CO.UTF-8 BASE="$repo/base" THEME="$W/theme" \
     dbus-run-session -- bash -u -s 2>"$out/bus.log" <<'X'
 ulimit -c 0
 if [ -n "$GST" ]; then

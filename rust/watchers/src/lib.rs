@@ -1,6 +1,6 @@
 //! NakarOS background programs (`nakar watcher NAME [args...]`).
 //!
-//! They replace the Valorant theme Python scripts while keeping their
+//! They replace earlier Python scripts while keeping their
 //! arguments and line-by-line output:
 //! - `notices`    (`notif-watch.py`)
 //! - `usb`       (`usb-watch.py`)

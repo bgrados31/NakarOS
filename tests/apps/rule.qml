@@ -6,7 +6,7 @@
     IpcHandler {
         target: "rule"
         function measure(): string {
-            if (Theme.face !== "nacre") return "";          // the Valorant theme has its own layout
+            if (Theme.face !== "nacre") return "";          // the angular face has its own layout
             const W = win.contentItem.width, H = win.contentItem.height, rim = Theme.rim, all = [], zones = [], pairs = [], heads = [], bad = [];
             const walk = (it, clip, zone) => {
                 if (!it.visible || it.opacity < 0.05) return;

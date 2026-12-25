@@ -21,7 +21,7 @@ key 105; check "←: from broken to good video" '"name":"j vídeo.mp4","ready":t
 open "$F/.oculta.png"; check "archivo oculto pedido: arriba" '"i":0,"n":19,"name":".oculta.png","ready":true'
 open "$F/z odd.unknown"; check "requested unknown extension: attempted" '"i":0,.*"name":"z odd.unknown","ready":true'
 check "video thumbnails" '"thumbs":4,' 8
-equal "… guardadas" 3 sh -c 'ls ~/.cache/valorant-ui/wall-thumbs | wc -l'
+equal "… guardadas" 3 sh -c 'ls ~/.cache/nakar/wall-thumbs | wc -l'
 open "$F/a normal.png"; k0=$(st | python3 -c 'import json,sys; print(json.load(sys.stdin)["k"])')
 key 2; check "1: actual size" '"k":100,'
 probe zoom 100 >/dev/null; check "zoom: tope 800 %" '"k":800'

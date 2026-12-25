@@ -1,6 +1,6 @@
 .pragma library
 
-// Valorant-style glyphs as 24x24 SVG; "C" is replaced by the requested colour.
+// Angular glyphs as 24x24 SVG; "C" is replaced by the requested colour.
 
 function f(d) { return '<path fill="C" fill-rule="evenodd" d="' + d + '"/>'; }
 function s(d, w) { return '<path fill="none" stroke="C" stroke-width="' + (w || 1.8) + '" stroke-linejoin="miter" d="' + d + '"/>'; }

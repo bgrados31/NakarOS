@@ -126,7 +126,7 @@ pub fn state(files: &[String]) {
     }
 }
 pub fn thumbnails(dirs: &[String]) {
-    let dir = glib::user_cache_dir().join("valorant-ui/wall-thumbs");
+    let dir = glib::user_cache_dir().join("nakar/wall-thumbs");
     let mut pendings = vec![];
     for d in dirs {
         traverse(Path::new(d), 0, false, &mut |_, files| {

@@ -2,6 +2,6 @@
 import os, sys
 
 if os.path.basename(os.path.dirname(os.path.abspath(__file__))) == "only":   # without the Store there was no translator
-    os.environ["VALORANT_STORE_TRANSLATE"] = "off"
+    os.environ["NAKAR_STORE_TRANSLATE"] = "off"
 sys.stdout.flush()
 os.execv(os.environ["NAKAR_BIN"], ["nakar", "watcher", "texts", "valorant-"])

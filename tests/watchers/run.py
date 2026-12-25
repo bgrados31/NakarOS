@@ -493,8 +493,8 @@ def test_discord():
                     time.sleep(0.05)
                 env = dict(
                     os.environ,
-                    VALORANT_DISCORD_IPC=str(sock),
-                    VALORANT_DISCORD_TOKEN_URL=f"http://127.0.0.1:{port}/token",
+                    NAKAR_DISCORD_IPC=str(sock),
+                    NAKAR_DISCORD_TOKEN_URL=f"http://127.0.0.1:{port}/token",
                 )
                 p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 if deny:
@@ -545,7 +545,7 @@ def test_discord():
           f"RS({rs_drc})={rs_dlines} PY({py_drc})={py_dlines}")
 
     # No socket -> state=off and exit code 1
-    env_off = dict(os.environ, VALORANT_DISCORD_IPC="/tmp/nakar-no-exists-discord.sock")
+    env_off = dict(os.environ, NAKAR_DISCORD_IPC="/tmp/nakar-no-exists-discord.sock")
     py_off = subprocess.run(py_cmd, env=env_off, capture_output=True, text=True, timeout=5)
     rs_off = subprocess.run(rs_cmd, env=env_off, capture_output=True, text=True, timeout=5)
     check("discord without socket matches Python",
@@ -613,8 +613,8 @@ def measure_memory():
                 time.sleep(0.05)
             dc_env = dict(
                 os.environ,
-                VALORANT_DISCORD_IPC=str(sock),
-                VALORANT_DISCORD_TOKEN_URL=f"http://127.0.0.1:{port}/token",
+                NAKAR_DISCORD_IPC=str(sock),
+                NAKAR_DISCORD_TOKEN_URL=f"http://127.0.0.1:{port}/token",
             )
             p_py = subprocess.Popen(
                 [PYTHON, "-I", str(VALORANT / "discord-voice.py")],
