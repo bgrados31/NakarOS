@@ -1,10 +1,11 @@
 //! How busy the computer is: processor, memory and the temperature of the processor. Measured every two seconds and only while
 //! somebody is subscribed; otherwise there is not even a thread.
 use super::Topic;
+use nakar_settings::sensor;
 use serde_json::{Value as Json, json};
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -118,30 +119,6 @@ fn memory(info: &str) -> f64 {
     } else {
         0.0
     }
-}
-/// The sensor of the processor: its number changes from one start to the next, and asking all of them could wake a sleeping card.
-pub(super) fn sensor(root: &Path) -> Option<PathBuf> {
-    let named = |dir: &str, file: &str, names: &[&str]| {
-        fs::read_dir(root.join(dir))
-            .ok()?
-            .flatten()
-            .map(|e| e.path())
-            .find(|p| fs::read_to_string(p.join(file)).is_ok_and(|n| names.contains(&n.trim())))
-    };
-    named(
-        "sys/class/hwmon",
-        "name",
-        &["k10temp", "coretemp", "zenpower", "cpu_thermal"],
-    )
-    .map(|p| p.join("temp1_input"))
-    .or_else(|| {
-        named(
-            "sys/class/thermal",
-            "type",
-            &["x86_pkg_temp", "cpu-thermal", "acpitz"],
-        )
-        .map(|p| p.join("temp"))
-    })
 }
 
 #[cfg(test)]

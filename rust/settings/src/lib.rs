@@ -13,6 +13,7 @@ mod hour;
 mod input;
 mod keys;
 mod machine;
+pub use machine::sensor;
 mod mascot;
 mod network;
 mod notifications;

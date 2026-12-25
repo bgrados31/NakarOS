@@ -38,10 +38,10 @@ fn read_cpu() -> (String, usize) {
     (model, cores.max(1))
 }
 
-fn read_ram_mb() -> u64 {
+fn read_ram_mb(field: &str) -> u64 {
     let txt = fs::read_to_string("/proc/meminfo").unwrap_or_default();
     for l in txt.lines() {
-        if let Some(rest) = l.strip_prefix("MemTotal:") {
+        if let Some(rest) = l.strip_prefix(field) {
             let kb: u64 = rest
                 .split_whitespace()
                 .next()
@@ -298,6 +298,36 @@ pub fn disks() -> Vec<V> {
     out
 }
 
+/// The sensor of the processor: its number changes from one start to the next, and asking all of them could wake a sleeping card.
+pub fn sensor(root: &Path) -> Option<PathBuf> {
+    let named = |dir: &str, file: &str, names: &[&str]| {
+        fs::read_dir(root.join(dir))
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| fs::read_to_string(p.join(file)).is_ok_and(|n| names.contains(&n.trim())))
+    };
+    named(
+        "sys/class/hwmon",
+        "name",
+        &["k10temp", "coretemp", "zenpower", "cpu_thermal"],
+    )
+    .map(|p| p.join("temp1_input"))
+    .or_else(|| {
+        named(
+            "sys/class/thermal",
+            "type",
+            &["x86_pkg_temp", "cpu-thermal", "acpitz"],
+        )
+        .map(|p| p.join("temp"))
+    })
+}
+
+fn degrees() -> Option<i64> {
+    let text = fs::read_to_string(sensor(Path::new("/"))?).ok()?;
+    Some((text.trim().parse::<f64>().ok()? / 1000.0).round() as i64)
+}
+
 pub fn read() -> Result<V> {
     let hostname = {
         let h = read_trim("/proc/sys/kernel/hostname");
@@ -313,7 +343,10 @@ pub fn read() -> Result<V> {
         "model": model,
         "cpu": cpu,
         "cores": cores,
-        "ramMb": read_ram_mb(),
+        "ramMb": read_ram_mb("MemTotal:"),
+        "ramFreeMb": read_ram_mb("MemAvailable:"),
+        "temperature": degrees(),
+        "uptime": read_trim("/proc/uptime").split('.').next().and_then(|s| s.parse::<u64>().ok()),
         "gpus": read_gpus(),
         "os": read_os(),
         "kernel": read_trim("/proc/sys/kernel/osrelease"),

@@ -1,6 +1,6 @@
 //! What is worth warning about and nothing announces by itself: a processor that stays too hot and a disk running out of space.
 //! Looked at every half minute, and only while somebody is subscribed.
-use super::{Topic, load};
+use super::Topic;
 use serde_json::{Value as Json, json};
 use std::{
     ffi::CString,
@@ -33,7 +33,7 @@ impl Warnings {
         }
         let me = self.clone();
         thread::spawn(move || {
-            let sensor = load::sensor(&PathBuf::from("/"));
+            let sensor = nakar_settings::sensor(&PathBuf::from("/"));
             let (mut heat, mut disks, mut turn) = (Heat::default(), Vec::new(), 0u32);
             loop {
                 let degrees = sensor
