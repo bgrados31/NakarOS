@@ -11,6 +11,6 @@ export ASTRO_TELEMETRY_DISABLED=1
 rm -rf "$out"; mkdir -p "$out"; cp -r site/dist/. site/vercel.json "$out"
 [[ ${2:-} = --publish ]] || exit 0
 [[ -z $(git status --porcelain site) ]] || { echo "✘ There are uncommitted changes in site/" >&2; exit 1; }
-vercel() { if command -v vercel >/dev/null; then command vercel "$@"; else npx --yes vercel@latest "$@"; fi; }
+vercel() { if type -P vercel >/dev/null; then command vercel "$@"; else npx --yes vercel@latest "$@"; fi; }
 vercel link --yes --project nakaros --cwd "$out"
 vercel deploy --prod --yes --cwd "$out"
