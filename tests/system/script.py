@@ -72,6 +72,9 @@ def log_in():
 def nako_ready():
     """The entry of the session is over and Nako has begun to show the desktop around: until then, and until it is closed, the keyboard is theirs."""
     machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user show nakar-welcome -p Result -p ExecMainStatus -p ExecMainExitTimestampMonotonic' | grep -v '=0$' | grep Monotonic", timeout=30)
+    # The greeting covers it all until it clears, and a key would only close that
+    said = ana_until("p=$(pgrep -u ana -f base/shell.qml | head -1); $(readlink /proc/$p/exe) ipc --pid $p call moments status", '"now":""')
+    assert '"now":""' in said, f"The greeting does not end: {said}"
 
 
 # Three machines share the work: `keys` and `life` at the same time, and then `settings`. All must get in and end without a crash.
@@ -93,7 +96,7 @@ if PART == "keys":
     with subtest("Nako introduces itself once"):
         # The first time Nako shows the desktop around; once declined, it does not come back
         nako_ready(); photo("03b-presentation", 5)
-        machine.fail("pgrep -f [a]pps.welcome"); machine.send_key("esc"); photo("03c-saltada", 4)
+        machine.fail("pgrep -f [a]pps.welcome"); machine.send_key("esc"); photo("03c-skipped", 4)
         ana("systemctl --user start nakar-welcome"); photo("03d-no-returns", 2, True)
     with subtest("The keys are ours"):
         print("SHORTCUTS\n" + ana("cat ~/.config/kglobalshortcutsrc"))
