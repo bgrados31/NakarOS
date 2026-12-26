@@ -1,0 +1,19 @@
+{
+ "version": "0.1.4",
+ "date": "2026-12-26",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "The touchpad of the ASUS Vivobook M3504YA no longer hangs.",
+   "fixed": [
+    "The touchpad of the ASUS Vivobook M3504YA stopped answering after many gestures or on waking up. NakarOS now brings its own driver for it, which only starts on that model"
+   ]
+  },
+  "es": {
+   "summary": "El panel táctil del ASUS Vivobook M3504YA ya no se cuelga.",
+   "fixed": [
+    "El panel táctil del ASUS Vivobook M3504YA dejaba de responder tras muchos gestos o al despertar. NakarOS trae ahora su propio controlador, que solo se activa en ese modelo"
+   ]
+  }
+ }
+}
