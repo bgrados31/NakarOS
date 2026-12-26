@@ -5,23 +5,27 @@ use std::{
     fs::{File, OpenOptions},
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
-    sync::Mutex,
+    sync::{LazyLock, Mutex},
+    time::Instant,
 };
 
 pub const LOG: &str = "/run/nakar/installer.log";
 static FILE: Mutex<Option<File>> = Mutex::new(None);
+static START: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 /// From here on, everything is written down.
 pub fn open_log() -> Result<()> {
     std::fs::create_dir_all("/run/nakar")?;
     let f = OpenOptions::new().create(true).append(true).open(LOG)?;
     *FILE.lock().unwrap() = Some(f);
+    LazyLock::force(&START);
     Ok(())
 }
 
 pub fn log(line: &str) {
     if let Some(f) = FILE.lock().unwrap().as_mut() {
-        let _ = writeln!(f, "{}", line.trim_end());
+        // With the seconds since it began, to know later what took long
+        let _ = writeln!(f, "{:>5} {}", START.elapsed().as_secs(), line.trim_end());
     }
 }
 

@@ -22,6 +22,8 @@ const STORE: &str = "https://cache.nixos.org/nix-cache-info";
 const SOURCES: &str = "/etc/nakar/sources";
 const LINUX: &str = "0FC63DAF-8483-4772-8E79-3D69D8477DE4";
 const ESP: &str = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B";
+/// Without telling the disk to forget all it held: some take minutes over it, and the installed system does it by itself every week
+const FORMAT: &[&str] = &["-Fq", "-E", "nodiscard"];
 const BIOS: &str = "21686148-6449-6E6F-744E-656564454649";
 
 /// Fails with a word the screen knows how to explain, and the detail for whoever looks at the log.
@@ -237,7 +239,10 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
                 esp = Some(path);
             }
             Role::Boot => {
-                run("mkfs.ext4", &["-Fq", "-L", "nakaros-boot", &path])?;
+                run(
+                    "mkfs.ext4",
+                    &[FORMAT, &["-L", "nakaros-boot", &path]].concat(),
+                )?;
                 boot = Some(path);
             }
             Role::Root => root = path,
@@ -269,7 +274,7 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
         )?;
         root = format!("/dev/mapper/{VAULT}");
     }
-    run("mkfs.ext4", &["-Fq", "-L", "nakaros", &root])?;
+    run("mkfs.ext4", &[FORMAT, &["-L", "nakaros", &root]].concat())?;
     let _ = run("udevadm", &["settle", "--timeout=20"]);
     fs::create_dir_all(TARGET)?;
     run("mount", &[&root, TARGET])?;

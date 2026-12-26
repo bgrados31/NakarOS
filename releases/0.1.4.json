@@ -7,12 +7,18 @@
    "summary": "The touchpad of the ASUS Vivobook M3504YA no longer hangs.",
    "fixed": [
     "The touchpad of the ASUS Vivobook M3504YA stopped answering after many gestures or on waking up. NakarOS now brings its own driver for it, which only starts on that model"
+   ],
+   "better": [
+    "Installing no longer stops for minutes on some disks before it begins to copy"
    ]
   },
   "es": {
    "summary": "El panel táctil del ASUS Vivobook M3504YA ya no se cuelga.",
    "fixed": [
     "El panel táctil del ASUS Vivobook M3504YA dejaba de responder tras muchos gestos o al despertar. NakarOS trae ahora su propio controlador, que solo se activa en ese modelo"
+   ],
+   "better": [
+    "Instalar ya no se queda parado varios minutos en algunos discos antes de empezar a copiar"
    ]
   }
  }
