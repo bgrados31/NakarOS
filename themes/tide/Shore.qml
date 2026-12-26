@@ -136,9 +136,9 @@ Item {
                 id: house
                 width: 46; height: 46; y: 1
                 Accessible.role: Accessible.Button; Accessible.name: "Start"
-                Rectangle { anchors.fill: parent; radius: 16; color: root.c.raised; opacity: zoneI.pressed || root.nakar.launcherOpen ? .75 : zoneI.containsMouse ? .5 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                Rectangle { anchors.fill: parent; radius: 16; color: Theme.creamA(1); opacity: zoneI.pressed || root.nakar.launcherOpen ? .2 : zoneI.containsMouse ? .12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
                 Image { anchors.centerIn: parent; width: 32; height: 32; sourceSize { width: 64; height: 64 } source: "symbol.svg" }
-                MouseArea { id: zoneI; anchors.fill: parent; hoverEnabled: true; onClicked: { root.hushes(); root.nakar.toggleLauncher() } }
+                MouseArea { id: zoneI; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.hushes(); root.nakar.toggleLauncher() } }
             }
             Repeater {
                 model: ScriptModel { values: root.nakar.apps.dock }
@@ -169,7 +169,7 @@ Item {
                     width: root.step - 4; height: 46
                     Behavior on x { enabled: !app.carrying && !Theme.plain; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     Accessible.role: Accessible.Button; Accessible.name: i.name
-                    Rectangle { anchors.fill: parent; radius: 16; color: root.c.raised; opacity: zone.pressed || app.carrying ? .75 : zone.containsMouse ? .5 : app.chosen && root.nakar.quality === "light" ? .5 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                    Rectangle { anchors.fill: parent; radius: 16; color: Theme.creamA(1); opacity: zone.pressed || app.carrying ? .2 : zone.containsMouse ? .12 : app.chosen && root.nakar.quality === "light" ? .12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
                     Kirigami.Icon {
                         id: icon
                         anchors.horizontalCenter: parent.horizontalCenter; y: app.i.windows.length ? 5 : 7; width: Math.min(32, app.width - 4); height: width; source: app.i.icon; fallback: "application-x-executable"
@@ -188,6 +188,7 @@ Item {
                         property real carries: 0
                         property real from: 0
                         anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        cursorShape: app.carrying ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                         onContainsMouseChanged: root.looks(containsMouse ? app.modelData : "", app)
                         onPressed: e => from = e.x
                         onPositionChanged: e => {

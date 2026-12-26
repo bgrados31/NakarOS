@@ -115,7 +115,7 @@ Rectangle {
                 columns: 2; spacing: 2
                 Repeater { model: 4; Rectangle { width: 9; height: 9; radius: 1; color: root.c.accent } }
             }
-            MouseArea { id: start; anchors.fill: parent; hoverEnabled: true; onClicked: root.nakar.toggleLauncher() }
+            MouseArea { id: start; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.nakar.toggleLauncher() }
         }
         ListView {
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -144,7 +144,7 @@ Rectangle {
                 }
                 MouseArea {
                     id: area
-                    anchors.fill: parent; hoverEnabled: true
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                     onContainsMouseChanged: {
                         if (containsMouse) {
@@ -176,10 +176,10 @@ Rectangle {
                 Text { visible: status.s.battery.present; anchors.verticalCenter: parent.verticalCenter; text: qsTr("%1%").arg(Math.round(status.s.battery.level * 100)); color: root.c.text; font { family: root.nakar.theme.font; pixelSize: 12 } }
                 VIcon { visible: !status.s.network.present && !status.s.sound.present && !status.s.battery.present; size: 18; color: root.c.text; name: "sliders" }
             }
-            MouseArea { id: statusArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.nakar.show("control") }
+            MouseArea { id: statusArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.nakar.show("control") }
         }
         Text {
-            MouseArea { anchors { fill: parent; margins: -6 } onClicked: root.nakar.show("today") }
+            MouseArea { anchors { fill: parent; margins: -6 } cursorShape: Qt.PointingHandCursor; onClicked: root.nakar.show("today") }
             text: LocalTime.time(root.nakar.clock.date) + "\n" + Qt.locale().toString(root.nakar.clock.date, Qt.locale().dateFormat(Locale.ShortFormat))
             horizontalAlignment: Text.AlignRight
             color: root.c.text; font { family: root.nakar.theme.font; pixelSize: 12 }

@@ -15,6 +15,7 @@
     "The time was cut off on the sign-in screen with the 12-hour clock",
     "The apps in angular themes had no buttons to minimize and maximize",
     "The text pointer only appeared over the letters: now the whole field is for typing",
+    "The apps of the dock did not light up under the pointer, nor show the hand",
     "Touching a notification from a friend opened Themes on another page",
     "The touchpad of the ASUS Vivobook M3504YA stopped answering after many gestures or on waking up. NakarOS now brings its own driver for it, which only starts on that model"
    ],
@@ -34,6 +35,7 @@
     "La hora salía cortada al iniciar sesión con el reloj de 12 horas",
     "En los temas angulares, las aplicaciones no tenían botones para minimizar y maximizar",
     "El cursor de texto solo aparecía sobre las letras: ahora todo el campo sirve para escribir",
+    "Las aplicaciones del dock no se resaltaban al pasar por encima, ni salía la mano",
     "Al tocar el aviso de un amigo, Temas se abría en otra página",
     "El panel táctil del ASUS Vivobook M3504YA dejaba de responder tras muchos gestos o al despertar. NakarOS trae ahora su propio controlador, que solo se activa en ese modelo"
    ],

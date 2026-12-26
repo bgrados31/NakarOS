@@ -96,7 +96,7 @@ Item {
             Kirigami.Icon { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter; source: root.nakar.windows.activeIcon; visible: valid }
             Say { anchors.verticalCenter: parent.verticalCenter; text: left.title; width: Math.min(implicitWidth, root.width < 900 ? 130 : 280) }
         }
-        MouseArea { anchors.fill: parent; enabled: !left.its && root.zones.left !== "nothing"; onClicked: root.runZone(root.zones.left) }
+        MouseArea { anchors.fill: parent; enabled: !left.its && root.zones.left !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.left) }
         PanelSheet { id: leftSheet; open: left.its; wide: 304; piece: Component { WindowPanel { nakar: root.nakar } } }
     }
 
@@ -149,7 +149,7 @@ Item {
                 Rectangle { width: parent.width * Math.max(0, root.occurrence?.level ?? 0); height: 6; radius: 3; color: root.signals[root.occurrence?.family] ?? root.c.text }
             }
         }
-        MouseArea { anchors.fill: parent; enabled: !root.inCenter && !nako.open && root.zones.center !== "nothing"; onClicked: root.runZone(root.zones.center) }
+        MouseArea { anchors.fill: parent; enabled: !root.inCenter && !nako.open && root.zones.center !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.center) }
         Scene {
             id: nako
             anchors.fill: parent
@@ -208,7 +208,7 @@ Item {
         y: 8; height: its ? Math.min(rightSheet.tall + 32, root.height - 90) : 36; width: its ? 400 : rightRow.implicitWidth + 28
         radius: its ? 34 : 18
         Behavior on radius { NumberAnimation { duration: 200 } }
-        MouseArea { anchors.fill: parent; enabled: !right.its && root.zones.right !== "nothing"; onClicked: root.runZone(root.zones.right); onWheel: w => root.s.sound.setVolume(root.s.sound.volume + Math.sign(w.angleDelta.y) * .05) }
+        MouseArea { anchors.fill: parent; enabled: !right.its && root.zones.right !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.right); onWheel: w => root.s.sound.setVolume(root.s.sound.volume + Math.sign(w.angleDelta.y) * .05) }
         Row {
             id: rightRow
             anchors { right: parent.right; rightMargin: 14 }

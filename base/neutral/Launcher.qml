@@ -46,7 +46,7 @@ Item {
                     wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
                     color: root.c.text; font { family: root.nakar.theme.font; pixelSize: 11 }
                 }
-                MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; onClicked: root.open(app.modelData) }
+                MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open(app.modelData) }
             }
         }
     }
