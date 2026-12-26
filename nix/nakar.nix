@@ -1,7 +1,7 @@
 # The `nakar` program, apps, and shared parts, with everything they need to run.
 { lib, rustPlatform, runCommand, makeWrapper, pkg-config, desktop-file-utils, gst_all_1, pipewire, quickshell, qt6, kdePackages
 , ffmpeg, curl, yt-dlp, iproute2, wl-clipboard, libjpeg_turbo, satty
-, glib, glib-networking, libarchive, _7zz, libgsf, udisks, util-linux, pam, pdfium, qpdf, squashfsTools, pulseaudio, cups, python3, callPackage, jq, gawk, dbus }:
+, glib, glib-networking, libarchive, _7zz, libgsf, udisks, util-linux, pam, zstd, pdfium, qpdf, squashfsTools, pulseaudio, cups, python3, callPackage, jq, gawk, dbus }:
 let
   language = callPackage ./language.nix { };
   windows = callPackage ./windows.nix { };
@@ -16,7 +16,7 @@ let
     };
     cargoLock.lockFile = ../rust/Cargo.lock;
     nativeBuildInputs = [ pkg-config ];
-    buildInputs = [ gst_all_1.gstreamer glib libarchive ];
+    buildInputs = [ gst_all_1.gstreamer glib libarchive zstd ];
     # To verify the current password when changing it
     env.NAKAR_LIBPAM = "${lib.getLib pam}/lib/libpam.so.0";
     # To open and render PDFs in Documents
