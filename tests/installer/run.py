@@ -239,7 +239,7 @@ def update():
             if v["state"] in ("ready", "failed", "idle"): break
         print("    " + " · ".join(f"{s} {at}s {p}%" for s, at, p in seen)); check("it gets ready", v["state"] == "ready" and v["to"] == to, str(v)[-1500:])
         new = [x for x in pc.says("ls /nix/store").split() if x not in before]; print(f"    {len(new)} new pieces in the store")
-        check("without compiling", not [x for x in new if "rustc" in x or "cargo" in x or "gcc-1" in x], str(new)[:600]); check("nothing changes until it restarts", pc.says("cat /etc/nakar/version") == now)
+        made = [x for x in new if not x.endswith(".drv")]; check("without compiling", not [x for x in made if "rustc" in x or "cargo" in x or "gcc-1" in x], str(made)[:600]); check("nothing changes until it restarts", pc.says("cat /etc/nakar/version") == now)
         check("the person's configuration stays", pc.says("cat /etc/nixos/*.nix | sha256sum") == own)
         time.sleep(3); pc.photo("ready"); again(pc); check("after the restart, the new one", pc.says("cat /etc/nakar/version") == to); check("nothing failed", pc.tries("systemctl --failed --no-legend --plain | grep .")[0] == 1)
         pc.until("pgrep -u ana quickshell", 60); time.sleep(14); pc.photo("updated")
