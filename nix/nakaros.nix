@@ -68,7 +68,7 @@ in {
     default = lib.concatLists (lib.mapAttrsToList (language: map (c: "${language}_${c}.UTF-8/UTF-8")) countries);
     description = "Languages and regional formats included in the system.";
   };
-  imports = [ ./brand.nix ./screens.nix ./face.nix ./update.nix ./boot.nix ./create.nix ./person.nix ];
+  imports = [ ./brand.nix ./screens.nix ./face.nix ./update.nix ./boot.nix ./create.nix ./person.nix ./computers.nix ];
 
   config = {
   # The newest kernel, not the long-lived one: a laptop bought this year has a Wi-Fi card that only the newest knows.

@@ -7,7 +7,7 @@ let
     fileset = lib.fileset.unions [
       ../apps ../base ../lock ../components ../login ../language ../languages ../brand/boot ../brand/menu ../brand/wallpapers ../brand/icons ../brand/symbol-nacre.svg ../LICENSE ../VERSION ../releases
       ../themes/tide ../windows ../voice ../rust ../scripts/desktop-texts.py ../scripts/nakar-theme ../scripts/nakar-agents ../tests/base/rehearsal
-      ../agents ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md
+      ../agents ../drivers ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md
       # All of this folder but the disc itself: a new file can't be forgotten
       (lib.fileset.difference (lib.fileset.fileFilter (f: f.hasExt "nix") ./.) ./installer.nix)
     ];

@@ -38,6 +38,7 @@
         probe-boot = pkgs.callPackage ./tests/boot/boot.nix { };
         probe-screens = pkgs.callPackage ./tests/boot/screens.nix { };
         probe-face = pkgs.callPackage ./tests/boot/face.nix { };
+        probe-touchpad = pkgs.callPackage ./tests/hardware/touchpad.nix { };
         vm = pkgs.writeShellApplication {
           name = "nakar-vm";
           runtimeInputs = [ pkgs.qemu_kvm pkgs.coreutils ];

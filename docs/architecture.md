@@ -33,6 +33,7 @@ Each layer only talks to the one next to it. A theme never calls KWin or spawns 
 | `language/`, `languages/` | The UI translation module and one file per language |
 | `brand/` | Logo, font, wallpapers, icons, sounds, and boot screen |
 | `nix/`, `installer/` | The installable system, updates, and installation image. How it installs: [installer.md](installer.md) |
+| `drivers/` | What one model of computer needs and Linux does not bring. `nix/computers.nix` puts it on; `nix build .#probe-touchpad` tries it with made-up computers |
 | `agents/` | The guide for AI agents |
 | `tests/` | Test suites. None of them touch the user's live session or hardware |
 
