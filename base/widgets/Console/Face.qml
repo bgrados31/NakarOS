@@ -47,6 +47,7 @@ WidgetCard {
                 font { family: root.family; pixelSize: Math.round(13 * root.esc) }
             }
 
+            HoverHandler { cursorShape: Qt.IBeamCursor }
             TextInput {
                 id: input
                 anchors {

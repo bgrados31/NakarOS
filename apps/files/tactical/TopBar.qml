@@ -34,7 +34,7 @@ Rectangle {
         }
         MouseArea { id: brandMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.app.navigate(bar.app.homeDir) }
     }
-    WindowButton { id: shut; anchors.right: parent.right; anchors.rightMargin: bar.width < 200 ? 2 : 10; anchors.verticalCenter: parent.verticalCenter; onClicked: Qt.quit() }
+    WindowButtons { id: shut; win: bar.app; room: bar.width; anchors.right: parent.right; anchors.rightMargin: bar.width < 200 ? 2 : 10; anchors.verticalCenter: parent.verticalCenter; onCloseClicked: Qt.quit() }
     Row {
         id: money
         visible: bar.width >= 760 && !!bar.disk

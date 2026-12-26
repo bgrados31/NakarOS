@@ -203,7 +203,14 @@ Rectangle {
             width: Math.min(380, root.width - 32); spacing: 24
             Column {
                 visible: root.height >= 460; width: parent.width; spacing: 4
-                Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "#ffffff"; font { pixelSize: root.low ? 52 : 84; weight: Font.Bold } text: Qt.locale().toString(root.now, root.clockFormat); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
+                // "3:16 p. m.": the figures big and the rest small beside them, so that it always fits whole
+                Row {
+                    id: time
+                    readonly property var parts: /^(.*\d)(\D*)$/.exec(Qt.locale().toString(root.now, root.clockFormat)) ?? ["", "", ""]
+                    anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+                    Say { id: figures; elide: Text.ElideNone; color: "#ffffff"; font { pixelSize: root.low ? 52 : 84; weight: Font.Bold } text: time.parts[1]; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
+                    Say { visible: text !== ""; elide: Text.ElideNone; anchors.baseline: figures.baseline; color: "#ffffff"; font { pixelSize: root.low ? 20 : 30; weight: Font.DemiBold } text: time.parts[2].trim(); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
+                }
                 Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "#ffffff"; font.pixelSize: 18; text: root.now.toLocaleDateString(Qt.locale(), Locale.LongFormat); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, .28) }
             }
             Rectangle {

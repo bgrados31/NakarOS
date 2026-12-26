@@ -89,7 +89,6 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
         BarButton { anchors.verticalCenter: parent.verticalCenter; visible: bar.width >= 620; icon: "sliders"; lit: !!(bar.app.audioSettings.eqEnabled || (bar.app.audioSettings.crossfadeMs || 0) > 0); tip: qsTr("Sound & equalizer"); onActivated: bar.app.openAudioDialog() }
         BarButton { id: more; anchors.verticalCenter: parent.verticalCenter; icon: "more"; tip: qsTr("More options"); onActivated: bar.app.menu.openFrom(more, Menus.moreMenu(bar.app), true) }
-        WindowButton { visible: bar.width >= 560; kind: "full"; scale: 0.8; onClicked: bar.app.maximized = !bar.app.maximized }
-        WindowButton { onClicked: bar.app.quit() }
+        WindowButtons { win: bar.app; room: bar.width; onCloseClicked: bar.app.quit() }
     }
 }

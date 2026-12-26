@@ -515,6 +515,9 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
     let cfg = config::config_dir();
     config::ini_tell(session, &cfg.join("kdeglobals"), &kde_edits)?;
     config::ini_tell(session, &cfg.join("kcminputrc"), &kcm_edits)?;
+    if !kcm_edits.is_empty() {
+        config::pointer_changed(session);
+    }
     config::ini_tell(session, &cfg.join("kwinrc"), &kwin_edits)?;
     if (!kcm_edits.is_empty() || !kwin_edits.is_empty() || !kde_edits.is_empty())
         && let Some(bus) = session

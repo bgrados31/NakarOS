@@ -79,6 +79,7 @@ pub fn put(m: &V, session: Option<&Connection>) -> Result<V> {
     let changed = write.is_some();
     if let Some(to) = write {
         config::ini_tell(session, &rc, &[("Mouse", "cursorTheme", to)])?;
+        config::pointer_changed(session);
     }
     Ok(json!({"ok": true, "changed": changed}))
 }

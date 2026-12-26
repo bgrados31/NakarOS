@@ -98,6 +98,12 @@ if PART == "keys":
         nako_ready(); photo("03b-presentation", 5)
         machine.fail("pgrep -f [a]pps.welcome"); machine.send_key("esc"); photo("03c-skipped", 4)
         ana("systemctl --user start nakar-welcome"); photo("03d-no-returns", 2, True)
+    with subtest("What is chosen in the first session is seen at once"):
+        # The folder of the settings did not exist when the desktop started, and it has to hear of what is written there all the same
+        ana("nakar settings mascot apply <<<'{\"color\":\"honey\"}'")
+        shell = "p=$(pgrep -u ana -f base/[s]hell.qml | head -1); $(readlink /proc/$p/exe) ipc --pid $p call "
+        assert '"color":"honey"' in ana_until(shell + "mascot status", '"color":"honey"'), "The mascot does not change its colour"
+        ana("nakar settings mascot apply <<<'{\"color\":\"theme\"}'")
     with subtest("The keys are ours"):
         print("SHORTCUTS\n" + ana("cat ~/.config/kglobalshortcutsrc"))
         key("meta_l"); photo("04-start", 3)

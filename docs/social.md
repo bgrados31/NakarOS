@@ -33,6 +33,12 @@ Sharing again something that changed makes a new version. Friends get a notifica
 friend shares come in on its own. **What didn't include code never starts to in silence**: that version only comes in from the app, after a warning, even with
 automatic updates on. The last three versions stay, to go back. Only what changed travels.
 
+## Gestures
+
+From the menu of a friend: *Say hello*, *Send a hug*, *Celebrate together*, or *Have their mascot do a trick*. Their mascot comes out, says who sends it, and does
+it. If it can't come out (it is off, there is something in full screen), it arrives as a notification. It is of the moment: one sent while the other computer was off
+is not shown later, and at most one comes out every twenty seconds.
+
 ## Commands
 
     nakar desktop social enter                      # prints the page and the code, and waits
@@ -42,6 +48,7 @@ automatic updates on. The last three versions stay, to go back. Only what change
     nakar desktop social invite                     # a code to send
     echo '{"whom": "@ana"}' | nakar desktop social join     # or the code
     nakar desktop social welcome|remove FRIEND
+    nakar desktop social play FRIEND greet|heart|party|trick
     nakar desktop social auto FRIEND on|off [--code]
     echo '{"to": ["FRIEND"], "notes": "Darker"}' | nakar desktop social share KIND ID
     nakar desktop social unshare KIND ID

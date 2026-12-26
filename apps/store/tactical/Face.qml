@@ -147,6 +147,7 @@ Item {
             border.width: 1
             border.color: searchInput.activeFocus ? Theme.creamA(0.7) : Theme.lineA(0.14)
             VIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.creamA(0.7) }
+            HoverHandler { cursorShape: Qt.IBeamCursor }
             TextInput {
                 id: searchInput
                 x: 30
@@ -230,14 +231,12 @@ Item {
         }
 
         // Window buttons
-        Row {
+        WindowButtons {
             id: winBtns
             anchors.right: parent.right
             anchors.rightMargin: face.tight ? 2 : 10
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-            WindowButton { visible: face.width >= 100; kind: "full"; onClicked: face.app.toggleFull() }
-            WindowButton { kind: "close"; onClicked: face.app.quit() }
+            win: face.app; room: face.width; onCloseClicked: face.app.quit()
         }
     }
 

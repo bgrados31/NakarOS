@@ -506,14 +506,28 @@ Item {
             property int align: Text.AlignHCenter
             spacing: 4
             readonly property string hour: Qt.locale().toString(root.now, (root.hasCfg && config.clockFormat) || Qt.locale().timeFormat(Locale.ShortFormat).replace(/:ss/, ""))
-            Text {
-                width: parent.width
-                horizontalAlignment: clock.align
-                text: root.clockStack ? clock.hour.replace(/[^\d]*$/, "").replace(/[^\d]+/, "\n") : clock.hour
-                lineHeight: root.clockStack ? 0.86 : 1
-                color: root.clockColor
-                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
-                font { family: root.fontName; pixelSize: root.compactLayout ? 40 : Math.round(76 * root.clockSize * (root.clockStack ? 1.3 : 1)); weight: Font.Bold }
+            // "3:16 p. m.": the figures big and the rest small beside them
+            readonly property var parts: /^(.*\d)(\D*)$/.exec(hour) ?? ["", hour, ""]
+            Row {
+                x: clock.align === Text.AlignLeft ? 0 : Math.round((parent.width - width) / 2)
+                spacing: Math.round(figures.font.pixelSize * 0.12)
+                Text {
+                    id: figures
+                    horizontalAlignment: clock.align
+                    text: root.clockStack ? clock.parts[1].replace(/[^\d]+/, "\n") : clock.parts[1]
+                    lineHeight: root.clockStack ? 0.86 : 1
+                    color: root.clockColor
+                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+                    font { family: root.fontName; pixelSize: root.compactLayout ? 40 : Math.round(76 * root.clockSize * (root.clockStack ? 1.3 : 1)); weight: Font.Bold }
+                }
+                Text {
+                    visible: text !== "" && !root.clockStack
+                    anchors.baseline: figures.baseline
+                    text: clock.parts[2].trim()
+                    color: root.clockColor
+                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+                    font { family: root.fontName; pixelSize: Math.round(figures.font.pixelSize * 0.36); weight: Font.DemiBold }
+                }
             }
             Text {
                 visible: !root.compactLayout

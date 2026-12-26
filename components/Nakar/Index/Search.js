@@ -42,6 +42,7 @@ function entries() {
         { page: "appearance", anchor: "mode", title: qsTr("Light, dark, or automatic mode"), desc: qsTr("Switch light and dark colors on a schedule"), tags: "modo oscuro negro claro blanco noche dia automatico dark light" }, // untranslated
         { page: "appearance", anchor: "background", title: qsTr("Wallpaper & slideshow"), desc: qsTr("Pick an image, video, or automatic wallpaper slideshow"), tags: "fondo pantalla wallpaper imagen foto video rotar cambiar automatico" }, // untranslated
         { page: "appearance", anchor: "lyrics", title: qsTr("Text size"), desc: qsTr("Make text larger or more compact system-wide"), tags: "letra mas grande texto grande fuente tipografia leer pequena tamano font size" }, // untranslated
+        { page: "appearance", anchor: "lock", title: qsTr("Lock screen and screensaver"), desc: qsTr("How the screen looks when locked and what is seen while nobody is there"), tags: "pantalla de bloqueo bloquear salvapantallas protector reposo nadie reloj" }, // untranslated
         { page: "appearance", anchor: "cursor", title: qsTr("Cursor & pointer"), desc: qsTr("Pointer theme and size"), tags: "cursor puntero flecha raton grande tamano pointer" }, // untranslated
         { page: "appearance", anchor: "effects", title: qsTr("Animations & transparency"), desc: qsTr("Animation speed, glass effect, and light mode"), tags: "animaciones transparencia cristal desenfoque borroso rendimiento ligero lento rapido effects" }, // untranslated
 

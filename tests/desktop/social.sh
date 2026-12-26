@@ -8,6 +8,8 @@ source tests/desktop/social-cloud.sh
 bin=${NAKAR_BIN:?}; work=$(mktemp -d); fails=0
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf -- "$work"' EXIT
 PAGE=https://nakaros.app/signin/ cloud "$work" || exit 1; export NAKAR_DATA=$PWD NAKAR_BIN=$bin
+# the desktop of each one, which only takes note of what it is asked
+mkdir "$work/fake"; printf '#!/bin/sh\necho "$@" >>"$HOME/asked"; echo "${ANSWER:-true}"\n' >"$work/fake/quickshell"; chmod +x "$work/fake/quickshell"; PATH=$work/fake:$PATH
 as() { local w=$work/$1; shift; mkdir -p "$w"; env HOME="$w" XDG_CONFIG_HOME="$w/.config" XDG_DATA_HOME="$w/.local/share" XDG_CACHE_HOME="$w/.cache" XDG_STATE_HOME="$w/.local/state" DBUS_SESSION_BUS_ADDRESS="unix:path=$work/nobus" "$@" 2>&1; }
 at() { local w=$1; shift; as "$w" "$bin" desktop "$@"; }
 social() { local w=$1; shift; at "$w" social "$@" | tail -1; }
@@ -81,6 +83,10 @@ is "in the place of the one before" "$(ls "$his/themes")" violet-night
 check "and can go back" '"id":"violet-night"' social luis get "$ana" theme violet-night 1; check "to the one before" '^Item \{\}' cat "$his/themes/violet-night/lib/A.qml"
 check "updating on its own asks too, if there is code" 'incluye código' social luis auto "$ana" on; social luis auto "$ana" on --code >/dev/null; echo 'Item { x: 3 }' >"$hers/themes/violet-night/lib/A.qml"; says ana "{\"to\":[\"$luis\"]}" share theme violet-night >/dev/null
 soon "or lets them come in on their own" 'x: 3' cat "$his/themes/violet-night/lib/A.qml"
+
+# gestures for the mascot
+check "asks the mascot of a friend for something" '"name":"Luis","ok":true' social ana play "$luis" trick; soon "and it is asked there, saying who" 'mascot friend \{"gesture":"trick","name":"Ana"\}' cat "$work/luis/asked"
+check "one after another" '"ok":true' social ana play "$luis" party; check "only what it knows" 'Usage' social ana play "$luis" explode; sleep 1.5; no "does not make a nuisance" 'party' cat "$work/luis/asked"
 
 # what had no code and starts having it
 at ana themes create tide "Plain" >/dev/null; says ana "{\"to\":[\"$luis\"]}" share theme plain >/dev/null; soon "a theme without code" '"id":"plain"' social luis list

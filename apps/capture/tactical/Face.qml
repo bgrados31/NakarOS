@@ -58,8 +58,9 @@ Item {
             id: rightActions
             anchors { right: parent.right; rightMargin: root.rim; verticalCenter: parent.verticalCenter }
             spacing: 8
-            BarButton { icon: "copy"; label: root.width >= 760 ? "COPIAR" : ""; tip: "COPIAR (CTRL+C)"; onActivated: root.app.copyAndSave() }
-            BarButton { icon: "save"; label: root.width >= 660 ? "GUARDAR" : ""; tip: "GUARDAR (CTRL+S)"; accent: true; onActivated: root.app.saveFile() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "copy"; label: root.width >= 760 ? "COPIAR" : ""; tip: "COPIAR (CTRL+C)"; onActivated: root.app.copyAndSave() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "save"; label: root.width >= 660 ? "GUARDAR" : ""; tip: "GUARDAR (CTRL+S)"; accent: true; onActivated: root.app.saveFile() }
+            WindowButtons { anchors.verticalCenter: parent.verticalCenter; win: root.app; room: root.width; onCloseClicked: root.app.quit() }
         }
     }
 

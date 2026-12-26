@@ -34,6 +34,20 @@ pub fn ini_tell(
     Ok(())
 }
 
+/// KWin only reads the pointer again with this old notice; without it, the new one would wait for the next sign-in.
+pub fn pointer_changed(session: Option<&zbus::blocking::Connection>) {
+    const POINTER: i32 = 5;
+    if let Some(bus) = session {
+        let _ = bus.emit_signal(
+            None::<&str>,
+            "/KGlobalSettings",
+            "org.kde.KGlobalSettings", // untranslated
+            "notifyChange",
+            &(POINTER, 0i32),
+        );
+    }
+}
+
 pub fn home_dir() -> PathBuf {
     env::var_os("HOME")
         .filter(|s| !s.is_empty())

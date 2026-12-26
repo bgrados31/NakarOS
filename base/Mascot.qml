@@ -455,6 +455,26 @@ Scope {
     })
     function prank(name) { const k = name || pick(Object.keys(pranks).filter(p => !(own.without ?? []).includes(p))); if (k === "wave" && !name && (!clear || Date.now() - lastWave < 40 * 60000)) return; if (out && pranks[k]) { lounging = false; pranks[k]() } }
 
+    // ── what a friend asks it to do ── (`nakar desktop social play`). It comes out, says who sends it and does it. False: it can't now, and it is told in a notification
+    readonly property var gestures: ({
+        greet: {text: name => qsTr("%1 says hello").arg(name), act: "greet"},
+        heart: {text: name => qsTr("%1 sends you a hug").arg(name), act: "charm", sign: "heart"},
+        party: {text: name => qsTr("%1 is celebrating with you").arg(name), act: "celebrate"},
+        trick: {text: name => qsTr("%1 sends you this. Watch!").arg(name), trick: true}
+    })
+    function friend(said) {
+        let o; try { o = JSON.parse(said) } catch (e) { return false }
+        const g = gestures[o?.gesture]
+        if (!g || !o.name || !enabled || blocked || nakar.notices.quiet || occupied || game) return false
+        touch(); quietDown()
+        outside(b => {
+            root.say(g.text(String(o.name).slice(0, 40)), {sign: g.sign})
+            if (!g.trick) b.act(g.act)
+            else root.after(1700, () => { if (!root.occupied) (root.own.without ?? []).includes("castle") ? root.body?.act("celebrate") : root.prank("castle") })
+        })
+        return true
+    }
+
     // ── the wave ──
     property var sea: null                   // SeaSlot, while passing
     property int seaway: 0                   // direction: 1 right, -1 left; 0, none

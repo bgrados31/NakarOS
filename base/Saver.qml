@@ -21,6 +21,11 @@ Scope {
     readonly property real light: Math.max(0, Math.min(1, chosen.light ?? .2))           // the brightness it does not go over; 0, it is not touched
     function set(change) { chosen = Object.assign({}, chosen, change); file.setText(JSON.stringify(chosen) + "\n"); if (!on) stop() }
 
+    // ── what is seen ── the ones the theme offers (`saverChoices`); which one, the theme finds in `kept.saver.show`
+    readonly property var choices: present ? (theme.raw.saverChoices ?? []).map(c => ({id: c.id, name: theme.text(c.name), about: c.about ? theme.text(c.about) : "", picture: c.picture ? "file://" + theme.source + "/" + c.picture : ""})) : []
+    readonly property string choice: choices.some(c => c.id === theme.kept.saver?.show) ? theme.kept.saver.show : choices[0]?.id ?? ""
+    function choose(id) { if (!choices.some(c => c.id === id)) return false; theme.keep("saver", Object.assign({}, theme.kept.saver, {show: id})); return true }
+
     // ── when ──
     property bool showing: false
     property bool trying: false                 // only to see it: it goes after a while
@@ -70,5 +75,5 @@ Scope {
         onFileChanged: reload()
         onLoaded: try { const o = JSON.parse(text()); if (o && typeof o === "object" && !Array.isArray(o)) root.chosen = o } catch (e) { }
     }
-    function snapshot() { return {present, on, always, wait, light, listening, busy, showing, trying} }
+    function snapshot() { return {present, on, always, wait, light, choices, choice, listening, busy, showing, trying} }
 }

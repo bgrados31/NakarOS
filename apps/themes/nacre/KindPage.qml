@@ -14,6 +14,13 @@ ScrollPage {
     })[kind]
     onKindChanged: toTop()
     PieceGrid { app: page.app; title: page.words[0]; list: page.app.of(page.kind, true); add: page.words[1]; addText: page.words[2]; addHint: page.words[3] }
+    // what is seen while the screen is not locked but nobody is there: it belongs to the theme
+    Section {
+        visible: page.kind === "lock"
+        title: qsTr("While nobody is there")
+        tools: [RoundButton { visible: saver.present; size: 28; soft: true; icon: "eye"; label: qsTr("See the screensaver"); onClicked: saver.try_() }]
+        SaverRows { id: saver; bin: page.app.bin; onFailed: page.app.say(qsTr("Could not complete action"), true) }
+    }
     PieceGrid { app: page.app; title: qsTr("From people"); list: page.app.of(page.kind, false) }
     Reach { app: page.app; empty: !page.app.of(page.kind, false).length }
 }

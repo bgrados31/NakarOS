@@ -458,6 +458,11 @@ In `index.theme`, `Name` is what they read there, and `Inherits=breeze_cursors` 
 It neither locks nor turns off anything. It comes up after two minutes and only while the person keeps the computer awake, since otherwise the screen soon turns off by itself; they can ask for it always.
 It does not come up over a video, a full-screen window or a recording, and goes away with any key, press or movement. Meanwhile the brightness does not go over 20 %.
 Everything still in it burns the screen: move what is there, and change it now and then. The settings are in `nakar.saver`, for the theme to offer them where it likes:
+If it can show several things, `saverChoices` lists them, and people pick one in Settings › Appearance and in the Themes app. The first is the one seen until then:
+
+    "saverChoices": [{"id": "maps", "name": "Maps", "about": "The places of the game", "picture": "saver/maps.jpg"}]
+
+Your view finds the chosen one in `nakar.theme.kept.saver?.show`. `nakar.saver` also has `choices`, `choice` and `choose(id)`.
 `on`, `always`, `wait` (seconds), `light` (0 to 1; 0 leaves the brightness alone), `set({wait: 300})`, `start(true)` to see it at once, and `showing`.
 
 ## Sounds

@@ -19,7 +19,7 @@ use crate::{
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use cloud::{Cloud, No};
 use keys::{Content, Invitation, Me, from64, hex, short, to64};
-use nakar_language::t;
+use nakar_language::{t, tr};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as V, json};
 use std::{
@@ -399,6 +399,20 @@ fn remove(id: &str) -> Result<V> {
     let _ = fs::remove_dir_all(kept(id));
     back_up(&me, &cloud);
     Ok(json!({"ok": true}))
+}
+
+/// What the mascot of a friend can be asked to do.
+const GESTURES: &[&str] = &["greet", "heart", "party", "trick"];
+/// Asks the mascot of a friend to do something: it comes out there and says who sends it.
+fn play(id: &str, gesture: &str) -> Result<V> {
+    let (_, cloud) = inside()?;
+    let (who, f) = State::read().who(id)?;
+    ensure!(
+        f.bond == Bond::Friend,
+        tr!("{name} has to accept you first", name = f.name)
+    );
+    cloud.say(&who, "play", &json!({"gesture": gesture}))?;
+    Ok(json!({"ok": true, "name": f.name}))
 }
 
 // ── what they share with me ──
@@ -1005,6 +1019,7 @@ pub(super) fn order(args: &[String]) -> Result<()> {
         ["invite"] => invite()?,
         ["welcome", id] => welcome(id)?,
         ["remove", id] => remove(id)?,
+        ["play", id, what] if GESTURES.contains(what) => play(id, what)?,
         ["auto", id, how @ ("on" | "off")] => auto(id, *how == "on", code)?,
         ["get", who, k, id] if id_valid(id) => get(who, kind(k)?, id, None, code)?,
         ["get", who, k, id, v] if id_valid(id) => get(who, kind(k)?, id, Some(v.parse()?), code)?,
@@ -1021,7 +1036,7 @@ pub(super) fn order(args: &[String]) -> Result<()> {
         ["unshare", k, id] => unshare(kind(k)?, id)?,
         ["listen"] => return listen::stay(),
         _ => bail!(
-            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|erase|join|invite|welcome FRIEND|remove FRIEND|auto FRIEND on|off [--code]|get FRIEND KIND ID [VERSION] [--code]|share KIND ID|unshare KIND ID|listen"
+            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|erase|join|invite|welcome FRIEND|remove FRIEND|play FRIEND greet|heart|party|trick|auto FRIEND on|off [--code]|get FRIEND KIND ID [VERSION] [--code]|share KIND ID|unshare KIND ID|listen"
         ),
     };
     println!("{answer}");

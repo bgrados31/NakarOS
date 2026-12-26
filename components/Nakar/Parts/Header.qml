@@ -5,6 +5,7 @@ import QtQuick.Shapes
 // When the window narrows, the breadcrumb yields first, then the count and name. Close and back never do.
 Item {
     id: head
+    required property var win            // the AppWindow, for its buttons
     property string title: ""
     property string trail: ""            // "FOLDER / OTHER" or "▸ HOME"
     property string count: ""
@@ -87,11 +88,10 @@ Item {
             text: head.count; color: Theme.creamA(0.5); font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1
         }
     }
-    Row {
+    WindowButtons {
         id: buttons
         anchors.right: parent.right; anchors.rightMargin: head.tight ? 2 : 10; anchors.verticalCenter: parent.verticalCenter
-        spacing: 4
-        WindowButton { visible: head.canFull && head.width >= 100; kind: "full"; onClicked: head.fullClicked() }
-        WindowButton { kind: "close"; onClicked: head.closeClicked() }
+        win: head.win; room: head.width; canFull: head.canFull
+        onFullClicked: head.fullClicked(); onCloseClicked: head.closeClicked()
     }
 }

@@ -82,6 +82,7 @@ Item {
             visible: root.brain.field
             width: parent.width; height: Math.round(38 * Math.max(1, root.fs)); radius: Math.min(height / 2, root.nakar.theme.radius)
             color: Qt.alpha(root.c.text, .06); border { width: entry.activeFocus ? 2 : 1; color: entry.activeFocus ? root.c.accent : Qt.alpha(root.c.text, .16) }
+            HoverHandler { cursorShape: Qt.IBeamCursor }
             TextInput {
                 id: entry
                 property int back: -1

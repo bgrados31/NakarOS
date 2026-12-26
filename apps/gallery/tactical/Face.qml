@@ -124,7 +124,7 @@ Item {
     Header {
         visible: !win.full
         width: parent.width
-        title: "GALERÍA"
+        win: face.win; title: "GALERÍA"
         trail: win.home ? "▸  INICIO" : Format.trail(win.dir, win.homeDir)
         count: win.items.length && !win.home ? (win.index + 1) + " / " + win.items.length : ""
         back: win.fromHome && !win.home

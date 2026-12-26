@@ -323,6 +323,7 @@ ShellRoot {
         function start(): void { saver.start(true) }
         function stop(): void { saver.stop() }
         function set(change: string): void { saver.set(JSON.parse(change)) }
+        function choose(id: string): string { return String(saver.choose(id)) }
     }
     IpcHandler {
         target: "sounds"
@@ -494,6 +495,7 @@ ShellRoot {
         function letter(path: string): void { mascot.bottles.openFile(path) }      // a .bottle file
         function send(json: string): void { mascot.bottles.send(JSON.parse(json), () => {}) }
         function prank(name: string): void { mascot.prank(name) }
+        function friend(said: string): string { return String(mascot.friend(said)) }      // a gesture that arrived through Social
         function figure(id: string): string { return String(mascot.setFigure(id)) }       // which of the figures of the theme
         function status(): string { return JSON.stringify(mascot.snapshot()) }
     }

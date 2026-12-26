@@ -32,14 +32,27 @@ Item {
         id: hours
         property int align: Text.AlignHCenter
         spacing: 4 * scene.k
-        Text {
-            readonly property string now: scene.clock.stack ? LocalTime.bare(new Date()) : LocalTime.time(new Date())
-            width: parent.width; horizontalAlignment: hours.align
-            text: scene.clock.stack ? now.replace(":", "\n") : now
-            lineHeight: scene.clock.stack ? 0.86 : 1
-            color: scene.clock.color === "accent" ? scene.accent : "#ffffff"
-            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
-            font { family: Theme.ui; pixelSize: Math.max(8, Math.round(76 * scene.big * (scene.clock.stack ? 1.3 : 1) * scene.k)); weight: Font.Bold }
+        readonly property var parts: /^(.*\d)(\D*)$/.exec(LocalTime.time(new Date())) ?? ["", "", ""]
+        readonly property color ink: scene.clock.color === "accent" ? scene.accent : "#ffffff"
+        Row {
+            x: hours.align === Text.AlignLeft ? 0 : Math.round((parent.width - width) / 2)
+            spacing: figures.font.pixelSize * 0.12
+            Text {
+                id: figures
+                horizontalAlignment: hours.align
+                text: scene.clock.stack ? hours.parts[1].replace(/[^\d]+/, "\n") : hours.parts[1]
+                lineHeight: scene.clock.stack ? 0.86 : 1
+                color: hours.ink
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+                font { family: Theme.ui; pixelSize: Math.max(8, Math.round(76 * scene.big * (scene.clock.stack ? 1.3 : 1) * scene.k)); weight: Font.Bold }
+            }
+            Text {
+                visible: text !== "" && !scene.clock.stack
+                anchors.baseline: figures.baseline
+                text: hours.parts[2].trim(); color: hours.ink
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.22)
+                font { family: Theme.ui; pixelSize: Math.max(5, Math.round(figures.font.pixelSize * 0.36)); weight: Font.DemiBold }
+            }
         }
         Text {
             width: parent.width; horizontalAlignment: hours.align

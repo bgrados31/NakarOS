@@ -29,6 +29,7 @@ Tile 1.0 Tile.qml
 Toast 1.0 Toast.qml
 VIcon 1.0 VIcon.qml
 WindowButton 1.0 WindowButton.qml
+WindowButtons 1.0 WindowButtons.qml
 RenameBox 1.0 RenameBox.qml
 Dialog 1.0 Dialog.qml
 TextField 1.0 TextField.qml

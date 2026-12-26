@@ -78,6 +78,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
             "gallery" => return super::gallery::order(rest),
             "social" => return super::social::order(rest),
             "login-face" => return super::face::order(rest),
+            "saver" => return saver(rest),
             "lock-look" => return super::themes::lock_look(),
             "ready" => return ready(),
             _ => {}
@@ -99,6 +100,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
         }
         nakar_language::turnon(&mut order);
         super::lean::lean(&mut order);
+        super::themes::make_folders();
         arrived();
         let bin = env::var_os("NAKAR_BIN").map_or_else(env::current_exe, |b| Ok(b.into()))?;
         return Err(order
@@ -143,6 +145,47 @@ pub fn desktop(args: &[String]) -> Result<()> {
         order.args(*call);
     }
     Err(order.exec()).context(nakar_language::t("Desktop is not responding"))
+}
+
+/// Asks the running desktop for something and brings what it says.
+pub(super) fn call(what: &[&str]) -> Result<String> {
+    let said = Command::new("quickshell")
+        .args(["ipc", "-p"])
+        .arg(super::data()?.join("base/shell.qml"))
+        .arg("call")
+        .args(what)
+        .output()
+        .context(nakar_language::t("Desktop is not responding"))?;
+    ensure!(
+        said.status.success(),
+        nakar_language::t("Desktop is not responding")
+    );
+    Ok(String::from_utf8_lossy(&said.stdout).trim().to_string())
+}
+
+/// What the theme shows while nobody is there: how it is set, after changing it if asked.
+fn saver(args: &[String]) -> Result<()> {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match args.as_slice() {
+        [] => {}
+        ["set", change] => {
+            let v: serde_json::Value = serde_json::from_str(change)?;
+            ensure!(v.is_object(), "Usage: nakar desktop saver set {{…}}");
+            call(&["saver", "set", &v.to_string()])?;
+        }
+        ["choose", id] if super::creator::id_valid(id) => {
+            ensure!(
+                call(&["saver", "choose", id])? == "true",
+                nakar_language::t("The theme does not have that screensaver")
+            );
+        }
+        ["try"] => {
+            call(&["saver", "start"])?;
+        }
+        _ => bail!("Usage: nakar desktop saver [set JSON|choose ID|try]"),
+    }
+    println!("{}", call(&["saver", "status"])?);
+    Ok(())
 }
 
 /// Waits for the desktop to be on screen: a window opened earlier would not know yet where the bar and the dock are.

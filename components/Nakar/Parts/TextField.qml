@@ -14,6 +14,9 @@ Rectangle {
     implicitHeight: Theme.angular ? 36 : 42
     radius: Theme.angular ? 0 : 14; color: Theme.angular ? Theme.navA(0.6) : Theme.creamA(0.06)
     border.width: Theme.angular || input.activeFocus ? 1 : 0; border.color: input.activeFocus ? Theme.teal : Theme.creamA(0.25)
+    // the whole box is the field, not only its line of text
+    HoverHandler { cursorShape: Qt.IBeamCursor }
+    TapHandler { onTapped: input.forceActiveFocus() }
     VIcon { id: sign; visible: root.icon !== ""; x: 12; anchors.verticalCenter: parent.verticalCenter; name: root.icon || "search"; size: 14; color: Theme.creamA(0.6) }
     TextInput {
         id: input

@@ -76,7 +76,7 @@ Item {
     Header {
         id: head
         width: parent.width
-        title: "REPRODUCTOR"
+        win: face.win; title: "REPRODUCTOR"
         trail: win.home ? "▸  INICIO" : win.dir ? Format.trail(win.dir, win.homeDir) : ""
         count: !win.home && win.items.length > 1 ? (win.index + 1) + " / " + win.items.length : ""
         back: win.fromHome && !win.home

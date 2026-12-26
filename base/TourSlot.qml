@@ -247,6 +247,8 @@ PanelWindow {
                 width: parent.width; height: 44; radius: Math.min(height / 2, root.nakar.theme.radius)
                 color: Qt.alpha(root.c.text, .05); border { width: name.activeFocus ? 2 : 1; color: name.activeFocus ? root.c.accent : Qt.alpha(root.c.text, .14) }
                 Label { id: hint; x: 16; anchors.verticalCenter: parent.verticalCenter; text: qsTr("My name is"); quiet: true; color: root.c.muted; size: 15 }
+                HoverHandler { cursorShape: Qt.IBeamCursor }
+                TapHandler { onTapped: name.forceActiveFocus() }
                 TextInput {
                     id: name
                     anchors { left: hint.right; leftMargin: 8; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }

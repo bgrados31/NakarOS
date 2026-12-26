@@ -277,6 +277,14 @@ fn open(args: &[String]) -> Result<()> {
             (name, None)
         }
         [name, file] if name == "settings" => (name, Some(PathBuf::from(file))),
+        // One of its pages; anything else is a file
+        [name, page]
+            if name == "themes"
+                && ["discover", "theme", "wallpaper", "lock", "social"]
+                    .contains(&page.as_str()) =>
+        {
+            (name, Some(PathBuf::from(page)))
+        }
         [name, file] if name == "store" && is_store_destination(file) => {
             (name, Some(PathBuf::from(file)))
         }
@@ -394,6 +402,7 @@ fn open(args: &[String]) -> Result<()> {
     }
     nakar_language::turnon(&mut order);
     lean::lean(&mut order);
+    themes::make_folders();
     let bin = env::var_os("NAKAR_BIN").map_or_else(env::current_exe, |b| Ok(b.into()))?;
     Err(order
         .arg("-p")

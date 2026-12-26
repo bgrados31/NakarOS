@@ -49,6 +49,8 @@ Item {
     Rectangle {
         visible: line.editing
         anchors.fill: parent; radius: 18; color: Theme.creamA(0.08); border.width: 1.5; border.color: Theme.fade(Theme.red, 0.7)
+        HoverHandler { cursorShape: Qt.IBeamCursor }
+        TapHandler { onTapped: input.forceActiveFocus() }
         TextInput {
             id: input
             anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 14; anchors.verticalCenter: parent.verticalCenter

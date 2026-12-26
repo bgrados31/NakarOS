@@ -94,6 +94,8 @@ WidgetCard {
             color: root.c.raised
             border { width: field.activeFocus ? 1.5 : 1; color: field.activeFocus ? root.c.accent : Theme.fade(root.c.text, 0.16) }
             VIcon { id: pushpin; anchors { left: parent.left; leftMargin: root.px(12); verticalCenter: parent.verticalCenter } name: "place"; size: root.px(16); color: root.c.accent }
+            HoverHandler { cursorShape: Qt.IBeamCursor }
+            TapHandler { onTapped: field.forceActiveFocus() }
             TextInput {
                 id: field
                 anchors { left: pushpin.right; leftMargin: root.px(8); right: parent.right; rightMargin: root.px(12); top: parent.top; bottom: parent.bottom }

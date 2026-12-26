@@ -36,6 +36,7 @@ HourField 1.0 HourField.qml
 KeyCaps 1.0 KeyCaps.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 WidgetOptions 1.0 WidgetOptions.qml
+SaverRows 1.0 SaverRows.qml
 ScrollPage 1.0 ScrollPage.qml
 ThemeScene 1.0 ThemeScene.qml
 LockScene 1.0 LockScene.qml

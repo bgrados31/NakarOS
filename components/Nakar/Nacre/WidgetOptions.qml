@@ -44,6 +44,8 @@ Column {
                     text: row.modelData.label
                     Rectangle {
                         width: 180; height: 32; radius: Theme.r(16); color: Theme.creamA(.08); border { width: write.activeFocus ? 1.5 : 0; color: Theme.fade(Theme.red, .7) }
+                        HoverHandler { cursorShape: Qt.IBeamCursor }
+                        TapHandler { onTapped: write.forceActiveFocus() }
                         TextInput {
                             id: write
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true

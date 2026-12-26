@@ -54,7 +54,7 @@ Item {
     Header {
         visible: !face.bare
         width: parent.width
-        title: "DOCUMENTOS"; back: !face.home; canFull: true
+        win: face.app; title: "DOCUMENTOS"; back: !face.home; canFull: true
         trail: face.flat ? face.trail : ""
         onBackClicked: face.app.actions.act("home"); onFullClicked: face.app.actions.act("full"); onCloseClicked: face.app.quit()
     }

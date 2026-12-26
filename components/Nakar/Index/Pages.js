@@ -62,6 +62,7 @@ var aliases = {
     theme: "themes",
     background: "appearance:background",
     cursor: "appearance:cursor",
+    screensaver: "appearance:lock",
     bar: "desktop:bar",
     dock: "desktop:dock",
     widgets: "themes:widgets",

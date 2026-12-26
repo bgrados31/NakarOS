@@ -529,6 +529,8 @@ Column {
                         width: 102; height: 34; radius: Theme.r(17)
                         color: Theme.creamA(0.08)
                         border { width: hexIn.activeFocus ? 1.5 : 1; color: hexIn.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                        HoverHandler { cursorShape: Qt.IBeamCursor }
+                        TapHandler { onTapped: hexIn.forceActiveFocus() }
                         TextInput {
                             id: hexIn
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -640,6 +642,8 @@ Column {
                             width: 96; height: 32; radius: Theme.r(16)
                             color: Theme.creamA(0.08)
                             border { width: cIn.activeFocus ? 1.5 : 1; color: cIn.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                            HoverHandler { cursorShape: Qt.IBeamCursor }
+                            TapHandler { onTapped: cIn.forceActiveFocus() }
                             TextInput {
                                 id: cIn
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

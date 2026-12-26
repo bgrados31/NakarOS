@@ -44,7 +44,7 @@ Item {
     }
     Header {
         width: parent.width
-        title: "PAQUETES"; back: face.app.mode !== "home"
+        win: face.app; title: "PAQUETES"; back: face.app.mode !== "home"
         trail: (face.app.mode === "open" ? Format.pretty(face.app.pack.folder, face.app.homeDir) : face.app.mode === "make" && face.app.make.folder ? "Nuevo paquete · " + Format.pretty(face.app.make.folder, face.app.homeDir) : "Inicio").toUpperCase()
         onBackClicked: face.app.actions.act("back"); onCloseClicked: Qt.quit()
     }

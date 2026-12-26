@@ -51,6 +51,7 @@ Item {
         x: bar.room - width; anchors.verticalCenter: parent.verticalCenter
         color: Theme.lineA(input.activeFocus ? 0.08 : 0.05); border.width: 1; border.color: input.activeFocus ? Theme.creamA(0.7) : Theme.lineA(0.14)
         VIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.creamA(0.75) }
+        HoverHandler { cursorShape: Qt.IBeamCursor }
         TextInput {
             id: input
             x: 32; width: parent.width - 32 - (text || !keys.visible ? 32 : keys.width + 12); anchors.verticalCenter: parent.verticalCenter
@@ -81,7 +82,6 @@ Item {
         BarButton { visible: !bar.open; anchors.verticalCenter: parent.verticalCenter; icon: "search"; tip: qsTr("Search settings…"); onActivated: bar.focusSearch() }
         BarButton { anchors.verticalCenter: parent.verticalCenter; visible: bar.app.canUndo && bar.width >= 420; icon: "undo"; tip: qsTr("Undo (Ctrl+Z)"); onActivated: bar.app.actions.act("undo") }
         BarButton { id: more; anchors.verticalCenter: parent.verticalCenter; icon: "more"; tip: qsTr("More options"); onActivated: bar.app.openPick(more, Menus.pageMore(bar.app), true) }
-        WindowButton { visible: bar.width >= 360; kind: "full"; scale: 0.8; onClicked: bar.app.maximized = !bar.app.maximized }
-        WindowButton { kind: "close"; onClicked: bar.app.quit() }
+        WindowButtons { win: bar.app; room: bar.width; onCloseClicked: bar.app.quit() }
     }
 }

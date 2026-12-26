@@ -4,8 +4,18 @@
  "important": false,
  "text": {
   "en": {
-   "summary": "The touchpad of the ASUS Vivobook M3504YA no longer hangs.",
+   "summary": "The lock screen and the screensaver are now in Settings and in Themes, you can send gestures to a friend's mascot, and several things that did not work in the first session now do.",
+   "new": [
+    "The lock screen and the screensaver are chosen in Settings › Appearance, and also in the Themes app",
+    "Send a greeting, a hug, or a trick to a friend from Themes › Social: their mascot comes out and does it"
+   ],
    "fixed": [
+    "The mascot kept its color in the first session, however many you chose",
+    "The pointer of a theme, or the one you chose, only showed after signing in again",
+    "The time was cut off on the sign-in screen with the 12-hour clock",
+    "The apps in angular themes had no buttons to minimize and maximize",
+    "The text pointer only appeared over the letters: now the whole field is for typing",
+    "Touching a notification from a friend opened Themes on another page",
     "The touchpad of the ASUS Vivobook M3504YA stopped answering after many gestures or on waking up. NakarOS now brings its own driver for it, which only starts on that model"
    ],
    "better": [
@@ -13,8 +23,18 @@
    ]
   },
   "es": {
-   "summary": "El panel táctil del ASUS Vivobook M3504YA ya no se cuelga.",
+   "summary": "La pantalla de bloqueo y el salvapantallas ya están en Ajustes y en Temas, puedes mandar gestos a la mascota de un amigo, y funcionan varias cosas que fallaban en la primera sesión.",
+   "new": [
+    "La pantalla de bloqueo y el salvapantallas se eligen en Ajustes › Apariencia, y también en la app Temas",
+    "Manda un saludo, un abrazo o un truco a un amigo desde Temas › Social: su mascota sale y lo hace"
+   ],
    "fixed": [
+    "La mascota no cambiaba de color en la primera sesión, eligieras el que eligieras",
+    "El cursor de un tema, o el que elegías tú, no se veía hasta volver a iniciar sesión",
+    "La hora salía cortada al iniciar sesión con el reloj de 12 horas",
+    "En los temas angulares, las aplicaciones no tenían botones para minimizar y maximizar",
+    "El cursor de texto solo aparecía sobre las letras: ahora todo el campo sirve para escribir",
+    "Al tocar el aviso de un amigo, Temas se abría en otra página",
     "El panel táctil del ASUS Vivobook M3504YA dejaba de responder tras muchos gestos o al despertar. NakarOS trae ahora su propio controlador, que solo se activa en ese modelo"
    ],
    "better": [

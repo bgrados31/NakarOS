@@ -19,6 +19,8 @@ Rectangle {
     border.color: warn ? Theme.red : input.activeFocus ? Theme.teal : Theme.creamA(0.14)
     Behavior on border.color { ColorAnimation { duration: 120 } }
 
+    HoverHandler { cursorShape: Qt.IBeamCursor }
+    TapHandler { onTapped: input.forceActiveFocus() }
     TextInput {
         id: input
         anchors.left: parent.left; anchors.leftMargin: 10

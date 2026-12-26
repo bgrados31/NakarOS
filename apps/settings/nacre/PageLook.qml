@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Nakar.Parts
 import Nakar.Nacre
 import ".."
@@ -216,6 +218,37 @@ Column {
                 }
             }
         }
+
+        // Row 3 (full width): what is seen with nobody there
+        ASection {
+            whole: true
+            app: root.app; anchorId: "lock"
+            title: qsTr("Lock screen and screensaver")
+            tools: [RoundButton { visible: saver.present; size: 28; soft: true; icon: "eye"; label: qsTr("See the screensaver"); onClicked: saver.try_() }]
+            PickRow {
+                width: parent.width
+                icon: "lock"
+                text: qsTr("Lock screen", "noun")
+                value: (root.locks.locks.find(k => k.id === root.locks.lock) || {}).name || ""
+                onOpened: from => root.app.openPick(from, root.locks.locks.slice(0, 14).map(k => ({ label: k.name, on: k.id === root.locks.lock, fn: () => lockPut.go(k.id) }))
+                    .concat([{ sep: true }, { label: qsTr("See them in Themes"), icon: "palette", fn: () => Quickshell.execDetached(root.app.nakar("app", "themes", "lock")) }]))
+            }
+            SaverRows { id: saver; bin: root.app ? root.app.bin : ""; onFailed: root.app.toast.show(qsTr("Could not complete action"), true) }
+        }
+    }
+
+    // The lock screens there are, for the row of the section below
+    property var locks: ({ locks: [], lock: "" })
+    Process {
+        id: lockTalk
+        command: root.app ? root.app.nakar("desktop", "gallery", "local") : []
+        running: root.pid === "appearance" && !!root.app
+        stdout: StdioCollector { onStreamFinished: { try { root.locks = JSON.parse(text); } catch (e) {} } }
+    }
+    Process {
+        id: lockPut
+        function go(id) { command = root.app.nakar("desktop", "gallery", "lock", id.replace(/^own:/, "")); running = true; }
+        onExited: code => { root.app.toast.show(code ? qsTr("Could not complete action") : qsTr("Lock screen changed. You’ll see it the next time you lock"), !!code); lockTalk.running = true; }
     }
 
     // ==================== PAGE 6: DESKTOP AND BAR (Pairs) ====================

@@ -15,6 +15,17 @@ pub(super) fn config_dir() -> PathBuf {
         .unwrap_or_else(|| glib::home_dir().join(".config"))
 }
 
+/// What the desktop and the apps write in. They are made before anything opens: whoever watches a file in a folder that does not exist
+/// yet never hears of it, and in the first session the changes would not show until signing in again.
+pub(super) fn make_folders() {
+    let state = env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| glib::home_dir().join(".local/state"), PathBuf::from);
+    for d in [config_dir(), state] {
+        let _ = fs::create_dir_all(d.join("nakar"));
+    }
+}
+
 pub(super) fn data_dir() -> PathBuf {
     env::var_os("XDG_DATA_HOME")
         .filter(|v| !v.is_empty())

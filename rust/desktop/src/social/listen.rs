@@ -13,7 +13,7 @@ use std::{
     io::ErrorKind,
     process::{Command, Stdio},
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tungstenite::Message;
 use zbus::{blocking::Connection, zvariant::Value};
@@ -140,6 +140,20 @@ fn nakar(order: &[String]) {
     });
 }
 const SEE: &[&str] = &["app", "themes", "social"];
+/// How long a gesture is worth, and how often one can come out
+const FRESH: u64 = 10 * 60;
+const APART: Duration = Duration::from_secs(20);
+fn turn() -> bool {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let Ok(mut last) = LAST.lock() else {
+        return false;
+    };
+    if last.is_some_and(|l| l.elapsed() < APART) {
+        return false;
+    }
+    *last = Some(Instant::now());
+    true
+}
 
 /// One letter from the mailbox. An error means it could not be dealt with now and has to come again.
 fn letter(me: &Me, cloud: &Cloud, bell: &Bell, m: &V) -> Result<()> {
@@ -309,6 +323,34 @@ fn letter(me: &Me, cloud: &Cloud, bell: &Bell, m: &V) -> Result<()> {
                     &[(t("See it"), SEE)],
                 ),
             }
+        }
+        "play" => {
+            let s = State::read();
+            let (Some(f), Some(what)) = (
+                s.friends.get(who).filter(|f| f.bond == Bond::Friend),
+                said["gesture"]
+                    .as_str()
+                    .filter(|g| super::GESTURES.contains(g)),
+            ) else {
+                return Ok(());
+            };
+            // A gesture is of the moment: the ones from while this was off do not come out all together, nor can anybody make it a nuisance
+            let late = m["time"]
+                .as_u64()
+                .is_none_or(|t| super::now().abs_diff(t / 1000) > FRESH);
+            if late || !turn() {
+                return Ok(());
+            }
+            let ask = json!({"name": f.name, "gesture": what}).to_string();
+            if crate::desktop::call(&["mascot", "friend", &ask]).is_ok_and(|r| r == "true") {
+                return Ok(());
+            }
+            let title = match what {
+                "heart" => tr!("{name} sends you a hug", name = f.name),
+                "party" => tr!("{name} is celebrating with you", name = f.name),
+                _ => tr!("{name} says hello", name = f.name),
+            };
+            bell.ring(&title, "", &[(t("See it"), SEE)]);
         }
         // From a later version: here there is nothing to do with it
         _ => {}
