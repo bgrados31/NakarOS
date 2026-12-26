@@ -4,19 +4,21 @@ import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
 import Nakar.Nako
+import "../Languages.js" as Languages
 
 Shell {
     id: face
     required property var app
     readonly property bool busy: app.page === "install"
     readonly property var steps: [
-        { icon: "note", name: qsTr("Language") }, { icon: "place", name: qsTr("Place and time") }, { icon: "keyboard", name: qsTr("Keyboard") }, { icon: "desktop", name: qsTr("Computer") },
+        { icon: "note", name: qsTr("Language") }, { icon: "place", name: qsTr("Place and time") }, { icon: "keyboard", name: qsTr("Keyboard") }, { icon: "wifi", name: qsTr("Connection") }, { icon: "desktop", name: qsTr("Computer") },
         { icon: "drive", name: qsTr("Disk") }, { icon: "person", name: qsTr("You") }, { icon: "list", name: qsTr("Summary") }
     ]
     readonly property var lines: ({
         language: qsTr("Hi, I'm Nako! We'll have this ready in a few minutes."),
         place: app.city ? app.ownZone ? qsTr("Got it. I'll set the clock.") : qsTr("I think you are around here. Did I get it right?") : qsTr("I don't know where you are. Tell me!"),
-        keyboard: app.layout === "us" ? qsTr("Try the symbols you use most. Do they match?") : qsTr("Look for your Ñ and your question marks. Do they match?"),
+        keyboard: ["es", "latam"].includes(app.layout) ? qsTr("Look for your Ñ and your question marks. Do they match?") : qsTr("Try the symbols you use most. Do they match?"),
+        connection: app.air.connected ? qsTr("We have internet! That way I'll bring you the best drivers.") : qsTr("With internet I can bring the best drivers. Without it, we install just the same."),
         computer: app.computer && app.computer.two ? qsTr("Two graphics cards! I'll make them take turns.") : qsTr("Nice computer. I already know what it needs."),
         disk: !app.disks ? qsTr("I'm looking at your disks. I only look, I promise.") : app.way === "erase" && !app.disk.parts.length ? qsTr("It is empty: nothing gets lost here.") : app.way === "erase" ? qsTr("Careful: this erases everything on the disk, photos included.") : app.way === "replace" ? qsTr("Careful: whatever is inside is lost.")
             : app.way === "beside" && app.windows ? app.room.from === app.windows.path ? qsTr("Your Windows stays where it is. I only ask it for some room.") : qsTr("There is unused space. I'll go there and touch nothing else.") : qsTr("Where should I settle?"),
@@ -26,22 +28,33 @@ Shell {
         failed: qsTr("I'm sorry. Let's see what happened.")
     })
 
-    // ── keyboards: the drawing only exists for the usual ones ──
-    readonly property var drawn: [
-        { id: "latam", name: qsTr("Spanish (Latin America)"), rows: ["|° 1! 2\" 3# 4$ 5% 6& 7/ 8( 9) 0= '? ¿¡", "Q W E R T Y U I O P ´¨ +*", "A S D F G H J K L Ñ {[ }]", "<> Z X C V B N M ,; .: -_"] },
-        { id: "es", name: qsTr("Spanish (Spain)"), rows: ["ºª 1! 2\" 3· 4$ 5% 6& 7/ 8( 9) 0= '? ¡¿", "Q W E R T Y U I O P `^ +*", "A S D F G H J K L Ñ ´¨ Ç", "<> Z X C V B N M ,; .: -_"] },
-        { id: "us", name: qsTr("English (US)"), rows: ["`~ 1! 2@ 3# 4$ 5% 6^ 7& 8* 9( 0) -_ =+", "Q W E R T Y U I O P [{ ]}", "A S D F G H J K L ;: '\" \\|", "Z X C V B N M ,< .> /?"] }
-    ]
-    readonly property var drawing: app.variant ? null : drawn.find(l => l.id === app.layout) || null
-    readonly property string layoutName: {
-        if (drawing) return drawing.name;
-        const l = app.places.layouts.find(l => l.id === app.layout), v = l && app.variant ? l.variants.find(v => v.id === app.variant) : null;
-        return v ? v.name : l ? l.name : app.layout;
+    // ── languages ──
+    readonly property var languages: Languages.offered(app.places.spoken || ["en"], app.places.formats).map(l => ({
+        id: l.id, name: Languages.name(l.id), more: Languages.latin(l.id), mark: Languages.name(l.id).slice(0, 2),
+        detail: l.full ? qsTr("NakarOS and its programs") : qsTr("The programs and the dates; NakarOS itself, in English"),
+        group: l.full ? qsTr("NakarOS speaks it") : qsTr("Only programs and dates")
+    }))
+    readonly property bool halfway: { const l = languages.find(l => l.id === app.tongue); return !!l && !(app.places.spoken || []).includes(l.id); }
+
+    // ── keyboards ──
+    function nameOf(layout, variant) {
+        const l = app.places.layouts.find(l => l.id === layout), v = l && variant ? l.variants.find(v => v.id === variant) : null;
+        return v ? v.name : l ? l.name : layout;
     }
-    readonly property var cards: drawing ? drawn : drawn.concat([{ id: app.layout, name: layoutName, other: true }])
+    readonly property string layoutName: nameOf(app.layout, app.variant)
+    // The one of the country, the one of the language, the American one, and the chosen one if it is another
+    readonly property var cards: {
+        const o = [], add = (id, variant) => { if (id && !o.some(k => k.id === id && k.variant === variant) && (id === app.layout || app.places.layouts.some(l => l.id === id))) o.push({ id: id, variant: variant, name: nameOf(id, variant) }); };
+        if (app.city) add(app.city.layout, "");
+        const usual = Languages.keyboard(app.tongue);
+        if (app.tongue === "es") add("latam", "");
+        add(usual, ""); add("us", "");
+        if (!o.some(k => k.id === app.layout && k.variant === app.variant)) { if (o.length > 3) o.pop(); add(app.layout, app.variant); }
+        return o;
+    }
 
     // ── places and dates ──
-    function country(c) { const ours = (app.places.countries || {})[app.tongue]; if (ours && ours[c.code]) return ours[c.code]; const l = app.tongue + "_" + c.code; return app.places.formats.includes(l) ? Qt.locale(l).nativeTerritoryName : c.country; }
+    function country(c) { const ours = (app.places.countries || {})[app.tongue]; if (ours && ours[c.code]) return ours[c.code]; const l = app.tongue.split("-")[0] + "_" + c.code; return app.places.formats.includes(l) ? Qt.locale(l).nativeTerritoryName : c.country; }
     function sample(code) { const l = Qt.locale(code); return app.there.toLocaleDateString(l, Locale.ShortFormat) + " · " + Number(1234.5).toLocaleString(l, "f", 2); }
     readonly property string at: app.city ? app.city.city + ", " + country(app.city) : ""
     readonly property string hour: app.there.toLocaleTimeString(Qt.locale(app.written), Locale.ShortFormat)
@@ -74,21 +87,28 @@ Shell {
             small: { title: qsTr("This disk is too small"), text: qsTr("NakarOS needs 20 GB.") }
         })[app.ways.reason] || null;
     }
-    // How the disk will be
-    readonly property var after: {
+    function piece(p, size) { return { name: pieceName(p), size: size ?? p.size, kind: p.kind === "windows" ? "windows" : p.kind === "free" ? "free" : ["efi", "reserved", "recovery"].includes(p.kind) ? "other" : "data" }; }
+    function current(d) {
+        const all = d.parts.map(p => ({ start: p.start, it: piece(p) })).concat(d.gaps.map(g => ({ start: g.start, it: piece({ kind: "free", size: g.size }) }))).sort((a, b) => a.start - b.start).map(p => p.it);
+        return all.length ? all : [piece({ kind: "free", size: d.size })];
+    }
+    // How it would be, one way or another; the chosen one is `after`
+    function planned(way, which, mine) {
         if (!app.disk) return [];
-        const start = { name: qsTr("Startup", "installer"), size: 536870912, kind: "other" }, ours = { name: "NakarOS", size: app.mine, kind: "nakar" };
-        if (app.way === "erase") return [start, ours];
-        const target = app.way === "beside" ? app.room?.from : app.way === "replace" ? app.leaves?.path : app.piece, gone = app.leaves ? app.disk.parts.filter(p => app.leaves.remove.includes(p.number)).map(p => p.path) : [], o = [];
+        const start = { name: qsTr("Startup", "installer"), size: 536870912, kind: "other" }, ours = { name: "NakarOS", size: mine, kind: "nakar" };
+        if (way === "erase") return [start, ours];
+        const leaves = way === "replace" ? (app.ways.replace || []).find(r => r.path === which) : null;
+        const target = way === "beside" ? app.room?.from : leaves ? leaves.path : which, gone = leaves ? app.disk.parts.filter(p => leaves.remove.includes(p.number)).map(p => p.path) : [], o = [];
         for (const p of app.pieces) {
             if (p.kind === "free" && p.id !== target && p.size < 1073741824 || p.id !== target && gone.includes(p.id)) continue;
-            const it = { name: pieceName(p), size: p.size, kind: p.kind === "windows" ? "windows" : p.kind === "free" ? "free" : ["efi", "reserved", "recovery"].includes(p.kind) ? "other" : "data" };
-            if (p.id !== target) o.push(it);
-            else if (app.way === "beside" && p.kind !== "free") o.push(Object.assign(it, { size: p.size - app.mine }), ours);
+            if (p.id !== target) o.push(piece(p));
+            else if (way === "beside" && p.kind !== "free") o.push(piece(p, p.size - mine), ours);
             else o.push(ours);
         }
         return o;
     }
+    function mineIn(way, which) { return way === "beside" ? app.room.least + (app.room.most - app.room.least) * app.share : way === "erase" ? app.disk.size : way === "replace" ? (app.ways.replace.find(r => r.path === which) || { size: 0 }).size : 0; }
+    readonly property var after: planned(app.way, app.way === "replace" ? app.leaves?.path : app.piece, app.mine)
     readonly property int grip: app.way === "beside" && app.room && app.room.most > app.room.least ? after.findIndex(p => p.kind === "nakar") : -1
     function shareTo(mine) { app.share = Math.max(0, Math.min(1, (mine - app.room.least) / (app.room.most - app.room.least))); }
     function drag(at) { const p = app.disk.parts.find(p => p.path === app.room.from); shareTo(p.start + p.size - at * app.disk.size); }
@@ -160,11 +180,12 @@ Shell {
                     required property var modelData
                     required property int index
                     readonly property bool on: index === face.app.step
-                    readonly property bool past: index < face.app.step
+                    readonly property bool past: !on && index <= face.app.reached
+                    readonly property bool done: past && (index < face.app.reached || face.app.step > index)
                     width: parent.width; height: 44
                     Accessible.role: Accessible.PageTab; Accessible.name: modelData.name
                     Rectangle { anchors.fill: parent; radius: 18; color: stop.on ? Theme.fade(Theme.red, Theme.dark ? 0.26 : 0.18) : Theme.creamA(tap.containsMouse && stop.past ? 0.05 : 0) }
-                    VIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: stop.past ? "check" : stop.modelData.icon; size: 18; color: stop.on ? Theme.accentText : stop.past ? Theme.teal : Theme.muted }
+                    VIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: stop.done ? "check" : stop.modelData.icon; size: 18; color: stop.on ? Theme.accentText : stop.done ? Theme.teal : stop.past ? Theme.cream : Theme.muted }
                     Say { x: 44; width: parent.width - 56; anchors.verticalCenter: parent.verticalCenter; size: 14; strong: stop.on ? 660 : 540; color: stop.on ? Theme.accentText : stop.past ? Theme.cream : Theme.muted; text: stop.modelData.name }
                     MouseArea { id: tap; anchors.fill: parent; hoverEnabled: true; enabled: stop.past && face.app.step < face.app.asked; cursorShape: Qt.PointingHandCursor; onClicked: face.app.go(stop.index) }
                 }
@@ -193,7 +214,7 @@ Shell {
     // ── right: the decision ──
     Flickable {
         id: room
-        readonly property Item sheet: [language, place, keyboard, computer, disk, you, summary, install, done, failed][face.app.step]
+        readonly property Item sheet: [language, place, keyboard, connection, computer, disk, you, summary, install, done, failed][face.app.step]
         x: rail.x + rail.width + Theme.rim; y: Theme.under; width: parent.width - x - Theme.rim; height: parent.height - y - Theme.rim
         contentHeight: sheet.height + (face.busy ? 0 : 52 + Theme.rim); clip: true; boundsBehavior: Flickable.StopAtBounds
         onSheetChanged: { contentY = 0; if (sheet === you && !face.app.person) Qt.callLater(first.start); }
@@ -203,59 +224,33 @@ Shell {
             visible: room.sheet === this
             width: room.width; spacing: 16
             Head { title: qsTr("Let's install NakarOS"); text: qsTr("A few short questions. Nothing is touched until you say so at the end.") }
-            Columns { id: two; width: room.width; want: 200; count: 2 }
-            Item {
-                width: parent.width; height: two.tall(2, 80)
-                Repeater {
-                    model: [{ id: "es", mark: "Es", name: "Español", what: "NakarOS en español" }, { id: "en", mark: "En", name: "English", what: "NakarOS in English" }]      // untranslated: each in its own
-                    Option {
-                        required property var modelData
-                        required property int index
-                        x: two.cellX(index); y: two.cellY(index, 80); width: two.w
-                        mark: modelData.mark; name: modelData.name; what: modelData.what; on: face.app.tongue === modelData.id; onPicked: face.app.speak(modelData.id)
-                    }
-                }
+            SectionHead { text: qsTr("Language"); height: 24 }
+            Dropdown {
+                width: room.width; room: Math.max(320, face.height - y - Theme.under - 52 - 3 * Theme.rim)
+                rows: face.languages; current: face.app.tongue; hint: qsTr("Search for a language")
+                onPicked: id => face.app.speak(id)
             }
-            Section {
-                title: qsTr("Before we start")
-                FieldRow {
-                    text: qsTr("Internet"); hint: qsTr("Not essential: the disc carries everything"); value: face.app.online ? qsTr("Connected", "installer") : face.app.wifi ? "" : qsTr("No connection", "installer")
-                    RoundButton { visible: !face.app.online && face.app.wifi; size: 36; soft: true; icon: "wifi"; label: qsTr("Connect"); onClicked: Quickshell.execDetached(face.app.nakar("desktop", "control")) }
-                }
-                FieldRow { text: qsTr("Power", "installer"); hint: qsTr("Better plugged in: it takes a few minutes"); value: face.app.plugged ? qsTr("Plugged in") : qsTr("On battery") }
-            }
+            Notice { visible: face.halfway; icon: "info"; title: qsTr("NakarOS is not in %1 yet").arg(Languages.name(face.app.tongue)); text: qsTr("Its screens will be in English. The programs that know it and the dates will be in your language.") }
         }
         Column {
             id: place
             visible: room.sheet === this
             width: room.width; spacing: 16
-            Head { title: qsTr("Where are you?"); text: qsTr("For the clock, the dates, and the way numbers are written.") }
+            Head { title: qsTr("Where are you?"); text: qsTr("Touch the map or search for your city. It is for the clock, the dates, and your keyboard.") }
             Item {
-                width: parent.width; height: 168
+                width: parent.width; height: globe.height + 24
                 Slab { anchors.fill: parent; radius: 26 }
-                Column {
-                    visible: !!face.app.city
-                    x: 24; width: parent.width - 48; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                    Item {
-                        width: parent.width; height: 68
-                        Say { id: bigClock; anchors.verticalCenter: parent.verticalCenter; title: true; size: 52; text: face.hour }
-                        Row {
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 8
-                            VIcon { anchors.verticalCenter: parent.verticalCenter; name: "place"; size: 22; color: Theme.red }
-                            Say { width: Math.min(implicitWidth, place.width - 48 - bigClock.width - 54); title: true; size: 24; text: face.app.city ? face.app.city.city : "" }
-                        }
-                    }
-                    Item {
-                        width: parent.width; height: 20
-                        Say { size: 15; quiet: true; width: parent.width - where.width - 16; text: face.app.there.toLocaleDateString(Qt.locale(face.app.locale), Locale.LongFormat) }
-                        Say { id: where; anchors.right: parent.right; quiet: true; size: 15; text: face.app.city ? face.country(face.app.city) + " · " + face.utc : "" }
-                    }
+                WorldMap {
+                    id: globe
+                    x: 12; y: 12; width: parent.width - 24; height: implicitHeight
+                    cities: face.app.places.cities; city: face.app.city; hour: face.hour; now: face.app.now
+                    onPicked: zone => { face.app.ownZone = true; face.app.zone = zone; }
                 }
-                RoundButton { visible: !face.app.city; anchors.centerIn: parent; size: 44; filled: true; icon: "search"; label: qsTr("Choose your city"); onClicked: cities.start() }
             }
             Section {
                 title: qsTr("How it will look")
-                PickRow { text: qsTr("City"); value: face.at || "—"; onOpened: cities.start() }
+                PickRow { text: qsTr("City"); value: face.at || qsTr("Choose your city"); onOpened: cities.start() }
+                FieldRow { visible: !!face.app.city; text: qsTr("Time", "installer"); value: face.app.there.toLocaleDateString(Qt.locale(face.app.locale), Locale.LongFormat) + " · " + face.hour + " · " + face.utc }
                 PickRow { text: qsTr("Dates and numbers"); value: face.sample(face.app.written); onOpened: ways.start() }
             }
         }
@@ -264,7 +259,7 @@ Shell {
             visible: room.sheet === this
             width: room.width; spacing: 16
             Head { title: qsTr("Is this your keyboard?"); text: qsTr("Compare the symbols next to the Enter key: that is where they differ.") }
-            Columns { id: three; width: room.width; want: 190; count: face.cards.length }
+            Columns { id: three; width: room.width; want: 160; count: face.cards.length }
             Item {
                 width: parent.width; height: three.tall(face.cards.length, 48)
                 Repeater {
@@ -273,22 +268,56 @@ Shell {
                         id: kind
                         required property var modelData
                         required property int index
-                        readonly property bool on: modelData.other || !!face.drawing && face.drawing.id === modelData.id
+                        readonly property bool on: modelData.id === face.app.layout && modelData.variant === face.app.variant
                         x: three.cellX(index); y: three.cellY(index, 48); width: three.w; height: 48
                         activeFocusOnTab: true
                         Accessible.role: Accessible.RadioButton; Accessible.name: modelData.name; Accessible.checked: on
                         Keys.onSpacePressed: over.clicked(null)
                         Slab { anchors.fill: parent; radius: 18; picked: kind.on; hot: over.containsMouse; focused: kind.activeFocus }
                         Say { anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 24); size: 13.5; strong: kind.on ? 660 : 560; text: kind.modelData.name }
-                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!kind.modelData.other) { face.app.ownLayout = true; face.app.type(kind.modelData.id, ""); } }
+                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { face.app.ownLayout = true; face.app.type(kind.modelData.id, kind.modelData.variant); } }
                     }
                 }
             }
-            KeyMap { visible: !!face.drawing; width: parent.width; rows: face.drawing ? face.drawing.rows.map(r => r.split(" ")) : [] }
+            KeyMap { id: board; visible: rows.length > 0; width: parent.width; rows: face.app.printed ? face.app.printed.rows : [] }
             Row {
                 width: parent.width; spacing: 12
-                TextField { width: parent.width - more.width - 12; icon: "keyboard"; hint: qsTr("Type here to try it: ñ ¿ ? @") }
+                TextField {
+                    id: trial
+                    width: parent.width - more.width - 12; icon: "keyboard"; hint: qsTr("Press your keys: they light up above. Try your symbols too")
+                    // The number of the key, whatever it writes: 8 less than the one Wayland gives
+                    Component.onCompleted: input.Keys.pressed.connect(e => board.press(e.nativeScanCode - 8))
+                }
                 RoundButton { id: more; size: 42; soft: true; icon: "search"; label: qsTr("Another keyboard"); onClicked: boards.start() }
+            }
+        }
+        Column {
+            id: connection
+            readonly property var air: face.app.air
+            visible: room.sheet === this
+            width: room.width; spacing: 16
+            Head { title: qsTr("Shall we connect?"); text: qsTr("It is not essential: the USB has everything it needs. With internet it also brings your graphics driver.") }
+            Section {
+                title: qsTr("Internet")
+                FieldRow {
+                    text: connection.air.wired ? qsTr("Network cable") : connection.air.name || (connection.air.has ? qsTr("Wi-Fi") : qsTr("No Wi-Fi was found")); hint: connection.air.connected || connection.air.has ? "" : qsTr("You can plug in a network cable, or go on without it")
+                    value: connection.air.connected ? qsTr("Connected", "installer") : qsTr("No connection", "installer")
+                    RoundButton { visible: connection.air.has && !connection.air.on; size: 36; soft: true; icon: "wifi"; label: qsTr("Turn on Wi-Fi"); onClicked: connection.air.turnOn() }
+                }
+            }
+            Section {
+                visible: connection.air.has && connection.air.on
+                title: qsTr("Networks nearby")
+                Say { visible: !connection.air.list.length; x: 10; height: 48; verticalAlignment: Text.AlignVCenter; quiet: true; text: qsTr("Searching for networks…") }
+                Repeater {
+                    // By name: when the list changes, the one being typed in stays as it is
+                    model: ScriptModel { values: connection.air.list.slice(0, 12).map(n => n.name) }
+                    AirRow { required property var modelData; name: modelData; air: connection.air }
+                }
+            }
+            Section {
+                title: qsTr("Power", "installer")
+                FieldRow { text: face.app.plugged ? qsTr("Plugged in") : qsTr("On battery"); hint: face.app.plugged ? qsTr("Nothing will be cut short") : qsTr("Better plugged in: it takes a few minutes"); VIcon { name: face.app.plugged ? "bolt" : "battery"; size: 20; color: face.app.plugged ? Theme.teal : Theme.muted } }
             }
         }
         Column {
@@ -298,7 +327,16 @@ Shell {
             readonly property var strong: it.cards.find(c => c.strong) || null
             visible: room.sheet === this
             width: room.width; spacing: 16
-            Head { title: qsTr("This is your computer"); text: computer.it.nvidia || computer.it.two ? qsTr("What suits it best is already chosen. You can change it.") : qsTr("NakarOS already brings everything it needs: there is nothing to choose.") }
+            Head { title: qsTr("This is your computer"); text: computer.it.nvidia || computer.it.two ? qsTr("I have looked at its parts and chosen the best driver for each. You can change it.") : qsTr("NakarOS already brings everything it needs: there is nothing to choose.") }
+            // The driver of each card, said plainly
+            function driver(c) {
+                if (c.virtual) return qsTr("It belongs to a virtual machine");
+                if (c.maker !== "NVIDIA") return qsTr("Its driver is already here, and it is the best one");
+                if (face.app.calm) return qsTr("It will stay off");
+                if (!it.nvidia) return qsTr("With the open-source driver: its maker no longer supports this card");
+                if (!face.app.nvidia) return qsTr("With the open-source driver, which is already here");
+                return face.app.air.connected ? qsTr("NVIDIA's own driver, the best one: it is downloaded while installing") : qsTr("NVIDIA's own driver, the best one. It needs internet: connect, or add it later in Settings");
+            }
             Section {
                 title: computer.it.name || qsTr("What it has")
                 FieldRow { text: qsTr("Processor and memory"); value: [computer.it.processor, computer.it.memory ? qsTr("%1 GB").arg(face.memory(computer.it.memory)) : ""].filter(t => t).join(" · ") || "—" }
@@ -307,25 +345,24 @@ Shell {
                     FieldRow {
                         required property var modelData
                         text: !computer.it.two ? qsTr("Graphics card") : modelData.strong ? qsTr("Powerful graphics card") : qsTr("Everyday graphics card")
-                        hint: modelData.virtual ? qsTr("It belongs to a virtual machine") : modelData.maker === "NVIDIA" || computer.it.two ? "" : qsTr("Its driver is already here")
+                        hint: computer.driver(modelData)
                         value: modelData.name || "—"
                     }
                 }
+                FieldRow { text: qsTr("Everything else"); hint: qsTr("Wi-Fi, sound, Bluetooth, camera, touchpad: their drivers come with NakarOS"); VIcon { name: "check"; size: 20; color: Theme.teal } }
             }
-            SectionHead { visible: !!computer.it.two; text: qsTr("How to use the two"); height: 24 }
-            Columns { id: turns; width: room.width; want: 260; count: 2 }
-            Item {
+            Section {
                 visible: !!computer.it.two
-                width: parent.width; height: turns.tall(2, 80)
-                Option { width: turns.w; icon: "leaf"; name: qsTr("Each one when it is needed"); what: qsTr("The powerful one wakes up for games. It uses less"); on: !face.app.power; onPicked: face.app.power = false }
-                Option { x: turns.cellX(1); y: turns.cellY(1, 80); width: turns.w; icon: "gamepad"; name: qsTr("Always the powerful one"); what: computer.it.laptop ? qsTr("For everything. The battery lasts less") : qsTr("For everything. It uses more power"); on: face.app.power; onPicked: face.app.power = true }
+                title: qsTr("Which card does the work?")
+                Pick { icon: "leaf"; best: !!computer.it.laptop; name: qsTr("Both, each when it is needed"); what: qsTr("%1 draws the desktop and %2 wakes up for games and heavy programs. The battery lasts longer").arg(computer.calm ? computer.calm.name : "").arg(computer.strong ? computer.strong.name : ""); on: !face.app.power && !face.app.calm; onPicked: { face.app.power = false; face.app.calm = false; } }
+                Pick { icon: "gamepad"; best: !computer.it.laptop; name: qsTr("Both, with the powerful one first"); what: computer.it.laptop ? qsTr("%1 does everything, always. Good with an external screen; the battery lasts less and it gets warmer").arg(computer.strong ? computer.strong.name : "") : qsTr("%1 does everything, always. Connect your screen to it").arg(computer.strong ? computer.strong.name : ""); on: face.app.power && !face.app.calm; onPicked: { face.app.power = true; face.app.calm = false; } }
+                Pick { visible: !!computer.it.calm; icon: "sleep"; name: qsTr("Only the everyday one"); what: qsTr("%1 stays off. It is the one that uses the least, but games run slowly, and on some computers the HDMI port stops working").arg(computer.strong ? computer.strong.name : ""); on: face.app.calm; onPicked: { face.app.power = false; face.app.calm = true; } }
             }
-            SectionHead { visible: !!computer.it.nvidia; text: qsTr("NVIDIA driver"); height: 24 }
-            Item {
-                visible: !!computer.it.nvidia
-                width: parent.width; height: turns.tall(2, 80)
-                Option { width: turns.w; icon: "check"; name: qsTr("The one from NVIDIA"); what: face.app.online ? qsTr("Recommended. It is downloaded while installing") : qsTr("Recommended. It needs internet: connect, or add it later"); on: face.app.nvidia; onPicked: face.app.nvidia = true }
-                Option { x: turns.cellX(1); y: turns.cellY(1, 80); width: turns.w; icon: "code"; name: qsTr("The open-source one"); what: qsTr("It is already here, but games run slower"); on: !face.app.nvidia; onPicked: face.app.nvidia = false }
+            Section {
+                visible: !!computer.it.nvidia && !face.app.calm
+                title: qsTr("NVIDIA driver")
+                Pick { icon: "bolt"; best: true; name: qsTr("The one from NVIDIA"); what: face.app.air.connected ? qsTr("Games and video at full speed. It is downloaded while installing") : qsTr("Games and video at full speed. It needs internet: connect, or add it later in Settings"); on: face.app.nvidia; onPicked: face.app.nvidia = true }
+                Pick { icon: "code"; name: qsTr("The open-source one"); what: qsTr("It is already here and needs no internet, but games run slower"); on: !face.app.nvidia; onPicked: face.app.nvidia = false }
             }
         }
         Column {
@@ -339,34 +376,43 @@ Shell {
                     : face.app.windows && face.app.windows.used ? qsTr("%1, %2 GB. Windows is using %3 GB of it.").arg(face.diskName(face.app.disk)).arg(face.gb(face.app.disk.size)).arg(face.gb(face.app.windows.used)) : qsTr("%1, %2 GB.").arg(face.diskName(face.app.disk)).arg(face.gb(face.app.disk.size))
             }
             RoundButton { visible: face.app.blind || !!face.app.disks && !face.app.disk; size: 42; soft: true; icon: "refresh"; label: qsTr("Look again"); onClicked: face.app.look() }
+            SectionHead { visible: many.count > 1; text: qsTr("Which disk?"); height: 24 }
             Columns { id: which; width: room.width; want: 260; count: many.count }
             Item {
                 visible: many.count > 1
-                width: parent.width; height: which.tall(many.count, 80)
+                width: parent.width; height: which.tall(many.count, 112)
                 Repeater {
                     id: many
                     model: face.app.disks || []
                     Option {
                         required property var modelData
                         required property int index
-                        x: which.cellX(index); y: which.cellY(index, 80); width: which.w
-                        icon: modelData.external ? "usb" : "drive"; name: modelData.name || modelData.path
+                        x: which.cellX(index); y: which.cellY(index, 112); width: which.w
+                        icon: modelData.external ? "usb" : "drive"; name: modelData.name || modelData.path; parts: face.current(modelData)
                         what: qsTr("%1 GB").arg(face.gb(modelData.size)) + " · " + (modelData.parts.filter(p => p.kind === "windows" || p.kind === "linux").map(p => p.name).join(", ") || (modelData.parts.length ? qsTr("Files") : qsTr("Empty", "disk")))
                         on: face.app.drive === modelData.path; onPicked: face.app.pick(modelData.path)
                     }
                 }
             }
+            // How it is now, when there is nothing to choose between
+            Section {
+                visible: many.count === 1 && !!face.app.disk
+                title: qsTr("How it is now")
+                FieldRow { below: DiskBar { width: parent.width; activeFocusOnTab: false; parts: face.app.disk ? face.current(face.app.disk) : [] } }
+            }
             Notice { visible: !!face.trouble; icon: "info"; title: face.trouble ? face.trouble.title : ""; text: face.trouble ? face.trouble.text : ""; action: qsTr("Look again"); onClicked: face.app.look() }
+            SectionHead { visible: face.options.length > 0; text: qsTr("What do we do with it?"); height: 24 }
             Columns { id: ways4; width: room.width; want: 260; count: face.options.length }
             Item {
                 visible: face.options.length > 0
-                width: parent.width; height: ways4.tall(face.options.length, 80)
+                width: parent.width; height: ways4.tall(face.options.length, 112)
                 Repeater {
                     model: face.options
                     Option {
                         required property var modelData
                         required property int index
-                        x: ways4.cellX(index); y: ways4.cellY(index, 80); width: ways4.w
+                        x: ways4.cellX(index); y: ways4.cellY(index, 112); width: ways4.w
+                        parts: modelData.id === "piece" ? face.app.way === "piece" && face.app.piece ? face.after : face.current(face.app.disk) : face.planned(modelData.id, modelData.path, face.mineIn(modelData.id, modelData.path))
                         icon: modelData.icon; name: modelData.name || face.wayName(modelData.id); what: modelData.what; grave: modelData.id === "erase"
                         on: face.app.way === modelData.id && (!modelData.path || face.app.leaves?.path === modelData.path); onPicked: { face.app.piece = modelData.path || ""; face.app.way = modelData.id; }
                     }
@@ -434,7 +480,7 @@ Shell {
                 Section {
                     title: qsTr("For you")
                     FieldRow { text: qsTr("Name"); value: (face.app.person || "—") + (face.app.user ? " · " + face.app.user : "") }
-                    FieldRow { text: qsTr("Language"); value: face.app.tongue === "es" ? "Español" : "English" }      // untranslated
+                    FieldRow { text: qsTr("Language"); value: Languages.name(face.app.tongue) }
                     FieldRow { text: qsTr("Keyboard"); value: face.layoutName }
                 }
                 Section {
@@ -447,8 +493,8 @@ Shell {
                     visible: !!face.app.computer && (face.app.computer.nvidia || face.app.computer.two)
                     whole: true
                     title: qsTr("For the graphics card")
-                    FieldRow { text: qsTr("Driver"); value: face.app.nvidia ? "NVIDIA" : qsTr("Open-source") }      // untranslated
-                    FieldRow { visible: !!face.app.computer && face.app.computer.two; text: qsTr("The two cards"); value: face.app.power ? qsTr("Always the powerful one") : qsTr("Each one when it is needed") }
+                    FieldRow { visible: !!face.app.computer && face.app.computer.nvidia && !face.app.calm; text: qsTr("Driver"); value: face.app.nvidia ? "NVIDIA" : qsTr("Open-source") }      // untranslated
+                    FieldRow { visible: !!face.app.computer && face.app.computer.two; text: qsTr("The two cards"); value: face.app.calm ? qsTr("Only the everyday one") : face.app.power ? qsTr("Both, with the powerful one first") : qsTr("Both, each when it is needed") }
                 }
                 Section {
                     whole: true
@@ -536,7 +582,7 @@ Shell {
         Picker {
             id: cities
             function start() { open(qsTr("Your city"), qsTr("Search for a city or a country"), face.app.places.cities.map(c => ({ id: c.zone, name: c.city, detail: face.country(c), more: c.country })), face.app.zone); }
-            onPicked: id => { face.app.ownZone = true; face.app.zone = id; }
+            onPicked: id => { face.app.ownZone = true; face.app.zone = id; globe.visit(); }
         },
         Picker {
             id: ways

@@ -53,7 +53,7 @@
       };
       checks.${system} = { inherit nakar; };
       devShells.${system}.default = pkgs.mkShell {
-        packages = [ pkgs.cargo pkgs.rustc pkgs.rustfmt pkgs.clippy pkgs.pkg-config pkgs.gst_all_1.gstreamer pkgs.libarchive ];
+        packages = [ pkgs.cargo pkgs.rustc pkgs.rustfmt pkgs.clippy pkgs.pkg-config pkgs.gst_all_1.gstreamer pkgs.libarchive pkgs.libxkbcommon ];
       };
     };
 }

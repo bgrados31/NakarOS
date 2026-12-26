@@ -52,6 +52,30 @@ fn layout(country: &str) -> &'static str {
     }
 }
 
+/// "-1203-07703" or "+404251-0740023": degrees and minutes, or also seconds. Latitude and longitude, for the map.
+fn coordinates(text: &str) -> Option<(f64, f64)> {
+    let half = text.get(1..)?.find(['+', '-'])? + 1;
+    let one = |t: &str, wide: usize| {
+        let n = |a: usize, b: usize| t.get(a..b).map_or(Some(0.0), |x| x.parse::<f64>().ok());
+        let v = n(1, 1 + wide)? + n(1 + wide, 3 + wide)? / 60.0 + n(3 + wide, 5 + wide)? / 3600.0;
+        Some(if t.starts_with('-') { -v } else { v })
+    };
+    Some((one(&text[..half], 2)?, one(&text[half..], 3)?))
+}
+
+/// The languages NakarOS itself speaks: English, and one file each.
+pub fn spoken(folder: &str) -> Vec<String> {
+    let mut all: Vec<String> = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| Some(e.file_name().to_str()?.strip_suffix(".json")?.to_owned()))
+        .collect();
+    all.push("en".into());
+    all.sort_unstable();
+    all
+}
+
 /// Every time zone with its city and country: `zone.tab` has one line for each.
 pub fn cities(zones: &str, countries: &str) -> Vec<V> {
     let name = |code: &str| {
@@ -66,12 +90,13 @@ pub fn cities(zones: &str, countries: &str) -> Vec<V> {
         .filter(|l| !l.starts_with('#'))
         .filter_map(|l| {
             let mut cols = l.split('\t');
-            let (code, zone) = (cols.next()?, cols.nth(1)?.trim());
+            let (code, at, zone) = (cols.next()?, cols.next()?, cols.next()?.trim());
+            let (lat, lon) = coordinates(at).unwrap_or_default();
             let city = CITIES
                 .iter()
                 .find(|c| c.0 == zone)
                 .map_or_else(|| zone.rsplit('/').next().unwrap_or(zone).replace('_', " "), |c| c.1.to_owned());
-            Some(json!({"zone": zone, "city": city, "code": code, "country": name(code), "layout": layout(code)}))
+            Some(json!({"zone": zone, "city": city, "code": code, "country": name(code), "layout": layout(code), "lat": lat, "lon": lon}))
         })
         .collect();
     list.sort_by_cached_key(|v| v["city"].as_str().unwrap_or_default().to_owned());
@@ -103,6 +128,7 @@ pub fn read() -> V {
     json!({
         "cities": cities(&tab("zone.tab"), &tab("iso3166.tab")),
         "formats": formats(&locales),
+        "spoken": spoken(&std::env::var("NAKAR_LANGUAGES").unwrap_or_default()),
         // Each country in each of our languages: { "es": { "PE": "Perú" } }
         "countries": fs::read_to_string("/etc/nakar/countries").ok().and_then(|t| serde_json::from_str::<V>(&t).ok()).unwrap_or_else(|| json!({})),
         "layouts": nakar_settings::layouts(),
@@ -116,6 +142,12 @@ fn lists() {
     let l = cities(zones, "MX\tMexico\nPE\tPeru\n");
     assert_eq!(l.len(), 2);
     assert_eq!(l[0]["city"], "Ciudad de México");
+    assert_eq!(l[1]["lat"].as_f64().unwrap().round(), -12.0);
+    assert_eq!(l[1]["lon"].as_f64().unwrap().round(), -77.0);
+    let york = coordinates("+404251-0740023").unwrap();
+    assert!((york.0 - 40.714).abs() < 0.01 && (york.1 + 74.006).abs() < 0.01);
+    assert_eq!(coordinates("nothing"), None);
+    assert_eq!(spoken("/nowhere"), ["en"]);
     assert_eq!(l[1]["country"], "Peru");
     assert_eq!(l[1]["layout"], "latam");
     assert_eq!(

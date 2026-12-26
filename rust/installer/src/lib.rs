@@ -2,6 +2,7 @@
 //! system it refuses, so it can never touch the disk of a computer in use.
 mod computer;
 mod disks;
+mod keyboard;
 mod orders;
 mod places;
 mod plan;
@@ -15,13 +16,14 @@ use serde_json::{Value as V, json};
 use std::{fs, io::Read, os::fd::AsRawFd, path::Path};
 
 // untranslated: from here, for whoever is in a terminal
-const USAGE: &str =
-    "Usage: nakar installer places | place | computer | disks | install <answers.json";
+const USAGE: &str = "Usage: nakar installer places | place | keyboard LAYOUT [VARIANT] | computer | disks | install <answers.json";
 
 pub fn main(args: &[String]) -> i32 {
     let r = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["places"] => Ok(places::read()),
         ["place"] => Ok(place()),
+        ["keyboard", layout] => keyboard::read(layout, ""),
+        ["keyboard", layout, variant] => keyboard::read(layout, variant),
         ["disks"] => look(),
         ["computer"] => Ok(computer::read(Path::new("/"))),
         ["install"] => return install(),

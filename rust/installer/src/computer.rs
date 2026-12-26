@@ -13,7 +13,12 @@ pub struct Choice {
     pub nvidia: bool,
     /// The powerful card for everything.
     pub power: bool,
+    /// The powerful card stays off: only the everyday one.
+    pub calm: bool,
 }
+
+/// NVIDIA asleep for good. It is still seen, so Settings can put its driver later: that replaces this file.
+pub const CALM: &str = include_str!("calm.nix");
 
 pub fn read(root: &Path) -> V {
     let report = detect(root);
@@ -46,6 +51,8 @@ pub fn read(root: &Path) -> V {
         // Its maker's driver exists and still supports it
         "nvidia": driver::recipe(&cards).is_some(),
         "two": graphics::strong(&report).is_some(),
+        // The powerful one can be left off
+        "calm": graphics::strong(&report).is_some() && cards.iter().any(|c| c.ids().0 == 0x10de),
     })
 }
 
@@ -147,6 +154,11 @@ mod tests {
         assert_eq!(v["processor"], "Intel Core i7-13620H");
         assert_eq!(v["cards"][0]["name"], "Intel Iris Xe");
         assert_eq!(v["cards"][1]["name"], "NVIDIA GeForce RTX 4050");
-        assert!(v["cards"][1]["strong"] == true && v["nvidia"] == true && v["two"] == true);
+        assert!(
+            v["cards"][1]["strong"] == true
+                && v["nvidia"] == true
+                && v["two"] == true
+                && v["calm"] == true
+        );
     }
 }

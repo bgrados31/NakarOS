@@ -2,6 +2,7 @@
 import QtQuick
 import Nakar.Parts
 import Nakar.Nacre
+import "Search.js" as Search
 
 Dialog {
     id: picker
@@ -9,14 +10,7 @@ Dialog {
     property string current: ""
     property string hint: ""
     signal picked(string id)
-    readonly property var found: {
-        const t = plain(box.text).split(" ").filter(w => w);
-        if (!t.length) return rows;
-        // First what is called like that, then what is in a place called like that
-        const rank = r => { const n = " " + plain(r.name); return t.every(w => n.includes(" " + w)) ? 0 : t.every(w => n.includes(w)) ? 1 : 2; };
-        return rows.filter(r => { const all = plain(r.name + " " + r.detail + " " + (r.more || "")); return t.every(w => all.includes(w)); }).map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-    }
-    function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    readonly property var found: Search.find(rows, box.text)
     function open(title, hint, rows, current) {
         picker.title = title; picker.hint = hint; picker.rows = rows; picker.current = current; box.text = "";
         shown = true; box.focusAll();

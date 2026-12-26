@@ -79,12 +79,14 @@ fn whole(
     let online = orders::try_said("curl", &["-fsS", "--max-time", "8", STORE]).is_ok();
     write_recipe(person, &ground, online, p)?;
     // Its maker does not let the driver travel on the disc: it is downloaded now, or later from Settings
-    let driver = computer
-        .nvidia
+    let driver = (computer.nvidia && !computer.calm)
         .then(|| graphics::recipe(&graphics::cards(Path::new("/sys/bus/pci/devices"))))
         .flatten();
     let machine = Path::new(TARGET).join("etc/nixos/nakaros-machine.nix");
     let mut later = driver.is_some();
+    if computer.calm {
+        fs::write(&machine, computer::CALM)?;
+    }
     if let Some(text) = driver.filter(|_| online) {
         fs::write(&machine, text)?;
         match copy(p, online) {
@@ -100,7 +102,7 @@ fn whole(
         copy(p, online).map_err(|e| known("copy", e))?;
     }
     menu(p).map_err(|e| known("finish", e))?;
-    if computer.power {
+    if computer.power && !computer.calm {
         let at = Path::new(TARGET).join(nakar_machine::graphics::EVERYONE);
         if let Some(folder) = at.parent() {
             fs::create_dir_all(folder)?;

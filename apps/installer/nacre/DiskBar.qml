@@ -30,10 +30,10 @@ Item {
             required property var modelData
             required property int index
             readonly property var spot: bar.spots[index] || { x: 0, w: 0 }
-            readonly property bool roomy: width > 110
+            readonly property bool roomy: width > 110 && height > 40
             x: spot.x; width: spot.w; height: bar.height
-            topLeftRadius: index === 0 ? 18 : 5; bottomLeftRadius: topLeftRadius
-            topRightRadius: index === bar.parts.length - 1 ? 18 : 5; bottomRightRadius: topRightRadius
+            topLeftRadius: index === 0 ? Math.min(18, height / 2) : Math.min(5, height / 4); bottomLeftRadius: topLeftRadius
+            topRightRadius: index === bar.parts.length - 1 ? Math.min(18, height / 2) : Math.min(5, height / 4); bottomRightRadius: topRightRadius
             color: bar.tint(modelData.kind)
             Column {
                 visible: parent.roomy; x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32

@@ -2,10 +2,10 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Networking
 import Quickshell.Services.UPower
 import Nakar.Parts
 import "nacre" as Nacre
+import "Languages.js" as Languages
 
 // The installer: a few short steps. It only looks until "Install" is pressed in the summary; `nakar installer` (rust/installer) does the work,
 // as administrator, and leaves its progress in a file: closing or reopening this window does not stop it.
@@ -15,22 +15,25 @@ AppWindow {
     implicitWidth: 1040; implicitHeight: 760
     minimumSize: Qt.size(720, 520)
 
-    readonly property var pages: ["language", "place", "keyboard", "computer", "disk", "you", "summary", "install", "done", "failed"]
-    readonly property int asked: 7         // the first ones are questions
+    readonly property var pages: ["language", "place", "keyboard", "connection", "computer", "disk", "you", "summary", "install", "done", "failed"]
+    readonly property int asked: 8         // the first ones are questions
     property int step: 0
+    property int reached: 0                // how far one has got: going back to change something does not undo the rest
+    onStepChanged: if (step < asked) reached = Math.max(reached, step)
     readonly property string page: pages[step]
     readonly property string run: Quickshell.env("NAKAR_INSTALLER_RUN") || "/run/nakar"      // the tests use another folder
 
     // ── what the person chooses ──
-    property string tongue: Qt.locale().name.startsWith("en") ? "en" : "es"
+    property string tongue: Languages.own(Qt.locale().name)
     property string zone: ""
     property bool ownZone: false           // chosen, not guessed
     property string formats: ""            // empty: those of the country
-    property string layout: "latam"
+    property string layout: Languages.keyboard(tongue)
     property string variant: ""
     property bool ownLayout: false
     property bool nvidia: true             // its maker's driver, if there is one for this card
     property bool power: false             // the powerful card for everything
+    property bool calm: false              // the powerful card stays off
     property string drive: ""
     property string way: ""                // beside · erase · replace · piece
     property string piece: ""              // with "piece", which one; with "replace", the system that leaves
@@ -44,14 +47,14 @@ AppWindow {
     property bool enter: false             // signs in without asking for the password
 
     // ── what the computer says ──
-    property var places: ({ cities: [], formats: [], layouts: [] })
+    property var places: ({ cities: [], formats: [], layouts: [], spoken: ["en"] })
     property var computer: null            // null while looking
     property var disks: null               // null while looking
     property bool blind: false             // it could not look
     property bool efi: true
     property real tight: 0
-    readonly property bool online: Networking.devices.values.some(d => d.connected) || guess.found
-    readonly property bool wifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+    readonly property Air air: Air { looks: win.visible && win.page === "connection" }
+    readonly property bool online: air.connected || guess.found
     readonly property bool plugged: !UPower.onBattery
     readonly property var city: places.cities.find(c => c.zone === zone) || null
     readonly property var disk: disks ? disks.find(d => d.path === drive) || null : null
@@ -67,7 +70,7 @@ AppWindow {
     readonly property real mine: !disk ? 0 : way === "beside" ? (room ? room.least + (room.most - room.least) * share : 0)
         : way === "erase" ? disk.size : way === "replace" ? (leaves ? leaves.size : 0) : (pieces.find(p => p.id === piece) || { size: 0 }).size
     // The language with its country, if the system has it
-    readonly property string locale: { const l = tongue + "_" + (city ? city.code : ""); return places.formats.includes(l) ? l : tongue === "es" ? "es_ES" : "en_US"; }
+    readonly property string locale: Languages.locale(tongue, city ? city.code : "", places.formats)
     readonly property string written: formats || locale
 
     // ── the clock there ──
@@ -100,7 +103,7 @@ AppWindow {
             : secret !== again ? qsTr("The two passwords are different") : "") : ""
 
     function go(n) { step = Math.max(0, Math.min(asked - 1, n)); }
-    function show(name) { step = pages.indexOf(name); }
+    function show(name) { step = pages.indexOf(name); if (step >= asked) reached = asked - 1; }
     function next() {
         if (page === "done") Quickshell.execDetached(["systemctl", "reboot"]);
         else if (page === "failed") { failure = null; look(); show("disk"); }
@@ -114,9 +117,20 @@ AppWindow {
     Loader { id: words; active: false; source: "Tongue.qml" }
     function speak(code) { tongue = code; words.active = true; if (words.item) words.item.speak(code); }
 
-    function type(id, which) { layout = id; variant = which || ""; keys.running = false; keys.running = true; }
+    // What the screen says and what the keys write are always the same: it is applied from the start, not only when it is changed
+    function type(id, which) { layout = id; variant = which || ""; keys.running = false; keys.running = true; draw(); }
     Process { id: keys; command: win.nakar("settings", "input", "apply", JSON.stringify({ keyboard: { layouts: [win.layout], variants: [win.variant] } })) }
+    Component.onCompleted: type(layout, variant)
     onCityChanged: if (city && !ownLayout && layout !== city.layout) type(city.layout, "")
+    // The keyboard as it is printed: { rows: [[{ code, low, high, alt }]] }
+    property var printed: null
+    property var drawn: ({})
+    function draw() { const id = layout + "|" + variant; if (drawn[id]) printed = drawn[id]; else { sketch.running = false; sketch.running = true; } }
+    Process {
+        id: sketch
+        command: win.nakar("installer", "keyboard", win.layout, win.variant)
+        stdout: StdioCollector { onStreamFinished: { try { const v = JSON.parse(text); win.drawn[v.layout + "|" + v.variant] = v; if (v.layout === win.layout && v.variant === win.variant) win.printed = v; } catch (e) { win.printed = null; } } }
+    }
 
     Process {
         id: listing
@@ -165,7 +179,7 @@ AppWindow {
         const answers = {
             disk: { disk: drive, seal: disk.seal, way: way, piece: piece, size: Math.round(mine), encrypt: encrypt },
             person: { name: person.trim(), user: user, password: secret, enter: enter, zone: zone, locale: locale + ".UTF-8", formats: written + ".UTF-8", layout: layout, variant: variant },
-            computer: { nvidia: computer.nvidia && nvidia, power: computer.two && power }
+            computer: { nvidia: computer.nvidia && nvidia && !calm, power: computer.two && power && !calm, calm: !!computer.calm && calm }
         };
         progress = 0; stage = "start"; left = -1; began = Date.now(); failure = null;
         work.answers = JSON.stringify(answers); state.old = state.pid;
