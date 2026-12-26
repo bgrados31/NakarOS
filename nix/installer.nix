@@ -8,7 +8,8 @@ let
       ../apps ../base ../lock ../components ../login ../language ../languages ../brand/boot ../brand/menu ../brand/wallpapers ../brand/icons ../brand/symbol-nacre.svg ../LICENSE ../VERSION ../releases
       ../themes/tide ../windows ../voice ../rust ../scripts/desktop-texts.py ../scripts/nakar-theme ../scripts/nakar-agents ../tests/base/rehearsal
       ../agents ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md
-      ./update.nix ./boot.nix ./words.nix ./create.nix ./menu.nix ./language.nix ./brand.nix ./screens.nix ./nakar.nix ./nakaros.nix ./windows.nix ./voice.nix
+      # All of this folder but the disc itself: a new file can't be forgotten
+      (lib.fileset.difference (lib.fileset.fileFilter (f: f.hasExt "nix") ./.) ./installer.nix)
     ];
   };
   # The disc's own menu, in the disc's language
