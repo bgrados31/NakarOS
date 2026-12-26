@@ -2,6 +2,7 @@
 
 The **Themes** app (`nakar app themes`) shows what the desktop wears: one's own themes, wallpapers, and lock screens, those of the active theme, and the ones people
 share at [NakarOS-themes](https://github.com/bgrados31/NakarOS-themes). Nothing is asked of the internet until someone opens it.
+What is shared only with friends is in [Social](social.md).
 
 ## Three kinds of pieces
 

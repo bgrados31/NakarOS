@@ -193,6 +193,16 @@ in {
       path = lib.mkForce [ ];
       serviceConfig = { ExecStart = "${nakar}/bin/nakar desktop"; Restart = "always"; RestartMode = "direct"; RestartSec = 1; Slice = "session.slice"; TimeoutStopSec = 5; };
     };
+    # What friends send in Social. Only for whoever has come in: see docs/social.md
+    nakar-social = {
+      description = "What friends share in NakarOS";
+      wantedBy = [ "nakar-desktop.service" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "nakar-desktop.service" ];
+      unitConfig.ConditionPathExists = "%E/nakar/social/key";
+      path = lib.mkForce [ ];
+      serviceConfig = { ExecStart = "${nakar}/bin/nakar desktop social listen"; Restart = "on-failure"; RestartSec = 30; Slice = "background.slice"; TimeoutStopSec = 3; };
+    };
     # Nako introduces the desktop the first time each user logs in, and never again. Waits for the desktop to be ready
     nakar-welcome = {
       description = "Welcome to NakarOS";

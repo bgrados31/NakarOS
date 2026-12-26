@@ -1,0 +1,28 @@
+# Friends: Ana is already in, in her own folder, and Luis is the one in this window. The cloud and the sign-in are the ones of tests/desktop/social-cloud.sh
+. "$REPO/tests/desktop/social-cloud.sh"; K0=$K C="$HOME/cloud"; cloud "$C" "$F"; trap 'kill $(jobs -p) 2>/dev/null; kill -9 $K0 2>/dev/null' EXIT
+who() { jq -nc --arg s "$1" --arg n "$2" '{sub:$s,name:$n}' >"$C/who"; }
+ana() { env HOME="$HOME/ana" XDG_CONFIG_HOME="$HOME/ana/c" XDG_DATA_HOME="$HOME/ana/d" XDG_CACHE_HOME="$HOME/ana/k" XDG_STATE_HOME="$HOME/ana/e" DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/none" "$NAKAR_BIN" desktop "$@" 2>&1; }
+mkdir -p "$HOME/ana" "$HOME/bin"; printf '#!/bin/sh\necho "$1" >>"%s/opened"\n' "$HOME" >"$HOME/bin/xdg-open"; chmod +x "$HOME/bin/xdg-open"; export PATH="$HOME/bin:$PATH"
+who ana Ana; ana social enter >/dev/null; echo '{"name":"Ana","user":"ana","pin":"402918"}' | ana social create >/dev/null; echo '{"root":"first"}' | ana social found >/dev/null
+ana gallery import "$F/gift.zip" >/dev/null; ana themes create tide "Violet night" >/dev/null; ana social listen >/dev/null 2>&1 &
+begin; open social; check "without coming in" '"me":""'; photo welcome; rule "welcome"
+who luis Luis; make 'win.act("enter")'; check "signs in through the page" '"enter":"web"'; sleep 1.2; photo web; check "the first time, asks who one is" '"enter":"new"' 8
+grep -q "^http://127.0.0.1.*user_code=" "$HOME/opened" && ok "which opens on its own" || ko "which opens on its own" "$(cat "$HOME/opened" 2>&1)"
+sleep .3; photo new; make "enter.write('Luis', 'ana', '402918')"; check "says when the username is taken" 'ya está cogido' 6; make "enter.write('Luis', 'luis', '402918')"; check "and gives the twelve words" '"enter":"kept"' 8; sleep .3; photo kept; make 'enter.close()'; check "and is in" '"me":"luis"'
+sleep .4; photo nobody; rule "nobody"
+make 'win.act("add")'; make "askDlg.field.text='@Ana'"; make 'askDlg.yes()'; check "adds a friend by name" '"bonds":\["waiting"\]' 8
+luis=; for ((i = 0; i < 20; i++)); do luis=$(ana social list | jq -r '.friends[0].id // empty'); [[ -n $luis ]] && break; sleep .3; done
+ana social welcome "$luis" >/dev/null; echo "{\"to\":[\"$luis\"],\"notes\":\"Para tu escritorio\"}" | ana social share wallpaper gift >/dev/null; echo "{\"to\":[\"$luis\"]}" | ana social share theme violet-night >/dev/null
+"$NAKAR_BIN" desktop social listen >/dev/null 2>&1 &
+check "when she accepts, what she shares shows on its own" '"given":2' 10; check "and they are friends" '"bonds":\["friend"\]'; sleep .8; photo friend; rule "friend"
+make "win.open(win.given.find(p => p.kind === 'wallpaper'))"; sleep .4; photo entry; rule "entry"; make 'win.get(win.piece)'; check "gets it" '"mine":\["wallpaper:gift"\]' 8
+magick -size 960x540 gradient:'#d0ffe0-#2a7a5a' "$HOME/ana/d/nakar/wallpapers/gift/day.jpg"; echo "{\"to\":[\"$luis\"],\"notes\":\"Más verde\"}" | ana social share wallpaper gift >/dev/null
+check "a new version shows on its own" '"newer":1' 10; sleep .4; photo versions; rule "versions"; make 'win.get(win.piece)'; key 28; check "and is updated" '"newer":0' 8; sleep .4; photo updated
+# what is mine
+echo "{\"name\":\"Mine\",\"day\":\"$F/day.jpg\"}" | "$NAKAR_BIN" desktop gallery create wallpaper >/dev/null; make 'win.reload()'; sleep .8
+make "win.open(win.all.find(p => p.id === 'mine'))"; make 'win.act("lend")'; check "asks with whom" '"give":true'; sleep .3; photo give; key 28; check "shares it" '"shared":\["wallpaper:mine"\]' 10; sleep .4; photo both; rule "both"
+make 'win.act("invite")'; check "copies an invitation" 'Copiada' 6
+make "win.friend = win.circle.friends[0]"; make 'win.act("auto")'; sleep .4; make 'win.act("words")'; check "shows the words again" '"enter":"kept"'; make 'enter.close()'
+make 'win.act("leave")'; key 28; check "signs out" '"me":""' 6; make 'win.act("enter")'; check "and the next time only asks for the PIN" '"enter":"pin"' 8; sleep .3; photo pin
+make "enter.write('000001')"; check "which has to be the right one" 'no es tu PIN' 6; make 'enter.chosen("lost")'; sleep .2; photo lost; make 'enter.step = "pin"'; make "enter.write('402918')"; check "and everything is back" '"friends":\["Ana"\]' 8
+make "win.forget(win.circle.friends[0])"; key 28; check "takes a friend out" '"friends":\[\]' 6

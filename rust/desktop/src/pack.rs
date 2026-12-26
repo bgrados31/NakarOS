@@ -169,9 +169,8 @@ fn reaches(own: &str, needed: &str) -> bool {
     }
 }
 
-/// Saves the theme in `d` as `to`. The ending chooses the wrapping.
-pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
-    ensure!(to.is_absolute(), t("Choose where to save it"));
+/// Leaves in a folder what travels of the theme in `d`, as links, for as long as `with` lasts.
+pub(super) fn staged(kind: Kind, d: &Path, id: &str, with: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
     fs::create_dir_all(kind.dir())?;
     let work = tempfile::Builder::new()
         .prefix(".pack-")
@@ -211,6 +210,14 @@ pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
             symlink(fs::canonicalize(d.join(&n))?, root.join(&n))?;
         }
     }
+    with(&root)
+}
+/// Saves the theme in `d` as `to`. The ending chooses the wrapping.
+pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
+    ensure!(to.is_absolute(), t("Choose where to save it"));
+    staged(kind, d, id, |root| wrap(root, id, to))
+}
+fn wrap(root: &Path, id: &str, to: &Path) -> Result<()> {
     let zip = to
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
@@ -225,7 +232,7 @@ pub(super) fn pack(kind: Kind, d: &Path, id: &str, to: &Path) -> Result<()> {
         .arg("-f")
         .arg(to)
         .arg("-C")
-        .arg(work.path())
+        .arg(root.parent().context("folder")?)
         .arg(id)
         .status()?
         .success();
@@ -298,6 +305,8 @@ pub(super) fn unpack(f: &Path) -> Result<Unpacked> {
     let ok = Command::new("bsdtar")
         .args([
             "-x",
+            // With today's date: what is kept from the version before has to know that this one is another
+            "-m",
             "--no-same-owner",
             "--no-same-permissions",
             "--no-acls",

@@ -97,7 +97,7 @@ fn moment(id: &str, kind: &str, how: &str) -> Result<V> {
     Ok(json!({"ok": true, "id": id, "off": list}))
 }
 
-fn read_theme(dir: &Path) -> Option<V> {
+pub(super) fn read_theme(dir: &Path) -> Option<V> {
     let raw: V = serde_json::from_str(&fs::read_to_string(dir.join("theme.json")).ok()?).ok()?;
     let id = dir.file_name()?.to_string_lossy().into_owned();
     // Ours are translated; the names a person gives to their own are theirs.

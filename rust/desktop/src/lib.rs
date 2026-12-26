@@ -17,6 +17,7 @@ mod photo;
 mod projection;
 pub use mode::mode;
 mod screens;
+mod social;
 mod terminal_look;
 pub(crate) mod screenshot2;
 pub(crate) mod themes;

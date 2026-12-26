@@ -1,0 +1,20 @@
+{
+  "name": "nakar-social",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  // Its own address, so it can move. The one of workers.dev stays for the tests by hand
+  "routes": [{ "pattern": "social.nakaros.app", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // The sign-in with Google and GitHub, in Clerk: none of this is secret
+  "vars": { "ISSUER": "https://clerk.nakaros.app", "CLIENT": "wfAHZNc1SBpvVUTO" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "HUB", "class_name": "Hub" },
+      { "name": "PERSON", "class_name": "Person" },
+      { "name": "SHELF", "class_name": "Shelf" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub", "Person", "Shelf"] }]
+}

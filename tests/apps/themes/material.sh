@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A small gallery on disk, as the real one publishes it (index.json, packs/ and previews/), and a few files to open.
 set -euo pipefail
+. "$(dirname "$0")/../../desktop/social-cloud.sh"; cloud_tools "$1"
 cd "$1"; mkdir -p gallery/{packs,previews}
 magick -size 960x540 gradient:'#ffd9b0-#e2703a' day.jpg; magick -size 960x540 gradient:'#101a3c-#4a3a78' night.jpg
 python3 -I - <<'P'

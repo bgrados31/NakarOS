@@ -15,3 +15,13 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 lto = "thin"
 strip = true
 panic = "abort"
+
+# Turning a PIN into a key is slow on purpose; without this, in the tests it takes seconds
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.fastcdc]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3

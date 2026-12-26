@@ -15,6 +15,7 @@ ScrollPage {
     readonly property var facts: {
         const l = [[qsTr("What it is"), ({ theme: qsTr("Theme"), wallpaper: qsTr("Wallpaper"), lock: qsTr("Lock screen", "noun") })[p.kind]]];
         l.push([qsTr("Made by"), p.author || qsTr("You")]);
+        if (p.friend && p.friendName !== p.author) l.push([qsTr("Shared by"), p.friendName]);
         l.push([qsTr("Day and night"), twoSides ? qsTr("Yes, changes on its own") : qsTr("The same all day")]);
         if (!p.own && p.size > 0) l.push([qsTr("Download", "noun"), Format.human(p.size)]);
         if (!p.own) l.push([qsTr("Inside"), p.code ? qsTr("Includes code") : p.kind === "theme" ? qsTr("Only colors, images, and fonts") : qsTr("Only images")]);
@@ -55,7 +56,7 @@ ScrollPage {
                         readonly property bool take: !page.p.own && (!page.mine || page.p.newer)
                         enabled: !page.waiting && !(page.mine && page.mine.on && !take)
                         icon: page.waiting ? "clock" : take ? "download" : "check"
-                        label: page.waiting ? qsTr("Getting it…") : take ? (page.p.newer ? qsTr("Update") : qsTr("Get it")) : page.mine && page.mine.on ? qsTr("In use") : qsTr("Use it")
+                        label: page.waiting ? (page.app.progress > 0 ? qsTr("Getting it… %1 %").arg(page.app.progress) : qsTr("Getting it…")) : take ? (page.p.newer ? qsTr("Update") : qsTr("Get it")) : page.mine && page.mine.on ? qsTr("In use") : qsTr("Use it")
                         onClicked: take ? page.app.get(page.p) : page.app.use(page.mine)
                     }
                     RoundButton { visible: page.p.own && page.p.kind === "theme" && !!page.p.mine; size: 42; soft: true; icon: "brush"; label: qsTr("Edit"); onClicked: page.app.edit(page.p) }
@@ -78,6 +79,21 @@ ScrollPage {
                         }
                     }
                 }
+            }
+        }
+    }
+    Section {
+        visible: !!page.p.friend && page.p.versions.length > 0
+        title: qsTr("Versions")
+        Repeater {
+            model: page.p.versions || []
+            FieldRow {
+                id: row
+                required property var modelData
+                readonly property bool here: page.p.have === modelData.version
+                text: qsTr("Version %1").arg(modelData.version); hint: modelData.notes || ""
+                value: here ? qsTr("You have it") : new Date(modelData.time).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+                RoundButton { visible: !!page.p.here && !row.here; soft: true; icon: "download"; label: qsTr("Get it"); enabled: !page.waiting; onClicked: page.app.get(page.p, row.modelData.version) }
             }
         }
     }

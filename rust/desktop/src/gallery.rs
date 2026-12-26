@@ -33,11 +33,16 @@ fn address() -> String {
         .filter(|a| !a.is_empty())
         .unwrap_or_else(|| ADDRESS.into())
 }
-fn store() -> PathBuf {
+/// A folder of what can be asked for again.
+pub(super) fn cache(what: &str) -> PathBuf {
     env::var_os("XDG_CACHE_HOME")
         .filter(|v| !v.is_empty())
         .map_or_else(|| glib::home_dir().join(".cache"), PathBuf::from)
-        .join("nakar/gallery")
+        .join("nakar")
+        .join(what)
+}
+fn store() -> PathBuf {
+    cache("gallery")
 }
 fn curl() -> Command {
     let mut c = Command::new("curl");
@@ -55,7 +60,7 @@ fn curl() -> Command {
 }
 
 /// A place inside the gallery, never outside it.
-fn inside(p: &V) -> bool {
+pub(super) fn inside(p: &V) -> bool {
     p.as_str().is_some_and(|p| {
         p.split('/').all(|x| {
             !x.is_empty()
@@ -66,6 +71,10 @@ fn inside(p: &V) -> bool {
     })
 }
 fn sound(x: &V) -> bool {
+    described(x) && inside(&x["file"])
+}
+/// What is told of a piece, wherever it is published.
+pub(super) fn described(x: &V) -> bool {
     x["id"].as_str().is_some_and(id_valid)
         && x["name"].as_str().is_some_and(|n| !n.trim().is_empty())
         && x["version"].as_u64().is_some()
@@ -74,7 +83,6 @@ fn sound(x: &V) -> bool {
         && x["sha256"]
             .as_str()
             .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        && inside(&x["file"])
         && inside(&x["preview"])
         && (x["previewNight"].is_null() || inside(&x["previewNight"]))
         && match x["kind"].as_str().and_then(Kind::of) {
@@ -153,7 +161,7 @@ fn list(refresh: bool) -> Result<(Vec<V>, bool)> {
 }
 
 /// The two photos of a theme: where each one is published and where it is kept.
-fn photos(x: &V) -> Vec<(&'static str, String, PathBuf)> {
+pub(super) fn photos(x: &V, dir: &Path) -> Vec<(&'static str, String, PathBuf)> {
     ["preview", "previewNight"]
         .into_iter()
         .filter_map(|k| {
@@ -168,7 +176,7 @@ fn photos(x: &V) -> Vec<(&'static str, String, PathBuf)> {
                 x["id"].as_str()?,
                 x["sha256"].as_str()?.get(..12)?
             );
-            Some((k, from.to_string(), store().join("previews").join(name)))
+            Some((k, from.to_string(), dir.join(name)))
         })
         .collect()
 }
@@ -187,7 +195,7 @@ fn own(kind: Kind) -> Vec<(String, V)> {
     l.sort_by(|a, b| a.0.cmp(&b.0));
     l
 }
-fn own_dir(kind: Kind, id: &str) -> Result<PathBuf> {
+pub(super) fn own_dir(kind: Kind, id: &str) -> Result<PathBuf> {
     let d = kind.dir().join(id);
     ensure!(
         id_valid(id) && d.join(kind.manifest()).is_file(),
@@ -195,13 +203,16 @@ fn own_dir(kind: Kind, id: &str) -> Result<PathBuf> {
     );
     Ok(d)
 }
-/// Which of mine came from the gallery: its kind, its id there, its version and its id here.
-fn mine() -> Vec<(Kind, String, u64, String)> {
+/// Which of mine came from the gallery, or from that friend: its kind, its id there, its version and its id here.
+pub(super) fn mine(friend: Option<&str>) -> Vec<(Kind, String, u64, String)> {
     Kind::ALL
         .into_iter()
         .flat_map(|k| own(k).into_iter().map(move |(id, v)| (k, id, v)))
         .filter_map(|(k, id, v)| {
             let g = &v["gallery"];
+            if g["friend"].as_str() != friend {
+                return None;
+            }
             Some((k, g["id"].as_str()?.into(), g["version"].as_u64()?, id))
         })
         .collect()
@@ -209,9 +220,13 @@ fn mine() -> Vec<(Kind, String, u64, String)> {
 
 fn show(refresh: bool) -> Result<V> {
     let (mut l, offline) = list(refresh)?;
-    let have = mine();
-    for x in &mut l {
-        let photos = photos(x);
+    dress(&mut l, &store().join("previews"), &mine(None));
+    Ok(json!({"ok": true, "offline": offline, "items": l}))
+}
+/// Notes in each one where its photos are and whether it is already here.
+pub(super) fn dress(l: &mut [V], dir: &Path, have: &[(Kind, String, u64, String)]) {
+    for x in l {
+        let photos = photos(x, dir);
         for (k, _, at) in photos {
             x[k] = json!(if at.is_file() {
                 at.to_string_lossy().into_owned()
@@ -226,9 +241,9 @@ fn show(refresh: bool) -> Result<V> {
             .iter()
             .find(|(k, g, ..)| x["kind"] == k.name() && x["id"] == g.as_str());
         x["mine"] = had.map_or(V::Null, |h| json!(h.3));
+        x["have"] = had.map_or(V::Null, |h| json!(h.2));
         x["newer"] = json!(had.is_some_and(|h| x["version"].as_u64() > Some(h.2)));
     }
-    Ok(json!({"ok": true, "offline": offline, "items": l}))
 }
 
 /// Brings the photos that are missing and forgets the ones of themes that are gone.
@@ -236,7 +251,7 @@ fn previews() -> Result<V> {
     let (l, _) = list(false)?;
     let dir = store().join("previews");
     fs::create_dir_all(&dir)?;
-    let all: Vec<_> = l.iter().flat_map(photos).collect();
+    let all: Vec<_> = l.iter().flat_map(|x| photos(x, &dir)).collect();
     let keep: HashSet<_> = all.iter().map(|p| p.2.clone()).collect();
     for e in fs::read_dir(&dir)?.flatten() {
         if !keep.contains(&e.path()) {
@@ -297,21 +312,30 @@ fn get(kind: Kind, id: &str) -> Result<V> {
         out.status.success(),
         t("It couldn’t be downloaded. Try again")
     );
+    receive(kind, x, f.path(), None)
+}
+/// Opens what arrived, only if it is what was told of it, and leaves it among mine.
+pub(super) fn receive(kind: Kind, x: &V, f: &Path, friend: Option<&str>) -> Result<V> {
+    let id = x["id"].as_str().unwrap_or("");
     ensure!(
-        fs::metadata(f.path())?.len() == size && x["sha256"] == pack::sum(f.path())?,
+        fs::metadata(f)?.len() == x["size"].as_u64().unwrap_or(0) && x["sha256"] == pack::sum(f)?,
         t("It didn’t arrive whole, so it wasn’t opened. Try again")
     );
-    let theme = pack::unpack(f.path())?;
+    let theme = pack::unpack(f)?;
     ensure!(
         theme.kind == kind && (!theme.code || x["code"] == true),
         t("It isn’t what the gallery says, so it wasn’t opened")
     );
-    let have = mine();
+    let have = mine(friend);
     let before = have
         .iter()
         .find(|(k, g, ..)| *k == kind && g.as_str() == id)
         .map(|h| h.3.as_str());
-    let here = theme.keep(Some((&json!({"id": id, "version": x["version"]}), before)))?;
+    let mut mark = json!({"id": id, "version": x["version"]});
+    if let Some(f) = friend {
+        mark["friend"] = json!(f);
+    }
+    let here = theme.keep(Some((&mark, before)))?;
     if kind == Kind::Lock && in_use(&here) {
         put_lock(&here)?;
     }
@@ -555,6 +579,14 @@ fn encoded(s: &str) -> String {
         })
         .collect()
 }
+/// Takes out of its photos where and when they were taken. What comes from a built-in theme stays as it is, or it would no longer be recognized as such.
+pub(super) fn bare(kind: Kind, d: &Path) -> Result<()> {
+    let left = match kind {
+        Kind::Theme => pack::borrowed(d).map_or(vec![], |b| b.1),
+        _ => vec![],
+    };
+    super::photo::clean_all(d, &left)
+}
 /// Leaves the theme ready to upload and says where. The person uploads it: nothing leaves this computer from here.
 fn publish(kind: Kind, id: &str, m: &V) -> Result<V> {
     let d = own_dir(kind, id)?;
@@ -576,12 +608,7 @@ fn publish(kind: Kind, id: &str, m: &V) -> Result<V> {
     v["author"] = json!(author);
     v["about"] = json!(about);
     kind.save(&d, &v)?;
-    // What comes from a built-in theme stays as it is, or it would no longer be recognized as such
-    let left = match kind {
-        Kind::Theme => pack::borrowed(&d).map_or(vec![], |b| b.1),
-        _ => vec![],
-    };
-    super::photo::clean_all(&d, &left)?;
+    bare(kind, &d)?;
     let to = pack::downloads().join(format!("{id}.zip"));
     pack::pack(kind, &d, id, &to)?;
     let size = fs::metadata(&to)?.len();
@@ -599,7 +626,7 @@ fn publish(kind: Kind, id: &str, m: &V) -> Result<V> {
     }))
 }
 
-fn answers() -> Result<V> {
+pub(super) fn answers() -> Result<V> {
     let mut s = String::new();
     std::io::stdin().take(1 << 16).read_to_string(&mut s)?;
     serde_json::from_str(&s).context(t("The changes can’t be read"))
@@ -723,7 +750,8 @@ mod tests {
     fn a_new_version_brings_new_photos() {
         let (a, mut b) = (one(), one());
         b["sha256"] = json!("b".repeat(64));
-        assert_ne!(photos(&a)[0].2, photos(&b)[0].2);
-        assert_eq!(photos(&a).len(), 1);
+        let d = Path::new("/p");
+        assert_ne!(photos(&a, d)[0].2, photos(&b, d)[0].2);
+        assert_eq!(photos(&a, d).len(), 1);
     }
 }

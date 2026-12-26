@@ -12,14 +12,16 @@ Item {
     readonly property string page: app.piece ? "piece" : app.query.trim() ? "search" : app.page
     readonly property var tabs: [
         { id: "discover", label: qsTr("Discover"), icon: "star" }, { id: "theme", label: qsTr("Themes"), icon: "palette" },
-        { id: "wallpaper", label: qsTr("Wallpapers"), icon: "image" }, { id: "lock", label: qsTr("Lock screen", "noun"), icon: "lock" }]
+        { id: "wallpaper", label: qsTr("Wallpapers"), icon: "image" }, { id: "lock", label: qsTr("Lock screen", "noun"), icon: "lock" },
+        { id: "social", label: qsTr("Social"), icon: "people" }]
     function focusSearch(t) { find.start(); if (t) find.text = t; }
-    function toStart() { for (const l of [discover, kind, entry, search]) if (l.item) l.item.toTop(); }
+    function toStart() { for (const l of [discover, kind, circle, entry, search]) if (l.item) l.item.toTop(); }
 
     Shell {
         id: shell
         Loader { id: discover; anchors.fill: parent; active: face.app.ready; visible: face.page === "discover"; sourceComponent: Discover { app: face.app; foot: face.foot } }
         Loader { id: kind; anchors.fill: parent; active: face.app.ready && face.pageIsKind; sourceComponent: KindPage { app: face.app; kind: face.app.page; foot: face.foot } }
+        Loader { id: circle; anchors.fill: parent; active: face.app.ready && face.page === "social"; sourceComponent: Social { app: face.app; foot: face.foot } }
         Loader { id: search; anchors.fill: parent; active: face.page === "search"; sourceComponent: Search { app: face.app; foot: face.foot } }
         Loader { id: entry; anchors.fill: parent; active: face.page === "piece"; sourceComponent: Entry { app: face.app; piece: face.app.piece; foot: face.foot } }
         islands: [
