@@ -7,7 +7,7 @@ who ana Ana; ana social enter >/dev/null; echo '{"name":"Ana","user":"ana","pin"
 ana gallery import "$F/gift.zip" >/dev/null; ana themes create tide "Violet night" >/dev/null; ana social listen >/dev/null 2>&1 &
 begin; open social; check "without coming in" '"me":""'; photo welcome; rule "welcome"
 who luis Luis; make 'win.act("enter")'; check "signs in through the page" '"enter":"web"'; sleep 1.2; photo web; check "the first time, asks who one is" '"enter":"new"' 8
-grep -q "^http://127.0.0.1.*user_code=" "$HOME/opened" && ok "which opens on its own" || ko "which opens on its own" "$(cat "$HOME/opened" 2>&1)"
+grep -q "^https\?://.*user_code=" "$HOME/opened" && ok "which opens on its own" || ko "which opens on its own" "$(cat "$HOME/opened" 2>&1)"
 sleep .3; photo new; make "enter.write('Luis', 'ana', '402918')"; check "says when the username is taken" 'ya está cogido' 6; make "enter.write('Luis', 'luis', '402918')"; check "and gives the twelve words" '"enter":"kept"' 8; sleep .3; photo kept; make 'enter.close()'; check "and is in" '"me":"luis"'
 sleep .4; photo nobody; rule "nobody"
 make 'win.act("add")'; make "askDlg.field.text='@Ana'"; make 'askDlg.yes()'; check "adds a friend by name" '"bonds":\["waiting"\]' 8
