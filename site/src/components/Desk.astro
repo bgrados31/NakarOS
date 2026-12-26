@@ -1,0 +1,40 @@
+---
+// A desktop drawn here, that can be used: its windows move, its dock opens them, and its Settings change the whole page.
+import Icon from "./Icon.astro";
+import nako from "../img/nako.webp";
+import symbol from "../img/symbol.svg?url";
+import { getImage } from "astro:assets";
+import { PAINTS } from "../data.js";
+import { say } from "../text.js";
+import { thumb, walls } from "../sky.js";
+const { lang } = Astro.props, t = say(lang), hangs = await walls(), face = (await getImage({ src: nako, width: 96, format: "webp" })).src;
+const icons = import.meta.glob("../img/*.svg", { query: "?url", import: "default", eager: true }), icon = id => icons[`../img/${id}.svg`];
+const photos = await Promise.all(["aurora", "silk", "sunset", "lagoon", "abyss", "aurora"].map(id => thumb(id, 480)));
+const pearl = await thumb("lagoon", 320);
+const songs = [["Corriente", "3:16"], ["Nácar", "3:39"], ["Fondo", "2:53"]];
+const wins = [["gallery", "Gallery", "photo"], ["music", "Music", "note"], ["settings", "Settings", "sliders"]];
+---
+<div class="desk" data-island="desk" style={hangs.map(h => `--${h.id}:${h.wall}`).join(";")}>
+  <div class="deskin">
+    <div class="wall" aria-hidden="true"></div>
+    <div class="dbar" aria-hidden="true">
+      <span class="pill"><img src={icon("settings")} alt=""><b data-front>{t("Settings")}</b></span>
+      <span class="pill now"><img src={face} alt=""><i class="eq"><u></u><u></u><u></u></i><span data-date></span><b data-time>9:41</b></span>
+      <span class="pill"><Icon name="wifi" /><Icon name="sound" /><em class="cell"></em>64 %</span>
+    </div>
+    {wins.map(([id, name, sign]) => <section class="win" data-win={id} aria-label={t(name)} hidden={id === "music"}>
+      <header><span class="tag"><Icon name={sign} />{t(name)}</span><span class="tag tools"><button type="button" data-shut aria-label={t("Minimize {name}", { name: t(name) })}><Icon name="minus" /></button><button type="button" data-shut aria-label={t("Close {name}", { name: t(name) })}><Icon name="close" /></button></span></header>
+      {id === "gallery" && <div class="roll"><h3>{t("This month")} <small>6</small></h3><div class="photos">{photos.map(p => <img src={p} width="480" height="300" loading="lazy" decoding="async" alt="">)}</div></div>}
+      {id === "music" && <div class="roll">
+        <div class="record"><img src={photos[2]} width="480" height="300" loading="lazy" decoding="async" alt=""><div><h3>{t("Mix of the day")}</h3><p>Nadir · Abismo</p><button type="button" class="go" data-play aria-pressed="false"><Icon name="play" /><Icon name="pause" /><span>{t("Play")}</span></button></div></div>
+        <ul class="songs">{songs.map(([n, d]) => <li><b>{n}</b><span>{d}</span></li>)}</ul>
+      </div>}
+      {id === "settings" && <div class="roll rows">
+        <div class="row"><div><h3>{t("Light")}</h3><p>{t("Changes the whole page")}</p></div><div class="pair" role="group" aria-label={t("Light")}><button type="button" data-to="day"><Icon name="sun" />{t("Day")}</button><button type="button" data-to="night"><Icon name="moon" />{t("Night")}</button></div></div>
+        <div class="row"><div><h3>{t("Color")}</h3><p>{t("The rest is worked out from it")}</p></div><div class="paint" role="group" aria-label={t("Colors")}>{PAINTS.map(([c, n], k) => <button type="button" data-paint={c} aria-pressed={k === 0 ? "true" : "false"} style={`--c:${c}`} aria-label={t(n)} title={t(n)}></button>)}<label class="own" title={t("Another color")}><input type="color" value="#0c9a8d" aria-label={t("Another color")}></label></div></div>
+        <div class="row tall"><div><h3>{t("Wallpaper")}</h3><p>{t("Only on this desktop")}</p></div><div class="hangs" role="group" aria-label={t("Wallpaper")}><button type="button" data-wall="sky" aria-pressed="true" aria-label={t("Mother-of-pearl")}><img src={pearl} width="320" height="200" loading="lazy" decoding="async" alt=""></button>{hangs.map((h, k) => <button type="button" data-wall={h.id} aria-pressed="false" aria-label={t("Wallpaper {n}", { n: k + 2 })}><img src={h.thumb} width="320" height="200" loading="lazy" decoding="async" alt=""></button>)}</div></div>
+      </div>}
+    </section>)}
+    <div class="ddock"><span aria-hidden="true"><img src={symbol} alt=""></span>{wins.map(([id, name]) => <button type="button" data-open={id} aria-pressed={id === "music" ? "false" : "true"} aria-label={t("Open {name}", { name: t(name) })}><img src={icon(id)} width="48" height="48" alt=""></button>)}{["files", "player", "documents"].map(id => <span aria-hidden="true"><img src={icon(id)} width="48" height="48" loading="lazy" alt=""></span>)}</div>
+  </div>
+</div>

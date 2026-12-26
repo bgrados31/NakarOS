@@ -1,0 +1,18 @@
+---
+import symbol from "../img/symbol.svg?url";
+import Icon from "./Icon.astro";
+import { REPO, say } from "../text.js";
+const { lang, path = "", nav = false, friends = false } = Astro.props;
+const t = say(lang), home = lang === "es" ? "/es/" : "/", other = (lang === "es" ? "/" : "/es/") + path;
+---
+<header class="bar wrap">
+  <a class="island brand" href={home}><img src={symbol} width="24" height="24" alt="">NakarOS</a>
+  {nav && <nav class="island links" aria-label={t("Sections")}>
+    <a href="#why">{t("Why")}</a><a href="#apps">{t("Apps")}</a><a class="wide" href="#nako">Nako</a>{friends && <a class="wide" href="#friends">{t("Friends")}</a>}<a class="wide" href="#fast">{t("Speed")}</a><a href="#windows">{t("With Windows")}</a><a href="#questions">{t("Questions")}</a>
+  </nav>}
+  <div class="island links end">
+    <a href={other} hreflang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} data-other>{t("Español")}</a>
+    <a class="code" href={REPO}>GitHub</a>
+    <button type="button" class="lamp" data-lamp aria-label={t("Change between day and night")} title={t("Change between day and night")}><Icon name="sun" /><Icon name="moon" /></button>
+  </div>
+</header>

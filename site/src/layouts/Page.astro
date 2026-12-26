@@ -1,0 +1,47 @@
+---
+import "../styles/style.css";
+import symbol from "../img/symbol.svg?url";
+import nakar from "../fonts/Nakar.woff2?url";
+import { SITE, say } from "../text.js";
+import { sky } from "../sky.js";
+const { lang, path = "", title, description, data = [], hidden = false } = Astro.props;
+const t = say(lang), here = SITE + (lang === "es" ? "es/" : "") + path;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+{hidden ? <meta name="robots" content="noindex, follow"> : <meta name="robots" content="index, follow, max-image-preview:large">}
+<link rel="canonical" href={here}>
+<link rel="alternate" hreflang="en" href={SITE + path}>
+<link rel="alternate" hreflang="es" href={SITE + "es/" + path}>
+<link rel="alternate" hreflang="x-default" href={SITE + path}>
+<link rel="icon" href={symbol} type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NakarOS">
+<meta property="og:locale" content={lang === "es" ? "es_ES" : "en_US"}>
+<meta property="og:locale:alternate" content={lang === "es" ? "en_US" : "es_ES"}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={here}>
+<meta property="og:image" content={SITE + "card.jpg"}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content={t("The NakarOS desktop, with Nako")}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef8f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="preload" href={nakar} as="font" type="font/woff2" crossorigin>
+<style is:inline set:html={await sky()}></style>
+{/* The light and the color chosen another day, before anything is painted */}
+<script is:inline set:html={`(d=>{d.classList.add("js");try{const l=localStorage.light,p=JSON.parse(localStorage.paint||"0");if(l)d.dataset.light=l;if(p)for(const k in p.wear)d.style.setProperty(k,p.wear[k])}catch{}})(document.documentElement)`}></script>
+<slot name="head" />
+{data.map(d => <script is:inline type="application/ld+json" set:html={JSON.stringify(d).replace(/</g, "\\u003c")} />)}
+</head>
+<body><slot /></body>
+</html>

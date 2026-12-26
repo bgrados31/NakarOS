@@ -1,0 +1,184 @@
+---
+import Page from "../layouts/Page.astro";
+import Bar from "./Bar.astro";
+import Stage from "./Stage.astro";
+import Desk from "./Desk.astro";
+import Friends from "./Friends.astro";
+import Icon from "./Icon.astro";
+import symbol from "../img/symbol.svg?url";
+import nako from "../img/nako.webp";
+import get from "../../download.json";
+import { APPS, ASK, DISK, LINES, MEMORY, QUESTIONS, RACE, STEPS } from "../data.js";
+import { REPO, SITE, all, say } from "../text.js";
+const { lang } = Astro.props, es = lang === "es", t = say(lang);
+const shots = import.meta.glob("../img/{en,es}/*.webp", { import: "default", eager: true }), shot = id => shots[`../img/${lang}/${id}.webp`], svgs = import.meta.glob("../img/*.svg", { query: "?url", import: "default", eager: true });
+const size = b => (b / 1e9).toFixed(1).replace(".", es ? "," : ".") + " GB", parts = get.files, one = parts.length === 1, names = parts.map(p => p.url.split("/").pop());
+const [major, minor, fix] = get.version.split(".").map(Number), social = major > 0 || minor > 1 || fix >= 3;      // Social comes with 0.1.3
+const title = t("NakarOS: a free operating system for your PC"), description = t("Free, open source and easy to use: NakarOS is a Linux operating system with its own desktop and apps. Install it next to Windows or in its place.");
+const data = [
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "NakarOS", description, url: SITE + (es ? "es/" : ""), image: SITE + "card.jpg", applicationCategory: "OperatingSystem", operatingSystem: "Linux", processorRequirements: "x86-64", softwareVersion: get.version, fileSize: size(get.size), downloadUrl: parts[0]?.url, license: "https://www.gnu.org/licenses/gpl-3.0.html", isAccessibleForFree: true, inLanguage: ["en", "es"], offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, sameAs: [REPO] },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "NakarOS", url: SITE, inLanguage: lang },
+  { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang, mainEntity: QUESTIONS.map(([q, a]) => ({ "@type": "Question", name: t(q), acceptedAnswer: { "@type": "Answer", text: t(a) } })) },
+];
+const bars = [22, 46, 78, 38, 92, 60, 100, 52, 84, 34, 66, 26], bubbles = [[4, 14, 19, 3], [13, 8, 14, 9], [31, 10, 17, 1], [52, 18, 23, 12], [63, 8, 15, 6], [78, 12, 18, 15], [90, 20, 25, 8], [97, 9, 16, 2]];
+const tide = '<div class="tide" aria-hidden="true"><svg viewBox="0 0 2880 64" preserveAspectRatio="none"><path d="M0 34C240 4 480 4 720 34S1200 64 1440 34 1920 4 2160 34 2640 64 2880 34V0H0Z"/></svg></div>';
+const steps = [["Download it", one ? "It is a single file." : "Get all the parts and join them."], ...STEPS];
+---
+<Page {lang} {title} {description} {data}>
+<a class="skip" href="#main">{t("Skip to the content")}</a>
+<div class="top">
+  <Bar {lang} nav friends={social} />
+  <div class="hero wrap">
+    <div class="pitch">
+      <h1>{t("A calm, complete system for your PC")}</h1>
+      <p class="lead">{t("NakarOS goes next to Windows or in its place. It brings its own desktop, its own apps, and Nako, a little crab who lends you a claw. It is free, and the code is open.")}</p>
+      <p class="actions"><a class="button main" href="#download">{t("Download NakarOS")}</a><a class="button" href="#look">{t("Try the desktop")}</a></p>
+    </div>
+    <Stage {lang} id="hello" />
+  </div>
+  <figure class="light wrap" id="look"><Desk {lang} /><figcaption>{t("It is drawn here, so touch it: move the windows, and change its light and its color. The page follows.")}</figcaption></figure>
+</div>
+
+<main id="main">
+<section class="wrap" id="why">
+  <div class="heading"><h2>{t("Why NakarOS")}</h2><p>{t("Because the computer is yours. It should be quick, keep your things to itself, and let you make mistakes.")}</p></div>
+  <div class="undo" data-island="undo">
+    <div class="screen" id="undo" data-at="menu">
+      <img class="after" src={shot("desk-light").src} width="1600" height="1000" loading="lazy" decoding="async" alt={t("The desktop, back as it was yesterday")}>
+      <div class="menu"><img src={symbol} width="64" height="64" alt=""><button type="button" data-boot="today"><img src={symbol} width="24" height="24" alt="">{t("NakarOS, today")}</button><button type="button" data-boot="yesterday"><Icon name="back" size={24} />{t("NakarOS, yesterday")}</button></div>
+      <p class="fault">{t("The update went wrong and there is nothing here.")}</p>
+      <i class="turning" aria-hidden="true"></i>
+    </div>
+    <div class="told">
+      <h3>{t("Yesterday is one restart away")}</h3>
+      <p>{t("Every change to the system keeps the version before it. If something goes wrong, you pick the earlier one when the computer starts, and your files stay where they are.")}</p>
+      <p class="aside" id="undo-says" role="status">{t("Imagine today’s update went wrong. Start the computer on the screen.")}</p>
+      <p><button type="button" class="button" id="undo-again" hidden>{t("Restart")}</button></p>
+    </div>
+  </div>
+  <ul class="gains">
+    <li><div class="scene never" aria-hidden="true"><span>{t("Create an account")}</span><span>{t("Accept personalized ads")}</span><span>{t("Send usage reports")}</span></div><h3>{t("Nobody asks who you are")}</h3><p>{social ? t("You need no account, and there are no ads or usage reports. The code is open, so anyone can check it.") : t("No account, no ads, and no usage reports. The code is open, so anyone can check it.")}</p></li>
+    <li><div class="scene hears" aria-hidden="true"><b>{bars.map(h => <i style={`--h:${h}%`}></i>)}</b><span>{t("“Remind me to call Ana”")}</span></div><h3>{t("What you say stays with you")}</h3><p>{t("Nako understands your voice and answers out loud inside your computer. Its microphone is off until you turn it on.")}</p></li>
+    <li><div class="scene asks-first" aria-hidden="true"><img src={nako.src} width="480" height="520" loading="lazy" decoding="async" alt=""><div><b>{t("There is a new version")}</b><span>{t("See what changes")}</span></div></div><h3>{t("Updates that ask first")}</h3><p>{t("Nako tells you there is a new version and what it changes. Nothing is installed until you say yes.")}</p></li>
+  </ul>
+</section>
+
+<section class="wrap" id="apps">
+  <div class="heading"><h2>{t("The apps you need are already there")}</h2><p>{t("They were made together, so they look alike and work alike. Pick one from the dock.")}</p></div>
+  <div class="shelf" data-island="apps">
+    <div class="dock" role="tablist" aria-label={t("Apps")}>{APPS.map(([id, n], k) => <button type="button" role="tab" id={`tab-${id}`} aria-controls={`app-${id}`} aria-selected={k ? "false" : "true"}><img src={svgs[`../img/${id}.svg`]} width="48" height="48" alt="">{t(n)}</button>)}</div>
+    <div class="shots">{APPS.map(([id, n, h, p], k) => <div class="shot" hidden={k > 0} role="tabpanel" id={`app-${id}`} aria-labelledby={`tab-${id}`}><img class="window" src={shot(id).src} width="1180" height="770" loading="lazy" decoding="async" alt={t(n)}><div><h3>{t(h)}</h3><p>{t(p)}</p></div></div>)}</div>
+  </div>
+  <p class="also">{t("Store, Archives, Activity, Clock, Calculator, and Capture come too. In the Store you will find thousands more: Spotify, Discord, Steam, your browser…")}</p>
+</section>
+
+<section class="field" id="nako" data-island="acts">
+  <Fragment set:html={tide} />
+  <div class="wrap with">
+    <div>
+      <h2>{t("Nako lives in the bar at the top")}</h2>
+      <p>{t("Write or talk to it and it does what you ask, without the internet. Try it here:")}</p>
+      <ul class="asks">{ASK.map(([id, q]) => <li><button type="button" data-ask={id}>{t(q)}</button></li>)}</ul>
+      <p class="aside">{t("If you would rather be alone, it goes home, and you can turn it off.")}</p>
+    </div>
+    <Stage {lang} id="act" lazy />
+  </div>
+</section>
+
+<section class="fast" id="fast">
+  <Fragment set:html={tide} />
+  <div class="wrap">
+    <div class="heading"><h2>{t("It opens before you notice")}</h2><p>{t("Up to a tenth of a second feels instant. NakarOS stays under it, and spends nothing on what you are not looking at.")}</p></div>
+    <div class="race" data-island="race">
+      <dl>{RACE.map(([n, ms]) => <div style={`--ms:${ms}`}><dt>{t(n)}</dt><dd><u><i></i></u><b><span>{ms}</span> ms</b></dd></div>)}</dl>
+      <div class="ruler" aria-hidden="true"><span>0</span><span>{t("100 ms: it stops feeling instant")}</span></div>
+      <button type="button" class="button" id="slow">{t("Watch it 30 times slower")}</button>
+    </div>
+    <ul class="figures">
+      <li><b>0 %</b><p>{t("is what Nako takes from your game. In full screen it holds still, and video wallpapers pause.")}</p></li>
+      <li><b>{MEMORY} MB</b><p>{t("of memory for the whole desktop at rest: bar, dock, widgets, and Nako.")}</p></li>
+      <li><b>{DISK.toFixed(1).replace(".", es ? "," : ".")} GB</b><p>{t("on the disk for the whole system, with all its apps.")}</p></li>
+    </ul>
+    <p class="small">{t("Measured on December 23, 2026, on a laptop with Intel graphics. Yours will give other figures.")} <a href={`${REPO}/blob/main/docs/performance-desktop.md`}>{t("How we measure it")}</a></p>
+  </div>
+</section>
+
+<section class="wrap" id="themes">
+  <div class="beside">
+    <div>
+      <h2>{t("One color, and the whole desktop follows")}</h2>
+      <p>{t("Choose a color or a photo and NakarOS works out the rest, by day and by night, always easy to read. Windows, bar, dock, and apps change together.")}</p>
+      <p>{t("A theme can go wrong. The desktop goes back to a plain look on its own, and everything you had open stays open.")}</p>
+      <p><a href={`${REPO}/blob/main/docs/create-a-theme.md`}>{t("How to make your own theme")}</a></p>
+    </div>
+    <img class="window" src={shot("creator").src} width="1180" height="770" loading="lazy" decoding="async" alt={t("The theme creator, with a live preview and the color picker")}>
+  </div>
+</section>
+
+{social && <section class="wrap" id="friends">
+  <div class="beside turned">
+    <div><h2>{t("Your theme, on a friend’s computer")}</h2><p>{t("In Themes there is a tab for your friends: share a theme or a wallpaper only with whoever you choose. For now one comes in by invitation.")}</p></div>
+    <Friends {lang} />
+  </div>
+</section>}
+
+<section class="wrap" id="windows">
+  <div class:list={["beside", !social && "turned"]}>
+    <div>
+      <h2>{t("Keep Windows, or don’t")}</h2>
+      <p>{t("The installer finds what is on your disk and asks what you want. To share it, drag the border between the two. Windows and your files stay where they are, and you choose which one to start each time.")}</p>
+      <p>{t("It works without the internet, recognizes your graphics card, and writes nothing until you press Install.")}</p>
+    </div>
+    <img class="window" src={shot("installer").src} width="1040" height="760" loading="lazy" decoding="async" alt={t("The installer, sharing the disk between Windows and NakarOS")}>
+  </div>
+</section>
+
+<section class="deep" id="download" data-island="copy">
+  <Fragment set:html={tide} />
+  <div class="bubbles" aria-hidden="true">{bubbles.map(([x, s, d, w]) => <i style={`--x:${x}%;--s:${s}px;--t:${d}s;--d:-${w}s`}></i>)}</div>
+  <div class="wrap">
+    <div class="get">
+      <div>
+        <h2>{t("Download NakarOS {version}", { version: get.version })}</h2>
+        <p>{t("This is the first public version. We have installed it many times on virtual computers, and it is only starting its life on real ones. Keep a copy of your files before installing it.")}</p>
+        {!parts.length && <p class="note">{t("The file is being uploaded. Come back in a while.")}</p>}
+        {one && <p class="files"><a class="button main" data-get href={parts[0].url}>{t("Download")}<small>{size(get.size)}</small></a></p>}
+        {one && get.mirror && <p class="note">{t("The download starts on SourceForge. If it is slow for you, it is also")} <a href={get.mirror}>{t("on GitHub, in parts")}</a>.</p>}
+        {parts.length > 1 && <><p class="files">{parts.map((p, i) => <a class="button main" data-get href={p.url}>{t("Part")} {i + 1}<small>{size(p.size)}</small></a>)}</p>
+          <p class="note">{t("It comes in parts because GitHub does not accept files this big. Download them all into the same folder. To join them in Windows, open Terminal in that folder and write:")}</p><pre><code>cmd /c copy /b {names.join("+")} {get.name}</code></pre>
+          <p class="note">{t("In Linux or Mac:")}</p><pre><code>cat {names.join(" ")} &gt; {get.name}</code></pre></>}
+      </div>
+      <dl class="needs">
+        <div><dt>{t("Computer")}</dt><dd>{t("PC with a 64-bit Intel or AMD processor")}</dd></div>
+        <div><dt>{t("Memory")}</dt><dd>{t("8 GB recommended")}</dd></div>
+        <div><dt>{t("Disk")}</dt><dd>{t("20 GB minimum")}<small>{t("The system takes about 8. The rest is for your things and for the earlier versions.")}</small></dd></div>
+        <div><dt>{t("Graphics")}</dt><dd>{t("Intel, AMD, or NVIDIA")}</dd></div>
+        <div><dt>{t("USB stick")}</dt><dd>{t("8 GB or more; it will be erased")}</dd></div>
+      </dl>
+    </div>
+    <ol class="steps">{steps.map(([h, p]) => <li><h3>{t(h)}</h3><p set:html={t(p)}></p></li>)}</ol>
+    <details class="check">
+      <summary>{t("Check that the download is right")}</summary>
+      <p>{t("In Windows, open Terminal in the folder of the file and write:")}</p><pre><code>certutil -hashfile {get.name} SHA256</code></pre>
+      <p>{t("In Linux:")}</p><pre><code>sha256sum {get.name}</code></pre>
+      <p>{t("It has to answer exactly this:")}</p><pre><code>{get.sha256}</code></pre>
+    </details>
+  </div>
+</section>
+
+<section class="wrap" id="questions">
+  <h2>{t("Before you decide")}</h2>
+  <div class="answers">{QUESTIONS.map(([q, a]) => <details><summary>{t(q)}</summary><p>{t(a)}</p></details>)}</div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="mark"><img src={symbol} width="32" height="32" alt="">{t("NakarOS, from nácar: Spanish for mother-of-pearl, which changes color with the light.")}</p>
+    <nav aria-label={t("More")}><a href={REPO}>{t("Code")}</a><a href={`${REPO}/releases`}>{t("Versions")}</a><a href={`${REPO}/blob/main/docs/installer.md`}>{t("Installation guide")}</a><a href={`${REPO}/blob/main/docs/create-an-app.md`}>{t("Create an app")}</a><a href={`${REPO}/issues`}>{t("Report a problem")}</a></nav>
+    <p class="small">{t("Free software under the GNU GPL 3. Artwork under CC BY-SA 4.0. Built on NixOS, KWin, and Quickshell. Windows, NVIDIA, Steam, and other names belong to their owners, and NakarOS is not affiliated with them.")}</p>
+  </div>
+</footer>
+<script is:inline type="application/json" id="lines" set:html={JSON.stringify(all(t, LINES)).replace(/</g, "\\u003c")} />
+<script>import "../scripts/home.js";</script>
+</Page>

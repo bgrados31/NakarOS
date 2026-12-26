@@ -1,0 +1,16 @@
+---
+// A theme that goes from one computer to a friend's: pick a color, and look at it travel closed.
+import Icon from "./Icon.astro";
+import { PAINTS } from "../data.js";
+import { say } from "../text.js";
+const { lang } = Astro.props, t = say(lang);
+---
+<div class="friends" data-island="friends">
+  {[["you", t("You")], ["ana", "Ana"]].map(([id, name], k) => <figure class="mini" data-of={id} style={`--c:${PAINTS[k][0]}`}>
+    <div class="glass" aria-hidden="true"><i class="top-pill"></i><i class="pane"><u></u><u></u><u></u></i><i class="pane two"><u></u><u></u></i><i class="low-pill"><u></u><u></u><u></u><u></u></i></div>
+    <figcaption>{name}</figcaption>
+  </figure>)}
+  <div class="way" aria-hidden="true"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 46C50 6 150 6 200 46" /></svg><span class="shell"><Icon name="lock" size={22} /></span><i class="pearl"></i></div>
+  <div class="send"><p>{t("Send Ana a theme:")}</p><div class="paint" role="group" aria-label={t("Send Ana a theme:")}>{PAINTS.map(([c, n]) => <button type="button" data-send={c} style={`--c:${c}`} aria-label={t(n)} title={t(n)}></button>)}</div></div>
+  <p class="told" role="status" data-said={t("It got there. On the way, it was closed.")} data-goes={t("On its way, closed…")}>{t("It leaves your computer closed, and only the two of you have the key.")}</p>
+</div>

@@ -1,0 +1,65 @@
+---
+// Coming in to Social. Themes shows a code and opens this page with it; here one says who one is, looks at whether the code is the same, and says yes.
+import Page from "../layouts/Page.astro";
+import Bar from "./Bar.astro";
+import Stage from "./Stage.astro";
+import Friends from "./Friends.astro";
+import { all, say } from "../text.js";
+const { lang } = Astro.props, t = say(lang);
+const words = {
+  tickle: ["Hey!", "That tickles!", "Easy, that’s my good side", "Again? All right"], dizzy: "Stop, stop… everything is spinning",
+  who: "Who goes there?", code: "Read me the code.", check: "Look at your computer. Is it the same?", done: "Come in, come in!", denied: "Nobody came in.", lost: "I can’t reach the door.",
+  goes: "Opening {who}…", hi: "Hi, {name}", bad: "That code is wrong, or it has already expired. Ask for another one in Themes.", full: "The code has eight letters or numbers.", stopped: "It wasn’t finished. Try again.", net: "The sign-in is not answering. Check your internet and try again.", left: "It expires in {n} min", soon: "It is about to expire",
+};
+---
+<Page {lang} path="signin/" title={t("Sign in to NakarOS")} description={t("Sign in with Google or GitHub to share themes and wallpapers with your friends on NakarOS.")} hidden>
+<Fragment slot="head">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  {lang === "en" && <script is:inline set:html={`try{if(!localStorage.lang&&/^es/i.test(navigator.language))location.replace("/es/signin/"+location.search)}catch{}`}></script>}
+</Fragment>
+<div class="door top">
+  <Bar {lang} path="signin/" />
+  <main class="wrap" id="main">
+    <div class="pitch">
+      <h1>{t("Share your desktop with whoever you like")}</h1>
+      <p class="lead">{t("Themes and wallpapers, from your computer to your friends’.")}</p>
+      <Friends {lang} />
+    </div>
+    <div class="entry" data-at="wait" id="entry">
+      <Stage {lang} id="porter" />
+      <div class="lock">
+        <section data-state="wait"><h2 tabindex="-1">{t("One moment…")}</h2><p class="wait" aria-hidden="true"><i></i><i></i><i></i></p></section>
+        <section data-state="code">
+          <h2 tabindex="-1">{t("Write your code")}</h2>
+          <p>{t("Open Themes on your NakarOS, go to Social, and press Sign in. It will show you a code.")}</p>
+          <form id="code" novalidate><div class="typed"><input id="typed" name="code" aria-label={t("Code of your computer")} autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" aria-describedby="wrong"></div><button class="button main">{t("Continue")}</button></form>
+        </section>
+        <section data-state="who">
+          <h2 tabindex="-1">{t("Come in to Social")}</h2>
+          <p>{t("Choose how you want to be recognized. We only get your name, never your password.")}</p>
+          <div class="doors">
+            <button type="button" class="via" data-via="google"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#4285f4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8a6.7 6.7 0 0 1-10-3.5H2v2.9A11 11 0 0 0 12 23Z"/><path fill="#fbbc05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.9l3.7-2.9Z"/><path fill="#ea4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.1A11 11 0 0 0 2 7.1l3.7 2.8A6.6 6.6 0 0 1 12 5.4Z"/></svg><span>{t("Continue with Google")}</span></button>
+            <button type="button" class="via" data-via="github"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 1.3a11 11 0 0 0-3.5 21.4c.6.1.8-.2.8-.5v-2c-3.1.7-3.7-1.3-3.7-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.4-.3-5-1.2-5-5.4 0-1.2.4-2.2 1.1-3-.1-.2-.5-1.4.1-2.9 0 0 .9-.3 3 1.1a10.500 10.500 0 0 1 5.500 0c2.100-1.400 3-1.100 3-1.100.600 1.500.200 2.700.100 2.900.700.800 1.100 1.800 1.100 3 0 4.200-2.600 5.100-5 5.400.400.300.700 1 .700 2v3c0 .300.200.600.800.500A11 11 0 0 0 12 1.300Z"/></svg><span>{t("Continue with GitHub")}</span></button>
+          </div>
+          <p class="mine" data-code-line>{t("Your code:")} <b data-code></b></p>
+        </section>
+        <section data-state="check">
+          <h2 tabindex="-1">{t("Is it the same code?")}</h2>
+          <p>{t("Compare it with the one Themes shows on your computer.")}</p>
+          <p class="tiles" data-tiles role="img"></p>
+          <p class="as"><i data-letter aria-hidden="true"></i><span><b data-name></b><small data-left></small></span><button type="button" class="plain" data-out>{t("It isn’t me")}</button></p>
+          <div class="yesno"><button type="button" class="button main" data-yes>{t("Yes, it’s the same")}</button><button type="button" class="button" data-no>{t("No")}</button></div>
+          <p class="care">{t("If someone sent you this link, or you didn’t ask for it just now, press No.")}</p>
+        </section>
+        <section data-state="done"><h2 tabindex="-1">{t("You’re in")}</h2><p>{t("Go back to Themes: it goes on by itself. You can close this page.")}</p></section>
+        <section data-state="denied"><h2 tabindex="-1">{t("Nobody came in")}</h2><p>{t("That request is over. If it was you, press Sign in again in Themes.")}</p></section>
+        <section data-state="lost"><h2 tabindex="-1">{t("The sign-in is not answering")}</h2><p>{t("Check your internet and try again.")}</p><p><button type="button" class="button main" data-again>{t("Try again")}</button></p></section>
+        <p class="wrong" id="wrong" role="alert"></p>
+        <p class="kept">{t("Your themes travel and are kept encrypted. The cloud only knows your username, who your friends are, and how much space you use.")}</p>
+      </div>
+    </div>
+  </main>
+</div>
+<script is:inline type="application/json" id="lines" set:html={JSON.stringify(all(t, words)).replace(/</g, "\\u003c")} />
+<script>import "../scripts/signin.js";</script>
+</Page>

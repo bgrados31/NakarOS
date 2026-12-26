@@ -1,0 +1,12 @@
+---
+import Page from "../layouts/Page.astro";
+import Bar from "../components/Bar.astro";
+import Stage from "../components/Stage.astro";
+import { say } from "../text.js";
+const t = say("en"), s = say("es"), text = "There is nothing on this beach";
+---
+<Page lang="en" title={t(text)} description={t(text)} hidden>
+<div class="door top"><Bar lang="en" /><main class="wrap lone" id="main"><Stage lang="en" id="hello" /><h1>{t(text)}</h1><p class="lead" lang="es">{s(text)}</p><p class="actions"><a class="button main" href="/">NakarOS</a><a class="button" href="/es/" lang="es">En español</a></p></main></div>
+<script is:inline type="application/json" id="lines" set:html="{}"></script>
+<script>import "../scripts/light.js"; import("../scripts/nakos.js").then(({ lives }) => lives(document.querySelector("#hello"))?.n.set({ mood: "asleep" }));</script>
+</Page>

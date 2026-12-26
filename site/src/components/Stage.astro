@@ -1,0 +1,11 @@
+---
+import nako from "../img/nako.webp";
+import { say } from "../text.js";
+const { lang, id, lazy = false } = Astro.props, t = say(lang);
+---
+<div class="stage" id={id}>
+  <p class="says" role="status"></p>
+  <canvas aria-hidden="true"></canvas>
+  <img src={nako.src} width="480" height="520" loading={lazy ? "lazy" : "eager"} decoding="async" alt={t("Nako, a coral-colored crab")}>
+  <button type="button" class="poke" aria-label={t("Talk to Nako")}></button>
+</div>
