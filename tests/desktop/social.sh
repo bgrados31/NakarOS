@@ -20,6 +20,7 @@ soon() { local l=$1 want=$2 o; shift 2; for ((i = 0; i < 40; i++)); do o=$("$@")
 is() { [[ $2 == "$3" ]] && ok "$1" || ko "$1" "$2, wanted $3"; }
 comes() { local w=$1; jq -nc --arg s "$2" --arg n "$3" '{sub:$s,name:$n}' >"$work/who"; social "$w" enter; }
 starts() { comes "$1" "$1" "$2" >/dev/null; says "$1" "{\"name\":\"$2\",\"user\":\"$1\",\"pin\":\"402918\"}" create; }
+codes() { social "$1" list | jq -c '.items[] | "\(.id) \(.code)"'; }
 listen() { as "$1" "$bin" desktop social listen >"$work/$1.log" 2>&1 & }
 silk=$PWD/themes/tide/wallpapers; hers=$work/ana/.local/share/nakar his=$work/luis/.local/share/nakar
 
@@ -58,7 +59,8 @@ check "and a theme" '"fresh":true' says ana "{\"to\":[\"$luis\"],\"notes\":\"La 
 soon "he sees them by himself" 'violet-night' social luis list
 check "with their photos" 'previews/[^"]*\.jpg' social luis list
 check "gets the wallpaper" '"id":"calm"' social luis get "$ana" wallpaper calm; [[ -s $his/wallpapers/calm/night.jpg ]] && ok "with its night" || ko "with its night" ""
-check "and the theme" '"id":"violet-night"' social luis get "$ana" theme violet-night
+check "a theme with code does not come in without saying so" 'Incluye código' social luis get "$ana" theme violet-night
+check "and with a yes, it does" '"id":"violet-night"' social luis get "$ana" theme violet-night --code
 one() { (cd "$1/themes/violet-night"; find . -type f ! -name theme.json -exec sha256sum {} + | sort -k2); }
 is "which arrives identical" "$(one "$his" | sha256sum)" "$(one "$hers" | sha256sum)"
 [[ -x $his/themes/violet-night/lib/run && ! -x $his/themes/violet-night/lib/A.qml ]] && ok "with what runs, able to run" || ko "with what runs, able to run" ""
@@ -75,8 +77,19 @@ soon "Luis finds out" '"newer":true' social luis list; check "with what is new" 
 n=$(at luis social get "$ana" theme violet-night | grep -c progress); check "gets it" 'Item \{ \}' cat "$his/themes/violet-night/lib/A.qml"; ((n <= 5)) && ok "bringing only a few pieces" || ko "bringing only a few pieces" "$n"
 is "in the place of the one before" "$(ls "$his/themes")" violet-night
 check "and can go back" '"id":"violet-night"' social luis get "$ana" theme violet-night 1; check "to the one before" '^Item \{\}' cat "$his/themes/violet-night/lib/A.qml"
-social luis auto "$ana" on >/dev/null; echo 'Item { x: 3 }' >"$hers/themes/violet-night/lib/A.qml"; says ana "{\"to\":[\"$luis\"]}" share theme violet-night >/dev/null
+check "updating on its own asks too, if there is code" 'incluye código' social luis auto "$ana" on; social luis auto "$ana" on --code >/dev/null; echo 'Item { x: 3 }' >"$hers/themes/violet-night/lib/A.qml"; says ana "{\"to\":[\"$luis\"]}" share theme violet-night >/dev/null
 soon "or lets them come in on their own" 'x: 3' cat "$his/themes/violet-night/lib/A.qml"
+
+# what had no code and starts having it
+at ana themes create tide "Plain" >/dev/null; says ana "{\"to\":[\"$luis\"]}" share theme plain >/dev/null; soon "a theme without code" '"id":"plain"' social luis list
+check "comes in as it is" '"id":"plain"' social luis get "$ana" theme plain; mkdir "$hers/themes/plain/lib"; echo 'Item {}' >"$hers/themes/plain/lib/B.qml"; says ana "{\"to\":[\"$luis\"]}" share theme plain >/dev/null
+soon "when it starts including it, he finds out" '"plain true"' codes luis; sleep 1; [[ ! -e $his/themes/plain/lib/B.qml ]] && ok "but it does not come in on its own" || ko "but it does not come in on its own" ""
+check "nor from the notification" 'Incluye código' social luis get "$ana" theme plain; [[ ! -e $his/themes/plain/lib/B.qml ]] && ok "and what he had stays" || ko "and what he had stays" ""
+check "only with his yes" '"id":"plain"' social luis get "$ana" theme plain --code; check "back to the one without it" '"id":"plain"' social luis get "$ana" theme plain 1; check "and forward again, asking" 'Incluye código' social luis get "$ana" theme plain 2
+
+# whoever lies about the size
+echo "{\"name\":\"Big\",\"day\":\"$silk/silk.jpg\"}" | at ana gallery create wallpaper >/dev/null; NAKAR_SOCIAL_LIE=1 says ana "{\"to\":[\"$luis\"]}" share wallpaper big >/dev/null
+soon "something larger than it says" '"id":"big"' social luis list; check "is cut off" 'más grande' social luis get "$ana" wallpaper big; [[ ! -d $his/wallpapers/big ]] && is "leaving nothing" "$(find "$work/luis/.cache/nakar/social" -path '*/part/*' | wc -l)" 0 || ko "leaving nothing" ""
 
 # only with whom one chooses, and only between the two
 check "nobody is called that" 'No hay nadie' says eva '{"whom":"@nobody"}' join; check "Eva asks by name" '"name":"ana"' says eva '{"whom":"@Ana"}' join; soon "and Ana finds out" 'Eva' social ana list
@@ -101,5 +114,17 @@ echo '{"sub":"ana","lasts":-5}' >"$work/who"; check "nor what has expired" 'tard
 check "takes Luis out" '"ok":true' social ana remove "$luis"; soon "he finds out" '"bond":"gone"' social luis list; check "and gets nothing else" 'ya no comparte' social luis get "$ana" theme violet-night
 check "Eva starts over because she forgot her PIN" '"words"' bash -c ":; $(declare -f as at social says comes); work=$work bin=$bin; comes lost eva Eva >/dev/null; says lost '{\"name\":\"Eva\",\"user\":\"eva\",\"pin\":\"771204\",\"again\":true}' create"
 check "and leaves a computer" '"ok":true' social luis leave; [[ ! -e $work/luis/.config/nakar/social && -d $his/themes/violet-night ]] && ok "keeping what she got" || ko "keeping what she got" ""
-is "nothing is left halfway" "$(find "$work"/ana/.cache/nakar/social \( -name '.get-*' -o -name '.share-*' -o -path '*/part/*' \) | wc -l)" 0
+cat >"$work/left.cjs" <<'JS'
+const { DatabaseSync } = require("node:sqlite");
+let n = 0; for (const f of process.argv.slice(2)) { const d = new DatabaseSync(f, { readOnly: true }); for (const [q, ...a] of [["SELECT count(*) n FROM chunks"], ["SELECT count(*) n FROM accounts WHERE user = ?", "ana"]]) try { n += d.prepare(q).get(...a).n } catch {} } console.log(n)
+JS
+left() { find "$work/cloud" -name '*.sqlite' -exec "$work/node" "$work/left.cjs" {} + 2>/dev/null; }
+starts pepe Pepe >/dev/null; says pepe '{"whom":"@ana"}' join >/dev/null; listen ana; soon "Pepe knocks" 'Pepe' social ana list
+pepe=$(social ana list | jq -r '.friends[] | select(.name == "Pepe").id'); listen pepe; social ana welcome "$pepe" >/dev/null; soon "and comes in too" '"bond":"friend"' social pepe list; says ana "{\"to\":[\"$pepe\"]}" share theme violet-night >/dev/null; no "(the cloud keeps it until then)" "^0?$" left; soon "and sees what she shares" 'violet-night' social pepe list
+check "Ana deletes her account" '"ok":true' social ana erase; [[ ! -e $work/ana/.config/nakar/social ]] && ok "and it leaves her computer" || ko "and it leaves her computer" ""
+check "her words no longer open anything" 'No hay nadie' says gone "{\"words\":\"$words\"}" restore; check "nor her sign-in" '"user":null' comes gone ana Ana
+soon "her friends see that she no longer shares" '"bond":"gone"' social pepe list; check "and get nothing else" 'ya no comparte' social pepe get "$(social pepe list | jq -r .friends[0].id)" theme violet-night --code
+is "nothing of hers is left in the cloud" "$(left)" 0
+check "nobody is called ana any more" 'No hay nadie' says pepe '{"whom":"@ana"}' join
+is "nothing is left halfway" "$(find "$work"/pepe/.cache/nakar/social \( -name '.get-*' -o -name '.share-*' -o -path '*/part/*' \) | wc -l)" 0
 echo "$fails failed"; exit $((fails > 0))

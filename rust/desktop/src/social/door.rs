@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn names_and_pins() {
-        assert_eq!(valid_user(" @Tati_7 ").unwrap(), "tati_7");
+        assert_eq!(valid_user(" @Ana_7 ").unwrap(), "ana_7");
         for bad in ["ab", "7ab", "a b c", "ñandu", "a-b-c", &"a".repeat(21)] {
             assert!(valid_user(bad).is_err(), "{bad}");
         }

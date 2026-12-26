@@ -63,7 +63,7 @@ ScrollPage {
                     icon: "more"; tip: qsTr("More")
                     onClicked: page.app.menu.openFrom(mine, [
                         { label: qsTr("Change your name"), icon: "person", act: "rename" }, { label: qsTr("Change your PIN"), icon: "lock", act: "pin" },
-                        { label: qsTr("See your twelve words"), icon: "shield", act: "words" }, { sep: true }, { label: qsTr("Sign out on this computer"), icon: "exit", act: "leave" }], true)
+                        { label: qsTr("See your twelve words"), icon: "shield", act: "words" }, { sep: true }, { label: qsTr("Sign out on this computer"), icon: "exit", act: "leave" }, { label: qsTr("Delete your account"), icon: "trash", act: "erase" }], true)
                 }
             }
             FieldRow { text: qsTr("Invite someone"); hint: qsTr("They write your username, or you send them an invitation."); RoundButton { soft: true; icon: "copy"; label: qsTr("Copy invitation"); onClicked: page.app.act("invite") } }

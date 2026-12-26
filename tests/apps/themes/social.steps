@@ -18,11 +18,18 @@ check "when she accepts, what she shares shows on its own" '"given":2' 10; check
 make "win.open(win.given.find(p => p.kind === 'wallpaper'))"; sleep .4; photo entry; rule "entry"; make 'win.get(win.piece)'; check "gets it" '"mine":\["wallpaper:gift"\]' 8
 magick -size 960x540 gradient:'#d0ffe0-#2a7a5a' "$HOME/ana/d/nakar/wallpapers/gift/day.jpg"; echo "{\"to\":[\"$luis\"],\"notes\":\"Más verde\"}" | ana social share wallpaper gift >/dev/null
 check "a new version shows on its own" '"newer":1' 10; sleep .4; photo versions; rule "versions"; make 'win.get(win.piece)'; key 28; check "and is updated" '"newer":0' 8; sleep .4; photo updated
+# a theme that starts including code: it is said before anything else, and it only comes in with a yes
+make "win.open(win.all.find(p => p.friend && p.kind === 'theme'))"; sleep .3; make 'win.get(win.piece)'; check "gets a theme" '"theme:violet-night"' 8
+mkdir -p "$HOME/ana/d/nakar/themes/violet-night/lib"; echo 'Item {}' >"$HOME/ana/d/nakar/themes/violet-night/lib/A.qml"; echo "{\"to\":[\"$luis\"]}" | ana social share theme violet-night >/dev/null; check "a version with code shows" '"newer":1' 10
+make 'win.get(win.piece)'; check "and it warns" '"ask":"Esta versión ahora incluye código"'; sleep .3; photo code; key 28; check "before getting it" '"newer":0' 8
+[[ -f $HOME/.local/share/nakar/themes/violet-night/lib/A.qml ]] && ok "with the yes, it is here" || ko "with the yes, it is here" ""
+make "win.friend = win.circle.friends[0]"; make 'win.act("auto")'; check "updating on its own warns too" '"ask":"Algo de Ana incluye código"'; key 28; for ((i = 0; i < 20; i++)); do "$NAKAR_BIN" desktop social list | grep -q '"auto":true' && break; sleep .2; done; "$NAKAR_BIN" desktop social list | grep -q '"auto":true' && ok "and turns on with a yes" || ko "and turns on with a yes" ""
 # what is mine
 echo "{\"name\":\"Mine\",\"day\":\"$F/day.jpg\"}" | "$NAKAR_BIN" desktop gallery create wallpaper >/dev/null; make 'win.reload()'; sleep .8
 make "win.open(win.all.find(p => p.id === 'mine'))"; make 'win.act("lend")'; check "asks with whom" '"give":true'; sleep .3; photo give; key 28; check "shares it" '"shared":\["wallpaper:mine"\]' 10; sleep .4; photo both; rule "both"
 make 'win.act("invite")'; check "copies an invitation" 'Copiada' 6
-make "win.friend = win.circle.friends[0]"; make 'win.act("auto")'; sleep .4; make 'win.act("words")'; check "shows the words again" '"enter":"kept"'; make 'enter.close()'
+make 'win.act("words")'; check "shows the words again" '"enter":"kept"'; make 'enter.close()'
 make 'win.act("leave")'; key 28; check "signs out" '"me":""' 6; make 'win.act("enter")'; check "and the next time only asks for the PIN" '"enter":"pin"' 8; sleep .3; photo pin
 make "enter.write('000001')"; check "which has to be the right one" 'no es tu PIN' 6; make 'enter.chosen("lost")'; sleep .2; photo lost; make 'enter.step = "pin"'; make "enter.write('402918')"; check "and everything is back" '"friends":\["Ana"\]' 8
 make "win.forget(win.circle.friends[0])"; key 28; check "takes a friend out" '"friends":\[\]' 6
+make 'win.act("erase")'; check "deleting the account asks clearly" '"ask":"Borrar tu cuenta"'; sleep .3; photo erase; key 28; check "and it is gone" '"me":""' 8

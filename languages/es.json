@@ -6490,5 +6490,15 @@
  "Your twelve words": "Tus doce palabras",
  "Your username, so they can find you": "Tu usuario, para que te encuentren",
  "You’re in on another computer": "Entraste en otro equipo",
- "That account belongs to somebody else in Social": "Esa cuenta es de otra persona en Social"
+ "That account belongs to somebody else in Social": "Esa cuenta es de otra persona en Social",
+ "It includes code. Get it from Themes › Social, where you can look at it first": "Incluye código. Obtenlo desde Temas › Social, donde puedes verlo antes",
+ "It’s larger than your friend says, so it wasn’t opened": "Es más grande de lo que dice tu amigo, así que no se abrió",
+ "Something they share includes code. Turn it on from Themes › Social": "Algo de lo que comparte incluye código. Actívalo desde Temas › Social",
+ "Now it includes code. Look at it before getting it": "Ahora incluye código. Míralo antes de obtenerlo",
+ "This version now includes code": "Esta versión ahora incluye código",
+ "Delete your account": "Borrar tu cuenta",
+ "Your username, your friends and everything you share are deleted from the cloud, for good. Not even your twelve words bring them back. What each one already got stays with them.": "Tu usuario, tus amigos y todo lo que compartes se borran de la nube para siempre. Ni tus doce palabras los recuperan. Lo que cada uno ya bajó se queda con él.",
+ "Your account no longer exists": "Tu cuenta ya no existe",
+ "Something from %1 includes code": "Algo de %1 incluye código",
+ "Its new versions will come in without asking, and they can do anything a program can. Turn it on only if you trust %1. If something else starts including code, you’ll be asked first.": "Sus versiones nuevas entrarán sin preguntar y pueden hacer lo mismo que cualquier programa. Actívalo solo si confías en %1. Si otra cosa empieza a incluir código, se te preguntará antes."
 }

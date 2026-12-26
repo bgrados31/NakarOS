@@ -91,6 +91,11 @@ export default {
                     await me.enter();
                     return json({ ok: true });
                 }
+                // Before asking who is in: if it is cut off halfway, it can be asked for again
+                case "DELETE account":
+                    await me.forget();
+                    await hub.erase(who);
+                    return json({ ok: true });
                 case "POST open": {
                     const b = await body(), sub = await account(b.token, env);
                     if (!sub) return no("token", 403);
@@ -191,6 +196,10 @@ export class Hub extends DurableObject {
         this.sql = ctx.storage.sql;
         this.sql.exec("CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, since INTEGER, used INTEGER DEFAULT 0) WITHOUT ROWID");
         this.sql.exec("CREATE TABLE IF NOT EXISTS accounts (sub TEXT PRIMARY KEY, user TEXT UNIQUE, id TEXT UNIQUE, box TEXT, salt TEXT, proof TEXT, tries INTEGER DEFAULT 0, until INTEGER DEFAULT 0) WITHOUT ROWID");
+    }
+    erase(id) {
+        this.sql.exec("DELETE FROM accounts WHERE id = ?", id);
+        this.sql.exec("DELETE FROM people WHERE id = ?", id);
     }
     whose(sub) {
         const a = this.sql.exec("SELECT user, salt FROM accounts WHERE sub = ?", sub).toArray()[0];
@@ -302,6 +311,8 @@ export class Person extends DurableObject {
         const posts = this.all("SELECT DISTINCT post FROM posts UNION SELECT DISTINCT post FROM chunks").map(p => p.post);
         this.sql.exec("DELETE FROM posts");
         for (const p of posts) await this.tidy(p);
+        const me = this.ctx.id.name;
+        for (const f of this.all("SELECT id FROM friends")) await this.other(f.id).gone(me);
         for (const t of ["own", "invites", "friends", "grants", "mail"]) this.sql.exec(`DELETE FROM ${t}`);
         for (const s of this.ctx.getWebSockets()) try { s.close(4009, "seat"); } catch {}
     }
@@ -328,6 +339,10 @@ export class Person extends DurableObject {
         return "ok";
     }
     befriend(id) { this.sql.exec("INSERT OR IGNORE INTO friends VALUES (?)", id); return { ok: true }; }
+    // Somebody who is no longer anywhere. The last thing they say, that they are leaving, still arrives
+    gone(id) {
+        this.sql.exec("DELETE FROM friends WHERE id = ?", id); this.sql.exec("DELETE FROM grants WHERE who = ?", id); this.sql.exec("DELETE FROM mail WHERE who = ? AND kind <> 'bye'", id);
+    }
     leave(id) {
         this.sql.exec("DELETE FROM friends WHERE id = ?", id); this.sql.exec("DELETE FROM grants WHERE who = ?", id); this.sql.exec("DELETE FROM mail WHERE who = ?", id);
         return { ok: true };

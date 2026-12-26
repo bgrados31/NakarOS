@@ -21,10 +21,17 @@ for one day.
 - An invitation carries the key of who sends it. Adding somebody by username trusts the cloud to say who has that name.
 - The key is in `~/.config/nakar/social/`, only readable by its owner. Encrypting the disk protects it if the computer is lost.
 
+## Leaving
+
+*Sign out* only takes Social off this computer. *Delete your account* deletes from the cloud the username, the friends, the mailbox, and everything shared, and
+frees its space; the twelve words stop working. Friends see that you no longer share, and keep what they already got. The sign-in with Google or GitHub belongs to
+Clerk and is deleted apart, at [accounts.nakaros.app/user](https://accounts.nakaros.app/user).
+
 ## Versions
 
 Sharing again something that changed makes a new version. Friends get a notification with what is new, and choose: *Update*, look at it first, or let what that
-friend shares come in on its own. The last three versions stay, to go back. Only what changed travels.
+friend shares come in on its own. **What didn't include code never starts to in silence**: that version only comes in from the app, after a warning, even with
+automatic updates on. The last three versions stay, to go back. Only what changed travels.
 
 ## Commands
 
@@ -35,11 +42,11 @@ friend shares come in on its own. The last three versions stay, to go back. Only
     nakar desktop social invite                     # a code to send
     echo '{"whom": "@ana"}' | nakar desktop social join     # or the code
     nakar desktop social welcome|remove FRIEND
-    nakar desktop social auto FRIEND on|off
+    nakar desktop social auto FRIEND on|off [--code]
     echo '{"to": ["FRIEND"], "notes": "Darker"}' | nakar desktop social share KIND ID
     nakar desktop social unshare KIND ID
-    nakar desktop social get FRIEND KIND ID [VERSION]
-    nakar desktop social pin|rename|words|here|leave
+    nakar desktop social get FRIEND KIND ID [VERSION] [--code]     # without --code, it refuses what starts including code
+    nakar desktop social pin|rename|words|here|leave|erase
     nakar desktop social link                       # sign in with another account from now on, being the same person
 
 `nakar-social.service` runs `nakar desktop social listen` for whoever is in: it keeps one line open and does nothing until something arrives.

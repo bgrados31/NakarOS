@@ -72,7 +72,7 @@ enum Bond {
 #[derive(Serialize, Deserialize, Clone)]
 struct Friend {
     name: String,
-    /// The one others look for: `@tati`
+    /// The one others look for: `@ana`
     #[serde(default)]
     user: String,
     bond: Bond,
@@ -290,6 +290,38 @@ fn restored(me: Arc<Me>, user: Option<&str>) -> Result<V> {
     begin(&me, state)?;
     Ok(json!({"ok": true, "name": name}))
 }
+/// Deletes the account from the cloud, with everything in it, and leaves. What each one already got stays with them.
+fn erase() -> Result<V> {
+    let (_, cloud) = inside()?;
+    for (who, f) in State::read().friends {
+        if f.bond == Bond::Friend {
+            // So they find out; without it they do too, the next time they look
+            let _ = cloud.say(&who, "bye", &json!({}));
+        }
+    }
+    cloud.ask("DELETE", "account", None)?;
+    leave()
+}
+/// Lets what a friend shares come in on its own, or not. If something of theirs includes code, only with `code`, as when getting it.
+fn auto(id: &str, on: bool, code: bool) -> Result<V> {
+    let who = State::read().who(id)?.0;
+    ensure!(
+        !on || code || !items(id).iter().any(|x| x["code"] == true),
+        t("Something they share includes code. Turn it on from Themes › Social")
+    );
+    change(|s| {
+        if let Some(f) = s.friends.get_mut(&who) {
+            f.auto = on;
+        }
+    })?;
+    Ok(json!({"ok": true}))
+}
+/// What is known of what a friend shares.
+fn items(id: &str) -> Vec<V> {
+    crate::widgets::read_json(&kept(id).join("items.json"))
+        .and_then(|v| v["items"].as_array().cloned())
+        .unwrap_or_default()
+}
 /// Leaves this computer. What was got stays; the friends too, for when one comes in again.
 fn leave() -> Result<V> {
     let _ = Command::new("systemctl")
@@ -420,7 +452,7 @@ fn refresh(me: &Me, cloud: &Cloud, who: &str) -> Result<(), No> {
         let dir = at.join("previews");
         fs::create_dir_all(&dir)?;
         let (mut l, mut keep) = (vec![], HashSet::new());
-        for (content, versions) in &all {
+        for (content, versions) in all.iter().take(300) {
             let mut x = versions[0].clone();
             for (_, from, to) in photos(&x, &dir) {
                 let name = from.trim_end_matches(".jpg");
@@ -437,7 +469,7 @@ fn refresh(me: &Me, cloud: &Cloud, who: &str) -> Result<(), No> {
             }
             x["versions"] = versions
                 .iter()
-                .map(|v| json!({"version": v["version"], "notes": v["notes"], "time": v["time"]}))
+                .map(|v| json!({"version": v["version"], "notes": v["notes"], "time": v["time"], "code": v["code"]}))
                 .collect();
             l.push(x);
         }
@@ -516,7 +548,9 @@ fn together<T: Send>(
     });
     failed.into_inner().ok().flatten().map_or(Ok(()), Err)
 }
-fn get(id: &str, kind: Kind, what: &str, version: Option<u64>) -> Result<V> {
+/// Brings one version, the latest unless said. If it includes code and what is here does not, only with `code`: somebody has to have said yes to that,
+/// whoever asks for it. What did not include it can't start to in silence.
+fn get(id: &str, kind: Kind, what: &str, version: Option<u64>, code: bool) -> Result<V> {
     let (me, cloud) = inside()?;
     let (who, _) = State::read().who(id)?;
     let all = shared(&me, &cloud, &who)?;
@@ -529,6 +563,14 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>) -> Result<V> {
             (x["kind"] == kind.name() && x["id"] == what).then_some((c, x))
         })
         .context(t("Your friend no longer shares it"))?;
+    let had = mine(Some(id))
+        .into_iter()
+        .find(|h| h.0 == kind && h.1 == what);
+    ensure!(
+        code || x["code"] != true || had.as_ref().is_some_and(|h| h.4),
+        t("It includes code. Get it from Themes › Social, where you can look at it first")
+    );
+    let size = x["size"].as_u64().unwrap_or(0);
     let names: Vec<&str> = x["pieces"]
         .as_array()
         .into_iter()
@@ -542,10 +584,7 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>) -> Result<V> {
     // What the version I have already brings is not brought again
     let mut here: HashMap<String, (u64, usize)> = HashMap::new();
     let before = work.path().join("before");
-    let have = mine(Some(id))
-        .into_iter()
-        .find(|h| h.0 == kind && h.1 == what)
-        .map(|h| h.3);
+    let have = had.map(|h| h.3);
     if let Some(h) = &have {
         pieces::whole(kind, &gallery::own_dir(kind, h)?, what, &before)?;
         pieces::cut(&before, |p, at| {
@@ -556,54 +595,88 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>) -> Result<V> {
     // What arrives stays until everything does: if it is cut off, it goes on from there
     let part = base.join("part");
     fs::create_dir_all(&part)?;
+    forgotten(&part);
     let missing: HashSet<&str> = names
         .iter()
         .copied()
         .filter(|n| !here.contains_key(*n))
         .collect();
     let going = Going::new(missing.len());
-    together(missing.iter(), |n| {
-        let at = part.join(n);
-        if !at.is_file() {
-            write_atomic(&at, &cloud.piece(n)?)?;
-        }
-        going.one();
-        Ok(())
-    })?;
-    let file = work.path().join("it.tar");
-    let mut out = fs::File::create(&file)?;
-    let mut old = have
-        .is_some()
-        .then(|| fs::File::open(&before))
-        .transpose()?;
-    for n in &names {
-        if let (Some((at, long)), Some(old)) = (here.get(*n), old.as_mut()) {
-            old.seek(SeekFrom::Start(*at))?;
-            std::io::copy(&mut old.take(*long as u64), &mut out)?;
-        } else {
-            let b = content.open(&unhex(n)?, &fs::read(part.join(n))?, pieces::MOST);
-            if b.is_err() {
-                let _ = fs::remove_file(part.join(n));
+    let bring = || -> Result<V> {
+        // Shut, a piece only grows by a little: past this, it is not the size it says
+        let (most, brought) = (size + 100 * missing.len() as u64, AtomicU64::new(0));
+        let wrong = || anyhow!(t("It’s larger than your friend says, so it wasn’t opened"));
+        together(missing.iter(), |n| {
+            let at = part.join(n);
+            let long = if at.is_file() {
+                fs::metadata(&at)?.len()
+            } else {
+                let b = cloud.piece(n)?;
+                ensure!(
+                    brought.load(Ordering::Relaxed) + b.len() as u64 <= most,
+                    wrong()
+                );
+                write_atomic(&at, &b)?;
+                b.len() as u64
+            };
+            ensure!(
+                brought.fetch_add(long, Ordering::Relaxed) + long <= most,
+                wrong()
+            );
+            going.one();
+            Ok(())
+        })?;
+        let file = work.path().join("it.tar");
+        let mut out = fs::File::create(&file)?;
+        let mut old = have
+            .is_some()
+            .then(|| fs::File::open(&before))
+            .transpose()?;
+        let mut left = size;
+        for n in &names {
+            if let (Some((at, long)), Some(old)) = (here.get(*n), old.as_mut()) {
+                left = left.checked_sub(*long as u64).ok_or_else(wrong)?;
+                old.seek(SeekFrom::Start(*at))?;
+                std::io::copy(&mut old.take(*long as u64), &mut out)?;
+            } else {
+                let b = content.open(&unhex(n)?, &fs::read(part.join(n))?, pieces::MOST)?;
+                left = left.checked_sub(b.len() as u64).ok_or_else(wrong)?;
+                out.write_all(&b)?;
             }
-            out.write_all(&b?)?;
+        }
+        out.flush()?;
+        drop(old);
+        gallery::receive(kind, x, &file, Some(id))
+    };
+    let done = bring();
+    // Only what a bad connection cut off waits for the next time
+    if !matches!(&done, Err(e) if e.is::<No>()) {
+        for n in &missing {
+            let _ = fs::remove_file(part.join(n));
         }
     }
-    out.flush()?;
-    drop(old);
-    let _ = fs::remove_file(&before);
+    let done = done?;
     let using = kind == Kind::Theme
         && have.as_ref().is_some_and(|h| {
             crate::gallery::theme_folder().is_some_and(|f| f == kind.dir().join(h))
         });
-    let done = gallery::receive(kind, x, &file, Some(id))?;
-    for n in missing {
-        let _ = fs::remove_file(part.join(n));
-    }
     if using {
         wear(&done);
     }
     ring();
     Ok(done)
+}
+/// What was left halfway and nobody came back for in a week.
+fn forgotten(part: &Path) {
+    for e in fs::read_dir(part).into_iter().flatten().flatten() {
+        let old = e.metadata().and_then(|m| m.modified()).is_ok_and(|m| {
+            m.elapsed()
+                .is_ok_and(|e| e > std::time::Duration::from_secs(7 * 86_400))
+        });
+        if old {
+            let _ = fs::remove_file(e.path());
+        }
+    }
 }
 /// The theme in use has just changed underneath: the desktop puts it on again.
 fn wear(it: &V) {
@@ -770,7 +843,7 @@ fn share(kind: Kind, id: &str, to: &[&str], notes: &str) -> Result<V> {
         ("id", json!(id)),
         ("version", json!(version)),
         ("notes", json!(notes.trim())),
-        ("size", json!(size)),
+        ("size", json!(told_size(size))),
         ("sha256", json!(sum)),
         ("code", json!(code)),
         ("pieces", json!(names)),
@@ -813,6 +886,13 @@ fn share(kind: Kind, id: &str, to: &[&str], notes: &str) -> Result<V> {
     back_up(&me, &cloud);
     Ok(json!({"ok": true, "name": v["name"], "version": version, "fresh": fresh}))
 }
+/// The tests also need somebody who lies.
+fn told_size(size: u64) -> u64 {
+    if cfg!(debug_assertions) && std::env::var_os("NAKAR_SOCIAL_LIE").is_some() {
+        return size / 2;
+    }
+    size
+}
 fn unshare(kind: Kind, id: &str) -> Result<V> {
     let (me, cloud) = inside()?;
     let l = State::read().shares;
@@ -832,9 +912,7 @@ fn list(trouble: &V) -> V {
     let (mut items, mut people) = (vec![], vec![]);
     for (who, f) in &s.friends {
         let id = short(who);
-        let mut l: Vec<V> = crate::widgets::read_json(&kept(&id).join("items.json"))
-            .and_then(|v| v["items"].as_array().cloned())
-            .unwrap_or_default();
+        let mut l = self::items(&id);
         gallery::dress(&mut l, &kept(&id).join("previews"), &mine(Some(&id)));
         for x in &mut l {
             x["friend"] = json!(id);
@@ -882,7 +960,13 @@ fn look() -> V {
 }
 
 pub(super) fn order(args: &[String]) -> Result<()> {
-    let r: Vec<&str> = args.iter().map(String::as_str).collect();
+    // `--code`: the person has read that it includes code and wants it. Only the app sends it, after asking
+    let code = args.iter().any(|a| a == "--code");
+    let r: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|a| *a != "--code")
+        .collect();
     let kind = |k: &str| Kind::of(k).context("theme|wallpaper|lock");
     // What is private arrives on stdin: the arguments of a program can be seen by the others
     let answers = gallery::answers;
@@ -911,6 +995,7 @@ pub(super) fn order(args: &[String]) -> Result<()> {
         // Coming back to this computer after having been in on another
         ["here"] => restored(inside()?.0, None)?,
         ["leave"] => leave()?,
+        ["erase"] => erase()?,
         ["join"] => join(&text(&answers()?, "whom"))?,
         ["restore"] => {
             ensure!(me().is_none(), t("You’re already in"));
@@ -920,17 +1005,9 @@ pub(super) fn order(args: &[String]) -> Result<()> {
         ["invite"] => invite()?,
         ["welcome", id] => welcome(id)?,
         ["remove", id] => remove(id)?,
-        ["auto", id, how @ ("on" | "off")] => {
-            let who = State::read().who(id)?.0;
-            change(|s| {
-                if let Some(f) = s.friends.get_mut(&who) {
-                    f.auto = *how == "on";
-                }
-            })?;
-            json!({"ok": true})
-        }
-        ["get", who, k, id] if id_valid(id) => get(who, kind(k)?, id, None)?,
-        ["get", who, k, id, v] if id_valid(id) => get(who, kind(k)?, id, Some(v.parse()?))?,
+        ["auto", id, how @ ("on" | "off")] => auto(id, *how == "on", code)?,
+        ["get", who, k, id] if id_valid(id) => get(who, kind(k)?, id, None, code)?,
+        ["get", who, k, id, v] if id_valid(id) => get(who, kind(k)?, id, Some(v.parse()?), code)?,
         ["share", k, id] => {
             let a = answers()?;
             let to: Vec<&str> = a["to"]
@@ -944,7 +1021,7 @@ pub(super) fn order(args: &[String]) -> Result<()> {
         ["unshare", k, id] => unshare(kind(k)?, id)?,
         ["listen"] => return listen::stay(),
         _ => bail!(
-            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|join|invite|welcome FRIEND|remove FRIEND|auto FRIEND on|off|get FRIEND KIND ID [VERSION]|share KIND ID|unshare KIND ID|listen"
+            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|erase|join|invite|welcome FRIEND|remove FRIEND|auto FRIEND on|off [--code]|get FRIEND KIND ID [VERSION] [--code]|share KIND ID|unshare KIND ID|listen"
         ),
     };
     println!("{answer}");

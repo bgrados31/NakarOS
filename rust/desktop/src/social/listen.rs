@@ -270,10 +270,20 @@ fn letter(me: &Me, cloud: &Cloud, bell: &Bell, m: &V) -> Result<()> {
                 .into_iter()
                 .find(|h| h.0 == kind && h.1 == what);
             let get = ["desktop", "social", "get", &id, kind.name(), what];
+            // What did not include code and now does never comes in from here: it has to be looked at
+            let code = super::items(&id)
+                .iter()
+                .any(|x| x["kind"] == kind.name() && x["id"] == what && x["code"] == true);
             match have {
                 Some(h) if said["version"].as_u64() > Some(h.2) => {
-                    if f.auto {
-                        super::get(&id, kind, what, None)?;
+                    if code && !h.4 {
+                        bell.ring(
+                            &tr!("There’s a new version of “{name}”", name = name),
+                            t("Now it includes code. Look at it before getting it"),
+                            &[(t("See it"), SEE)],
+                        );
+                    } else if f.auto {
+                        super::get(&id, kind, what, None, false)?;
                         bell.ring(
                             &tr!("“{name}” has been updated", name = name),
                             notes,

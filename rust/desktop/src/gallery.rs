@@ -181,6 +181,8 @@ pub(super) fn photos(x: &V, dir: &Path) -> Vec<(&'static str, String, PathBuf)> 
         .collect()
 }
 
+/// Something that came from others and is here: what it is, how they call it, its version, its folder here and whether it includes code.
+pub(super) type Had = (Kind, String, u64, String, bool);
 /// The user's own of that kind: its id and its manifest.
 fn own(kind: Kind) -> Vec<(String, V)> {
     let mut l: Vec<_> = fs::read_dir(kind.dir())
@@ -204,7 +206,7 @@ pub(super) fn own_dir(kind: Kind, id: &str) -> Result<PathBuf> {
     Ok(d)
 }
 /// Which of mine came from the gallery, or from that friend: its kind, its id there, its version and its id here.
-pub(super) fn mine(friend: Option<&str>) -> Vec<(Kind, String, u64, String)> {
+pub(super) fn mine(friend: Option<&str>) -> Vec<Had> {
     Kind::ALL
         .into_iter()
         .flat_map(|k| own(k).into_iter().map(move |(id, v)| (k, id, v)))
@@ -213,7 +215,13 @@ pub(super) fn mine(friend: Option<&str>) -> Vec<(Kind, String, u64, String)> {
             if g["friend"].as_str() != friend {
                 return None;
             }
-            Some((k, g["id"].as_str()?.into(), g["version"].as_u64()?, id))
+            Some((
+                k,
+                g["id"].as_str()?.into(),
+                g["version"].as_u64()?,
+                id,
+                g["code"] == true,
+            ))
         })
         .collect()
 }
@@ -224,7 +232,7 @@ fn show(refresh: bool) -> Result<V> {
     Ok(json!({"ok": true, "offline": offline, "items": l}))
 }
 /// Notes in each one where its photos are and whether it is already here.
-pub(super) fn dress(l: &mut [V], dir: &Path, have: &[(Kind, String, u64, String)]) {
+pub(super) fn dress(l: &mut [V], dir: &Path, have: &[Had]) {
     for x in l {
         let photos = photos(x, dir);
         for (k, _, at) in photos {
@@ -242,6 +250,7 @@ pub(super) fn dress(l: &mut [V], dir: &Path, have: &[(Kind, String, u64, String)
             .find(|(k, g, ..)| x["kind"] == k.name() && x["id"] == g.as_str());
         x["mine"] = had.map_or(V::Null, |h| json!(h.3));
         x["have"] = had.map_or(V::Null, |h| json!(h.2));
+        x["haveCode"] = json!(had.is_some_and(|h| h.4));
         x["newer"] = json!(had.is_some_and(|h| x["version"].as_u64() > Some(h.2)));
     }
 }
@@ -331,7 +340,7 @@ pub(super) fn receive(kind: Kind, x: &V, f: &Path, friend: Option<&str>) -> Resu
         .iter()
         .find(|(k, g, ..)| *k == kind && g.as_str() == id)
         .map(|h| h.3.as_str());
-    let mut mark = json!({"id": id, "version": x["version"]});
+    let mut mark = json!({"id": id, "version": x["version"], "code": theme.code});
     if let Some(f) = friend {
         mark["friend"] = json!(f);
     }

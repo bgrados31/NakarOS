@@ -68,7 +68,7 @@ AppWindow {
         const mine = circle.shares.map(x => x.kind + ":" + x.id);
         for (const p of l) p.shared = !!p.mine && mine.includes(p.kind + ":" + p.id);
         for (const x of published.concat(circle.items)) l.push({ kind: x.kind, id: x.friend ? x.friend + "/" + x.id : x.id, own: false, friend: x.friend || "", friendName: x.friendName || "", mine: false, name: x.name, author: x.author || x.friendName || "", about: x.about || "", on: false, meta: x, day: x.preview, night: x.previewNight || "", style: x.style,
-            code: x.code, size: x.size, here: x.mine || "", newer: x.newer, have: x.have || 0, versions: x.versions || [] });
+            code: x.code, size: x.size, here: x.mine || "", newer: x.newer, have: x.have || 0, haveCode: x.haveCode === true, versions: x.versions || [] });
         return l;
     }
     function of(kind, own) { return all.filter(p => p.kind === kind && p.own === own && !p.friend); }
@@ -158,9 +158,11 @@ AppWindow {
         onExited: code => { win.say(code ? qsTr("Could not complete action") : qsTr("Wallpaper changed"), !!code); win.reload(); }
     }
     function get(p, version) {
+        // The first time it brings code, whether it is new or a version of something that did not, it is said before anything else
+        const one = version ? p.versions.find(v => v.version === version) : null, asks = !!(one ? one.code : p.code) && !p.haveCode;
         const start = p.friend ? () => {
             busy = p.kind + ":" + p.id;
-            slow.add(nakar("desktop", "social", "get", p.friend, p.kind, p.id.slice(p.friend.length + 1)).concat(version ? [String(version)] : []), r => { busy = ""; reload(); say(qsTr("“%1” is now yours").arg(r.name)); }, null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });
+            slow.add(nakar("desktop", "social", "get", p.friend, p.kind, p.id.slice(p.friend.length + 1)).concat(version ? [String(version)] : [], asks ? ["--code"] : []), r => { busy = ""; reload(); say(qsTr("“%1” is now yours").arg(r.name)); }, null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });
         } : () => {
             busy = p.kind + ":" + p.id;
             run(nakar("desktop", "gallery", "get", p.kind, p.id), r => {
@@ -170,10 +172,11 @@ AppWindow {
                 say(qsTr("“%1” is now yours").arg(r.name));
             }, null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });
         };
-        if (version) ask.confirm(qsTr("Go to version %1").arg(version), qsTr("The version you have will go to the trash, with whatever you changed in it."), start, qsTr("Get it"));
-        else if (p.newer) ask.confirm(qsTr("Update “%1”").arg(p.name), qsTr("The version you have will go to the trash, with whatever you changed in it."), start, qsTr("Update"));
-        else if (p.code && p.friend) ask.confirm(qsTr("This theme includes code"), qsTr("It can do anything a program can, and nobody has reviewed it. Only get it if you trust %1.").arg(p.friendName), start, qsTr("Get it"));
-        else if (p.code) ask.confirm(qsTr("This theme includes code"), qsTr("It can do anything a program can. It was reviewed before being published, but only get it if you trust who made it."), start, qsTr("Get it"));
+        const replaced = qsTr("The version you have will go to the trash, with whatever you changed in it."), trust = p.friend ? qsTr("It can do anything a program can, and nobody has reviewed it. Only get it if you trust %1.").arg(p.friendName)
+            : qsTr("It can do anything a program can. It was reviewed before being published, but only get it if you trust who made it.");
+        if (asks) ask.confirm(p.here ? qsTr("This version now includes code") : qsTr("This theme includes code"), p.here ? trust + "\n\n" + replaced : trust, start, p.here && !version ? qsTr("Update") : qsTr("Get it")); // untranslated
+        else if (version) ask.confirm(qsTr("Go to version %1").arg(version), replaced, start, qsTr("Get it"));
+        else if (p.newer) ask.confirm(qsTr("Update “%1”").arg(p.name), replaced, start, qsTr("Update"));
         else start();
     }
     // ── friends ──
@@ -186,6 +189,11 @@ AppWindow {
     function friendMenu(f) {
         const l = f.bond === "friend" ? [{ label: f.auto ? qsTr("Ask me before updating") : qsTr("Update what they share on its own"), icon: "refresh", act: "auto" }, { sep: true }] : [];
         return l.concat([{ label: f.bond === "asks" ? qsTr("Don’t accept") : qsTr("Remove"), icon: "trash", act: "forget" }]);
+    }
+    function automatic(f) {
+        const risky = !f.auto && all.some(p => p.friend === f.id && p.code);
+        const go = () => social(["auto", f.id, f.auto ? "off" : "on"].concat(risky ? ["--code"] : []));
+        if (risky) ask.confirm(qsTr("Something from %1 includes code").arg(f.name), qsTr("Its new versions will come in without asking, and they can do anything a program can. Turn it on only if you trust %1. If something else starts including code, you’ll be asked first.").arg(f.name), go, qsTr("Turn on")); else go();
     }
     function forget(f) {
         const go = () => social(["remove", f.id]);
@@ -205,7 +213,8 @@ AppWindow {
         else if (a === "pin") ask.ask(qsTr("Your new PIN"), "", t => social(["pin"], () => say(qsTr("PIN changed")), { pin: t }), qsTr("Save"), false, true);
         else if (a === "words") run(nakar("desktop", "social", "words"), r => enter.show(r.words));
         else if (a === "leave") ask.confirm(qsTr("Sign out on this computer"), qsTr("What you got stays. Your friends will be here when you sign in again."), () => social(["leave"]), qsTr("Sign out"));
-        else if (a === "auto") social(["auto", friend.id, friend.auto ? "off" : "on"]); else if (a === "forget") forget(friend);
+        else if (a === "erase") ask.confirm(qsTr("Delete your account"), qsTr("Your username, your friends and everything you share are deleted from the cloud, for good. Not even your twelve words bring them back. What each one already got stays with them."), () => social(["erase"], () => say(qsTr("Your account no longer exists"))), qsTr("Delete"));
+        else if (a === "auto") automatic(friend); else if (a === "forget") forget(friend);
         else return false;
         return true;
     }
