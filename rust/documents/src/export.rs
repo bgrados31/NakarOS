@@ -11,7 +11,7 @@ use std::{
     io::Write,
     os::{
         fd::{AsFd, OwnedFd},
-        unix::fs::{MetadataExt, PermissionsExt},
+        unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt},
     },
     process::{Command, Stdio},
     ptr,
@@ -80,8 +80,12 @@ fn copy_to_trash(orig: &Path) -> Result<()> {
         .unwrap_or_else(|| home_dir().join(".local/share"));
     let files_dir = data.join("Trash/files");
     let info_dir = data.join("Trash/info");
-    fs::create_dir_all(&files_dir)?;
-    fs::create_dir_all(&info_dir)?;
+    for d in [&files_dir, &info_dir] {
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(d)?;
+    }
 
     let fname = orig
         .file_name()

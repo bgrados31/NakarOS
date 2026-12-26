@@ -78,9 +78,14 @@ echo 'Item { }' >"$hers/themes/violet-night/lib/A.qml"
 check "a change is" '"version":2' says ana "{\"to\":[\"$luis\"],\"notes\":\"Un detalle\"}" share theme violet-night
 grown=$(($(used) - before)); ((grown > 0 && grown < 9000000)) && ok "and only what changed goes up ($grown bytes)" || ko "and only what changed goes up" "$grown"
 soon "Luis finds out" '"newer":true' social luis list; check "with what is new" 'Un detalle' social luis list
+bin1=$work/luis/.local/share/Trash; mkdir -p "$bin1/files" "$bin1/info"; chmod 755 "$bin1" "$bin1/files" "$bin1/info" # as other programs leave it
 n=$(at luis social get "$ana" theme violet-night | grep -c progress); check "gets it" 'Item \{ \}' cat "$his/themes/violet-night/lib/A.qml"; ((n <= 5)) && ok "bringing only a few pieces" || ko "bringing only a few pieces" "$n"
 is "in the place of the one before" "$(ls "$his/themes")" violet-night
+[[ -d $bin1/files/violet-night && $(stat -c %a "$bin1" "$bin1/files" "$bin1/info" | sort -u) == 700 ]] && ok "which goes to a trash left open to everyone, and closes it" || ko "which goes to a trash left open to everyone, and closes it" "$(ls -lR "$bin1")"
+mv "$bin1" "$bin1.real"; ln -s "$bin1.real" "$bin1" # a trash that can't be used
 check "and can go back" '"id":"violet-night"' social luis get "$ana" theme violet-night 1; check "to the one before" '^Item \{\}' cat "$his/themes/violet-night/lib/A.qml"
+[[ -f $his/themes/.before/violet-night/theme.json ]] && ok "without a trash, the one before waits aside" || ko "without a trash, the one before waits aside" "$(ls -A "$his/themes")"
+no "and does not show as a theme" '\.before' at luis themes list; rm "$bin1"; mv "$bin1.real" "$bin1"
 check "updating on its own asks too, if there is code" 'incluye código' social luis auto "$ana" on; social luis auto "$ana" on --code >/dev/null; echo 'Item { x: 3 }' >"$hers/themes/violet-night/lib/A.qml"; says ana "{\"to\":[\"$luis\"]}" share theme violet-night >/dev/null
 soon "or lets them come in on their own" 'x: 3' cat "$his/themes/violet-night/lib/A.qml"
 

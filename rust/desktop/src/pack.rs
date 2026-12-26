@@ -414,7 +414,17 @@ impl Unpacked {
             self.kind.save(&self.root, &self.data)?;
             if let Some(b) = before {
                 // To the trash, in case the person had changed something
-                nakar_files::throw(&self.kind.dir().join(b))?;
+                let old = self.kind.dir().join(b);
+                if nakar_files::throw(&old).is_err() {
+                    // Without a trash it waits here, out of the lists, until the next version: no update gets stuck for it
+                    let aside = self.kind.dir().join(".before");
+                    fs::create_dir_all(&aside)?;
+                    let aside = aside.join(b);
+                    match fs::remove_dir_all(&aside) {
+                        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+                        _ => fs::rename(&old, &aside)?,
+                    }
+                }
                 id = b.to_string();
             }
         }

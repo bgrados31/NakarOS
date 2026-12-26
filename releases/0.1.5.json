@@ -1,0 +1,27 @@
+{
+ "version": "0.1.5",
+ "date": "2026-12-26",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "Updating a theme no longer fails because of the Trash.",
+   "new": [],
+   "fixed": [
+    "Updating a theme from a friend or from the gallery could stop with “Trash is not private”. The same went for deleting files, if another program had created the Trash folder"
+   ],
+   "better": [
+    "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside"
+   ]
+  },
+  "es": {
+   "summary": "Actualizar un tema ya no falla por culpa de la papelera.",
+   "new": [],
+   "fixed": [
+    "Actualizar un tema de un amigo o de la galería podía pararse con «Papelera no privada». Lo mismo pasaba al borrar archivos, si otro programa había creado la carpeta de la papelera"
+   ],
+   "better": [
+    "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte"
+   ]
+  }
+ }
+}

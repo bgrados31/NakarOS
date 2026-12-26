@@ -1,7 +1,9 @@
 use super::*;
 use anyhow::{Context, bail};
 use nakar_language::t;
-use rustix::fs::{AtFlags, CWD, RenameFlags, StatxFlags, renameat_with, statx};
+use rustix::fs::{
+    AtFlags, CWD, Mode, OFlags, RenameFlags, StatxFlags, fchmod, openat, renameat_with, statx,
+};
 use std::{
     io::{self, Write},
     os::unix::fs::{DirBuilderExt, MetadataExt},
@@ -24,9 +26,16 @@ fn private(dir: &Path) -> Result<()> {
     }
     let m = dir.symlink_metadata()?;
     ensure!(
-        m.is_dir() && m.uid() == rustix::process::getuid().as_raw() && m.mode() & 0o077 == 0,
-        t("Trash is not private")
+        m.is_dir() && m.uid() == rustix::process::getuid().as_raw(),
+        t("The Trash folder is a link or belongs to another user")
     );
+    if m.mode() & 0o077 != 0 {
+        // Other programs create it open to everyone: it is one's own, so it gets closed. Where that fails (a USB stick without
+        // permissions) the whole disk is just as open, and refusing would only leave it without a trash.
+        let flags = OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        let d = openat(CWD, dir, flags, Mode::empty())?;
+        let _ = fchmod(&d, Mode::RWXU);
+    }
     Ok(())
 }
 struct Trash {
@@ -276,4 +285,41 @@ pub fn order(args: &[String]) -> i32 {
         }
     }
     code
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    #[test]
+    fn an_open_trash_gets_closed_and_works() {
+        let w = tempfile::tempdir().unwrap();
+        let t = Trash {
+            dir: w.path().join("Trash"),
+            origin: w.path().join("it"),
+        };
+        for d in ["", "files", "info"] {
+            let d = t.dir.join(d);
+            fs::create_dir(&d).unwrap();
+            fs::set_permissions(&d, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        fs::write(&t.origin, "x").unwrap();
+        t.prepare(&t.origin).unwrap();
+        let there = t.save(&t.origin, false).unwrap();
+        assert!(there.is_file() && !t.origin.exists());
+        for d in ["", "files", "info"] {
+            assert_eq!(t.dir.join(d).metadata().unwrap().mode() & 0o777, 0o700);
+        }
+    }
+    #[test]
+    fn a_link_is_not_the_trash() {
+        let w = tempfile::tempdir().unwrap();
+        let (real, link) = (w.path().join("real"), w.path().join("Trash"));
+        fs::create_dir(&real).unwrap();
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o755)).unwrap();
+        symlink(&real, &link).unwrap();
+        assert!(private(&link).is_err());
+        assert_eq!(real.metadata().unwrap().mode() & 0o777, 0o755);
+    }
 }
