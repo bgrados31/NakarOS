@@ -94,6 +94,18 @@ pub(super) fn enter() -> Result<V> {
         .unwrap_or_default();
     Ok(json!({"ok": true, "user": who["user"], "name": name}))
 }
+/// The page the cloud says for confirming the code, only if it is one of NakarOS: any other is not opened.
+fn ours(page: &str, code: &str) -> Option<String> {
+    let (host, path) = page.strip_prefix("https://")?.split_once('/')?;
+    // With nothing else in it, there is a single way of reading the address: no user, port, query or escapes
+    let plain = |s: &str, more: &str| {
+        s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || more.as_bytes().contains(&b))
+    };
+    let known = host == "nakaros.app" || host.ends_with(".nakaros.app");
+    (known && plain(host, ".") && plain(path, "/_") && !code.is_empty() && plain(code, ""))
+        .then(|| format!("{page}?user_code={code}"))
+}
 /// The page of Clerk, until it answers: where it is, whose account it is for the cloud, and what shows it.
 fn sign_in(cloud: &Cloud) -> Result<(String, V, String)> {
     let door = cloud.ask("GET", "door", None)?;
@@ -108,10 +120,14 @@ fn sign_in(cloud: &Cloud) -> Result<(String, V, String)> {
         "device_authorization",
         &[("client_id", client), ("scope", scope)],
     )?;
-    let (code, link) = (
-        asked["user_code"].as_str().unwrap_or(""),
-        asked["verification_uri_complete"].as_str().unwrap_or(""),
-    );
+    let code = asked["user_code"].as_str().unwrap_or("");
+    // Where the code is confirmed: the page the cloud says, or else the one of Clerk
+    let link = &ours(door["page"].as_str().unwrap_or(""), code).unwrap_or_else(|| {
+        asked["verification_uri_complete"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    });
     let known = asked["device_code"].as_str().unwrap_or("");
     // The window opens this link: nothing but a page
     ensure!(
@@ -228,6 +244,38 @@ pub(super) fn rename(name: &str) -> Result<V> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn only_opens_pages_of_its_own() {
+        let code = "ABCD-EFGH";
+        for good in [
+            "https://nakaros.app/signin/",
+            "https://accounts.nakaros.app/device",
+        ] {
+            assert_eq!(ours(good, code), Some(format!("{good}?user_code={code}")));
+        }
+        for bad in [
+            "",
+            "https://nakaros.app",
+            "http://nakaros.app/signin/",
+            "HTTPS://nakaros.app/signin/",
+            "https://example.com/signin/",
+            "https://nakaros.app.example.com/signin/",
+            "https://nakaros.app@example.com/signin/",
+            "https://example.com/@nakaros.app/",
+            "https://example.com\\.nakaros.app/",
+            "https://example.com#.nakaros.app/",
+            "https://example.com?.nakaros.app/",
+            "https://notnakaros.app/signin/",
+            "https://nakaros.app:8443/signin/",
+            "https://nakaros.app/signin/?to=https://example.com",
+            "https://nakaros.app/%2e%2e/",
+            "javascript:alert(1)//nakaros.app/",
+        ] {
+            assert_eq!(ours(bad, code), None, "{bad}");
+        }
+        assert_eq!(ours("https://nakaros.app/signin/", "A&b=c"), None);
+        assert_eq!(ours("https://nakaros.app/signin/", ""), None);
+    }
     #[test]
     fn names_and_pins() {
         assert_eq!(valid_user(" @Ana_7 ").unwrap(), "ana_7");

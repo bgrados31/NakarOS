@@ -7,7 +7,7 @@ source "$(dirname "$0")/../language.sh"; cd "$(dirname "$0")/../.."
 source tests/desktop/social-cloud.sh
 bin=${NAKAR_BIN:?}; work=$(mktemp -d); fails=0
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf -- "$work"' EXIT
-cloud "$work" || exit 1; export NAKAR_DATA=$PWD NAKAR_BIN=$bin
+PAGE=https://nakaros.app/signin/ cloud "$work" || exit 1; export NAKAR_DATA=$PWD NAKAR_BIN=$bin
 as() { local w=$work/$1; shift; mkdir -p "$w"; env HOME="$w" XDG_CONFIG_HOME="$w/.config" XDG_DATA_HOME="$w/.local/share" XDG_CACHE_HOME="$w/.cache" XDG_STATE_HOME="$w/.local/state" DBUS_SESSION_BUS_ADDRESS="unix:path=$work/nobus" "$@" 2>&1; }
 at() { local w=$1; shift; as "$w" "$bin" desktop "$@"; }
 social() { local w=$1; shift; at "$w" social "$@" | tail -1; }
@@ -27,6 +27,8 @@ silk=$PWD/themes/tide/wallpapers; hers=$work/ana/.local/share/nakar his=$work/lu
 check "starts with nobody" '"friends":\[\].*"me":null' social ana list
 check "without coming in there is nothing to do" 'inicia sesión' social ana invite
 echo '{"sub":"ana","no":"access_denied"}' >"$work/who"; check "whoever says no in the page does not come in" 'No diste permiso' social ana enter
+link() { echo "{\"sub\":\"$1\",\"name\":\"$1\"}" >"$work/who"; at "$1" social enter | jq -r 'select(.link).link'; }
+check "opens the page the cloud says, with the code" '^https://nakaros\.app/signin/\?user_code=ABCD-EFGH$' link opens
 check "signs in with Google, and it knows her name" '"name":"Ana".*"user":null' comes ana ana Ana
 check "the PIN can't be a silly one" 'adivinar' says ana '{"name":"Ana","user":"ana","pin":"123456"}' create
 words=$(says ana '{"name":"Ana","user":"ana","pin":"402918"}' create | jq -r .words)

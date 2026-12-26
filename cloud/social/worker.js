@@ -65,7 +65,7 @@ export default {
             return b ? new Response(b, { headers: { "content-type": "application/octet-stream" } }) : no("gone", 404);
         }
         // Where one signs in. The computers ask every time, so it can move without updating them
-        if (verb === "GET door") return json({ issuer: env.ISSUER, client: env.CLIENT });
+        if (verb === "GET door") return json({ issuer: env.ISSUER, client: env.CLIENT, page: env.PAGE || undefined });
         const who = await signed(req, url);
         if (!who) return no("sign", 401);
         const me = person(who);
