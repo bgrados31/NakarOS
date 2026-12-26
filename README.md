@@ -6,7 +6,7 @@
 
 **A complete desktop operating system on NixOS, with its own look, light and dark modes, and themes that never break anything.**
 
-**[Website and download](https://nakaros.vercel.app/)**
+**[Website and download](https://nakaros.app/)**
 
 [Español](README.es.md) · [Architecture](docs/architecture.md) · [Create a theme](docs/create-a-theme.md) · [Create an app](docs/create-an-app.md)
 
@@ -51,7 +51,7 @@ It is designed so someone coming from Windows can use it right away without a le
 
 ## Try it
 
-[Download it from the website](https://nakaros.vercel.app/#download), write it to a USB stick, and start the computer from it. The page explains each step.
+[Download it from the website](https://nakaros.app/#download), write it to a USB stick, and start the computer from it. The page explains each step.
 
 The live image boots NakarOS without touching your disk. Its [installer](docs/installer.md) asks a few short questions, works without an internet connection, and picks the right driver for your graphics card.
 On a computer with Windows, you can install alongside it, replace it, or use the whole disk, encrypted if you like. Back up your files first.
@@ -122,7 +122,7 @@ NixOS provides the system, KWin manages windows, and [Quickshell](https://quicks
 | `brand/` | Logo, font, wallpapers, icons, and boot screen |
 | `nix/`, `installer/` | The OS, updates, and installation image |
 | `releases/`, `VERSION` | What each version brought, and the current one |
-| `site/` | The [website](https://nakaros.vercel.app/), published with `scripts/site.sh` |
+| `site/` | The [website](https://nakaros.app/), published with `scripts/site.sh` |
 | `agents/` | The guide for AI agents |
 | `docs/` | [Architecture](docs/architecture.md), [design rules](docs/design-rules.md), [themes](docs/create-a-theme.md), [apps](docs/create-an-app.md), [the installer](docs/installer.md), [updates](docs/updates.md), and [languages](docs/languages.md) |
 

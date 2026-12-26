@@ -6,7 +6,7 @@
 
 **Un sistema de escritorio completo sobre NixOS, con apariencia propia, claro y oscuro, y temas que no rompen nada.**
 
-**[Página web y descarga](https://nakaros.vercel.app/es/)**
+**[Página web y descarga](https://nakaros.app/es/)**
 
 [English](README.md) · [Arquitectura](docs/architecture.md) · [Crear un tema](docs/create-a-theme.md) · [Crear una aplicación](docs/create-an-app.md)
 
@@ -51,7 +51,7 @@ Está pensado para que alguien que viene de Windows lo use sin aprender nada ant
 
 ## Probarlo
 
-[Se descarga desde la página web](https://nakaros.vercel.app/es/#download), se graba en un USB y se arranca el equipo desde él. La página explica cada paso.
+[Se descarga desde la página web](https://nakaros.app/es/#download), se graba en un USB y se arranca el equipo desde él. La página explica cada paso.
 
 El disco arranca NakarOS sin tocar nada. Su [instalador](docs/installer.md) hace unas pocas preguntas, funciona sin internet y pone el controlador adecuado para tu gráfica.
 En un equipo con Windows se elige instalar al lado, reemplazarlo o usar todo el disco, cifrado si se quiere. Conviene tener copia de los archivos antes.
@@ -121,7 +121,7 @@ NixOS pone el sistema, KWin las ventanas y [Quickshell](https://quickshell.org) 
 | `language/`, `languages/` | La traducción y un archivo por idioma. El código está en inglés |
 | `brand/` | Símbolo, letra, fondos, iconos y arranque |
 | `nix/`, `installer/` | El sistema, sus actualizaciones y el disco de instalación |
-| `site/` | La [página web](https://nakaros.vercel.app/es/), que se publica con `scripts/site.sh` |
+| `site/` | La [página web](https://nakaros.app/es/), que se publica con `scripts/site.sh` |
 | `agents/` | La guía para agentes de IA |
 | `docs/` | [Arquitectura](docs/architecture.md), [reglas de diseño](docs/design-rules.md), [temas](docs/create-a-theme.md), [aplicaciones](docs/create-an-app.md) e [idiomas](docs/languages.md) |
 

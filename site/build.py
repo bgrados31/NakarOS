@@ -5,7 +5,7 @@ Nako comes from the desktop: its shaders and its movements are read from compone
 import hashlib, json, pathlib, re, shutil, sys
 
 HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; NAKO = ROOT / "components/Nakar/Nako"
-SITE, REPO = "https://nakaros.vercel.app/", "https://github.com/bgrados31/NakarOS"
+SITE, REPO = "https://nakaros.app/", "https://github.com/bgrados31/NakarOS"
 get = json.loads((HERE / "download.json").read_text())
 
 # ── what repeats ──

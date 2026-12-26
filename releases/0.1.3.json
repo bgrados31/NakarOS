@@ -4,9 +4,10 @@
  "important": false,
  "text": {
   "en": {
-   "summary": "Settings that really do what they say, a volume mixer, and an app for themes.",
+   "summary": "Settings that really do what they say, a volume mixer, and themes to find, make, and share with friends.",
    "new": [
     "Themes: an app to find, make, and share themes, wallpapers, and lock screens",
+    "Social, inside Themes: share yours only with the friends you choose, encrypted before it leaves your computer. For now you need an invitation from someone who is already in",
     "Volume mixer with Windows + Ctrl + V: each app at its own volume and on its own device",
     "Screen recorder with microphone, pause, one window, or part of the screen",
     "Night light with your own hours, and a warmth you see while you move it",
@@ -29,9 +30,10 @@
    ]
   },
   "es": {
-   "summary": "Ajustes que hacen de verdad lo que dicen, un mezclador de volumen y una aplicación de temas.",
+   "summary": "Ajustes que hacen de verdad lo que dicen, un mezclador de volumen y temas para encontrar, crear y compartir con amigos.",
    "new": [
     "Temas: una aplicación para encontrar, crear y compartir temas, fondos y pantallas de bloqueo",
+    "Social, dentro de Temas: comparte los tuyos solo con los amigos que elijas, cifrados antes de salir de tu equipo. De momento hace falta la invitación de alguien que ya esté dentro",
     "Mezclador de volumen con Windows + Ctrl + V: cada aplicación con su volumen y en su aparato",
     "Grabador de pantalla con micrófono, pausa, una sola ventana o una parte de la pantalla",
     "Luz nocturna con tu propio horario y una calidez que ves mientras la mueves",
