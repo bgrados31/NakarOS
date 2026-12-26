@@ -1,8 +1,8 @@
 mkdir "$HOME/cerrada"; echo x >"$HOME/cerrada/x"; chmod 0 "$HOME/cerrada"; mkdir "$HOME/lectura"; echo x >"$HOME/lectura/x"; chmod 555 "$HOME/lectura"; begin "$F"
-cd_ "$HOME/cerrada" 1; check "no permission: says so" '"empty":"SIN PERMISO"'; photo cerrada; probe menuDe folder >/dev/null; si "… without \"New folder\"" sh -c '! printf %s "$1" | grep -q "Nueva carpeta"' - "$(st)"; presses $ESC
+cd_ "$HOME/cerrada" 1; check "no permission: says so" '"empty":"Sin permiso"'; photo cerrada; probe menuDe folder >/dev/null; si "… without \"New folder\"" sh -c '! printf %s "$1" | grep -q "Nueva carpeta"' - "$(st)"; presses $ESC
 cd_ "$HOME/lectura" 1; check "a read-only one" '"can":false'; act mkdir; check "… cannot create, and says so" '"notice":"Aquí no se puede crear nada"'
 mkdir -p "$HOME/temporal/dentro"; cd_ "$HOME/temporal/dentro"; rm -r "$HOME/temporal"; check "the open folder disappears: goes to the remaining one" '"dir":"~"'
-cd_ "$F/vacia"; check "empty" '"empty":"CARPETA VACÍA"'; photo vacia
+cd_ "$F/vacia"; check "empty" '"empty":"Carpeta vacía"'; photo vacia
 # 3040 elementos
 cd_ "$F/muchos" 1.5; check "3040 elementos" '"n":3040,"ready":true'; a=$(probe redoMs); presses $CTRL+30; b=$(probe redoMs); echo "    laying them out: $a ms; with all selected: $b ms"; si "selecting all does not stall" [ "$b" -lt $((a * 3 + 40)) ]; si "fast" [ "$a" -lt 400 ]
 sel; probe lower 60000 >/dev/null; sleep .6; photo down; check "lower" '"y":[1-9][0-9][0-9][0-9]'; presses 107; check "End: the last one" '"sel":"archivo_2995.xyz"'

@@ -7,11 +7,11 @@ Item {
     id: root
     required property var win
 
-    Heading { id: head; text: "EN ESTA CARPETA" }
+    Heading { id: head; text: qsTr("In this folder").toUpperCase() }
     Text {
         anchors.right: parent.right; anchors.baseline: head.baseline
         visible: win.items.length > 0
-        text: win.items.length + (win.items.length === 1 ? " ARCHIVO" : " ARCHIVOS")
+        text: Format.plural(win.items.length, qsTr("file"), qsTr("files")).toUpperCase()
         color: Theme.creamA(0.5); font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1
     }
     Rectangle { id: line; y: head.height + 8; width: parent.width; height: 1; color: Theme.creamA(0.2) }
@@ -26,13 +26,13 @@ Item {
         id: field
         visible: win.items.length > 8
         y: line.y + 12; width: parent.width; height: visible ? 34 : 0
-        icon: "search"; hint: "Buscar en la carpeta"
+        icon: "search"; hint: qsTr("Search in this folder")
         onTextChanged: root.filter = text.trim()
         onAccepted: { if (root.shown.length) win.pick(root.shown[0].at); win.refocus(); }
         onCancelled: { text = ""; win.refocus(); }
     }
     ScrollBar { target: view; anchors.right: parent.right; anchors.rightMargin: -14; y: view.y; height: view.height }
-    Note { visible: !root.shown.length && root.filter !== ""; text: "NADA CON ESE NOMBRE" }
+    Note { visible: !root.shown.length && root.filter !== ""; text: qsTr("Nothing with that name").toUpperCase() }
     ListView {
         id: view
         y: line.y + 12 + (field.visible ? 42 : 0)

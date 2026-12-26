@@ -74,7 +74,7 @@ Column {
                     onAccepted: { const h = text.trim(); if (h && h !== home.pc.hostname) home.app.applyChange("machine", "rename", { hostname: h }, null, qsTr("Computer name updated")); hero.naming = false; home.app.refocus(); }
                 }
             }
-            Text { width: parent.width; elide: Text.ElideRight; text: ["NakarOS", home.pc.os && home.pc.os !== "NakarOS" ? home.pc.os.replace(/^NakarOS\s*/, "") : "", "KWin (Wayland)"].filter(x => x).join("   ·   "); color: Theme.cream; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 0.6 }
+            Text { width: parent.width; elide: Text.ElideRight; text: ["NakarOS", home.pc.os && home.pc.os !== "NakarOS" ? home.pc.os.replace(/^NakarOS\s*/, "") : "", "KWin (Wayland)"].filter(x => x).join("   ·   "); color: Theme.cream; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 0.6 } // untranslated
             Label { visible: !hero.small; width: parent.width; topPadding: 4; text: [home.pc.uptime ? qsTr("On for %1").arg(home.since(home.pc.uptime)).toUpperCase() : "", home.pc.model || ""].filter(x => x).join("   ·   ") }
         }
     }

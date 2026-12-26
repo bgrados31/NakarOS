@@ -1,6 +1,6 @@
 begin "$M" 1.5; mkdir -p "$HOME/Documentos"; R=$HOME/.local/share/recently-used.xbel
 sel "a b c.txt"; presses $ENTER; open "Enter: with its app" "probe |$M/a b c.txt"; si "… also in the system list" grep -q 'a%20b%20c.txt' "$R"
-sel "a b c.txt"; act openWith .6; check "\"Open with\"" '"menu":"Cambiar la de siempre…|[^"]*App otra'; photo open_with; presses $ESC
+sel "a b c.txt"; act openWith .6; check "\"Open with\"" '"menu":"Cambiar la predeterminada…|[^"]*App otra'; photo open_with; presses $ESC
 act "with:otra.desktop"; open "… that app" "otra |$M/a b c.txt"
 act chooseDefault .6; check "choose the default one" '"menu":"App [^"]*|App'; presses $ESC; act "default:otra.desktop" .8; si "… is saved" grep -q 'text/plain=otra.desktop' "$HOME/.config/mimeapps.list"
 : >"$L"; sel "#hash.txt"; presses $ENTER; open "… and from now on it opens with it" "otra |$M/#hash.txt"

@@ -188,7 +188,7 @@ AppWindow {
     function welcome(f) { social(["welcome", f.id], () => { say(qsTr("You and %1 are now friends").arg(f.name)); meet(); }); }
     function friendMenu(f) {
         const l = f.bond === "friend" ? [{ label: qsTr("Say hello"), icon: "chat", act: "play:greet" }, { label: qsTr("Send a hug"), icon: "heart", act: "play:heart" }, { label: qsTr("Celebrate together"), icon: "star", act: "play:party" },
-            { label: qsTr("Have their mascot do a trick"), icon: "play", act: "play:trick" }, { sep: true }, { label: f.auto ? qsTr("Ask me before updating") : qsTr("Update what they share on its own"), icon: "refresh", act: "auto" }, { sep: true }] : [];
+            { label: qsTr("Have their mascot do a trick"), icon: "play", act: "play:trick" }, { sep: true }, { label: f.auto ? qsTr("Ask me before updating") : qsTr("Automatically update what they share"), icon: "refresh", act: "auto" }, { sep: true }] : [];
         return l.concat([{ label: f.bond === "asks" ? qsTr("Don’t accept") : qsTr("Remove"), icon: "trash", act: "forget" }]);
     }
     function automatic(f) {
@@ -214,7 +214,7 @@ AppWindow {
         else if (a === "pin") ask.ask(qsTr("Your new PIN"), "", t => social(["pin"], () => say(qsTr("PIN changed")), { pin: t }), qsTr("Save"), false, true);
         else if (a === "words") run(nakar("desktop", "social", "words"), r => enter.show(r.words));
         else if (a === "leave") ask.confirm(qsTr("Sign out on this computer"), qsTr("What you got stays. Your friends will be here when you sign in again."), () => social(["leave"]), qsTr("Sign out"));
-        else if (a === "erase") ask.confirm(qsTr("Delete your account"), qsTr("Your username, your friends and everything you share are deleted from the cloud, for good. Not even your twelve words bring them back. What each one already got stays with them."), () => social(["erase"], () => say(qsTr("Your account no longer exists"))), qsTr("Delete"));
+        else if (a === "erase") ask.confirm(qsTr("Delete your account"), qsTr("Your username, your friends and everything you share are deleted from the cloud, for good. Not even your twelve words bring them back. What your friends already have stays with them."), () => social(["erase"], () => say(qsTr("Your account no longer exists"))), qsTr("Delete"));
         else if (a.startsWith("play:")) slow.add(nakar("desktop", "social", "play", friend.id, a.slice(5)), r => say(qsTr("Sent. %1’s mascot will do it").arg(r.name)));
         else if (a === "auto") automatic(friend); else if (a === "forget") forget(friend);
         else return false;

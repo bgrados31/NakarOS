@@ -448,7 +448,7 @@ Column {
                 onOpened: from => root.app.openPick(from, [
                     { label: qsTr("On click"), on: !root.come.behavior || root.come.behavior.focusPolicy === "click", fn: function() { root.app.applyChange("windows", "apply", { behavior: { focusPolicy: "click" } }, null, qsTr("Focus on click")); } },
                     { label: qsTr("On hover"), on: root.come.behavior && root.come.behavior.focusPolicy === "hover", fn: function() { root.app.applyChange("windows", "apply", { behavior: { focusPolicy: "hover" } }, null, qsTr("Focus follows mouse")); } },
-                    { label: qsTr("Strict under pointer"), on: root.come.behavior && root.come.behavior.focusPolicy === "strictHover", fn: function() { root.app.applyChange("windows", "apply", { behavior: { focusPolicy: "strictHover" } }, null, qsTr("Strict focus")); } }
+                    { label: qsTr("Only the window under the pointer"), on: root.come.behavior && root.come.behavior.focusPolicy === "strictHover", fn: function() { root.app.applyChange("windows", "apply", { behavior: { focusPolicy: "strictHover" } }, null, qsTr("Strict focus")); } }
                 ])
             }
             PickRow {

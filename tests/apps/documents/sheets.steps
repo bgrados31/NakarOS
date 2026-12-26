@@ -7,4 +7,4 @@ act sheet:1 .5; check "another sheet" '"sheet":"1~A1~Notas'; act home; doc "Gast
 ver 'win.find("luz")' >/dev/null; check "busca" '"hits":[1-9]'; check "and goes to it" '"sheet":"0~A4~Luz'; photo searches; key $ENTER; check "the next one" '"sheet":"0~A12~Luz'
 key $ESC; act zoomIn; act zoomIn; [ "$(ver 'win.table.mag')" = 1.2 ] && ok "larger" || ko "larger" "$(ver 'win.table.mag')"
 doc "Lecturas.csv" .3; key $CTRL+$END; check "twenty thousand rows, at the end" '"sheet":"0~D20001~\(Bahía\|Puerto\|Playa\)'; photo long
-act all .8; check "all selected, with their count" '"sheet":"0~A1:D20001~[^"]*80\.\?004 datos'
+act all .8; check "all selected, with their count" '"sheet":"0~A1:D20001~[^"]*80\.\?004 valores'

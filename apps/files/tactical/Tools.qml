@@ -29,33 +29,33 @@ Row {
             Text { id: number; anchors.centerIn: parent; text: tools.app.sel.count; color: Theme.angular ? Theme.nav : Theme.redText; font.family: Theme.cond; font.weight: Font.Bold; font.pixelSize: 14 }
         }
         MouseArea { id: countMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tools.app.sel.clear() }
-        Tip { shown: countMouse.containsMouse; text: Format.plural(tools.app.sel.count, "elegido", "elegidos") + "  ·  clic para soltar" }
+        Tip { shown: countMouse.containsMouse; text: Format.plural(tools.app.sel.count, qsTr("%1 selected  ·  click to clear"), qsTr("%1 selected  ·  click to clear", "plural")) }
     }
-    Tool { visible: tools.chosen && !tools.trash; icon: "copy"; tip: "Copiar  ·  Ctrl+C"; act: "copy" }
-    Tool { visible: tools.chosen && !tools.trash; icon: "cut"; tip: "Cortar  ·  Ctrl+X"; act: "cut" }
-    Tool { visible: tools.chosen && !tools.trash; icon: "rename"; tip: "Cambiar el nombre  ·  F2"; act: "rename" }
-    Tool { visible: tools.chosen && !tools.trash; icon: "trash"; danger: true; tip: "A la papelera  ·  Supr"; act: "trash" }
-    Tool { visible: tools.chosen && tools.trash; icon: "restore"; label: "RESTAURAR"; act: "restore" }
-    Tool { visible: tools.chosen && tools.trash; icon: "close"; danger: true; tip: "Borrar para siempre  ·  Supr"; act: "deltrash" }
+    Tool { visible: tools.chosen && !tools.trash; icon: "copy"; tip: qsTr("Copy  ·  Ctrl+C"); act: "copy" }
+    Tool { visible: tools.chosen && !tools.trash; icon: "cut"; tip: qsTr("Cut  ·  Ctrl+X"); act: "cut" }
+    Tool { visible: tools.chosen && !tools.trash; icon: "rename"; tip: qsTr("Rename  ·  F2"); act: "rename" }
+    Tool { visible: tools.chosen && !tools.trash; icon: "trash"; danger: true; tip: qsTr("Move to Trash  ·  Del"); act: "trash" }
+    Tool { visible: tools.chosen && tools.trash; icon: "restore"; label: qsTr("Restore").toUpperCase(); act: "restore" }
+    Tool { visible: tools.chosen && tools.trash; icon: "close"; danger: true; tip: qsTr("Delete permanently  ·  Del"); act: "deltrash" }
     Rule { visible: tools.chosen }
 
     Tool { visible: tools.app.canPaste && !tools.folded; icon: "paste"; accent: true; act: "paste"
-           tip: (tools.app.clip.mode === "cut" ? "Mover aquí " : "Pegar aquí ") + tools.app.clip.paths.length + "  ·  Ctrl+V" }
-    Tool { visible: tools.app.undo.verb !== "" && !tools.folded; icon: "undo"; act: "undo"; tip: "Deshacer " + tools.app.undo.verb + "  ·  Ctrl+Z" }
+           tip: (tools.app.clip.mode === "cut" ? qsTr("Move here (%1)  ·  Ctrl+V") : qsTr("Paste here (%1)  ·  Ctrl+V")).arg(tools.app.clip.paths.length) }
+    Tool { visible: tools.app.undo.verb !== "" && !tools.folded; icon: "undo"; act: "undo"; tip: qsTr("Undo %1  ·  Ctrl+Z").arg(tools.app.undo.verb) }
     Rule { visible: tools.plain && (tools.app.canPaste || tools.app.undo.verb !== "") }
 
-    Tool { visible: tools.plain && tools.trash && tools.app.listing.total > 0; icon: "trash"; label: "VACIAR"; danger: true; act: "empty" }
+    Tool { visible: tools.plain && tools.trash && tools.app.listing.total > 0; icon: "trash"; label: qsTr("Empty").toUpperCase(); danger: true; act: "empty" }
     BarButton {
         visible: tools.plain && tools.app.writable
         anchors.verticalCenter: parent.verticalCenter
-        icon: "plus"; drop: true; label: tools.words ? "NUEVO" : ""; tip: tools.words ? "" : "Nuevo"
+        icon: "plus"; drop: true; label: tools.words ? qsTr("New").toUpperCase() : ""; tip: tools.words ? "" : qsTr("New")
         onActivated: from => tools.drop(from, Menus.create(tools.app))
     }
     Choice {
         boxed: true
         visible: tools.plain
         anchors.verticalCenter: parent.verticalCenter
-        options: [{ id: "cards", icon: "grid", tip: "Tarjetas  ·  Ctrl+Mayús+L" }, { id: "list", icon: "list", tip: "Lista  ·  Ctrl+Mayús+L" }]
+        options: [{ id: "cards", icon: "grid", tip: qsTr("Card view  ·  Ctrl+Shift+L") }, { id: "list", icon: "list", tip: qsTr("List view  ·  Ctrl+Shift+L") }]
         current: tools.app.listView ? "list" : "cards"
         onPicked: id => tools.app.actions.act("view:" + id)
     }
@@ -63,15 +63,15 @@ Row {
         id: sort
         visible: tools.plain
         anchors.verticalCenter: parent.verticalCenter
-        icon: "sort"; drop: true; label: tools.words ? "ORDENAR" : ""; tip: "Orden: " + Menus.sortLabel(tools.app.sort)
+        icon: "sort"; drop: true; label: tools.words ? qsTr("Sort").toUpperCase() : ""; tip: qsTr("Sort: %1").arg(Menus.sortLabel(tools.app.sort))
         onActivated: from => tools.drop(from, tools.app.sortMenu())
     }
-    Tool { visible: tools.plain && !tools.app.inVirtual && !tools.trash; icon: "eye"; on: tools.app.showHidden; act: "hidden"; tip: (tools.app.showHidden ? "Esconder" : "Ver") + " los ocultos  ·  Ctrl+H" }
-    Tool { visible: tools.plain && !tools.trash; icon: "refresh"; act: "refresh"; tip: "Actualizar  ·  F5" }
+    Tool { visible: tools.plain && !tools.app.inVirtual && !tools.trash; icon: "eye"; on: tools.app.showHidden; act: "hidden"; tip: tools.app.showHidden ? qsTr("Hide hidden files  ·  Ctrl+H") : qsTr("Show hidden files  ·  Ctrl+H") }
+    Tool { visible: tools.plain && !tools.trash; icon: "refresh"; act: "refresh"; tip: qsTr("Refresh  ·  F5") }
     BarButton {
         id: more
         anchors.verticalCenter: parent.verticalCenter
-        icon: "more"; tip: "Más"
+        icon: "more"; tip: qsTr("More")
         onActivated: from => tools.drop(from, tools.folded ? Menus.all(tools.app) : tools.chosen ? tools.app.itemMenu() : Menus.more(tools.app))
     }
 }

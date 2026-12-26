@@ -18,7 +18,7 @@ Rectangle {
     property var kids: ({})        // path -> subfolders, loaded on expand
     property var open: ({})
     property var asking: ({})
-    readonly property var roots: [{ name: "Inicio", path: app.homeDir, kids: true }, { name: "Equipo", path: "/", kids: true }]
+    readonly property var roots: [{ name: qsTr("Home"), path: app.homeDir, kids: true }, { name: qsTr("Computer"), path: "/", kids: true }]
         .concat(app.drives.list.filter(d => d.mounted && d.eject).map(d => ({ name: d.label, path: d.path, icon: d.icon, kids: true })))
     function load(path) {
         if (asking[path]) return;
@@ -111,25 +111,25 @@ Rectangle {
             id: col
             width: flick.width
             Section {
-                key: "quick"; title: "ACCESO RÁPIDO"
-                NavRow { app: nav.app; label: "Recientes"; path: nav.places.recent; icon: "clock" }
-                NavRow { app: nav.app; label: "Destacados"; path: nav.places.starred; icon: "starLine" }
+                key: "quick"; title: qsTr("Quick access").toUpperCase()
+                NavRow { app: nav.app; label: qsTr("Recent"); path: nav.places.recent; icon: "clock" }
+                NavRow { app: nav.app; label: qsTr("Starred"); path: nav.places.starred; icon: "starLine" }
                 Repeater { model: nav.places.list; NavRow { required property var modelData; app: nav.app; label: modelData.label; path: modelData.path; icon: modelData.icon } }
             }
             Section {
                 id: favs
-                key: "fav"; title: "FAVORITOS"
+                key: "fav"; title: qsTr("Bookmarks").toUpperCase()
                 // dropping a folder onto the header adds it to favorites
                 DropArea { parent: favs.head; anchors.fill: parent; onEntered: d => d.accepted = d.hasUrls && d.urls.length === 1; onDropped: ev => { nav.app.actions.act("fav:" + Format.fromUrl(ev.urls[0])); ev.accept(Qt.LinkAction); } }
                 Repeater { model: nav.places.favorites; NavRow { required property var modelData; app: nav.app; label: modelData.label; path: modelData.path; icon: "star" } }
                 Text {
                     visible: !nav.places.favorites.length
                     x: 22; width: col.width - 36; bottomPadding: 6; wrapMode: Text.Wrap
-                    text: "Arrastra una carpeta aquí, o pulsa Ctrl+B dentro de ella."; color: Theme.creamA(0.45); font.family: Theme.ui; font.pixelSize: 12
+                    text: qsTr("Drag a folder here, or press Ctrl+B inside it."); color: Theme.creamA(0.45); font.family: Theme.ui; font.pixelSize: 12
                 }
             }
             Section {
-                key: "drives"; title: "DISCOS"; visible: !nav.railed
+                key: "drives"; title: qsTr("Drives").toUpperCase(); visible: !nav.railed
                 Repeater {
                     model: nav.app.drives.list
                     NavRow {
@@ -139,16 +139,16 @@ Rectangle {
                         app: nav.app; label: modelData.label; icon: modelData.icon
                         path: modelData.mounted ? modelData.path : ""
                         used: modelData.mounted ? modelData.used : -1
-                        note: busy ? "…" : modelData.mounted ? Format.human(modelData.free) + " libres" : "Abrir"
+                        note: busy ? "…" : modelData.mounted ? qsTr("%1 free").arg(Format.human(modelData.free)) : qsTr("Open")
                         menu: () => Menus.drive(modelData)
                         opacity: modelData.mounted || hot ? 1 : 0.6
                         onClicked: if (!modelData.mounted) nav.app.drives.mount(modelData.dev)
-                        BarButton { visible: drive.modelData.eject && drive.modelData.mounted; implicitWidth: 24; implicitHeight: 24; icon: "eject"; tip: "Expulsar"; onActivated: nav.app.actions.act("eject:" + drive.modelData.dev) }
+                        BarButton { visible: drive.modelData.eject && drive.modelData.mounted; implicitWidth: 24; implicitHeight: 24; icon: "eject"; tip: qsTr("Eject"); onActivated: nav.app.actions.act("eject:" + drive.modelData.dev) }
                     }
                 }
             }
             Section {
-                key: "tree"; title: "CARPETAS"
+                key: "tree"; title: qsTr("Folders").toUpperCase()
                 Repeater {
                     id: tree
                     model: nav.nodes.length
@@ -168,8 +168,8 @@ Rectangle {
         id: foot
         anchors.bottom: parent.bottom; anchors.bottomMargin: 4; width: parent.width
         Rectangle { width: parent.width; height: 1; color: Theme.creamA(0.08) }
-        NavRow { app: nav.app; label: "Qué ocupa el disco"; icon: "drive"; onClicked: nav.app.actions.act("space") }
-        NavRow { app: nav.app; label: "Papelera"; path: nav.app.trashDir; icon: "trash" }
+        NavRow { app: nav.app; label: qsTr("Disk usage"); icon: "drive"; onClicked: nav.app.actions.act("space") }
+        NavRow { app: nav.app; label: qsTr("Trash"); path: nav.app.trashDir; icon: "trash" }
     }
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.creamA(0.07) }
     MouseArea {

@@ -8,7 +8,7 @@ ipc mascot quiet; ipc mascot home; sleep 5; photo reading; ipc mascot ask "cuán
 ipc mascot hurry; check "when done, notifies and suggests a break" '"buttons":\["rest","other","end"\]' est; check "with what arrived meanwhile" 'llegó un aviso' est; sleep 1; photo finishes
 ipc mascot press rest; check "descansa" '"resting":true' est; check "and notifications return" '"quiet":false' ipc notices status
 ipc mascot hurry; check "and when the break ends, another round" '"buttons":\["other","end"\]' est; ipc mascot press end; sleep 1
-ipc mascot ask "recuerda que la contraseña del wifi es 4821"; check "does not store passwords" 'no las guardo' est
+ipc mascot ask "recuerda que la contraseña del wifi es 4821"; check "does not store passwords" 'No guardo contraseñas' est
 ipc mascot ask "recuerda que la llave del trastero está en el cajón azul"; check "notes down what it is told" 'Me lo guardo' est; check "for real" 'cajón azul' nakar memories list
 ipc mascot ask "dónde está la llave del trastero"; check "and tells it when asked" 'cajón azul' est; sleep .5; photo remembers
 ipc mascot ask "olvida lo de la llave"; check "asks before forgetting" '"buttons":\["yes"' est; ipc mascot press yes; no "and forgets it" 'cajón' nakar memories list

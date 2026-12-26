@@ -29,7 +29,7 @@ AppWindow {
         id: talk
         command: win.nakar("store", "listen")
         onTold: ev => win.handleEvent(ev)
-        onBroke: win.say(qsTr("The Store service will restart on the next action"), true)
+        onBroke: win.say(qsTr("The Store will restart the next time you use it"), true)
     }
 
     // ── estado global ───────────────────────────────────────────────────────

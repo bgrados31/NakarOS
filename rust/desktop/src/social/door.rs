@@ -23,7 +23,7 @@ fn valid_user(u: &str) -> Result<String> {
             && u.starts_with(|c: char| c.is_ascii_lowercase())
             && u.bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'),
-        t("The username goes with 3 to 20 letters, numbers or _, and starts with a letter")
+        t("The username needs 3 to 20 letters, numbers or _, and must start with a letter")
     );
     Ok(u)
 }

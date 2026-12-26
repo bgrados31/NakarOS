@@ -54,18 +54,18 @@ Item {
     Header {
         visible: !face.bare
         width: parent.width
-        win: face.app; title: "DOCUMENTOS"; back: !face.home; canFull: true
+        win: face.app; title: qsTr("Documents").toUpperCase(); back: !face.home; canFull: true
         trail: face.flat ? face.trail : ""
         onBackClicked: face.app.actions.act("home"); onFullClicked: face.app.actions.act("full"); onCloseClicked: face.app.quit()
     }
-    readonly property string trail: (home ? "Recientes" : app.fresh ? "Texto nuevo" : Format.baseName(Format.dirName(doc.file)) + "   /   " + sortName).toUpperCase()
+    readonly property string trail: (home ? qsTr("Recent") : app.fresh ? qsTr("New text") : Format.baseName(Format.dirName(doc.file)) + "   /   " + sortName).toUpperCase()
     Row {      // where you are, under the plate
         visible: !face.bare && !face.flat
         x: face.width < 480 ? face.margin : 56; y: 56; spacing: 10
         VIcon { anchors.verticalCenter: parent.verticalCenter; name: "tri"; size: 15; color: Theme.creamA(0.6) }
         Text { width: Math.min(implicitWidth, face.width - parent.x - 20 - face.margin); elide: Text.ElideRight; text: face.trail; color: Theme.creamA(0.85); font.family: Theme.ui; font.pixelSize: 14; font.weight: Font.Medium; font.letterSpacing: 0.5 }
     }
-    readonly property string sortName: ({ pdf: "Documento PDF", word: "Documento de Word", slides: "Presentación", sheet: "Hoja de cálculo", text: "Texto" })[doc.sort] || "Documento"
+    readonly property string sortName: ({ pdf: qsTr("PDF document"), word: qsTr("Word document"), slides: qsTr("Presentation"), sheet: qsTr("Spreadsheet"), text: qsTr("Text") })[doc.sort] || qsTr("Document")
 
     // ── document header, like the player row ──
     Item {
@@ -86,15 +86,15 @@ Item {
         }
         Column {
             x: 60; anchors.verticalCenter: badge.verticalCenter; width: parent.width - x; spacing: 1
-            Text { id: called; width: Math.min(implicitWidth, parent.width - 30); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: face.home ? "Tus documentos" : face.app.fresh ? "Texto nuevo" : face.doc.name;
+            Text { id: called; width: Math.min(implicitWidth, parent.width - 30); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: face.home ? qsTr("Your documents") : face.app.fresh ? qsTr("New text") : face.doc.name;
                 VIcon { visible: !face.home && !face.app.fresh; anchors.left: parent.right; anchors.leftMargin: 9; anchors.verticalCenter: parent.verticalCenter; name: "copy"; size: 15; opacity: dup.containsMouse ? 1 : 0.75
                     MouseArea { id: dup; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: face.app.actions.act("copyFile") }
-                    Tip { shown: dup.containsMouse; text: "Copiar el archivo" } }
+                    Tip { shown: dup.containsMouse; text: qsTr("Copy the file") } }
                 color: Theme.white; font.family: Theme.ui; font.pixelSize: 17; font.weight: Font.DemiBold }
             Text {
                 width: parent.width; elide: Text.ElideRight; color: face.app.dirty ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.Medium
-                text: face.home ? face.app.listing.all.length + " archivos en Descargas, Documentos y Escritorio" : face.app.dirty ? "Sin guardar  ·  Ctrl+S" : face.doc.saving ? "Guardando…" : face.doc.loading ? (face.doc.converting ? "Preparándolo con LibreOffice…" : "Abriendo…") : !face.doc.info ? ""
-                    : [face.app.paged ? Format.plural(face.doc.pages, "página", "páginas") : face.app.sheeted ? Format.plural(table.sheets.length, "hoja", "hojas") : "", face.doc.info.size ? Format.human(face.doc.info.size) : "", face.doc.info.modified ? face.since(face.doc.info.modified).toLowerCase() : ""].filter(x => x).join("  ·  ")
+                text: face.home ? qsTr("%1 in Downloads, Documents and Desktop").arg(Format.plural(face.app.listing.all.length, qsTr("file"), qsTr("files"))) : face.app.dirty ? qsTr("Unsaved  ·  Ctrl+S") : face.doc.saving ? qsTr("Saving…") : face.doc.loading ? (face.doc.converting ? qsTr("Preparing it with LibreOffice…") : qsTr("Opening…")) : !face.doc.info ? ""
+                    : [face.app.paged ? Format.plural(face.doc.pages, qsTr("page"), qsTr("pages")) : face.app.sheeted ? Format.plural(table.sheets.length, qsTr("sheet"), qsTr("sheets")) : "", face.doc.info.size ? Format.human(face.doc.info.size) : "", face.doc.info.modified ? face.since(face.doc.info.modified).toLowerCase() : ""].filter(x => x).join("  ·  ")
             }
         }
     }
@@ -148,8 +148,8 @@ Item {
         Rectangle { y: 32; width: parent.width; height: parent.height - 32; color: Theme.panel; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.05) }
         Head {
             width: parent.width
-            label: face.home ? "CARPETAS" : "HOJAS"
-            tabs: face.app.paged ? [["pages", "PÁGINAS"], ["index", "ÍNDICE"], ["notes", "NOTAS"]].filter(t => t[0] !== "index" || face.doc.outline.length) : []
+            label: (face.home ? qsTr("Folders") : qsTr("Sheets")).toUpperCase()
+            tabs: face.app.paged ? [["pages", qsTr("Pages").toUpperCase()], ["index", qsTr("Outline").toUpperCase()], ["notes", qsTr("Notes").toUpperCase()]].filter(t => t[0] !== "index" || face.doc.outline.length) : []
             tab: face.app.side; extra: face.app.paged && face.sideW >= 270 ? (paper.page + 1) + " / " + face.doc.pages : ""
             onPicked: id => face.app.prefs.set("side", id)
         }
@@ -172,7 +172,7 @@ Item {
                 Column {
                     x: 18; width: parent.width - 30; anchors.verticalCenter: parent.verticalCenter
                     Title { width: parent.width; elide: Text.ElideRight; text: tab.modelData.name.toUpperCase(); size: 25; color: tab.on ? Theme.teal : Theme.cream }
-                    Text { text: tab.found ? Format.plural(tab.found, "COINCIDENCIA", "COINCIDENCIAS") : tab.modelData.rows + " FILAS  ·  " + tab.modelData.cols + " COLUMNAS"; color: tab.found ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
+                    Text { text: (tab.found ? Format.plural(tab.found, qsTr("match"), qsTr("matches")) : Format.plural(tab.modelData.rows, qsTr("row"), qsTr("rows")) + "  ·  " + Format.plural(tab.modelData.cols, qsTr("column"), qsTr("columns"))).toUpperCase(); color: tab.found ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
                 }
                 MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: table.show(tab.index) }
             }
@@ -184,8 +184,8 @@ Item {
         id: midHead
         visible: !face.bare && !face.flat; z: 2
         x: face.cx; y: face.topY; width: face.cw
-        label: face.home ? "RECIENTES" : face.app.arranging ? "ORGANIZAR PÁGINAS" : face.app.sheeted ? "HOJA DE CÁLCULO" : face.app.texted ? "TEXTO" : "DOCUMENTO"
-        extra: face.home ? Format.plural(face.app.listing.total, "ARCHIVO", "ARCHIVOS") : face.app.arranging ? (board.sel.length ? Format.plural(board.sel.length, "ELEGIDA", "ELEGIDAS") : "ARRASTRA PARA ORDENAR") : face.app.texted ? Format.plural(writer.words, "PALABRA", "PALABRAS") + "  ·  LÍNEA " + writer.row : ""
+        label: (face.home ? qsTr("Recent") : face.app.arranging ? qsTr("Organize pages") : face.app.sheeted ? qsTr("Spreadsheet") : face.app.texted ? qsTr("Text") : qsTr("Document")).toUpperCase()
+        extra: (face.home ? Format.plural(face.app.listing.total, qsTr("file"), qsTr("files")) : face.app.arranging ? (board.sel.length ? Format.plural(board.sel.length, qsTr("page selected"), qsTr("pages selected")) : qsTr("Drag pages to reorder them")) : face.app.texted ? Format.plural(writer.words, qsTr("word"), qsTr("words")) + "  ·  " + qsTr("Line %1").arg(writer.row) : "").toUpperCase()
     }
     readonly property real wellY: topY + (midHead.visible ? 34 : 0)
     Rectangle {
@@ -211,21 +211,21 @@ Item {
             Row {
                 visible: face.home
                 x: 6; height: parent.height; spacing: 6
-                Find { id: homeFind; visible: face.seek || text !== ""; width: kinds.width; hint: "Buscar un documento"; onTextChanged: face.app.query = text; onAccepted: face.app.refocus(true); onCancelled: { text = ""; face.seek = false; face.app.refocus(); } input.Keys.onDownPressed: face.app.refocus(true) }
+                Find { id: homeFind; visible: face.seek || text !== ""; width: kinds.width; hint: qsTr("Search documents"); onTextChanged: face.app.query = text; onAccepted: face.app.refocus(true); onCancelled: { text = ""; face.seek = false; face.app.refocus(); } input.Keys.onDownPressed: face.app.refocus(true) }
                 DropBox {
                     id: kinds
                     visible: !homeFind.visible
                     width: Math.max(110, Math.min(300, strip.width * 0.4)); anchors.verticalCenter: parent.verticalCenter
-                    text: face.app.tab === "all" ? "TODOS LOS TIPOS" : Menus.tabs().find(t => t.id === face.app.tab).label.toUpperCase();
+                    text: face.app.tab === "all" ? qsTr("All types").toUpperCase() : Menus.tabs().find(t => t.id === face.app.tab).label.toUpperCase();
                     onActivated: from => face.app.menu.openFrom(from, Menus.tabs().map(t => ({ label: t.label, act: "tab:" + t.id, on: t.id === face.app.tab, key: String(t.id === "all" ? face.app.listing.all.length : t.id === "star" ? "" : face.app.listing.counts[t.id] || 0) })))
                 }
-                BarButton { visible: strip.width >= 230; anchors.verticalCenter: parent.verticalCenter; icon: homeFind.visible ? "close" : "search"; tip: homeFind.visible ? "Dejar de buscar  ·  Esc" : "Buscar  ·  Ctrl+F"; onActivated: { if (homeFind.visible) { homeFind.text = ""; face.seek = false; face.app.refocus(); } else face.focusSearch(""); } }
-                BarButton { visible: strip.width >= 190; anchors.verticalCenter: parent.verticalCenter; icon: "plus"; tip: "Abrir, escribir o unir"; onActivated: from => face.app.menu.openFrom(from, Menus.create(face.app)) }
+                BarButton { visible: strip.width >= 230; anchors.verticalCenter: parent.verticalCenter; icon: homeFind.visible ? "close" : "search"; tip: homeFind.visible ? qsTr("Stop searching  ·  Esc") : qsTr("Search  ·  Ctrl+F"); onActivated: { if (homeFind.visible) { homeFind.text = ""; face.seek = false; face.app.refocus(); } else face.focusSearch(""); } }
+                BarButton { visible: strip.width >= 190; anchors.verticalCenter: parent.verticalCenter; icon: "plus"; tip: qsTr("Open, write, or merge"); onActivated: from => face.app.menu.openFrom(from, Menus.create(face.app)) }
             }
             DiamondSwitch {
                 visible: face.home && strip.width >= kinds.width + 170
                 anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                text: strip.width >= kinds.width + 300 ? "SOLO ABIERTOS HOY" : ""; tip: text ? "" : "Solo los abiertos hoy"; on: face.app.listing.today; onToggled: face.app.listing.today = !on
+                text: strip.width >= kinds.width + 300 ? qsTr("Opened today only").toUpperCase() : ""; tip: text ? "" : qsTr("Opened today only"); on: face.app.listing.today; onToggled: face.app.listing.today = !on
             }
             // documento
             Row {
@@ -233,16 +233,16 @@ Item {
                 x: 6; height: parent.height; spacing: 6
                 Find {
                     id: docFind
-                    width: Math.max(100, Math.min(260, strip.width * 0.3, strip.width - ends.width - (text ? 120 : 24))); hint: width < 240 ? "BUSCAR" : "BUSCAR EN EL DOCUMENTO"
+                    width: Math.max(100, Math.min(260, strip.width * 0.3, strip.width - ends.width - (text ? 120 : 24))); hint: (width < 240 ? qsTr("Search") : qsTr("Find in document")).toUpperCase()
                     onTextChanged: wait.restart()
                     onAccepted: { wait.stop(); if (text !== face.now) face.app.find(text); else face.app.nextHit(1); }
                     onCancelled: { text = ""; wait.stop(); face.app.find(""); face.app.refocus(); }
                     Timer { id: wait; interval: 220; onTriggered: if (docFind.text !== face.now) face.app.find(docFind.text) }
                     Connections { target: face.app; function onModeChanged() { docFind.text = ""; wait.stop(); } }
                 }
-                Text { visible: docFind.text !== ""; anchors.verticalCenter: parent.verticalCenter; text: face.found.n ? (face.found.i + 1) + " / " + face.found.n : face.doc.searching ? "…" : "NADA"; color: face.found.n ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Bold }
-                BarButton { visible: face.found.n > 1 && strip.roomy; anchors.verticalCenter: parent.verticalCenter; icon: "up"; tip: "Anterior  ·  Mayús+F3"; onActivated: face.app.nextHit(-1) }
-                BarButton { visible: face.found.n > 1 && strip.roomy; anchors.verticalCenter: parent.verticalCenter; icon: "chev"; tip: "Siguiente  ·  F3"; onActivated: face.app.nextHit(1) }
+                Text { visible: docFind.text !== ""; anchors.verticalCenter: parent.verticalCenter; text: face.found.n ? (face.found.i + 1) + " / " + face.found.n : face.doc.searching ? "…" : qsTr("Nothing").toUpperCase(); color: face.found.n ? Theme.teal : Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Bold }
+                BarButton { visible: face.found.n > 1 && strip.roomy; anchors.verticalCenter: parent.verticalCenter; icon: "up"; tip: qsTr("Previous  ·  Shift+F3"); onActivated: face.app.nextHit(-1) }
+                BarButton { visible: face.found.n > 1 && strip.roomy; anchors.verticalCenter: parent.verticalCenter; icon: "chev"; tip: qsTr("Next  ·  F3"); onActivated: face.app.nextHit(1) }
             }
             // anotar
             Row {
@@ -251,7 +251,7 @@ Item {
                 x: 8; height: parent.height; spacing: strip.roomy ? 3 : 0
                 readonly property var tool: face.app.tool
                 Repeater { model: Menus.tools; BarButton { required property var modelData; required property int index; visible: strip.roomy || (index < 4 || index > 6) && (strip.width >= 330 || index !== 1 && index !== 2); anchors.verticalCenter: parent.verticalCenter; icon: modelData.icon; on: inks.tool.name === modelData.id; tip: inks.tool.labels[modelData.id] + "  ·  " + (index + 1); onActivated: face.app.actions.act("tool:" + modelData.id) } }
-                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "shapes"; drop: true; on: ["rect", "ellipse", "line", "arrow", "image"].indexOf(inks.tool.name) >= 0; tip: "Formas e imágenes"; onActivated: from => face.app.menu.openFrom(from, Menus.shapes(face.app)) }
+                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "shapes"; drop: true; on: ["rect", "ellipse", "line", "arrow", "image"].indexOf(inks.tool.name) >= 0; tip: qsTr("Shapes and images"); onActivated: from => face.app.menu.openFrom(from, Menus.shapes(face.app)) }
                 Repeater {
                     model: inks.tool.colored && strip.width - ends.width >= 645 ? inks.tool.colors : []
                     Item {
@@ -263,20 +263,20 @@ Item {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: face.app.actions.act("color:" + drop_.modelData) }
                     }
                 }
-                BarButton { visible: inks.tool.thick || inks.tool.name === "text"; anchors.verticalCenter: parent.verticalCenter; drop: true; label: inks.tool.name === "text" ? String(inks.tool.size) : inks.tool.width + " PT"; onActivated: from => face.app.menu.openFrom(from, inks.tool.name === "text" ? Menus.letters(face.app) : Menus.widths(face.app)) }
-                BarButton { visible: inks.tool.name === "sign"; anchors.verticalCenter: parent.verticalCenter; icon: strip.width >= 820 ? "" : "plus"; label: strip.width >= 820 ? "OTRA FIRMA" : ""; tip: "Otra firma"; onActivated: face.app.actions.act("newSign") }
+                BarButton { visible: inks.tool.thick || inks.tool.name === "text"; anchors.verticalCenter: parent.verticalCenter; drop: true; label: inks.tool.name === "text" ? String(inks.tool.size) : qsTr("%1 pt").arg(inks.tool.width).toUpperCase(); onActivated: from => face.app.menu.openFrom(from, inks.tool.name === "text" ? Menus.letters(face.app) : Menus.widths(face.app)) }
+                BarButton { visible: inks.tool.name === "sign"; anchors.verticalCenter: parent.verticalCenter; icon: strip.width >= 820 ? "" : "plus"; label: strip.width >= 820 ? qsTr("New signature").toUpperCase() : ""; tip: qsTr("New signature"); onActivated: face.app.actions.act("newSign") }
             }
             // ordenar
             Row {
                 visible: face.app.arranging
                 x: 8; height: parent.height; spacing: 3
                 component Turn: BarButton { property string act: ""; property string name: ""; label: strip.width >= 820 ? name : ""; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; onActivated: face.app.actions.act(act) }
-                Turn { visible: strip.width >= 330; enabled: board.sel.length > 0; icon: "undo"; act: "pTurn:-90"; tip: "Girar a la izquierda  ·  Mayús+R" }
-                Turn { enabled: board.sel.length > 0; icon: "redo"; act: "pTurn:90"; tip: "Girar a la derecha  ·  R" }
-                Turn { enabled: board.sel.length > 0; icon: "copy"; name: "DUPLICAR"; act: "pDouble"; tip: "Duplicar  ·  D" }
-                Turn { enabled: board.sel.length > 0; icon: "share"; name: "SACAR A OTRO PDF"; act: "pExtract"; tip: "Sacar a otro PDF  ·  E" }
-                Turn { icon: "filePlus"; name: "AÑADIR"; act: "pInsert"; tip: "Añadir páginas  ·  U" }
-                Turn { enabled: board.sel.length > 0; icon: "trash"; danger: true; name: "QUITAR"; act: "pDelete"; tip: "Quitar  ·  Supr" }
+                Turn { visible: strip.width >= 330; enabled: board.sel.length > 0; icon: "undo"; act: "pTurn:-90"; tip: qsTr("Rotate left  ·  Shift+R") }
+                Turn { enabled: board.sel.length > 0; icon: "redo"; act: "pTurn:90"; tip: qsTr("Rotate right  ·  R") }
+                Turn { enabled: board.sel.length > 0; icon: "copy"; name: qsTr("Duplicate").toUpperCase(); act: "pDouble"; tip: qsTr("Duplicate  ·  D") }
+                Turn { enabled: board.sel.length > 0; icon: "share"; name: qsTr("Extract to new PDF").toUpperCase(); act: "pExtract"; tip: qsTr("Extract to new PDF  ·  E") }
+                Turn { icon: "filePlus"; name: qsTr("Add").toUpperCase(); act: "pInsert"; tip: qsTr("Add pages  ·  U") }
+                Turn { enabled: board.sel.length > 0; icon: "trash"; danger: true; name: qsTr("Remove").toUpperCase(); act: "pDelete"; tip: qsTr("Remove  ·  Del") }
             }
             Row {
                 id: ends
@@ -284,25 +284,25 @@ Item {
                 anchors.right: parent.right; anchors.rightMargin: 8; height: parent.height; spacing: 2
                 component Do: BarButton { property string act: ""; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; onActivated: face.app.actions.act(act) }
                 readonly property bool plain: !face.app.arranging && !face.app.marking
-                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "−"; onClicked: face.app.actions.act("zoomOut"); Tip { shown: parent.hovered; text: "Más pequeño" } }
-                BarButton { visible: parent.plain && strip.width >= 420; anchors.verticalCenter: parent.verticalCenter; label: (face.app.paged ? paper.percent : face.app.sheeted ? Math.round(table.mag * 100) : Math.round(writer.letter / 15 * 100)) + " %"; tip: face.app.paged ? "Cómo se ve" : ""; onActivated: from => { if (face.app.paged) face.app.menu.openFrom(from, Menus.looks(face.app), true); else face.app.actions.act("zoom:100"); } }
-                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "+"; onClicked: face.app.actions.act("zoomIn"); Tip { shown: parent.hovered; text: "Más grande" } }
+                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "−"; onClicked: face.app.actions.act("zoomOut"); Tip { shown: parent.hovered; text: qsTr("Zoom out") } }
+                BarButton { visible: parent.plain && strip.width >= 420; anchors.verticalCenter: parent.verticalCenter; label: qsTr("%1%").arg(face.app.paged ? paper.percent : face.app.sheeted ? Math.round(table.mag * 100) : Math.round(writer.letter / 15 * 100)); tip: face.app.paged ? qsTr("View options") : ""; onActivated: from => { if (face.app.paged) face.app.menu.openFrom(from, Menus.looks(face.app), true); else face.app.actions.act("zoom:100"); } }
+                Diamond { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; size: 26; glyph: "+"; onClicked: face.app.actions.act("zoomIn"); Tip { shown: parent.hovered; text: qsTr("Zoom in") } }
                 Item { visible: fit.visible; width: 6; height: 1 }
                 DiamondSwitch {
                     id: fit
                     visible: parent.plain && face.app.paged && strip.width >= 560; anchors.verticalCenter: parent.verticalCenter; lights: false
-                    on: paper.fit === "page"; text: strip.width < 660 || docFind.text !== "" ? "" : on ? "PÁGINA COMPLETA" : paper.fit === "width" ? "AJUSTAR AL ANCHO" : "AJUSTAR"; tip: text ? "" : "Al ancho o la página completa"
+                    on: paper.fit === "page"; text: strip.width < 660 || docFind.text !== "" ? "" : on ? qsTr("Fit page").toUpperCase() : paper.fit === "width" ? qsTr("Fit to width").toUpperCase() : qsTr("Fit").toUpperCase(); tip: text ? "" : qsTr("Fit to width or fit page")
                     onToggled: face.app.actions.act(paper.fit === "width" ? "fit:page" : "fit:width")
                 }
-                Do { visible: parent.plain && strip.width >= 520 && face.app.paged && face.doc.canEdit; icon: "pages"; tip: "Organizar páginas  ·  O"; act: "arrange" }
-                Do { visible: parent.plain && face.app.paged && face.doc.canEdit; icon: "marker"; tip: "Anotar  ·  A"; act: "annotate" }
-                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "moon"; on: face.app.night; tip: "Papel oscuro  ·  N"; act: "night" }
-                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "twoPages"; lit: false; on: paper.pairs; tip: "Dos páginas  ·  D"; act: "pairs" }
-                Do { visible: parent.plain && face.app.texted && writer.markdown; icon: "eye"; on: writer.preview; tip: "Ver cómo queda"; act: "preview" }
-                Do { visible: (face.doc.undoable || (face.app.texted && writer.undoable)) && strip.width >= (parent.plain ? 560 : 900); icon: "undo"; tip: "Deshacer  ·  Ctrl+Z"; act: "undo" }
-                Do { visible: face.app.dirty && (parent.plain || strip.width >= 900); accent: true; label: "GUARDAR"; tip: "Ctrl+S"; act: "save" }
-                Do { visible: !parent.plain; label: "LISTO"; on: true; tip: "Esc"; act: face.app.arranging ? "arrange" : "annotate" }
-                BarButton { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; icon: "more"; tip: "Más"; onActivated: from => face.app.menu.openFrom(from, Menus.more(face.app), true) }
+                Do { visible: parent.plain && strip.width >= 520 && face.app.paged && face.doc.canEdit; icon: "pages"; tip: qsTr("Organize pages  ·  O"); act: "arrange" }
+                Do { visible: parent.plain && face.app.paged && face.doc.canEdit; icon: "marker"; tip: qsTr("Annotate  ·  A"); act: "annotate" }
+                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "moon"; on: face.app.night; tip: qsTr("Dark paper  ·  N"); act: "night" }
+                Do { visible: parent.plain && strip.roomy && face.app.paged; icon: "twoPages"; lit: false; on: paper.pairs; tip: qsTr("Two pages  ·  D"); act: "pairs" }
+                Do { visible: parent.plain && face.app.texted && writer.markdown; icon: "eye"; on: writer.preview; tip: qsTr("Preview"); act: "preview" }
+                Do { visible: (face.doc.undoable || (face.app.texted && writer.undoable)) && strip.width >= (parent.plain ? 560 : 900); icon: "undo"; tip: qsTr("Undo  ·  Ctrl+Z"); act: "undo" }
+                Do { visible: face.app.dirty && (parent.plain || strip.width >= 900); accent: true; label: qsTr("Save").toUpperCase(); tip: "Ctrl+S"; act: "save" }
+                Do { visible: !parent.plain; label: qsTr("Done").toUpperCase(); on: true; tip: "Esc"; act: face.app.arranging ? "arrange" : "annotate" }   // untranslated
+                BarButton { visible: parent.plain; anchors.verticalCenter: parent.verticalCenter; icon: "more"; tip: qsTr("More"); onActivated: from => face.app.menu.openFrom(from, Menus.more(face.app), true) }
             }
         }
 
@@ -318,8 +318,8 @@ Item {
         Column {
             visible: face.home && face.app.listing.ready && !face.app.listing.total
             anchors.centerIn: parent; spacing: 6; width: parent.width - 40
-            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: face.app.query ? "SIN RESULTADOS" : face.app.listing.today ? "HOY NO HAS ABIERTO NINGUNO" : "AÚN NO HAY DOCUMENTOS"; size: 40; color: Theme.creamA(0.7) }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.app.query ? "Prueba con otra palabra" : face.app.listing.today ? "" : "Lo que guardes en Descargas, Documentos o el Escritorio sale aquí"; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
+            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: face.app.query ? qsTr("No results") : face.app.listing.today ? qsTr("You haven't opened any today") : qsTr("No documents yet"); size: 40; color: Theme.creamA(0.7) }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.app.query ? qsTr("Try another word") : face.app.listing.today ? "" : qsTr("Files you save in Documents, Downloads, or Desktop appear here automatically."); color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
         }
         Paper {
             id: paper
@@ -341,18 +341,18 @@ Item {
         Row {
             visible: face.app.texted && writer.replacing
             anchors.bottom: parent.bottom; anchors.bottomMargin: 7; x: 8; spacing: 8; height: 30
-            TextField { id: by; width: Math.min(260, well.width * 0.4); implicitHeight: 30; hint: "Cambiar por…"; onAccepted: writer.swapOne(text); onCancelled: { writer.replacing = false; face.app.refocus(); } }
-            BarButton { label: "CAMBIAR"; enabled: writer.hit >= 0; onActivated: writer.swapOne(by.text) }
-            BarButton { label: "TODOS"; enabled: writer.hits.length > 0; onActivated: writer.swapAll(by.text) }
+            TextField { id: by; width: Math.min(260, well.width * 0.4); implicitHeight: 30; hint: qsTr("Replace with…"); onAccepted: writer.swapOne(text); onCancelled: { writer.replacing = false; face.app.refocus(); } }
+            BarButton { label: qsTr("Replace").toUpperCase(); enabled: writer.hit >= 0; onActivated: writer.swapOne(by.text) }
+            BarButton { label: qsTr("All").toUpperCase(); enabled: writer.hits.length > 0; onActivated: writer.swapAll(by.text) }
             BarButton { icon: "close"; onActivated: { writer.replacing = false; face.app.refocus(); } }
         }
         Column {
             visible: !face.home && (!!face.doc.trouble || (face.doc.loading && late.done))
             anchors.centerIn: parent; spacing: 8; width: parent.width - 40
             Timer { id: late; property bool done: false; interval: 350; running: face.doc.loading; onRunningChanged: if (!running) done = false; onTriggered: done = true }
-            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: (face.doc.trouble ? face.doc.trouble.title : face.doc.converting ? "Preparando el documento" : "Abriendo").toUpperCase(); size: 42; color: Theme.cream }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.doc.trouble ? face.doc.trouble.text : face.doc.converting ? "La primera vez tarda unos segundos" : ""; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
-            TextButton { visible: !!face.doc.trouble; anchors.horizontalCenter: parent.horizontalCenter; filled: true; text: face.doc.trouble && face.doc.trouble.code === "password" ? "ESCRIBIR LA CONTRASEÑA" : "VOLVER"; onClicked: face.doc.trouble.code === "password" ? face.app.askPassword() : face.app.goHome() }
+            Title { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: (face.doc.trouble ? face.doc.trouble.title : face.doc.converting ? qsTr("Preparing document") : qsTr("Opening")).toUpperCase(); size: 42; color: Theme.cream }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: face.doc.trouble ? face.doc.trouble.text : face.doc.converting ? qsTr("First time takes a few seconds") : ""; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14 }
+            TextButton { visible: !!face.doc.trouble; anchors.horizontalCenter: parent.horizontalCenter; filled: true; text: face.doc.trouble && face.doc.trouble.code === "password" ? qsTr("Enter password") : qsTr("Back"); onClicked: face.doc.trouble.code === "password" ? face.app.askPassword() : face.app.goHome() }
         }
         Rectangle { visible: files.dropping || spot.containsDrag; anchors.fill: parent; color: Theme.fade(Theme.teal, 0.08); border.width: 2; border.color: Theme.teal; z: 6 }
         DropSpot { id: spot; anchors.fill: parent; enabled: !face.home; app: face.app; path: "/"; opens: false; z: -1 }
@@ -362,10 +362,10 @@ Item {
         visible: face.showHub
         x: face.width - face.margin - face.hubW; y: face.topY; width: face.hubW; height: face.height - y - face.foot
         Head {
-            width: parent.width; label: "RESUMEN"; z: 5
-            info: face.home ? "Un clic abre el documento; el botón de la derecha de cada fila lo muestra en Colección. Arriba filtras por tipo o solo los que abriste hoy; a la izquierda, por carpeta. Esc cierra."
-                : face.app.sheeted ? "Flechas: celda · Ctrl+F: buscar, Intro: siguiente · + − : tamaño · Ctrl+C: copiar la celda · F11: pantalla completa · Esc: volver"
-                : "RePág AvPág: página · Ctrl+F: buscar, Intro: siguiente · + − : tamaño · W: al ancho · P: página completa · D: dos páginas · N: papel oscuro · A: anotar · O: organizar páginas · Ctrl+C: copiar · F11: pantalla completa · Esc: volver"
+            width: parent.width; label: qsTr("Summary").toUpperCase(); z: 5
+            info: face.home ? qsTr("One click opens the document; the button on the right of each row shows it in Files. Filter at the top by type or to those you opened today, and on the left by folder. Esc closes.")
+                : face.app.sheeted ? qsTr("Arrows: cell · Ctrl+F: search, Enter: next · + − : size · Ctrl+C: copy the cell · F11: full screen · Esc: back")
+                : qsTr("PgUp PgDn: page · Ctrl+F: search, Enter: next · + − : size · W: fit to width · P: full page · D: two pages · N: dark paper · A: annotate · O: organize pages · Ctrl+C: copy · F11: full screen · Esc: back")
         }
         Hub { app: face.app; sortName: face.sortName; page: paper.page; y: 34; width: parent.width; height: parent.height - 34 }
     }
@@ -377,8 +377,8 @@ Item {
             id: news
             x: 14; height: parent.height; spacing: 10
             Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 280); elide: Text.ElideMiddle; text: Format.baseName(face.app.made); color: Theme.cream; font.family: Theme.ui; font.pixelSize: 14; font.weight: Font.Medium }
-            BarButton { anchors.verticalCenter: parent.verticalCenter; accent: true; label: "ABRIR"; onActivated: { const p = face.app.made; face.app.made = ""; face.app.openFile(p); } }
-            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "folder"; tip: "Mostrar en Colección"; onActivated: { face.app.revealPath(face.app.made); face.app.made = ""; } }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; accent: true; label: qsTr("Open").toUpperCase(); onActivated: { const p = face.app.made; face.app.made = ""; face.app.openFile(p); } }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "folder"; tip: qsTr("Show in Files"); onActivated: { face.app.revealPath(face.app.made); face.app.made = ""; } }
         }
     }
     readonly property string now: app.texted ? writer.query : doc.query

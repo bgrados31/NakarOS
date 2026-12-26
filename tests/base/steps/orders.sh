@@ -8,8 +8,8 @@ ap() { ipc alarms status; }
 asks "count" "cuánto es 15 por 8" '"text":"120"'
 asks "volume" "pon el volumen al 40" 'Volumen al 40 %'
 asks "silence" "silencio total" 'Silenciado'
-asks "modo oscuro" "activa el modo oscuro" 'Modo oscuro puesto'; check "for real" '"dark":true' ipc mode status
-asks "and of course" "quita el modo oscuro" 'Modo claro puesto'; check "also for real" '"dark":false' ipc mode status
+asks "modo oscuro" "activa el modo oscuro" 'Modo oscuro activado'; check "for real" '"dark":true' ipc mode status
+asks "and of course" "quita el modo oscuro" 'Modo claro activado'; check "also for real" '"dark":false' ipc mode status
 asks "do not disturb for a while" "no me molestes por una hora" 'durante 1 h'; check "worn" '"quiet":true' ipc notices status
 di "quita el no molestar"; check "removed" '"quiet":false' ipc notices status
 

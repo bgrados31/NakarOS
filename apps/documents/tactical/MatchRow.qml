@@ -22,7 +22,7 @@ Item {
         : ({ opened: qsTr("Opened", "document"), added: qsTr("Added", "document"), extracted: qsTr("Extracted", "document"), created: qsTr("Created", "document"), edited: qsTr("Edited", "document") })[entry.why] || "").toUpperCase()
     readonly property var when: {
         const d = new Date(entry.when), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-        const top = days <= 0 ? qsTr("Today") : days === 1 ? qsTr("Yesterday") : days < 7 ? qsTr("%1 days ago").arg(days) : d.toLocaleDateString(Qt.locale(), "d MMM").replace(".", "");
+        const top = days <= 0 ? qsTr("Today") : days === 1 ? qsTr("Yesterday") : days < 7 ? qsTr("%1 days ago").arg(days) : d.toLocaleDateString(Qt.locale(), "d MMM").replace(".", "");   // untranslated
         return [top.toUpperCase(), days < 7 ? Qt.formatTime(d, "HH:mm") : String(d.getFullYear())];
     }
     readonly property url cover: app.listing.picture(entry)

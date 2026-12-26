@@ -44,8 +44,8 @@ Item {
     }
     Header {
         width: parent.width
-        win: face.app; title: "PAQUETES"; back: face.app.mode !== "home"
-        trail: (face.app.mode === "open" ? Format.pretty(face.app.pack.folder, face.app.homeDir) : face.app.mode === "make" && face.app.make.folder ? "Nuevo paquete · " + Format.pretty(face.app.make.folder, face.app.homeDir) : "Inicio").toUpperCase()
+        win: face.app; title: qsTr("Archives").toUpperCase(); back: face.app.mode !== "home"
+        trail: (face.app.mode === "open" ? Format.pretty(face.app.pack.folder, face.app.homeDir) : face.app.mode === "make" && face.app.make.folder ? qsTr("New archive · %1").arg(Format.pretty(face.app.make.folder, face.app.homeDir)) : qsTr("Home")).toUpperCase()
         onBackClicked: face.app.actions.act("back"); onCloseClicked: Qt.quit()
     }
     Banner { id: banner; visible: !face.flat; app: face.app; x: face.margin; y: face.low ? 52 : 68; width: face.width - 2 * face.margin; compact: face.low }

@@ -74,7 +74,7 @@ Item {
     function folderEntry() { const e = app.listing.entry(app.places.label(app.dir), app.dir, true, 0, 0); return e; }
     function openWindow(p) { Quickshell.execDetached(app.nakar("app", "files", p)); }
     function copyText(t, say) { app.copyText(t); app.say(say); }
-    PhotoEditor { id: editor; app: actions.app; onFinished: (path, saved, text) => { if (text) actions.app.say(text[0] + text.slice(1).toLowerCase(), !saved); } }
+    PhotoEditor { id: editor; app: actions.app; onFinished: (path, saved, text) => { if (text) actions.app.say(Theme.phrase(text), !saved); } }
 
     // ── abrir ──
     function openChosen() {

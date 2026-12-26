@@ -53,7 +53,7 @@ Scope {
         const before = count
         keep({have: h, fresh: was ? fresh : fresh.concat([id])})
         const won = furniture.find(f => f.need === before + 1 && !was)
-        return was ? "" : won ? qsTr("New for the cabinet! And now I get this for the beach: %1").arg(won.name.toLowerCase()) : qsTr("New for the cabinet! That's %1 of %2").arg(before + 1).arg(kinds.length)
+        return was ? "" : won ? qsTr("New for the cabinet! It also unlocks this for the beach: %1").arg(won.name.toLowerCase()) : qsTr("New for the cabinet! That's %1 of %2").arg(before + 1).arg(kinds.length)
     }
     // Any find, told by Nako
     function found(id) { const k = id ? kind(id) : draw(), extra = add(k.id); return k.name + ". " + (extra || k.note) }

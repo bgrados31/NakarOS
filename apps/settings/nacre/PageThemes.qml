@@ -416,7 +416,7 @@ Column {
                 required property int index
                 readonly property var m: screens.list[index] || ({ kind: "", on: false })
                 text: m.kind === "boot" ? qsTr("When you turn on the computer") : m.kind === "enter" ? qsTr("When you sign in") : m.kind === "reload" ? qsTr("When the desktop loads") : qsTr("When you turn off, restart, or sign out")
-                hint: m.kind === "boot" ? qsTr("While it starts, before you sign in. Changes show the next time") : m.kind === "enter" ? qsTr("Covers the desktop while it gets ready") : m.kind === "reload" ? qsTr("When you switch to this theme or start the desktop again") : qsTr("Any key skips it. It never holds the computer back")
+                hint: m.kind === "boot" ? qsTr("While it starts, before you sign in. Changes show the next time") : m.kind === "enter" ? qsTr("Covers the desktop while it gets ready") : m.kind === "reload" ? qsTr("When you switch to this theme or start the desktop again") : qsTr("Press any key to skip it. It never slows the computer down")
                 RoundButton { visible: root.inside && root.inside.active && spell.m.kind !== "boot"; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: "play"; tip: qsTr("See it"); onClicked: Quickshell.execDetached(root.app.nakar("desktop", "moment", spell.m.kind)) }
                 Switch { anchors.verticalCenter: parent.verticalCenter; on: spell.m.on === true; name: spell.text; onToggled: root.setMoment(root.inside.id, spell.m.kind, !spell.m.on) }
             }

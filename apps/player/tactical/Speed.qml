@@ -11,7 +11,7 @@ Item {
     readonly property real rate: win.speed
     readonly property bool odd: Math.abs(rate - 1) > 0.01
     readonly property bool hot: mouse.containsMouse
-    property string tip: "VELOCIDAD " + label.text + " · CLIC MÁS RÁPIDO, CLIC DERECHO MÁS LENTO ( [ ] , = NORMAL)"
+    property string tip: qsTr("Speed %1 · click faster, right-click slower ( [ ] , = normal)").arg(label.text).toUpperCase()
     width: label.implicitWidth + 18; height: 28
 
     Rectangle {

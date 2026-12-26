@@ -97,7 +97,7 @@ Item {
         MainButton {
             id: buy
             visible: !win.full && !!win.cur
-            readonly property string action: win.isImage ? "RECORTAR Y DIBUJAR" : "PONER COMO FONDO"
+            readonly property string action: win.isImage ? qsTr("Crop and draw").toUpperCase() : qsTr("Set as wallpaper").toUpperCase()
             // when small, action only; otherwise, size with action below
             text: face.smallBox ? action : [stage.resText, win.cur ? Format.human(win.cur.size) : ""].filter(t => t).join("  ·  ")
             label: face.smallBox ? "" : action
@@ -124,8 +124,8 @@ Item {
     Header {
         visible: !win.full
         width: parent.width
-        win: face.win; title: "GALERÍA"
-        trail: win.home ? "▸  INICIO" : Format.trail(win.dir, win.homeDir)
+        win: face.win; title: qsTr("Gallery").toUpperCase()
+        trail: win.home ? "▸  " + qsTr("Home").toUpperCase() : Format.trail(win.dir, win.homeDir)
         count: win.items.length && !win.home ? (win.index + 1) + " / " + win.items.length : ""
         back: win.fromHome && !win.home
         canFull: true
@@ -136,7 +136,7 @@ Item {
     TextButton {
         visible: win.full && !win.showing
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 18
-        text: "SALIR DE PANTALLA COMPLETA  ·  F"
+        text: qsTr("Exit full screen  ·  F")
         onClicked: win.toggleFull()
     }
     // the slideshow's plate at the bottom: where it is, the pace and the keys; a moment after each
@@ -165,15 +165,15 @@ Item {
             Text {
                 id: noteTop
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: (win.showPaused ? "EN PAUSA" : "PRESENTACIÓN") + "  ·  " + (win.index + 1) + " / " + win.items.length
-                      + (win.cur && win.cur.video ? "  ·  EL VÍDEO ENTERO" : "  ·  CADA " + win.slideSecs + " S")
+                text: (win.showPaused ? qsTr("Paused").toUpperCase() : qsTr("Slideshow").toUpperCase()) + "  ·  " + (win.index + 1) + " / " + win.items.length
+                      + (win.cur && win.cur.video ? "  ·  " + qsTr("full video").toUpperCase() : "  ·  " + qsTr("every %1 s").arg(win.slideSecs).toUpperCase())
                 color: Theme.cream; font.family: Theme.ui; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.5
             }
             Text {
                 id: noteKeys
                 visible: !win.compact
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: "ESPACIO: PAUSA  ·  ← →: PASAR  ·  ↑ ↓: MÁS RÁPIDA / MÁS LENTA  ·  ESC: SALIR"
+                text: qsTr("Space: pause  ·  ← →: previous / next  ·  ↑ ↓: faster / slower  ·  Esc: exit").toUpperCase()
                 color: Theme.creamA(0.6); font.family: Theme.ui; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1
             }
         }

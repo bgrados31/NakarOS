@@ -10,7 +10,7 @@ NakarOS is published in versions: `0.1.0`, `0.2.0`… Each computer looks once a
 ## Publishing a version
 
 1. Change the number in `VERSION`. The last number is for fixes, the middle one for new things.
-2. Write `releases/NUMBER.json`: what changes, in every language of `languages/` and in words anyone understands.
+2. Write `releases/NUMBER.json`: what changes, in English and Spanish at least, and in words anyone understands.
 
    ```json
    {

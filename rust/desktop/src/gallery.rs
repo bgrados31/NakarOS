@@ -333,7 +333,7 @@ pub(super) fn receive(kind: Kind, x: &V, f: &Path, friend: Option<&str>) -> Resu
     let theme = pack::unpack(f)?;
     ensure!(
         theme.kind == kind && (!theme.code || x["code"] == true),
-        t("It isn’t what the gallery says, so it wasn’t opened")
+        t("It doesn’t match what the gallery lists, so it wasn’t opened")
     );
     let have = mine(friend);
     let before = have

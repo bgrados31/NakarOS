@@ -28,9 +28,9 @@ ListView {
         } }
         Rectangle { width: 4; height: parent.height; color: row.on ? Theme.teal : Theme.creamA(0.12) }
         Mini { app: rows.app; page: row.index; readonly property real k: Math.min(84 / row.size[0], 64 / row.size[1]); id: mini; x: 12; anchors.verticalCenter: parent.verticalCenter; width: row.size[0] * k; height: row.size[1] * k }
-        Text { x: mini.x + mini.width + 16; y: 14; text: "PÁGINA"; color: Theme.muted; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+        Text { x: mini.x + mini.width + 16; y: 14; text: qsTr("Page").toUpperCase(); color: Theme.muted; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1 }
         Title { x: mini.x + mini.width + 16; y: 29; text: row.index + 1; size: 30; color: row.ink }
-        Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; text: [row.hits ? Format.plural(row.hits, "ACIERTO", "ACIERTOS") : "", row.notes ? Format.plural(row.notes, "NOTA", "NOTAS") : ""].filter(x => x).join("\n"); color: row.hits ? Theme.teal : Theme.gold; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.6 }
+        Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; text: [row.hits ? Format.plural(row.hits, qsTr("match"), qsTr("matches")).toUpperCase() : "", row.notes ? Format.plural(row.notes, qsTr("note"), qsTr("notes")).toUpperCase() : ""].filter(x => x).join("\n"); color: row.hits ? Theme.teal : Theme.gold; font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.6 }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { rows.app.refocus(); rows.app.paper.goTo(row.index, 0, true); } }
     }
     ScrollBar { parent: rows; target: rows; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom }

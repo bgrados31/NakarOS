@@ -12,10 +12,10 @@ StorePage {
     required property var win
     readonly property string h: Quickshell.env("HOME")
     readonly property var dirs: [
-        { name: "MÚSICA", dir: h + "/Music" },
-        { name: "DESCARGAS", dir: h + "/Downloads" },
-        { name: "ESCRITORIO", dir: h + "/Desktop" },
-        { name: "DOCUMENTOS", dir: h + "/Documents" }
+        { name: qsTr("Music").toUpperCase(), dir: h + "/Music" },
+        { name: qsTr("Downloads").toUpperCase(), dir: h + "/Downloads" },
+        { name: qsTr("Desktop").toUpperCase(), dir: h + "/Desktop" },
+        { name: qsTr("Documents").toUpperCase(), dir: h + "/Documents" }
     ]
     property var found: []          // { path, size, time }, newest first
     function inDir(d) { return found.find(f => f.path.startsWith(d + "/")) || null; }
@@ -29,8 +29,8 @@ StorePage {
         return out;
     }
     property var existing: ({})     // recent files outside the scanned folders that are still in place
-    readonly property var feat: win.cur && win.playing ? { path: win.cur.path, tag: "SONANDO", heard: true, time: Date.now() }
-                              : tiles.length ? Object.assign({ tag: tiles[0].heard ? "ÚLTIMO ESCUCHADO" : "NUEVO" }, tiles[0]) : null
+    readonly property var feat: win.cur && win.playing ? { path: win.cur.path, tag: qsTr("Playing", "status").toUpperCase(), live: true, heard: true, time: Date.now() }
+                              : tiles.length ? Object.assign({ tag: tiles[0].heard ? qsTr("Last played").toUpperCase() : qsTr("New").toUpperCase() }, tiles[0]) : null
     function openFeatured() { if (!feat) win.chooseFile(); else if (win.cur && feat.path === win.cur.path) win.home = false; else win.openFile(feat.path); }
 
     Process {
@@ -55,16 +55,16 @@ StorePage {
         width: home.width - 2 * home.side
         height: stacked ? stackedHeight : Math.max(200, Math.min(width / 3.2, home.height - y - 252))
         date: home.feat ? Format.day(home.feat.time) : ""
-        title: !home.feat ? "TU REPRODUCTOR" : (home.current ? win.shownTitle : Format.stem(home.feat.path)).toUpperCase()
-        kind: !home.feat ? "AÚN NO HAS ESCUCHADO NADA"
+        title: !home.feat ? qsTr("Your player").toUpperCase() : (home.current ? win.shownTitle : Format.stem(home.feat.path)).toUpperCase()
+        kind: !home.feat ? qsTr("You haven't listened to anything yet").toUpperCase()
             : home.current && win.tagArtist ? win.tagArtist.toUpperCase()
             : Format.dirName(home.feat.path).replace(home.h, "~").split("/").pop().toUpperCase()
         tag: home.feat ? home.feat.tag : "MP3 · FLAC · OGG · WAV"
-        blurb: !home.feat ? "Abre un archivo de sonido desde aquí o desde Colección y suena con la carpeta entera, una canción tras otra."
-            : home.feat.tag === "SONANDO" ? "Lo que está sonando ahora. Vuelve al reproductor para ver la carpeta, repetir o saltar."
-            : "Pulsa para escucharlo; luego sigue con el resto de su carpeta."
-        action: !home.feat ? "ABRIR ARCHIVO…" : home.feat.tag === "SONANDO" ? "VOLVER AL REPRODUCTOR" : "ESCUCHAR"
-        actionShort: !home.feat ? "ABRIR" : home.feat.tag === "SONANDO" ? "VOLVER" : "ESCUCHAR"
+        blurb: !home.feat ? qsTr("Open an audio file from here or from Files and it plays with its whole folder, one song after another.")
+            : !!home.feat.live ? qsTr("What's playing now. Go back to the player to see the folder, repeat or skip.")
+            : qsTr("Click to listen; then it carries on with the rest of its folder.")
+        action: !home.feat ? qsTr("Open file…").toUpperCase() : !!home.feat.live ? qsTr("Back to player").toUpperCase() : qsTr("Listen").toUpperCase()
+        actionShort: !home.feat ? qsTr("Open").toUpperCase() : !!home.feat.live ? qsTr("Back").toUpperCase() : qsTr("Listen").toUpperCase()
         actionIcon: home.feat ? "play" : "folder"; actionRing: false
         textRight: (art.visible ? art.x : buttonsX) - 30
         onOpened: home.openFeatured()
@@ -104,7 +104,7 @@ StorePage {
         id: recentHead
         x: home.gutter; width: home.width - 2 * home.gutter
         y: banner.y + banner.height + 20
-        text: "RECIENTES"
+        text: qsTr("Recent").toUpperCase()
     }
     Grid {
         id: recent
@@ -119,7 +119,7 @@ StorePage {
                 CoverFor { id: tc; path: tile.modelData.path; win: home.win }
                 width: home.tileW; height: recent.th
                 title: Format.stem(modelData.path)
-                detail: modelData.heard ? "ESCUCHADO" : Format.ext(modelData.path).toUpperCase(); detailGold: modelData.heard
+                detail: modelData.heard ? qsTr("Played").toUpperCase() : Format.ext(modelData.path).toUpperCase(); detailGold: modelData.heard
                 picture: tc.url; square: true; fallback: "music"
                 high: Theme.soundHigh; low: Theme.soundLow
                 onClicked: home.win.openFile(modelData.path)
@@ -136,7 +136,7 @@ StorePage {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, home.width - 2 * home.gutter - 24); elide: Text.ElideRight
-                text: "NO HAY ARCHIVOS DE SONIDO EN MÚSICA, DESCARGAS, ESCRITORIO NI DOCUMENTOS"
+                text: qsTr("No audio files in Music, Downloads, Desktop or Documents").toUpperCase()
                 color: Theme.muted; font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.5
             }
         }
@@ -146,7 +146,7 @@ StorePage {
         y: (home.tiles.length ? recent.y + recent.height : recent.y + 110) + 14
         spacing: home.gap; columns: home.cols
         Repeater {
-            model: home.dirs.slice(0, 3).concat([{ name: "ABRIR ARCHIVO…", dir: "" }])
+            model: home.dirs.slice(0, 3).concat([{ name: qsTr("Open file…").toUpperCase(), dir: "" }])
             delegate: SectionButton {
                 required property var modelData
                 readonly property var last: modelData.dir ? home.inDir(modelData.dir) : null

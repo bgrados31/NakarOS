@@ -24,7 +24,7 @@ Item {
     readonly property bool railed: app.width >= 760 && !app.picker.active
 
     Streaks { anchors.fill: parent; anchors.topMargin: header.height }
-    TopBar { id: header; app: face.app; width: parent.width; rail: face.railed; title: "COLECCIÓN"; z: 5 }
+    TopBar { id: header; app: face.app; width: parent.width; rail: face.railed; title: qsTr("Files").toUpperCase(); z: 5 }
     Item {
         id: strip
         visible: !face.app.picker.active

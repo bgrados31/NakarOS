@@ -30,7 +30,7 @@ AppWindow {
         id: talk
         command: win.nakar("music", "listen")
         onTold: ev => win.handleEvent(ev)
-        onBroke: win.say(qsTr("Music service will restart on the next action"), true)
+        onBroke: win.say(qsTr("Music will restart the next time you use it"), true)
     }
     function cancelReq(reqId) { if (reqId > 0) talk.cancel(reqId); }
 

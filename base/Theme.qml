@@ -143,7 +143,7 @@ Scope {
         if (t.api !== api) return qsTr("Theme uses API %1, but this base uses %2").arg(t.api).arg(api)
         for (const colors of [t.colors, t.dark?.colors]) for (const key in colors ?? {})
             if (!(key in base.colors) || !/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(colors[key])) return qsTr("Invalid color: %1").arg(key)
-        for (const key in t.dark ?? {}) if (!["colors", "wallpaper", "apps", "windows"].includes(key)) return qsTr("Cannot change in dark mode: %1").arg(key)
+        for (const key in t.dark ?? {}) if (!["colors", "wallpaper", "apps", "windows"].includes(key)) return qsTr("This can't change in dark mode: %1").arg(key)
         for (const slot in t.layout ?? {}) {
             const l = Object.assign({}, base.layout[slot], t.layout[slot])
             if (!(slot in base.layout) || !["top", "bottom", "left", "right"].includes(l.edge)

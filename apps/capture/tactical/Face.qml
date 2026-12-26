@@ -31,14 +31,14 @@ Item {
                 height: 36; spacing: 4
                 Repeater {
                     model: [
-                        ["arrow", "arrowLine", "FLECHA (1)"],
-                        ["text", "type", "TEXTO (2)"],
-                        ["highlight", "marker", "RESALTAR (3)"],
-                        ["redact", "eye", "TAPAR (4)"],
-                        ["number", "plus", "NUMERAR (5)"],
-                        ["rect", "rect", "CAJA (6)"],
-                        ["line", "pencil", "TRAZO (7)"],
-                        ["crop", "crop", "RECORTAR (8)"]
+                        ["arrow", "arrowLine", qsTr("Arrow (1)").toUpperCase()],
+                        ["text", "type", qsTr("Text (2)").toUpperCase()],
+                        ["highlight", "marker", qsTr("Highlight (3)").toUpperCase()],
+                        ["redact", "eye", qsTr("Redact (4)").toUpperCase()],
+                        ["number", "plus", qsTr("Number (5)").toUpperCase()],
+                        ["rect", "rect", qsTr("Rectangle (6)").toUpperCase()],
+                        ["line", "pencil", qsTr("Freehand (7)").toUpperCase()],
+                        ["crop", "crop", qsTr("Crop (8)").toUpperCase()]
                     ]
                     BarButton {
                         required property var modelData
@@ -49,8 +49,8 @@ Item {
                         onActivated: root.app.tool = modelData[0]
                     }
                 }
-                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "undo"; tip: "DESHACER"; enabled: root.app.ops.length > 0 || root.app.cropRect !== null; onActivated: root.app.undo() }
-                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "redo"; tip: "REHACER"; enabled: root.app.redoStack.length > 0; onActivated: root.app.redo() }
+                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "undo"; tip: qsTr("Undo").toUpperCase(); enabled: root.app.ops.length > 0 || root.app.cropRect !== null; onActivated: root.app.undo() }
+                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "redo"; tip: qsTr("Redo").toUpperCase(); enabled: root.app.redoStack.length > 0; onActivated: root.app.redo() }
             }
         }
 
@@ -58,8 +58,8 @@ Item {
             id: rightActions
             anchors { right: parent.right; rightMargin: root.rim; verticalCenter: parent.verticalCenter }
             spacing: 8
-            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "copy"; label: root.width >= 760 ? "COPIAR" : ""; tip: "COPIAR (CTRL+C)"; onActivated: root.app.copyAndSave() }
-            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "save"; label: root.width >= 660 ? "GUARDAR" : ""; tip: "GUARDAR (CTRL+S)"; accent: true; onActivated: root.app.saveFile() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "copy"; label: root.width >= 760 ? qsTr("Copy").toUpperCase() : ""; tip: qsTr("Copy (Ctrl+C)").toUpperCase(); onActivated: root.app.copyAndSave() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "save"; label: root.width >= 660 ? qsTr("Save").toUpperCase() : ""; tip: qsTr("Save (Ctrl+S)").toUpperCase(); accent: true; onActivated: root.app.saveFile() }
             WindowButtons { anchors.verticalCenter: parent.verticalCenter; win: root.app; room: root.width; onCloseClicked: root.app.quit() }
         }
     }
@@ -124,13 +124,13 @@ Item {
                 BarButton {
                     visible: root.app.tool === "redact"
                     anchors.verticalCenter: parent.verticalCenter
-                    label: root.app.redactMode === "solid" ? "BLOQUE" : "PIXELAR"
+                    label: root.app.redactMode === "solid" ? qsTr("Solid block").toUpperCase() : qsTr("Pixelate").toUpperCase()
                     onActivated: root.app.redactMode = root.app.redactMode === "solid" ? "pixelate" : "solid"
                 }
                 BarButton {
                     visible: root.app.cropRect !== null
                     anchors.verticalCenter: parent.verticalCenter
-                    icon: "close"; label: "QUITAR RECORTE"
+                    icon: "close"; label: qsTr("Clear crop").toUpperCase()
                     onActivated: root.app.clearCrop()
                 }
             }

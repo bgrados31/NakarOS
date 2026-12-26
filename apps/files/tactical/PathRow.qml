@@ -16,10 +16,10 @@ Item {
     Row {
         id: moves
         x: row.narrow ? 6 : 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-        BarButton { icon: "sidebar"; tip: "Panel lateral  ·  F9"; lit: row.app.navShown; onActivated: row.app.toggleNav() }
-        BarButton { icon: "back"; tip: "Atrás  ·  Alt+←"; files: true; enabled: row.app.pos > 0; onActivated: row.app.actions.act("back") }
-        BarButton { visible: row.width >= 420; icon: "forward"; tip: "Adelante  ·  Alt+→"; files: true; enabled: row.app.pos < row.app.hist.length - 1; onActivated: row.app.actions.act("forward") }
-        BarButton { icon: "up"; tip: "Subir  ·  Alt+↑"; files: true; enabled: row.app.canUp; onActivated: row.app.actions.act("up") }
+        BarButton { icon: "sidebar"; tip: qsTr("Places  ·  F9"); lit: row.app.navShown; onActivated: row.app.toggleNav() }
+        BarButton { icon: "back"; tip: qsTr("Back  ·  Alt+←"); files: true; enabled: row.app.pos > 0; onActivated: row.app.actions.act("back") }
+        BarButton { visible: row.width >= 420; icon: "forward"; tip: qsTr("Forward  ·  Alt+→"); files: true; enabled: row.app.pos < row.app.hist.length - 1; onActivated: row.app.actions.act("forward") }
+        BarButton { icon: "up"; tip: qsTr("Up  ·  Alt+↑"); files: true; enabled: row.app.canUp; onActivated: row.app.actions.act("up") }
     }
     Tools {
         id: tools

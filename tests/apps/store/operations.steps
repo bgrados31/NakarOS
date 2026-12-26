@@ -48,7 +48,7 @@ probe closeDialog >/dev/null
 probe entry nix:unrar nix >/dev/null
 check "ficha nix:unrar cargada" '"entry":"nix:unrar","listEntry":true'
 probe mainAction >/dev/null
-check "unfree Nix shows confirmation dialog" '"question":"\(Programa no libre\|Non-free app\) (Nix)"'
+check "unfree Nix shows confirmation dialog" '"question":"\(Aplicación no libre\|Non-free app\) (Nix)"'
 probe confirm >/dev/null
 check "after confirming installs nix:unrar" '"question":""' 6
 

@@ -13,7 +13,7 @@ Column {
     spacing: 6
     Item {
         width: parent.width; height: 32
-        Say { x: 4; anchors.verticalCenter: parent.verticalCenter; strong: 660; size: 15; text: { const t = Qt.locale().toString(root.month, "MMMM yyyy"); return t[0].toUpperCase() + t.slice(1) } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.jump = 0 } }
+        Say { x: 4; anchors.verticalCenter: parent.verticalCenter; strong: 660; size: 15; text: { const t = Qt.locale().toString(root.month, qsTr("MMMM yyyy")); return t[0].toUpperCase() + t.slice(1) } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.jump = 0 } }
         Row { anchors.right: parent.right; RoundButton { size: 32; iconSize: 16; icon: "back"; onClicked: root.jump-- } RoundButton { size: 32; iconSize: 16; icon: "forward"; onClicked: root.jump++ } }
     }
     Grid {

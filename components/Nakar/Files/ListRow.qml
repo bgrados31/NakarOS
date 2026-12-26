@@ -39,7 +39,7 @@ Item {
     Cell { visible: row.cols.date; x: row.cols.dateX; width: row.cols.dateW; text: Format.date(row.entry.mtime) }
     Cell {
         visible: row.cols.type; x: row.cols.typeX; width: row.cols.typeW
-        readonly property string kind: { const k = row.entry.broken ? qsTr("Broken link") : Kinds.info[row.entry.cat].one; return k[0] + k.slice(1).toLowerCase(); }
+        readonly property string kind: Theme.phrase(row.entry.broken ? qsTr("Broken link") : Kinds.info[row.entry.cat].one)
         text: row.entry.suffix && row.entry.suffix.length <= 5 ? kind + "  ·  " + row.entry.suffix.toUpperCase() : kind
     }
     Pick { id: pick; app: row.app; entry: row.entry; face: row }

@@ -20,5 +20,5 @@ act tool:sign; check "asks for the signature" '"question":"signature"'; drag 560
 # image
 cp "$X/foto.png" "$HOME/f.png"; chooses "$HOME/f.png"; act tool:image; click $(en 12 0.4 0.4); check "an image" '"notes":"[^"]*\(image\|stamp\)' 5; rm "$HOME/f.png"; photo image; act undo .4; act undo .4; act redo .4; act redo .5; check "even if the photo is deleted, it can be undone and redone" '"notes":"[^"]*\(image\|stamp\)'
 # if it crashes without saving
-kill -9 $Q; wait $Q 2>/dev/null; begin "$P"; check "recovers what was missing" '"notes":"[^"]*\(image\|stamp\).*"dirty":true.*"notice":"Se recuperó' 6
+kill -9 $Q; wait $Q 2>/dev/null; begin "$P"; check "recovers what was missing" '"notes":"[^"]*\(image\|stamp\).*"dirty":true.*"notice":"Se recuperaron' 6
 act home; respond drop; check "do not save" '"mode":"home"'; doc "La marea.pdf"; check "does not appear again" '"notes":"highlight,shape,text,note".*"dirty":false'

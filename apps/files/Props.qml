@@ -27,7 +27,7 @@ Dialog {
         });
     }
     title: entry ? entry.name : ""
-    subtitle: !entry ? "" : entry.isDir ? qsTr("Folder") : [Kinds.info[entry.cat].one[0] + Kinds.info[entry.cat].one.slice(1).toLowerCase(), p.ctype].filter(x => x).join("  ·  ")
+    subtitle: !entry ? "" : entry.isDir ? qsTr("Folder") : [Theme.phrase(Kinds.info[entry.cat].one), p.ctype].filter(x => x).join("  ·  ")
     error: p.ok === false ? qsTr("Can't read: %1").arg(p.msg) : ""
     boxWidth: 520
     buttons: [{ text: qsTr("CLOSE"), act: "close" }]

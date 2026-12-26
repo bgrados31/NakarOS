@@ -13,10 +13,10 @@ StorePage {
     readonly property string h: Quickshell.env("HOME")
     // folders and the client's tier colours: top / bottom of the tile, the mark
     readonly property var cats: [
-        { key: "shots", name: "CAPTURAS", dir: h + "/Pictures/Screenshots", top: "#5c2a52", low: "#3b2238", mark: "#d1548d" },
-        { key: "walls", name: "FONDOS", dir: h + "/Pictures/Wallpapers", top: "#0e6a60", low: "#0b4a46", mark: "#22c7a9" },
-        { key: "cards", name: "TARJETAS", dir: h + "/Pictures/card", top: "#6a4128", low: "#33261f", mark: "#f5955b" },
-        { key: "videos", name: "VÍDEOS", dir: h + "/videowalls", top: "#6b5a24", low: "#3a321c", mark: "#fad663" }
+        { key: "shots", name: qsTr("Screenshots").toUpperCase(), dir: h + "/Pictures/Screenshots", top: "#5c2a52", low: "#3b2238", mark: "#d1548d" },
+        { key: "walls", name: qsTr("Wallpapers").toUpperCase(), dir: h + "/Pictures/Wallpapers", top: "#0e6a60", low: "#0b4a46", mark: "#22c7a9" },
+        { key: "cards", name: qsTr("Cards").toUpperCase(), dir: h + "/Pictures/card", top: "#6a4128", low: "#33261f", mark: "#f5955b" },
+        { key: "videos", name: qsTr("Videos").toUpperCase(), dir: h + "/videowalls", top: "#6b5a24", low: "#3a321c", mark: "#fad663" }
     ]
     // every other folder of hers with pictures or videos (nakar photo folders: Pictures, Videos, Downloads,
     // Documents, Desktop; no hidden folders, no code projects), newest first, after the fixed ones
@@ -27,8 +27,12 @@ StorePage {
         { top: "#2a5a3e", low: "#1d3a2a", mark: "#4fd18b" },
         { top: "#6a2a33", low: "#3b1f24", mark: "#ff6b7d" }
     ]
-    readonly property var rootNames: ({ "Downloads": "DESCARGAS", "Descargas": "DESCARGAS", "Pictures": "IMÁGENES", "Imágenes": "IMÁGENES",
-        "Videos": "MIS VÍDEOS", "Vídeos": "MIS VÍDEOS", "Documents": "DOCUMENTOS", "Documentos": "DOCUMENTOS", "Desktop": "ESCRITORIO", "Escritorio": "ESCRITORIO" })
+    readonly property var rootNames: {
+        const downloads = qsTr("Downloads").toUpperCase(), pictures = qsTr("Pictures").toUpperCase()
+        const videos = qsTr("My videos").toUpperCase(), documents = qsTr("Documents").toUpperCase(), desktop = qsTr("Desktop").toUpperCase()
+        return ({ "Downloads": downloads, "Descargas": downloads, "Pictures": pictures, "Imágenes": pictures, // untranslated
+            "Videos": videos, "Vídeos": videos, "Documents": documents, "Documentos": documents, "Desktop": desktop, "Escritorio": desktop }) // untranslated
+    }
     function folderName(d) {
         const parts = d.replace(h + "/", "").split("/");
         let n = parts[parts.length - 1];
@@ -67,19 +71,19 @@ StorePage {
     function pretty(p, t) { return Media.isShot(p) ? Media.shotTitle(p, t ? t * 1000 : 0) : Format.stem(p).replace(/[_-]+/g, " ").toUpperCase(); }
     function since(t) {
         const s = Math.max(0, Math.floor(now / 1000 - t)), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
-        return hh >= 100 ? Math.floor(hh / 24) + " DÍAS" : [hh, mm, ss].map(Format.two).join(":");
+        return hh >= 100 ? Format.plural(Math.floor(hh / 24), qsTr("day"), qsTr("days")).toUpperCase() : [hh, mm, ss].map(Format.two).join(":");
     }
 
     // FEATURED: what you have on, plus the newest screenshot
     readonly property var featured: {
         const out = [], find = p => all.find(a => a.path === p) || null;
-        if (wallpaper) out.push({ tab: "FONDO", kind: "FONDO DE ESCRITORIO", tag: "EQUIPADO", path: wallpaper, item: find(wallpaper), cat: catOf(wallpaper),
-            blurb: "El fondo que llevas puesto ahora mismo en el escritorio. Ábrelo para verlo en grande o recorrer el resto de la carpeta y equipar otro." });
+        if (wallpaper) out.push({ tab: qsTr("Wallpaper").toUpperCase(), kind: qsTr("Desktop wallpaper").toUpperCase(), tag: qsTr("Equipped").toUpperCase(), path: wallpaper, item: find(wallpaper), cat: catOf(wallpaper),
+            blurb: qsTr("The wallpaper on your desktop right now. Open it to see it large, or browse the rest of the folder and equip another.") });
         const s = newest("shots");
-        if (s) out.push({ tab: "CAPTURA", kind: "CAPTURA DE PANTALLA", tag: now / 1000 - s.time < 86400 ? "NUEVA" : "ÚLTIMA", path: s.path, item: s, cat: "shots",
-            blurb: "Tu captura más reciente, recién salida de Impr Pant. Ábrela para copiarla, recortarla y dibujar encima o mandarla a la papelera." });
-        if (cardPath) out.push({ tab: "TARJETA", kind: "TARJETA DE JUGADOR", tag: "EQUIPADA", path: cardPath, item: find(cardPath), cat: "cards",
-            blurb: "La tarjeta que llevas en el lobby y en el retrato del dock. Desde la carpeta puedes equipar cualquier otra foto como tarjeta." });
+        if (s) out.push({ tab: qsTr("Screenshot").toUpperCase(), kind: qsTr("Screenshot").toUpperCase(), tag: now / 1000 - s.time < 86400 ? qsTr("New", "screenshot").toUpperCase() : qsTr("Latest", "screenshot").toUpperCase(), path: s.path, item: s, cat: "shots",
+            blurb: qsTr("Your latest screenshot, fresh from Print Screen. Open it to copy it, crop it and draw on it, or move it to the Trash.") });
+        if (cardPath) out.push({ tab: qsTr("Card").toUpperCase(), kind: qsTr("Player card").toUpperCase(), tag: qsTr("Equipped", "feminine").toUpperCase(), path: cardPath, item: find(cardPath), cat: "cards",
+            blurb: qsTr("The card you carry in the lobby and on the dock portrait. From the folder you can equip any other photo as your card.") });
         return out;
     }
     property int pick: 0
@@ -142,7 +146,7 @@ StorePage {
         detail: feat && feat.item ? Format.human(feat.item.size) : ""
         tag: feat ? feat.tag : ""
         blurb: feat ? feat.blurb : ""
-        action: "VER EN GALERÍA"; actionShort: "VER"
+        action: qsTr("View in Gallery").toUpperCase(); actionShort: qsTr("View").toUpperCase()
         tabs: store.featured.map(f => f.tab)
         pick: store.pick; progress: store.prog
         onOpened: store.openFeatured()
@@ -187,8 +191,8 @@ StorePage {
         id: recentHead
         x: store.gutter; width: store.width - 2 * store.gutter
         y: banner.y + banner.height + 20
-        text: "RECIENTES"
-        note: store.all.length ? "HACE " + store.since(store.all[0].time) : ""
+        text: qsTr("Recent").toUpperCase()
+        note: store.all.length ? qsTr("%1 ago").arg(store.since(store.all[0].time)).toUpperCase() : ""
     }
     Grid {
         id: recent
@@ -201,7 +205,7 @@ StorePage {
         visible: !store.all.length
         anchors.horizontalCenter: parent.horizontalCenter; y: recent.y + 40
         width: Math.min(implicitWidth, store.width - 32); elide: Text.ElideRight
-        text: "NO HAY FOTOS NI VÍDEOS TODAVÍA"
+        text: qsTr("No photos or videos yet").toUpperCase()
         color: Theme.muted; font.family: Theme.ui; font.pixelSize: 14; font.weight: Font.DemiBold; font.letterSpacing: 2
     }
     SectionTitle {
@@ -209,7 +213,7 @@ StorePage {
         visible: store.favItems.length > 0
         x: store.gutter; width: store.width - 2 * store.gutter
         y: recent.y + recent.height + 22; height: visible ? 20 : 0
-        text: "★  FAVORITAS"
+        text: "★  " + qsTr("Favorites").toUpperCase()
     }
     Grid {
         id: favGrid

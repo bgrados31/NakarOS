@@ -21,7 +21,7 @@ Rectangle {
         id: field
         visible: bar.pick.mode === "save"
         anchors.left: what.visible ? what.right : parent.left; anchors.leftMargin: 16; anchors.right: bar.narrow ? parent.right : feet.left; anchors.rightMargin: 12; y: 9
-        hint: "Nombre del archivo"
+        hint: qsTr("File name")
         text: bar.pick.name
         onTextChanged: bar.pick.name = text
         Connections { target: bar.pick; function onNameChanged() { if (field.text !== bar.pick.name) field.text = bar.pick.name; } }
@@ -42,7 +42,7 @@ Rectangle {
             icon: "file"; drop: bar.pick.filters.length > 1; label: visible ? bar.pick.filters[bar.pick.filter].name : ""
             onActivated: from => { if (drop) bar.app.menu.openFrom(from, bar.pick.filters.map((f, i) => ({ label: f.name, act: "pickFilter:" + i, on: i === bar.pick.filter }))); }
         }
-        TextButton { text: "CANCELAR"; onClicked: bar.pick.cancel() }
-        TextButton { text: bar.pick.replacing ? "REEMPLAZAR" : bar.pick.word; filled: true; onClicked: bar.pick.accept() }
+        TextButton { text: qsTr("Cancel"); onClicked: bar.pick.cancel() }
+        TextButton { text: bar.pick.replacing ? qsTr("Replace") : bar.pick.word; filled: true; onClicked: bar.pick.accept() }
     }
 }

@@ -11,7 +11,7 @@ Widget {
     readonly property int firstDay: options.start === "domingo" ? 0 : options.start === "lunes" ? 1 : LocalTime.firstDay
     readonly property date month: new Date(today.getFullYear(), today.getMonth() + jump, 1)
     readonly property string title: {
-        const t = Qt.locale().toString(month, "MMMM yyyy")
+        const t = Qt.locale().toString(month, qsTr("MMMM yyyy"))
         return t ? t[0].toUpperCase() + t.slice(1) : ""
     }
     readonly property int gap: (month.getDay() - firstDay + 7) % 7

@@ -32,8 +32,8 @@ Item {
         Rectangle { anchors.fill: parent; color: Theme.navA(0.45) }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.creamA(0.1) }
         Repeater {
-            model: [{ k: "name", label: "NOMBRE", at: "nameX", w: "nameW" }, { k: "size", label: "TAMAÑO", at: "sizeX", w: "sizeW" },
-                    { k: "date", label: page.app.inTrash ? "TIRADO" : "MODIFICADO", at: "dateX", w: "dateW" }, { k: "type", label: "TIPO", at: "typeX", w: "typeW" }]
+            model: [{ k: "name", label: qsTr("Name").toUpperCase(), at: "nameX", w: "nameW" }, { k: "size", label: qsTr("Size").toUpperCase(), at: "sizeX", w: "sizeW" },
+                    { k: "date", label: page.app.inTrash ? qsTr("DELETED") : qsTr("MODIFIED"), at: "dateX", w: "dateW" }, { k: "type", label: qsTr("Type").toUpperCase(), at: "typeX", w: "typeW" }]
             Item {
                 id: col
                 required property var modelData

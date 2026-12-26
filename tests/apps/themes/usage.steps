@@ -16,7 +16,7 @@ make 'win.go("lock")'; make 'make.begin("lock")'; make 'make.place="corner"'; ma
 make 'win.go("wallpaper")'; make 'make.begin("wallpaper")'; make "make.day='$F/day.jpg'"; sleep .2; photo making; key 1; sleep .3; check "Esc closes it" '"make":false'
 # sharing it
 see wallpaper gift true; make 'share.begin(win.piece)'; sleep .3; photo share; equal "asks for what is missing before sharing" false probe make 'share.canAccept'
-make 'share.accepted()'; check "leaves the file ready" '"share":"done"'; photo ready; si "in its folder" test -f "$(find "$HOME" -name 'gift*.zip' -not -path '*/material/*' | head -1)"; make 'share.close()'; make 'win.remove(win.piece)'; check "asks before deleting" '"ask":"Borrar'; key 28; check "and deletes" 'En la papelera'; si "it is no longer there" test ! -e "$OWN/wallpapers/gift"
+make 'share.accepted()'; check "leaves the file ready" '"share":"done"'; photo ready; si "in its folder" test -f "$(find "$HOME" -name 'gift*.zip' -not -path '*/material/*' | head -1)"; make 'share.close()'; make 'win.remove(win.piece)'; check "asks before deleting" '"ask":"Eliminar'; key 28; check "and deletes" 'En la papelera'; si "it is no longer there" test ! -e "$OWN/wallpapers/gift"
 # the keyboard
 make 'win.go("discover")'; key 31+42; key 22; key 49; check "typing searches" '"found":1'; photo search; key 1; key 1; check "Esc clears it" '"found":0'
 key 29+15; check "Ctrl+Tab changes the page" '"page":"theme"'

@@ -12,3 +12,4 @@ The complete guide is the skill [agents/nakaros/SKILL.md](agents/nakaros/SKILL.m
 - The base contract (v1) is additive-only: existing themes must keep working.
 - Testing: `tests/base/run.sh`, `tests/apps/run.sh APP themes/tide OUTPUT`, and `tests/languages/run.sh`. They use virtual displays and never touch anyone's session.
 - Never publish, reboot, or touch `/etc/nixos` without permission. Third-party copyrighted artwork does not belong in the repository.
+- **Work in progress:** if `.work/HANDOFF.md` exists (it is local, never committed), read it first: what is being done, what comes next, and what is already known. Keep it up to date after each step.

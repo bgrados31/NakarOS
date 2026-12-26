@@ -14,20 +14,20 @@ Item {
     Title {
         x: 37; y: Theme.angular ? -3 : 2; width: parent.width - 37
         elide: Text.ElideMiddle
-        text: !title.cur ? "SIN ARCHIVOS" : title.cur.shot ? Media.shotTitle(title.cur.path, title.cur.time) : title.cur.name.replace(/\.\w+$/, "").toUpperCase()
+        text: !title.cur ? qsTr("No files").toUpperCase() : title.cur.shot ? Media.shotTitle(title.cur.path, title.cur.time) : title.cur.name.replace(/\.\w+$/, "").toUpperCase()
         size: title.win.compact ? 32 : 40
     }
     Row {
         x: 38; y: 36
         spacing: 8
         Text {
-            text: !title.cur ? "" : (title.cur.video ? "VÍDEO" : title.cur.shot ? "CAPTURA DE PANTALLA" : "FOTO") + (Format.ext(title.cur.path) ? "  ·  " + Format.ext(title.cur.path).toUpperCase() : "")
+            text: !title.cur ? "" : (title.cur.video ? qsTr("Video").toUpperCase() : title.cur.shot ? qsTr("Screenshot").toUpperCase() : qsTr("Photo").toUpperCase()) + (Format.ext(title.cur.path) ? "  ·  " + Format.ext(title.cur.path).toUpperCase() : "")
             color: Theme.creamA(0.6); font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Medium; font.letterSpacing: 0.5
         }
         // a favourite says so (a click takes the mark off, D too)
         Text {
             visible: !!title.cur && title.win.isFav(title.cur.path)
-            text: "★ FAVORITA"
+            text: "★ " + qsTr("Favorite").toUpperCase()
             color: favMouse.containsMouse ? Theme.white : Theme.gold
             font.family: Theme.ui; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1
             MouseArea { id: favMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: title.win.toggleFav() }

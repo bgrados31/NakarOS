@@ -1535,7 +1535,7 @@ Column {
             FieldRow {
                 text: qsTr("Privacy")
                 hint: root.serviceKind !== ""
-                    ? qsTr("Works offline and everything it notes or hears stays on this computer. With a voice service enabled, only what Nako says is sent.")
+                    ? qsTr("Works offline, and everything it notes or hears stays on this computer. If you use a voice service, only what Nako says is sent to it.")
                     : qsTr("Works offline and everything it notes or hears stays on this computer.")
             }
         }

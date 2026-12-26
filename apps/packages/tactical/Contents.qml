@@ -27,9 +27,9 @@ Item {
             readonly property var steps: page.app.mode === "open" && !page.app.query ? page.app.crumbs.slice(1) : []
             anchors.verticalCenter: parent.verticalCenter; spacing: 10
             width: Math.min(implicitWidth, tools.x - 16); clip: true
-            Text { visible: trail.steps.length > 0 || implicitWidth <= tools.x - 16; text: page.app.mode === "make" ? "PARA EMPAQUETAR" : page.app.mode === "home" ? "A MANO" : "CONTENIDO"; color: Theme.cream; font.family: Theme.ui; font.pixelSize: 15; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+            Text { visible: trail.steps.length > 0 || implicitWidth <= tools.x - 16; text: page.app.mode === "make" ? qsTr("To compress").toUpperCase() : page.app.mode === "home" ? qsTr("At hand").toUpperCase() : qsTr("Contents").toUpperCase(); color: Theme.cream; font.family: Theme.ui; font.pixelSize: 15; font.weight: Font.DemiBold; font.letterSpacing: 1 }
             Repeater {
-                model: trail.steps.length ? [{ label: "INICIO", path: "/" }].concat(trail.steps) : []
+                model: trail.steps.length ? [{ label: qsTr("Home"), path: "/" }].concat(trail.steps) : []
                 Row {
                     id: step
                     required property var modelData
@@ -50,7 +50,7 @@ Item {
                 id: search
                 visible: page.app.mode === "open" && !!page.app.pack.info
                 width: page.roomy ? 200 : 130; height: 28; anchors.verticalCenter: parent.verticalCenter
-                hint: "Buscar"
+                hint: qsTr("Search")
                 onTextChanged: page.app.query = text
                 onAccepted: page.app.refocus(true); onCancelled: { text = ""; page.app.refocus(); }
                 Connections { target: page.app; function onQueryChanged() { if (search.text !== page.app.query) search.text = page.app.query; } }
@@ -59,7 +59,7 @@ Item {
             Chips {
                 visible: page.roomy && page.app.mode !== "home"
                 width: 210; anchors.verticalCenter: parent.verticalCenter
-                options: [{ id: "name", label: "NOMBRE" }, { id: "size", label: "TAMAÑO" }, { id: "type", label: "TIPO" }]
+                options: [{ id: "name", label: qsTr("Name").toUpperCase() }, { id: "size", label: qsTr("Size").toUpperCase() }, { id: "type", label: qsTr("Type").toUpperCase() }]
                 current: page.app.sort.replace("-desc", "")
                 onPicked: id => page.app.sortByColumn(id)
             }
@@ -67,12 +67,12 @@ Item {
                 visible: page.app.mode === "open" && page.app.listing.total > 0
                 anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12
                 color: hovered ? Theme.teal : Theme.creamA(0.7)
-                text: page.app.sel.count === page.app.listing.total ? "QUITAR" : "ELEGIR TODO"
+                text: page.app.sel.count === page.app.listing.total ? qsTr("Clear selection").toUpperCase() : qsTr("Select all").toUpperCase()
                 onClicked: page.app.sel.count === page.app.listing.total ? page.app.sel.clear() : page.app.sel.all()
             }
-            TextButton { visible: page.app.mode === "home"; height: 30; text: page.roomy ? "ABRIR UN PAQUETE" : "ABRIR"; filled: true; onClicked: page.app.actions.act("openPack") }
-            TextButton { id: addHome; visible: page.app.mode === "home"; height: 30; text: page.roomy ? "COMPRIMIR ARCHIVOS" : "COMPRIMIR"; onClicked: page.app.menu.openFrom(addHome, Menus.source(page.app), true) }
-            ActionButton { id: addMake; visible: page.app.mode === "make"; height: 32; text: "AÑADIR"; onClicked: page.app.menu.openFrom(addMake, Menus.source(page.app), true) }
+            TextButton { visible: page.app.mode === "home"; height: 30; text: page.roomy ? qsTr("Open archive") : qsTr("Open"); filled: true; onClicked: page.app.actions.act("openPack") }
+            TextButton { id: addHome; visible: page.app.mode === "home"; height: 30; text: page.roomy ? qsTr("Compress files") : qsTr("Compress"); onClicked: page.app.menu.openFrom(addHome, Menus.source(page.app), true) }
+            ActionButton { id: addMake; visible: page.app.mode === "make"; height: 32; text: qsTr("Add").toUpperCase(); onClicked: page.app.menu.openFrom(addMake, Menus.source(page.app), true) }
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.creamA(0.12) }
     }
@@ -98,14 +98,14 @@ Item {
         anchors.fill: field; color: Theme.fade(Theme.teal, 0.06); border.width: 2; border.color: Theme.teal
         Text {
             anchors.centerIn: parent; width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-            text: page.app.mode === "open" ? "SUELTA PARA AÑADIRLOS AL PAQUETE" : page.app.mode === "make" ? "SUELTA PARA AÑADIRLOS A LA LISTA" : "SUELTA UN COMPRIMIDO PARA ABRIRLO, U OTROS ARCHIVOS PARA EMPAQUETARLOS"
+            text: page.app.mode === "open" ? qsTr("Drop to add them to the archive").toUpperCase() : page.app.mode === "make" ? qsTr("Drop to add them to the list").toUpperCase() : qsTr("Drop an archive to open it, or other files to compress them").toUpperCase()
             font.family: Theme.ui; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 2; color: Theme.teal; style: Text.Outline; styleColor: Theme.nav
         }
     }
     Column {
         anchors.centerIn: field; width: Math.min(field.width - 24, 480); spacing: 14
         visible: page.app.listing.ready && page.app.listing.total === 0
-        EmptyPage { width: parent.width; title: page.app.emptyText[0] || "NADA POR AQUÍ"; line: page.app.emptyText[1] || "Abre un comprimido o suéltalo en esta ventana" }
-        ActionButton { visible: page.app.pack.errorCode === "password"; anchors.horizontalCenter: parent.horizontalCenter; primary: true; text: "ESCRIBIR LA CONTRASEÑA"; onClicked: page.app.pack.load() }
+        EmptyPage { width: parent.width; title: page.app.emptyText[0] || qsTr("Nothing here"); line: page.app.emptyText[1] || qsTr("Open an archive or drop it in this window") }
+        ActionButton { visible: page.app.pack.errorCode === "password"; anchors.horizontalCenter: parent.horizontalCenter; primary: true; text: qsTr("Enter password").toUpperCase(); onClicked: page.app.pack.load() }
     }
 }

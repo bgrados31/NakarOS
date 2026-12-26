@@ -8,9 +8,9 @@ open "$F/f2 anim.webp"; check "WebP animado" '"name":"f2 anim.webp","ready":true
 open "$F/f3 vector.svg"; check "SVG" '"name":"f3 vector.svg","ready":true.*"anim":false'
 open "$F/a normal.png"; key 17
 equal "W: the photo becomes the wallpaper" "$F/a normal.png" cat "$HOME/.local/state/nakar/wallpaper"
-check "… and says so" '"toast":"PUESTO COMO FONDO DE ESCRITORIO"'
+check "… and says so" '"toast":"Puesta como fondo"'
 rm "$HOME/.local/state/nakar/wallpaper"; open "$F/g rota.png"; check "broken image: says so" '"name":"g rota.png","ready":false,"failed":true'
-key 17; check "broken image: does not become the wallpaper" '"toast":"ESTE ARCHIVO NO SE PUEDE ABRIR"'
+key 17; check "broken image: does not become the wallpaper" '"toast":"Este archivo no se puede abrir"'
 si "… really" [ ! -e "$HOME/.local/state/nakar/wallpaper" ]
 open "$F/h enorme.png"; check "12000 × 9000 entera" '"name":"h enorme.png","ready":true,"failed":false,"shrunk":false.*"res":"12000 × 9000"' 15
 open "$F/h2 gigante.jpg"; check "20000 × 15000 reducida" '"name":"h2 gigante.jpg","ready":true,"failed":false,"shrunk":true.*"res":""' 15

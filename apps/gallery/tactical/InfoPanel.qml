@@ -43,13 +43,13 @@ Rectangle {
             spacing: 6
             Item {
                 width: parent.width; height: 30
-                Title { text: panel.cur && panel.cur.video ? "DATOS DEL VÍDEO" : "DATOS DE LA FOTO"; size: 28 }
-                BarButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; icon: "close"; tip: "Cerrar  ·  I"; onActivated: panel.open = false }
+                Title { text: panel.cur && panel.cur.video ? qsTr("Video info") : qsTr("Photo info"); size: 28 }
+                BarButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; icon: "close"; tip: qsTr("Close  ·  I"); onActivated: panel.open = false }
             }
             Text {
                 visible: !panel.reading && panel.rows.length === 0 && !!panel.cur && !panel.cur.video
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "ESTA FOTO NO GUARDA DATOS DE LA CÁMARA"
+                text: qsTr("This photo has no camera data").toUpperCase()
                 color: Theme.creamA(0.55); font.family: Theme.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1
             }
             Repeater {
@@ -57,9 +57,9 @@ Rectangle {
                 delegate: DataRow {
                     id: row
                     required property var modelData
-                    readonly property bool place: modelData[0] === "LUGAR" && panel.mapUrl !== ""
+                    readonly property bool place: modelData[0] === qsTr("PLACE") && panel.mapUrl !== ""
                     width: col.width; stacked: true; line: false; maxLines: 3
-                    name: modelData[0]; value: modelData[1] + (place ? "  ·  VER EN EL MAPA" : "")
+                    name: modelData[0]; value: modelData[1] + (place ? "  ·  " + qsTr("View on map") : "")
                     valueColor: place ? (placeMouse.containsMouse ? Theme.white : Theme.teal) : Theme.cream
                     MouseArea { id: placeMouse; anchors.fill: parent; enabled: row.place; hoverEnabled: true; cursorShape: row.place ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: Qt.openUrlExternally(panel.mapUrl) }
                 }

@@ -24,7 +24,7 @@ check "only the city coordinates are sent" 'latitude=39.47' cat "$HOME/curl.args
 sleep 1; photo with-time
 check "Nako notifies about the rain" 'llover sobre\|Lluvia a eso' est; sleep 1; check "and is bundled up" 'scarf' est; photo nako
 ipc mascot ask "qué tiempo hace"; check "answers" '5 grados en Valencia. Nublado' est
-ipc mascot ask "va a llover hoy?"; check "and if it will rain" 'Sí, sobre las\? ' est
+ipc mascot ask "va a llover hoy?"; check "and if it will rain" 'Sí, a eso de las\? ' est
 ipc mascot ask "qué tiempo hará mañana"; check "and tomorrow" 'Mañana, lluvia, entre 2 y 10 grados. Puede llover: 80 %' est
 put '{"width":640,"height":368}'; sleep .8; photo big-light; put '{"width":320,"height":184}'
 ipc mode set dark; put '{"options":{"show":"days"}}'; sleep 1; photo days-dark

@@ -78,14 +78,13 @@ Item {
     readonly property var months: [qsTr("January", "lowercase"), qsTr("February", "lowercase"), qsTr("March", "lowercase"), qsTr("April", "lowercase"), qsTr("May", "lowercase"), qsTr("June", "lowercase"), qsTr("July", "lowercase"), qsTr("August", "lowercase"), qsTr("September", "lowercase"), qsTr("October", "lowercase"), qsTr("November", "lowercase"), qsTr("December", "lowercase")]
     function when(it) { const own = byPath[it.path]; return own ? own.time : it.time; }     // photo date, not file mtime
     function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
-    function monthName(ms) { const d = new Date(ms); return qsTr("%1 %2", "date").arg(cap(months[d.getMonth()])).arg(d.getFullYear()); }
+    function monthName(ms) { return cap(Qt.locale().toString(new Date(ms), qsTr("MMMM yyyy"))); }
     function dayName(ms) {
         const d = new Date(ms), ago = Format.daysAgo(d, new Date());
         if (ago === 0) return qsTr("Today");
         if (ago === 1) return qsTr("Yesterday");
         const sameYear = d.getFullYear() === new Date().getFullYear();
-        return sameYear ? qsTr("%1 %2", "date").arg(cap(Qt.locale().toString(d, "dddd d"))).arg(months[d.getMonth()]) // untranslated
-            : qsTr("%1 %2 %3").arg(cap(Qt.locale().toString(d, "dddd d"))).arg(months[d.getMonth()]).arg(d.getFullYear()); // untranslated
+        return cap(Qt.locale().toString(d, sameYear ? qsTr("dddd, MMMM d") : qsTr("dddd, MMMM d, yyyy")));
     }
     // buckets for a date-sorted list: "year", "month", or "day"
     function sections(list, by) {

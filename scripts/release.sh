@@ -17,7 +17,8 @@ for f in releases/*.json; do
     jq -e --arg v "$(basename "$f" .json)" '.version == $v and (.date | test("^\\d{4}-\\d\\d-\\d\\d$")) and (.important | type == "boolean")
         and (.text | has("en")) and all(.text[]; (.summary | length > 0) and all(.new, .better, .fixed, .attention; . == null or type == "array"))
         and (.important == false or all(.text[]; .attention | length > 0))' "$f" >/dev/null || fails "$f is not complete"
-    for l in languages/*.json; do jq -e --arg l "$(basename "$l" .json)" '.text | has($l)' "$f" >/dev/null || fails "$f is missing $(basename "$l" .json)"; done
+    # The other languages read the English one when theirs is missing (`told` in rust/settings, `words` in base/Versions.qml)
+    jq -e '.text | has("es")' "$f" >/dev/null || fails "$f is missing es"
 done
 [[ $(ls releases | sed 's/\.json$//' | sort -V | tail -1) = "$version" ]] || fails "There are notes for a version newer than $version"
 if [[ $publish = --publish ]]; then

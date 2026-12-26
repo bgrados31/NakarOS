@@ -7,7 +7,7 @@ WAIT=9 ; for i in $(seq 60); do est | grep -q '0.1.1' && break; sleep .2; done
 check "after updating, tells what it brought" 'Ya tienes NakarOS 0.1.1! Pequeños arreglos' est; sleep 1.2; photo updated
 ipc mascot press no; check "and it is noted down" '"running":"0.1.1"' cat "$XDG_STATE_HOME/nakar/mascot.json"; sleep 1
 state '{"state":"available","from":"0.1.1","to":"0.2.0","important":false,"summary":{"en":"x","es":"La música suena sin cortes."}}'
-check "there is a new one, and what it brings" 'Salió NakarOS 0.2.0! La música suena sin cortes. ¿Lo pongo' est; check "with its buttons" '"buttons":\["update","see","no"\]' est; sleep 1.5; photo available
+check "there is a new one, and what it brings" 'Salió NakarOS 0.2.0! La música suena sin cortes. ¿La instalo' est; check "with its buttons" '"buttons":\["update","see","no"\]' est; sleep 1.5; photo available
 ipc mascot press no; sleep 1; state '{"state":"available","from":"0.1.1","to":"0.2.0","important":false,"when":2}'; sleep 2; no "and does not insist" '"says":"[^"]*0.2.0' est
 state '{"state":"available","from":"0.1.1","to":"0.3.0","important":true,"summary":{"es":"x"}}'
 check "if it changes something important, warns first" 'cambia algo importante' est; check "and cannot be put on without looking" '"buttons":\["see","no"\]' est; sleep 1.5; photo important

@@ -12,7 +12,7 @@ Item {
     readonly property bool lit: pick.hovered || mark.containsMouse
     // store content tiers
     readonly property color tier: ({ dir: "#009587", image: "#d1548d", video: "#f5955b", audio: "#5a9fe2", doc: "#5a9fe2", code: "#fad663", archive: "#fad663", app: "#f5955b" })[entry.cat] || "#7d8792"
-    readonly property string where: app.mode === "home" ? entry.meta : app.query && Format.parent(entry.path) !== "/" ? "en " + Format.parent(entry.path).slice(1) : ""
+    readonly property string where: app.mode === "home" ? entry.meta : app.query && Format.parent(entry.path) !== "/" ? qsTr("in %1").arg(Format.parent(entry.path).slice(1)) : ""
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {

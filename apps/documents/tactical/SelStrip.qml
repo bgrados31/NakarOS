@@ -18,7 +18,7 @@ SelBar {
                 width: 26; height: parent.height
                 Rectangle { anchors.centerIn: parent; width: dot.containsMouse ? 15 : 12; height: width; rotation: 45; color: one.modelData; border.width: 1; border.color: Theme.creamA(0.4) }
                 MouseArea { id: dot; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.paint(one.modelData) }
-                Tip { shown: dot.containsMouse && !bar.note; text: "Resaltar" }
+                Tip { shown: dot.containsMouse && !bar.note; text: qsTr("Highlight") }
             }
         }
         Repeater { model: bar.acts; BarButton { required property var modelData; anchors.verticalCenter: parent.verticalCenter; icon: modelData.icon; tip: modelData.name; danger: !!modelData.danger; onActivated: bar.app.actions.act(modelData.act) } }

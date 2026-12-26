@@ -8,7 +8,7 @@ ana gallery import "$F/gift.zip" >/dev/null; ana themes create tide "Violet nigh
 begin; open social; check "without coming in" '"me":""'; photo welcome; rule "welcome"
 who luis Luis; make 'win.act("enter")'; check "signs in through the page" '"enter":"web"'; sleep 1.2; photo web; check "the first time, asks who one is" '"enter":"new"' 8
 grep -q "^https\?://.*user_code=" "$HOME/opened" && ok "which opens on its own" || ko "which opens on its own" "$(cat "$HOME/opened" 2>&1)"
-sleep .3; photo new; make "enter.write('Luis', 'ana', '402918')"; check "says when the username is taken" 'ya está cogido' 6; make "enter.write('Luis', 'luis', '402918')"; check "and gives the twelve words" '"enter":"kept"' 8; sleep .3; photo kept; make 'enter.close()'; check "and is in" '"me":"luis"'
+sleep .3; photo new; make "enter.write('Luis', 'ana', '402918')"; check "says when the username is taken" 'ya está ocupado' 6; make "enter.write('Luis', 'luis', '402918')"; check "and gives the twelve words" '"enter":"kept"' 8; sleep .3; photo kept; make 'enter.close()'; check "and is in" '"me":"luis"'
 sleep .4; photo nobody; rule "nobody"
 make 'win.act("add")'; make "askDlg.field.text='@Ana'"; make 'askDlg.yes()'; check "adds a friend by name" '"bonds":\["waiting"\]' 8
 luis=; for ((i = 0; i < 20; i++)); do luis=$(ana social list | jq -r '.friends[0].id // empty'); [[ -n $luis ]] && break; sleep .3; done
@@ -32,4 +32,4 @@ make 'win.act("words")'; check "shows the words again" '"enter":"kept"'; make 'e
 make 'win.act("leave")'; key 28; check "signs out" '"me":""' 6; make 'win.act("enter")'; check "and the next time only asks for the PIN" '"enter":"pin"' 8; sleep .3; photo pin
 make "enter.write('000001')"; check "which has to be the right one" 'no es tu PIN' 6; make 'enter.chosen("lost")'; sleep .2; photo lost; make 'enter.step = "pin"'; make "enter.write('402918')"; check "and everything is back" '"friends":\["Ana"\]' 8
 make "win.forget(win.circle.friends[0])"; key 28; check "takes a friend out" '"friends":\[\]' 6
-make 'win.act("erase")'; check "deleting the account asks clearly" '"ask":"Borrar tu cuenta"'; sleep .3; photo erase; key 28; check "and it is gone" '"me":""' 8
+make 'win.act("erase")'; check "deleting the account asks clearly" '"ask":"Eliminar tu cuenta"'; sleep .3; photo erase; key 28; check "and it is gone" '"me":""' 8

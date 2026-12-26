@@ -39,8 +39,8 @@ Item {
             readonly property var last: side.app.work.last
             visible: !!last && !side.app.work.busy && (last.path !== "" || last.open); spacing: 18
             component Go: TextLink { color: hovered ? Theme.white : Theme.teal; font.pixelSize: 12 }
-            Go { visible: !!done.last && done.last.path !== ""; text: "LISTO  ·  MOSTRAR EN COLECCIÓN ›"; onClicked: side.app.actions.act("reveal") }
-            Go { visible: !!done.last && done.last.open; text: "ABRIRLO ›"; onClicked: side.app.actions.act("openLast") }
+            Go { visible: !!done.last && done.last.path !== ""; text: qsTr("Done  ·  Show in Files ›").toUpperCase(); onClicked: side.app.actions.act("reveal") }
+            Go { visible: !!done.last && done.last.open; text: qsTr("Open it ›").toUpperCase(); onClicked: side.app.actions.act("openLast") }
         }
     }
 }

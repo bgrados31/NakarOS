@@ -1,8 +1,8 @@
 begin "$M" 1.5
-check "the folder, by groups" '"groups":"CARPETAS:2,IMÁGENES:1,AUDIO:1,DOCUMENTOS:9,CÓDIGO:1,COMPRIMIDOS:3,OTROS:4"'
-check "the card: the folder" '"entry":"CARPETA|mezcla"'
+check "the folder, by groups" '"groups":"Carpetas:2,Imágenes:1,Audio:1,Documentos:9,Código:1,Comprimidos:3,Otros:4"'
+check "the card: the folder" '"entry":"Carpeta|mezcla"'
 # broken links: Qt hides them
-sel "enlace roto"; check "a broken link is shown and says so" '"entry":"ENLACE ROTO|enlace roto"'
+sel "enlace roto"; check "a broken link is shown and says so" '"entry":"Enlace roto|enlace roto"'
 presses $ENTER; check "opening it says where it pointed" '"notice":"[^"]*enlace roto[^"]*not-found'
 ln -s "/tmp/tampoco existe" "$M/otro roto"; check "a new one appears on its own" '"n":22'
 sel "otro roto"; presses $DEL; check "Del sends it to the trash" '"n":21'; si "… no longer there" [ ! -L "$M/otro roto" ]
@@ -21,8 +21,8 @@ presses $CTRL+38; presses $ESC; check "Ctrl+L and Esc: stays where it was" '"dir
 sel; presses 102; check "Home: the first one" '"sel":"enlace a carpeta"'
 presses 106; check "→ the next one" '"sel":"sub carpeta"'; presses 108; check "↓ goes down to the row below" '"sel":"foto 01.png"'
 presses 102; presses $SHIFT+106; check "Shift extends" '"sel":"enlace a carpeta|sub carpeta"'
-presses $CTRL+30; check "Ctrl+A: all" '21 elegidos'; presses $ESC; check "Esc: nada" '"sel":""'
-sel "LEEME"; presses $CTRL+23; check "Ctrl+I: the others" '20 elegidos'; presses $ESC
+presses $CTRL+30; check "Ctrl+A: all" '21 seleccionados'; presses $ESC; check "Esc: nada" '"sel":""'
+sel "LEEME"; presses $CTRL+23; check "Ctrl+I: the others" '20 seleccionados'; presses $ESC
 # with the mouse
 click $(at "foto 01.png"); check "click selects" '"sel":"foto 01.png"'; click $(at "sub carpeta"); click $(at "sub carpeta"); check "double click enters" '"dir":"[^"]*/sub carpeta"'
 presses 14; check "Backspace goes back" '"dir":"[^"]*/mezcla"'

@@ -7,5 +7,6 @@ Text {
     font.family: Theme.display
     font.pixelSize: Theme.angular ? size : Math.round(size * 0.68)
     font.weight: Theme.angular ? Font.Normal : Font.Bold
+    font.capitalization: Theme.angular ? Font.AllUppercase : Font.MixedCase
     elide: Text.ElideRight
 }

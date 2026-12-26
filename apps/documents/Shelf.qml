@@ -51,7 +51,7 @@ Item {
         let list = all.filter(e => (tab === "all" || (tab === "star" ? stars.indexOf(e.path) >= 0 : e.group === tab)) && (!folder || e.path.startsWith(folder + "/")) && (!q || Format.fold(e.name).indexOf(q) >= 0));
         const now = new Date(), day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         if (today) list = list.filter(e => e.used >= day);
-        const bands = [[qsTr("Today"), day], [qsTr("Yesterday"), day - 864e5], [qsTr("This week"), day - 6 * 864e5], [qsTr("This month"), day - 30 * 864e5], [qsTr("Before"), -1]];
+        const bands = [[qsTr("Today"), day], [qsTr("Yesterday"), day - 864e5], [qsTr("This week"), day - 6 * 864e5], [qsTr("This month"), day - 30 * 864e5], [qsTr("Earlier"), -1]];
         const out = bands.map(b => ({ title: b[0], items: [] }));
         list.forEach(e => out[bands.findIndex(b => e.when >= b[1])].items.push(e));
         blocks = q || loose || tab === "star" ? [{ title: "", items: list }].filter(b => b.items.length) : out.filter(b => b.items.length);

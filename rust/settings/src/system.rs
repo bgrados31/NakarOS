@@ -505,7 +505,7 @@ pub fn create(opt: &V, system: Option<&Connection>) -> Result<V> {
     let unit = match opt["on"].as_bool() {
         Some(true) => "nakar-create@put.service",
         Some(false) => "nakar-create@remove.service",
-        None => bail!(failure("input", t("Say whether to add or remove them"))),
+        None => bail!(failure("input", t("Choose whether to add or remove them"))),
     };
     systemd_start_unit(system, unit)?;
     let mut data = read(system)?;

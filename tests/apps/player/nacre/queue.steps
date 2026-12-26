@@ -11,5 +11,5 @@ key 109; check "PgDn: the next one is that" '"plays":"Faro"'
 key 31 57; check "Espacio: pausa" '"playing":false'; close
 begin; check "on reopen, the queue is still there paused" '"home":true.*"plays":"Faro","playing":false.*"de":"Orilla"'
 key 57; check "and keeps playing" '"playing":true'
-ver 'win.trash([win.curPath])' >/dev/null; check "to the trash" '"songs":8.*PAPELERA'
+ver 'win.trash([win.curPath])' >/dev/null; check "to the trash" '"songs":8.*[Pp]apelera'
 si "the file is gone" test ! -e "$M/B/3.mp3"; sleep .5; key 29+44; check "Ctrl+Z: returns" '"songs":9' 6

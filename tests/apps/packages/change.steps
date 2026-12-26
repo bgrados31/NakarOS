@@ -8,7 +8,7 @@ probe enter /Nueva >/dev/null; sel datos.bin; presses $DEL; sleep .7; si "Del re
 for i in 1 2 3 4 5; do presses $CTRL+44; sleep .45; done; check "undo everything, step by step" '"undo":"0|5"'; si "… the archive is as before" eval 'inside leeme.txt "$D/viaje.zip" && inside Fotos/verano/playa.png "$D/viaje.zip" && inside datos.bin "$D/viaje.zip"'
 check "… and does not stay in a folder that no longer exists" '"dir":"/"'
 probe drop "$HOME/Documentos/Mis cosas/a.txt|$HOME/Documentos/Mis cosas/b.txt" /Textos >/dev/null; sleep .8; si "add to a folder" inside Textos/a.txt "$D/viaje.zip"; echo fresh >"$HOME/Documentos/leeme.txt"
-probe drop "$HOME/Documentos/leeme.txt" / >/dev/null; check "if already there, asks" '"question":"YA ESTÁ EN EL PAQUETE"'; photo replace; probe write "" >/dev/null; sleep .8; equal "… and replaces it" fresh 7z e -so "$D/viaje.zip" leeme.txt
+probe drop "$HOME/Documentos/leeme.txt" / >/dev/null; check "if already there, asks" '"question":"Ya está en el paquete"'; photo replace; probe write "" >/dev/null; sleep .8; equal "… and replaces it" fresh 7z e -so "$D/viaje.zip" leeme.txt
 act home; open "$D/linux.tar.gz"; act mkdir .3; write "Vacía" 1; si "also in a TAR.GZ" eval 'tar tzf "$D/linux.tar.gz" | grep -q Vacía'
 act home; open "$D/todo.7z"; sel Fotos leeme.txt; act remove .8; si "also in a 7Z" eval '! inside leeme.txt "$D/todo.7z" && inside datos.bin "$D/todo.7z"'
 # the read-only one and the one changed externally

@@ -701,7 +701,7 @@ Column {
                     RoundButton {
                         visible: !root.updBusy
                         size: 32; soft: true
-                        label: tools.worn ? qsTr("Remove") : qsTr("Put on")
+                        label: tools.worn ? qsTr("Remove") : qsTr("Install")
                         onClicked: root.app.applyChange("system", "create", { on: !tools.worn }, null, tools.worn ? qsTr("Removing the tools") : qsTr("Preparing the tools"))
                     }
                 }
@@ -754,7 +754,7 @@ Column {
                 RoundButton { size: 28; filled: true; icon: "copy"; label: qsTr("Copy report"); onClicked: root.app.actions.act("copyReport") }
             ]
             FieldRow {
-                text: qsTr("Clean report")
+                text: qsTr("Report without personal data")
                 hint: qsTr("No username, passwords, or network addresses")
             }
             Repeater {

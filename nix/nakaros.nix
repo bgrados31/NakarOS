@@ -59,8 +59,15 @@ let
   # Every way of writing dates and numbers in the languages NakarOS speaks. They are always the same ones, whatever the person
   # chooses: that way the disc already carries them and there is nothing to build when installing
   countries = {
+    de = [ "AT" "BE" "CH" "DE" "IT" "LI" "LU" ];
     en = [ "AU" "BW" "CA" "DK" "GB" "HK" "IE" "NZ" "PH" "SG" "US" "ZA" "ZW" ];
     es = [ "AR" "BO" "CL" "CO" "CR" "DO" "EC" "ES" "GT" "HN" "MX" "NI" "PA" "PE" "PR" "PY" "SV" "US" "UY" "VE" ];
+    fr = [ "BE" "CA" "CH" "FR" "LU" ];
+    it = [ "CH" "IT" ];
+    ja = [ "JP" ];
+    ko = [ "KR" ];
+    pt = [ "BR" "PT" ];
+    zh = [ "CN" "SG" ];
   };
 in {
   options.nakar.locales = lib.mkOption {

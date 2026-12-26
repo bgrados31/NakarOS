@@ -7,7 +7,7 @@ z; check "Ctrl+Z: the copy goes away" '"n":0,.*"notice":"Deshecho: copiar'; si "
 presses $CTRL+21; check "Ctrl+Y: copies it again" '"n":1,.*"notice":"Rehecho'; z
 cd_ "$U"; sel "dos ñ.txt"; presses $CTRL+45; cd_ "$U/dentro"; presses $CTRL+47; has "relocate" "$U/dentro/dos ñ.txt"; z; has "undo move: returns to its folder" "$U/dos ñ.txt"
 cd_ "$U"; sel uno.txt; presses 60; write cambiado.txt; z; check "undo rename, and stays selected" '"sel":"uno.txt"'; none "… the other is gone" "$U/cambiado.txt"
-sel uno.txt "dos ñ.txt"; presses $DEL; check "Del two" '"n":1,'; z; check "both come back" '"n":3,.*"notice":"Deshecho: tirar 2 elementos'
+sel uno.txt "dos ñ.txt"; presses $DEL; check "Del two" '"n":1,'; z; check "both come back" '"n":3,.*"notice":"Deshecho: mover a la papelera 2 elementos'
 act mkdir; write Temporal; has "new folder" "$U/Temporal"; z; none "undo new folder" "$U/Temporal"
 sel uno.txt; presses $CTRL+32; has "duplicate" "$U/uno (copia).txt"; z; none "undo duplicate" "$U/uno (copia).txt"
 z; z; z; check "runs out: says so" '"notice":"No hay nada que deshacer"'

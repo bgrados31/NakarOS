@@ -17,8 +17,8 @@ Item {
     Component.onCompleted: reload()
     Connections { target: rec.app.listing; function onRecentsTouched() { rec.reload(); } }
 
-    Title { id: head; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "RECIENTES"; size: 34; color: Theme.cream }
-    Text { visible: !rec.items.length; y: 46; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Lo que abras saldrá aquí"; color: Theme.muted; font.family: Theme.cond; font.weight: Font.DemiBold; font.pixelSize: 12; font.letterSpacing: 1.5; font.capitalization: Font.AllUppercase }
+    Title { id: head; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTr("Recent"); size: 34; color: Theme.cream }
+    Text { visible: !rec.items.length; y: 46; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTr("Files you open will appear here"); color: Theme.muted; font.family: Theme.cond; font.weight: Font.DemiBold; font.pixelSize: 12; font.letterSpacing: 1.5; font.capitalization: Font.AllUppercase }
     Column {
         y: 46; width: parent.width
         Repeater {
@@ -42,7 +42,7 @@ Item {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: ev => ev.button === Qt.RightButton ? rec.app.openPath(row.e.path) : rec.app.actions.openFiles([row.e.path])
                 }
-                Tip { side: "left"; shown: mouse.containsMouse; text: "Clic: abrir  ·  Botón derecho: ir a su carpeta" }
+                Tip { side: "left"; shown: mouse.containsMouse; text: qsTr("Click: open  ·  Right-click: go to its folder") }
             }
         }
     }

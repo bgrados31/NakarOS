@@ -5,7 +5,7 @@ key 28; check "Enter: plays the featured one" '"playing":true.*"home":false,"bac
 key 1; check "Esc: to cover, without stopping" '"playing":true.*"home":true.*"feat":"SONANDO"'; sleep .6
 # a single window: the second file goes to the existing one
 "$NAKAR_BIN" app player "$F/larga/larga.ogg"; si "opening another: exits cleanly" [ $? = 0 ]; check "… plays in the same window" '"name":"larga.ogg","playing":true'; close
-begin "" 1.5; check "on return: the last played" '"feat":"ÚLTIMO ESCUCHADO"'; close
+begin "" 1.5; check "on return: the last played" '"feat":"LO ÚLTIMO QUE ESCUCHASTE"'; close
 # search in the folder
 B=$HOME/muchas; mkdir "$B"; for n in Ámbar Bruma Cobre Duna Eco Faro Gris Humo Ícaro; do cp 03\ tono.ogg "$B/$n.ogg"; done
 begin "$B/Bruma.ogg"; key 29+33 35 22 50; equal "Ctrl+F: busca" '["Humo.ogg"]' probe filter; photo search

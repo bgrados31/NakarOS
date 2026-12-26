@@ -13,7 +13,7 @@ Column {
     property var letters: []
     spacing: 16
     function refresh() { b.list(l => { root.letters = l }) }
-    function day(ms) { return Qt.locale().toString(new Date(ms), "d MMMM yyyy") }        // untranslated: the format
+    function day(ms) { return Qt.locale().toString(new Date(ms), qsTr("MMMM d, yyyy")) }
 
     // ── draft being written ──
     property string to: b.draft.to ?? ""

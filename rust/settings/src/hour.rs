@@ -226,9 +226,17 @@ fn languages_of_folder() -> Vec<String> {
                     "es" => "es_ES.UTF-8".to_string(),
                     "fr" => "fr_FR.UTF-8".to_string(),
                     "de" => "de_DE.UTF-8".to_string(),
-                    "pt" => "pt_PT.UTF-8".to_string(),
+                    "pt" => "pt_BR.UTF-8".to_string(), // as it is written in Brazil
                     "pt-BR" => "pt_BR.UTF-8".to_string(),
                     "it" => "it_IT.UTF-8".to_string(),
+                    "id" => "id_ID.UTF-8".to_string(),
+                    "ja" => "ja_JP.UTF-8".to_string(),
+                    "ko" => "ko_KR.UTF-8".to_string(),
+                    "nl" => "nl_NL.UTF-8".to_string(),
+                    "pl" => "pl_PL.UTF-8".to_string(),
+                    "ru" => "ru_RU.UTF-8".to_string(),
+                    "tr" => "tr_TR.UTF-8".to_string(),
+                    "uk" => "uk_UA.UTF-8".to_string(),
                     other => format!("{}.UTF-8", other.replace('-', "_")),
                 };
                 if !out.contains(&code) {

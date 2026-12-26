@@ -25,7 +25,7 @@ let
     share, ours = map(pathlib.Path, sys.argv[1:])
     all = json.loads((share / "iso-codes/json/iso_3166-1.json").read_text())["3166-1"]
     def names(code):
-        t = gettext.translation("iso_3166-1", share / "locale", [code]).gettext
+        t = gettext.translation("iso_3166-1", share / "locale", [code.replace("-", "_")]).gettext
         return {c["alpha_2"]: t(c.get("common_name", c["name"])) for c in all}
     print(json.dumps({f.stem: names(f.stem) for f in ours.glob("*.json")}, ensure_ascii=False))
     X
