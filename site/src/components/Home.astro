@@ -140,7 +140,7 @@ const steps = [["Download it", one ? "It is a single file." : "Get all the parts
     <div class="get">
       <div>
         <h2>{t("Download NakarOS {version}", { version: get.version })}</h2>
-        <p>{t("This is the first public version. We have installed it many times on virtual computers, and it is only starting its life on real ones. Keep a copy of your files before installing it.")}</p>
+        <p>{t("NakarOS is new. We have installed it many times on virtual computers, and it is only starting its life on real ones. Keep a copy of your files before installing it.")}</p>
         {!parts.length && <p class="note">{t("The file is being uploaded. Come back in a while.")}</p>}
         {one && <p class="files"><a class="button main" data-get href={parts[0].url}>{t("Download")}<small>{size(get.size)}</small></a></p>}
         {one && get.mirror && <p class="note">{t("The download starts on SourceForge. If it is slow for you, it is also")} <a href={get.mirror}>{t("on GitHub, in parts")}</a>.</p>}

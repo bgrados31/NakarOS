@@ -16,7 +16,7 @@ export const STEPS = [
 export const QUESTIONS = [
   ["Does it erase Windows?", "Only if you ask it to. You can install it next to Windows, in its place, or on the whole disk. The installer tells you what will happen before it writes anything."],
   ["Do my programs work?", "Many have a version for Linux, and the Store suggests one when yours has none. Windows programs do not run directly. Many Windows games do, through Steam."],
-  ["Is it ready for every day?", "It is the first public version. It has passed its tests on virtual computers, and we need to see it on many real ones. Start with a computer you can spare, or try it from the USB stick."],
+  ["Is it ready for every day?", "It is new. It has passed its tests on virtual computers, and we need to see it on many real ones. Start with a computer you can spare, or try it from the USB stick."],
   ["Why do I have to turn off Secure Boot?", "Because that check only accepts systems signed by Microsoft, and NakarOS is not signed yet. Windows works the same with it off, though a few games with anti-cheat ask for it. If Windows encrypts its disk with BitLocker, have its recovery key at hand first: it will ask for it once."],
   ["Does my graphics card work?", "Intel and AMD work from the start. For NVIDIA, the installer offers the maker’s own driver, and needs the internet to download it."],
   ["What does it cost?", "Nothing. It is free software: use it, study it, change it, and share it."],
