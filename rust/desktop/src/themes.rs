@@ -493,7 +493,11 @@ fn escape_kconfig(s: &str) -> String {
     out
 }
 
-pub(super) fn update_ini_group(path: &Path, header: &str, vals: &BTreeMap<String, V>) -> Result<bool> {
+pub(super) fn update_ini_group(
+    path: &Path,
+    header: &str,
+    vals: &BTreeMap<String, V>,
+) -> Result<bool> {
     let original = match fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),

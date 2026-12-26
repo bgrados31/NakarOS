@@ -17,9 +17,9 @@ mod photo;
 mod projection;
 pub use mode::mode;
 mod screens;
+pub(crate) mod screenshot2;
 mod social;
 mod terminal_look;
-pub(crate) mod screenshot2;
 pub(crate) mod themes;
 pub(crate) mod widgets;
 mod window;
@@ -234,13 +234,21 @@ fn terminal(args: &[String]) -> Result<()> {
         if let Some(line) = line {
             // Almost all of them understand -e; it stays afterwards, in the person's shell
             let shell = env::var("SHELL").unwrap_or_else(|_| "bash".into());
-            order.args(if name == "xdg-terminal-exec" { &[][..] } else { &["-e"][..] });
-            order.args(["bash", "-c", "eval \"$1\"; exec \"$2\"", "bash", line, &shell]);
+            order.args(if name == "xdg-terminal-exec" {
+                &[][..]
+            } else {
+                &["-e"][..]
+            });
+            order.args([
+                "bash",
+                "-c",
+                "eval \"$1\"; exec \"$2\"",
+                "bash",
+                line,
+                &shell,
+            ]);
         }
-        let failure = order
-            .current_dir(&folder)
-            .env("PWD", &folder)
-            .exec();
+        let failure = order.current_dir(&folder).env("PWD", &folder).exec();
         if failure.kind() != std::io::ErrorKind::NotFound {
             return Err(failure).context(nakar_language::tr!("Couldn't open {name}", name = name));
         }

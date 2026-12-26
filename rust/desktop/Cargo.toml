@@ -32,6 +32,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
 tungstenite = { version = "0.30", default-features = false, features = ["handshake", "__rustls-tls"] }
-ureq = { version = "3", default-features = false, features = ["rustls"] }
+# Without its own provider: it brings aws-lc, a second one with a lot of C that does not build with Nix
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 webpki-roots = "1"
 zstd = { version = "0.14", default-features = false }

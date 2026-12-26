@@ -61,20 +61,21 @@ fn address() -> String {
         .filter(|a| !a.is_empty())
         .unwrap_or_else(|| ADDRESS.into())
 }
-// The provider with no C to compile, the one of `ureq`; what matters goes shut by us before it gets here
+/// What shuts every connection, `ureq` included; what matters goes shut by us before it gets here
 #[allow(deprecated)]
+fn provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
 fn secure() -> Arc<rustls::ClientConfig> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     };
     Arc::new(
-        rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .expect("the versions of the provider itself")
-        .with_root_certificates(roots)
-        .with_no_client_auth(),
+        rustls::ClientConfig::builder_with_provider(provider())
+            .with_safe_default_protocol_versions()
+            .expect("the versions of the provider itself")
+            .with_root_certificates(roots)
+            .with_no_client_auth(),
     )
 }
 
@@ -94,6 +95,11 @@ impl Cloud {
             .timeout_global(Some(Duration::from_secs(180)))
             .max_idle_connections_per_host(6)
             .user_agent("NakarOS")
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .unversioned_rustls_crypto_provider(provider())
+                    .build(),
+            )
             .build()
             .into();
         Self {

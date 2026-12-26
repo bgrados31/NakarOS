@@ -170,7 +170,12 @@ fn reaches(own: &str, needed: &str) -> bool {
 }
 
 /// Leaves in a folder what travels of the theme in `d`, as links, for as long as `with` lasts.
-pub(super) fn staged(kind: Kind, d: &Path, id: &str, with: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+pub(super) fn staged(
+    kind: Kind,
+    d: &Path,
+    id: &str,
+    with: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
     fs::create_dir_all(kind.dir())?;
     let work = tempfile::Builder::new()
         .prefix(".pack-")
