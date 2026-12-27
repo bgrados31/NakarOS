@@ -32,10 +32,14 @@ Item {
         source: root.flat ? "" : root.nakar.wallpaper.still
         sourceSize.height: root.nakar.quality === "complete" ? 800 : 540
         mipmap: true; smooth: true
+        // Read apart, so nothing stops when the wallpaper changes; meanwhile the glass keeps the one it had
+        asynchronous: true; retainWhileLoading: true
+        property bool any: status === Image.Ready
+        onStatusChanged: any = status === Image.Ready || any && status === Image.Loading
     }
     ShaderEffect {
         anchors.fill: parent
-        visible: !root.flat && preview.status === Image.Ready
+        visible: !root.flat && preview.any
         property var background: preview
         property real melt: root.melt
         property real bevel: root.bevel

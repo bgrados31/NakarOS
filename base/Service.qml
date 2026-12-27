@@ -45,7 +45,7 @@ Scope {
         id: keys
         property bool fresh: true
         path: root.path; connected: root.there
-        onConnectionStateChanged: if (connected) { fresh = true; write("subscribe held\n"); flush() }
+        onConnectionStateChanged: if (connected) { fresh = true; write("subscribe held\n"); flush() }      // untranslated
         parser: SplitParser { onRead: line => { if (keys.fresh) { keys.fresh = false; return } try { const k = JSON.parse(line); root.held(k.action, k.again) } catch (e) {} } }
     }
     property bool networking: false     // the address and the shared network are read only while somebody looks at them
