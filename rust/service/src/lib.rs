@@ -4,6 +4,7 @@ mod care;
 mod clipboard;
 mod curtain;
 mod desktop;
+mod held;
 mod load;
 mod network;
 mod notifications;
@@ -69,6 +70,7 @@ struct Service {
     bright: Topic,
     awake: Topic,
     sess: Topic,
+    held: Topic,
     load: load::Load,
     warnings: warnings::Warnings,
     locks: Topic,
@@ -133,6 +135,7 @@ impl Service {
                     "brightness" => &self.bright,
                     "awake" => &self.awake,
                     "session" => &self.sess,
+                    "held" => &self.held,
                     "load" => &self.load.topic,
                     "warnings" => &self.warnings.topic,
                     "locks" => &self.locks,
@@ -254,6 +257,7 @@ fn run(without_notices: bool) -> Result<()> {
         bright,
         awake,
         sess,
+        held: Default::default(),
         load: Default::default(),
         warnings: Default::default(),
         locks: Default::default(),
@@ -264,6 +268,7 @@ fn run(without_notices: bool) -> Result<()> {
         history: Mutex::new(history.unwrap_or_default()),
     });
     network::start(app.system.as_ref(), app.net.clone());
+    held::start(app.session.as_ref(), app.held.clone());
     if !without_notices {
         notifications::start(app.session.as_ref());
     }

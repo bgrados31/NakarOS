@@ -1,10 +1,11 @@
 # Desktop keyboard shortcuts. KWin registers them at startup; change them in shortcut settings.
+# What is not in "Actions" repeats while it is held down: KWin only tells that to a program, so `nakar service` registers those (rust/service/src/held.rs).
 [Desktop Entry]
 Type=Application
 Name=NakarOS
 Exec=nakar desktop
 X-KDE-GlobalShortcutType=Service
-Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Project;Console;Session;Windows;Switch;SwitchBack;VolumeUp;VolumeDown;Mute;Microphone;BrightnessUp;BrightnessDown;Play;Next;Previous;Files;Settings;Calculator;Activity;
+Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Project;Console;Session;Windows;Switch;SwitchBack;Mute;Microphone;Play;Next;Previous;Files;Settings;Calculator;Activity;
 
 [Desktop Action Start]
 Name=Start

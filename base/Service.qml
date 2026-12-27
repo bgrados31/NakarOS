@@ -39,6 +39,15 @@ Scope {
     Topic { name: "session" }
     Topic { name: "leaving" }
     Topic { name: "care" }
+    // The keys that repeat while held down. What it says on connecting already happened
+    signal held(string action, bool again)
+    Socket {
+        id: keys
+        property bool fresh: true
+        path: root.path; connected: root.there
+        onConnectionStateChanged: if (connected) { fresh = true; write("subscribe held\n"); flush() }
+        parser: SplitParser { onRead: line => { if (keys.fresh) { keys.fresh = false; return } try { const k = JSON.parse(line); root.held(k.action, k.again) } catch (e) {} } }
+    }
     property bool networking: false     // the address and the shared network are read only while somebody looks at them
     Topic { name: "network"; wanted: root.networking }
     property bool warning: false        // the heat and the disks, only if somebody is going to say it

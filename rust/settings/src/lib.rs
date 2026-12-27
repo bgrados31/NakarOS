@@ -23,7 +23,7 @@ mod printers;
 mod privacy;
 mod qr;
 mod screens;
-mod shortcuts;
+pub mod shortcuts;
 mod sound;
 mod system;
 mod windows;

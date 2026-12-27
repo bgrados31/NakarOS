@@ -1,4 +1,4 @@
-"""Real keys and mouse for tests: control.py key 29+46 105 · control.py click X Y · control.py move X Y ·
+"""Real keys and mouse for tests: control.py key 29+46 105 (HOLD=1, held that long) · control.py click X Y · control.py move X Y ·
 control.py drag X Y X2 Y2 [KEY…] (with those keys held down; HOLD=0.5, that long before moving) · BUTTON=right|middle for another button.
 control.py wheel X Y STEPS (negative, up)
 control.py hold: leaves the keyboard and mouse plugged in for the whole session. Without it each order plugs them in and
@@ -71,6 +71,9 @@ with socket.socket(socket.AF_UNIX) as sock:
             codes = combination.split("+")
             for c in codes:
                 key(c, 1)
+            if "HOLD" in os.environ:    # held down, as a finger does
+                wait()
+                time.sleep(float(os.environ["HOLD"]))
             for c in reversed(codes):
                 key(c, 0)
             wait()

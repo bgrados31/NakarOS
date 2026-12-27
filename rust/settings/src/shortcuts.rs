@@ -15,6 +15,20 @@ struct Shortcut {
     custom: bool,
 }
 
+/// The shortcuts that repeat while held down: they are described in the same `.desktop`, but outside its `Actions`,
+/// and `nakar service` is the one that registers them.
+pub const HELD: &str = "nakar-keys";
+const PRESSED: &str = "nakar-shortcuts.desktop";
+
+/// (action, name, Qt key codes) of the ones that repeat.
+pub fn held() -> Vec<(String, String, Vec<i32>)> {
+    load_nakar_desktop()
+        .into_iter()
+        .filter(|a| a.component == HELD)
+        .map(|a| (a.action, a.label, codes(&a.default_keys)))
+        .collect()
+}
+
 fn own_json_path() -> PathBuf {
     config::config_dir().join("nakar/shortcuts-own.json")
 }
@@ -88,6 +102,15 @@ fn load_nakar_desktop() -> Vec<Shortcut> {
     let txt = nakar_shortcuts_path()
         .and_then(|p| fs::read_to_string(p).ok())
         .unwrap_or_default();
+    parse_desktop(&txt)
+}
+
+fn parse_desktop(txt: &str) -> Vec<Shortcut> {
+    let actions: Vec<&str> = txt
+        .lines()
+        .find_map(|l| l.strip_prefix("Actions="))
+        .map(|l| l.split(';').collect())
+        .unwrap_or_default();
     let mut out = Vec::new();
     let mut cur_action = String::new();
     let mut cur_name = String::new();
@@ -97,7 +120,12 @@ fn load_nakar_desktop() -> Vec<Shortcut> {
         |out: &mut Vec<Shortcut>, act: &mut String, name: &mut String, keys: &mut String| {
             if !act.is_empty() {
                 out.push(Shortcut {
-                    component: "nakar-shortcuts.desktop".into(),
+                    component: if actions.contains(&act.as_str()) {
+                        PRESSED
+                    } else {
+                        HELD
+                    }
+                    .into(),
                     group: "NakarOS".into(),
                     action: act.clone(),
                     label: if name.is_empty() {
@@ -226,6 +254,10 @@ fn load_all() -> Vec<Shortcut> {
             let key = k.trim();
             if key == "_k_friendly_name" {
                 group_name = normalize_group(v.trim());
+                continue;
+            }
+            // Until 0.1.4 the ones that repeat were with the others: what remains written there is nobody's
+            if comp == PRESSED && map.contains_key(&(HELD.to_string(), key.to_string())) {
                 continue;
             }
             let group_label = normalize_group(&group_name);
@@ -596,4 +628,23 @@ pub fn restore(opt: &V, session: Option<&Connection>) -> Result<V> {
         config::ini_patch(&rc, &refs)?;
     }
     Ok(json!({"ok": true, "restored": edits.len()}))
+}
+
+#[test]
+fn the_ones_held_down_go_apart() {
+    let all = parse_desktop(
+        "[Desktop Entry]\nActions=Start;\n\n[Desktop Action Start]\nName=Start\nX-KDE-Shortcuts=Meta\n\n\
+         [Desktop Action VolumeUp]\nName=Volume up\nX-KDE-Shortcuts=Volume Up\n",
+    );
+    let seen: Vec<_> = all
+        .iter()
+        .map(|a| (a.component.as_str(), a.action.as_str(), codes(&a.keys)))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (PRESSED, "Start", vec![0x0100_0022]),
+            (HELD, "VolumeUp", vec![0x0100_0072])
+        ]
+    );
 }

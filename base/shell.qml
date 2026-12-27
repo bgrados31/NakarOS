@@ -457,7 +457,20 @@ ShellRoot {
         function pauseRecording(): void { captureCtrl.pauseRecording() }
         function status(): string { return JSON.stringify(captureCtrl.status()) }
     }
+    Connections {
+        target: service
+        property real last: 0
+        // Held down it goes steadily, about ten steps a second, whatever the keyboard's own speed
+        function onHeld(action, again) {
+            const now = Date.now()
+            if (again && now - last < 90) return
+            last = now
+            const name = {VolumeUp: "volumeUp", VolumeDown: "volumeDown", BrightnessUp: "brighter", BrightnessDown: "dimmer"}[action]
+            if (name) keyOrders.run(name)
+        }
+    }
     IpcHandler {
+        id: keyOrders
         target: "orders"        // what hardware keys and shortcuts request
         function run(name: string): void {
             const s = system, n = root.nakar
