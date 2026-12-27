@@ -36,6 +36,21 @@ PanelWindow {
         hasAim = true
     }
     Timer { interval: 110; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.look() }
+    // While what is lit moves or opens, the light goes with it on every frame instead of arriving later
+    property int awake: 0
+    onAimChanged: awake = 40
+    Connections { target: root.tour; function onShowingChanged() { root.awake = 90 } function onStepChanged() { root.awake = 40 } }
+    FrameAnimation {
+        running: root.awake > 0 && !root.gone
+        onTriggered: {
+            root.awake--; root.look()
+            const a = root.aim, k = root.still ? 1 : 1 - Math.exp(-Math.min(.05, frameTime) / (root.tour.showing ? .035 : .13)), to = (from, x) => Math.abs(x - from) < .3 ? x : from + (x - from) * k
+            light.hx = to(light.hx, a.x); light.hy = to(light.hy, a.y); light.hw = to(light.hw, a.width); light.hh = to(light.hh, a.height)
+        }
+    }
+    onGoneChanged: if (!gone) root.lands()
+    function lands() { light.hx = aim.x; light.hy = aim.y; light.hw = aim.width; light.hh = aim.height }
+    onHasAimChanged: if (hasAim && !tour.showing) lands()
 
     property bool gone: true                 // has not entered yet, or has already said goodbye
     Item { id: all; anchors.fill: parent }
@@ -45,15 +60,10 @@ PanelWindow {
         anchors.fill: parent
         opacity: root.gone ? 0 : 1
         Behavior on opacity { enabled: !root.still; NumberAnimation { duration: 420; easing.type: Easing.InOutQuad } }
-        component Va: NumberAnimation { duration: 620; easing.type: Easing.InOutCubic }
-        property real hx: root.aim.x
-        property real hy: root.aim.y
-        property real hw: root.aim.width
-        property real hh: root.aim.height
-        Behavior on hx { enabled: !root.still && root.hasAim; Va {} }
-        Behavior on hy { enabled: !root.still && root.hasAim; Va {} }
-        Behavior on hw { enabled: !root.still; Va {} }
-        Behavior on hh { enabled: !root.still; Va {} }
+        property real hx: 0
+        property real hy: 0
+        property real hw: 0
+        property real hh: 0
         property real dark: root.tour.now.dim ?? .66
         Behavior on dark { enabled: !root.still; NumberAnimation { duration: 500 } }
         property real lighting: root.hasAim ? 1 : 0
@@ -242,7 +252,10 @@ PanelWindow {
         id: nakoPage
         Column {
             spacing: 14
-            readonly property int cell: (width - 5 * 8) / 6
+            // The theme's color is only offered apart when it is not already one of Nako's own
+            readonly property string same: { const own = "" + Colors.tone(root.brain.own.color ?? "theme", root.c.accent); return Colors.ids.find(i => Qt.colorEqual(Colors.all[i], own)) ?? "" }
+            readonly property var choices: ["theme"].concat(Colors.ids.filter(i => i !== same))
+            readonly property int cell: (width - (choices.length - 1) * 8) / choices.length
             Rectangle {
                 width: parent.width; height: 44; radius: Math.min(height / 2, root.nakar.theme.radius)
                 color: Qt.alpha(root.c.text, .05); border { width: name.activeFocus ? 2 : 1; color: name.activeFocus ? root.c.accent : Qt.alpha(root.c.text, .14) }
@@ -264,11 +277,11 @@ PanelWindow {
             Row {
                 spacing: 8
                 Repeater {
-                    model: ["theme"].concat(Colors.ids)
+                    model: parent.parent.choices
                     Chip {
                         required property string modelData
                         width: parent.parent.cell; height: 64
-                        on: root.brain.cfg.color === modelData
+                        on: root.brain.cfg.color === modelData || modelData === "theme" && root.brain.cfg.color === parent.parent.same
                         onPicked: { root.tour.put({color: modelData}); rig.play("skip") }
                         Nako { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } size: 36; still: true; live: false; shadow: false; look: root.brain.look; tone: Colors.tone(modelData === "theme" ? root.brain.own.color ?? "theme" : modelData, root.c.accent); shine: Colors.shine(tone) }
                     }
