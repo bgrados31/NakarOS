@@ -1,24 +1,32 @@
 # From the first question to the end, as a person would do it
-begin
-check "it guesses the city" '"zone":"America/Lima"'; check "and with it the country's Spanish" '"locale":"es_PE"'; check "and the keyboard" '"layout":"latam"'
-check "Windows can stay" '"way":"beside"'
-ipc next >/dev/null; check "next question" '"page":"place"'; ipc next >/dev/null; check "keyboard" '"page":"keyboard"'; ipc next >/dev/null; check "computer" '"page":"computer"'; check "the recommended driver, and each card when it is needed" '"computer":"true false"'; ipc next >/dev/null; check "disk" '"page":"disk"'; ipc next >/dev/null; check "person" '"page":"you"'
-sleep .6; type_word 30 49 30; check "one can write right away, and the user name follows" '"user":"ana"'
+begin; networks
+check "it guesses the city" '"zone":"America/Lima"'; check "and with it the country's Spanish" '"locale":"es_PE"'; check "and the keyboard" '"layout":"latam"'; check "Windows can stay" '"way":"beside"'
+next place; next keyboard; sleep .7; photo keyboard
+type_word 35 24 38 30; sleep .3; photo typed; next connection
+next computer; check "the recommended driver, and each card when it is needed" '"computer":"true false"'; next cards; next programs; next disk; next you
+sleep .9; type_word 30 49 30; check "one can write right away, and the user name follows" '"user":"ana"'
 ipc next >/dev/null; check "it does not go on without a password" '"page":"you"'
-make 'win.secret = "perla-1"' >/dev/null; make 'win.again = "perla"' >/dev/null; check "nor with two different ones" 'no coinciden'
-make 'win.again = "perla-1"' >/dev/null; for u in root 1ana 'an a' Ana; do make "win.user = '$u'" >/dev/null; si "'$u' cannot be a user" eval '[ -n "$(make win.problem)" ]'; done
-make 'win.user = "ana"' >/dev/null; ipc next >/dev/null; check "summary" '"page":"summary"'
-ipc next >/dev/null; check "it works, without asking when nothing is erased" '"page":"install"'; photo install; check "and it ends" '"page":"done"' 8
+make 'win.secret = "perla-1"' >/dev/null; make 'win.again = "perla"' >/dev/null; check "nor with two different ones" 'Repite la contrase'
+make 'win.again = "perla-1"' >/dev/null; for h in a_b 'a b' -a a-; do make "win.host = '$h'" >/dev/null; si "'$h' cannot be a computer" eval '[ -n "$(make win.problem)" ]'; done; make 'win.host = "perla"' >/dev/null
+make 'win.person = "root"' >/dev/null; check "who is called like something of the system gets another" '"user":"root1"'; make 'win.person = "Ángel Ruiz"' >/dev/null; check "without accents" '"user":"angel"'; make 'win.color = "mint"' >/dev/null
+next summary; sleep .9; photo summary; ipc open summary >/dev/null; make 'win.change("programs")' >/dev/null; check "one goes from the summary to change something" '"returning":true'; make 'win.programs = ["org.gimp.GIMP"]' >/dev/null; ipc next >/dev/null; check "and comes straight back" '"page":"summary"'
+rm -f "$HOME/answers.json"; next install; sleep .5; photo install; check "and it ends" '"page":"done"' 8; sleep .8; photo done
 si "what was chosen is what is done" eval 'answer "\"way\":\"beside\"" && answer "\"locale\":\"es_PE.UTF-8\"" && answer "\"zone\":\"America/Lima\"" && answer "\"layout\":\"latam\"" && answer "\"seal\":\"[^\"]" && answer "\"nvidia\":true"'
+si "also what is theirs" eval 'answer "\"host\":\"perla\"" && answer "\"color\":\"mint\"" && answer "\"programs\":\[\"org.gimp.GIMP\"\]" && answer "face.png"'; si "with their picture" test -s "$HOME/run/face.png"; cp "$HOME/run/face.png" "$OUT/face.png"
 si "the password is in no file but its own" eval '! grep -rl perla-1 "$HOME" --include=*.log --include=installer.json | grep .'
 close
 # Erasing always asks first
-begin; make 'win.way = "erase"' >/dev/null; fill; rm -f "$HOME/answers.json"; ipc open summary >/dev/null; sleep .4; ipc next >/dev/null; sleep .5; photo ask
+begin; make 'win.way = "erase"' >/dev/null; fill; rm -f "$HOME/answers.json"; go summary; ipc next >/dev/null; sleep .6; photo ask
 si "erasing asks first" eval '[ ! -e "$HOME/answers.json" ]'; key 1; sleep .4; check "Esc goes back without doing anything" '"page":"summary"'
-ipc next >/dev/null; sleep .5; key 28; check "and Enter accepts" '"page":"done"' 8; si "erase it is" answer '"way":"erase"'
+ipc next >/dev/null; sleep .6; key 28; check "and Enter accepts" '"page":"done"' 8; si "erase it is" answer '"way":"erase"'
 close
 # The language changes on the spot
 begin; ipc speak en >/dev/null; check "in English at once" '"title":"Install NakarOS"'; ipc speak es >/dev/null; check "and back" '"title":"Instalar NakarOS"'
-ipc open place >/dev/null; make 'win.zone = "Europe/Madrid"' >/dev/null; check "another city, another keyboard" '"layout":"es"'; check "and another Spanish" '"locale":"es_ES"'
+sleep .6; key 108; sleep 1; check "the wheel turns with the arrows" '"tongue":"fr"'; key 48; sleep 1.2; check "writing its name goes to it" '"tongue":"id"'; ipc speak es >/dev/null
+go place; make 'win.zone = "Europe/Madrid"' >/dev/null; check "another city, another keyboard" '"layout":"es"'; check "and another Spanish" '"locale":"es_ES"'; sleep 1.4; photo madrid
 make 'win.type("us", "")' >/dev/null; make 'win.ownLayout = true' >/dev/null; make 'win.zone = "America/Mexico_City"' >/dev/null; check "but a chosen keyboard stays" '"layout":"us"'
-make 'win.formats = "en_US"' >/dev/null; check "dates can be written another way" '"written":"en_US"'
+close
+# The chosen keyboard is the one that writes, at once: the same key in Latin America, Germany, and the United States
+begin; go keyboard 1.6
+types() { make "win.type('$1', '')" >/dev/null; sleep 1.2; key 39; sleep .5; check "in $1 it writes $2" "\"tried\":\"[^\"]*$2\""; }
+types de ö; types us ';'; types latam ñ; types gb ';'; types es ñ; key 42+4; sleep .4; check "and with Shift, what is printed above the 3" '"tried":"[^"]*·"'

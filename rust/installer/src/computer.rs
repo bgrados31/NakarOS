@@ -48,12 +48,57 @@ pub fn read(root: &Path) -> V {
         "memory": report.ram_mb,
         "laptop": report.battery,
         "cards": shown,
+        "parts": parts(root),
         // Its maker's driver exists and still supports it
         "nvidia": driver::recipe(&cards).is_some(),
         "two": graphics::strong(&report).is_some(),
         // The powerful one can be left off
         "calm": graphics::strong(&report).is_some() && cards.iter().any(|c| c.ids().0 == 0x10de),
     })
+}
+
+/// The rest of what needs a driver, and whether it already has one: { kind, ready, name }. One for each kind of thing.
+fn parts(root: &Path) -> Vec<V> {
+    // Each thing on the board: its class, and whether a driver took it
+    let mut found: Vec<(&str, bool, String)> = fs::read_dir(root.join("sys/bus/pci/devices"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let number = |n: &str| {
+                let t = fs::read_to_string(e.path().join(n)).ok()?;
+                u32::from_str_radix(t.trim().trim_start_matches("0x"), 16).ok()
+            };
+            let kind = match number("class")? >> 8 {
+                0x0280 => "wifi",
+                0x0200 => "cable",
+                0x0401 | 0x0403 => "sound",
+                _ => return None,
+            };
+            let (vendor, device) = (number("vendor")? as u16, number("device")? as u16);
+            let name = graphics::name(root, vendor, device).unwrap_or_default();
+            Some((kind, e.path().join("driver").exists(), name))
+        })
+        .collect();
+    // These hang from a USB port inside, and only show up once their driver works
+    for (kind, at) in [
+        ("bluetooth", "sys/class/bluetooth"),
+        ("camera", "sys/class/video4linux"),
+    ] {
+        if fs::read_dir(root.join(at)).is_ok_and(|mut d| d.next().is_some()) {
+            found.push((kind, true, String::new()));
+        }
+    }
+    ["wifi", "cable", "sound", "bluetooth", "camera"]
+        .iter()
+        .filter_map(|k| {
+            let own: Vec<_> = found.iter().filter(|f| f.0 == *k).collect();
+            let without = own.iter().find(|f| !f.1);
+            (!own.is_empty()).then(|| {
+                json!({"kind": k, "ready": without.is_none(), "name": without.map_or("", |f| f.2.as_str())})
+            })
+        })
+        .collect()
 }
 
 /// "HP Victus 16", as its maker wrote it. Many leave the blanks unfilled.
@@ -139,6 +184,13 @@ mod tests {
                 &format!("PCI_SLOT_NAME={slot}\n"),
             );
         }
+        // A Wi-Fi card with its driver and a sound card nobody took
+        for (slot, class) in [("0000:00:14.3", "0x028000"), ("0000:00:1f.3", "0x040100")] {
+            for (n, v) in [("class", class), ("vendor", "0x8086"), ("device", "0x51f0")] {
+                put(&format!("sys/bus/pci/devices/{slot}/{n}"), v);
+            }
+        }
+        fs::create_dir(t.path().join("sys/bus/pci/devices/0000:00:14.3/driver")).unwrap();
         put("sys/class/dmi/id/sys_vendor", "HP\n");
         put("sys/class/dmi/id/product_name", "Victus 16\n");
         put(
@@ -152,6 +204,18 @@ mod tests {
         let v = read(t.path());
         assert_eq!(v["name"], "HP Victus 16");
         assert_eq!(v["processor"], "Intel Core i7-13620H");
+        assert_eq!(
+            v["parts"][0],
+            json!({"kind": "wifi", "ready": true, "name": ""})
+        );
+        assert_eq!(
+            (
+                v["parts"][1]["kind"].clone(),
+                v["parts"][1]["ready"].clone()
+            ),
+            (json!("sound"), json!(false))
+        );
+        assert_eq!(v["parts"].as_array().unwrap().len(), 2);
         assert_eq!(v["cards"][0]["name"], "Intel Iris Xe");
         assert_eq!(v["cards"][1]["name"], "NVIDIA GeForce RTX 4050");
         assert!(

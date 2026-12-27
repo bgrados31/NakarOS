@@ -1,2 +1,2 @@
-begin; fill
-pages 1040x720; pages 720x520
+begin; networks; fill
+pages 1040x720; pages 720x520; go disk; photo 720

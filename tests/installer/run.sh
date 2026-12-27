@@ -9,7 +9,7 @@ PATH=$(nix build --no-link --print-out-paths --impure --expr '(import ./tests/ni
 live=${LIVE:-$(nix build .#probe-installer --no-link --print-out-paths)}
 # From the person's service manager: some editors run their terminal inside a sandbox that hides part of /nix/store
 one() {
-    local r=0; systemd-run --user --wait --pipe --collect --quiet -p RuntimeMaxSec="${LIMIT:-900}" -p WorkingDirectory="$PWD" \
+    local r=0; systemd-run --user --wait --pipe --collect --quiet -p LimitNOFILE=524288 -p RuntimeMaxSec="${LIMIT:-900}" -p WorkingDirectory="$PWD" \
         env PATH="$PATH" ${ENGINE:+"ENGINE=$ENGINE"} ${RELEASE:+"RELEASE=$RELEASE"} python3 -u tests/installer/run.py "$live" "$output" "$1" >"$output/$1.txt" 2>&1 || r=$?
     cat "$output/$1.txt"; if ((r == 0)); then rm -f -- "${output:?}/$1.qcow2" "${output:?}/$1.qcow2.vars"; fi; return "$r"
 }

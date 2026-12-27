@@ -7,20 +7,23 @@ import Nakar.Parts
 import "nacre" as Nacre
 import "Languages.js" as Languages
 
-// The installer: a few short steps. It only looks until "Install" is pressed in the summary; `nakar installer` (rust/installer) does the work,
+// The installer: one decision per screen. It only looks until "Install" is pressed in the summary; `nakar installer` (rust/installer) does the work,
 // as administrator, and leaves its progress in a file: closing or reopening this window does not stop it.
 AppWindow {
     id: win
     title: qsTr("Install NakarOS")
-    implicitWidth: 1040; implicitHeight: 760
+    implicitWidth: 1200; implicitHeight: 800
     minimumSize: Qt.size(720, 520)
+    fullscreen: !Quickshell.env("NAKAR_INSTALLER_RUN")
 
-    readonly property var pages: ["language", "place", "keyboard", "connection", "computer", "disk", "you", "summary", "install", "done", "failed"]
-    readonly property int asked: 8         // the first ones are questions
+    // Which card to use is only asked when there are two. The last three are not questions
+    readonly property var pages: ["language", "place", "keyboard", "connection", "computer"].concat(computer && computer.two ? ["cards"] : [], ["programs", "disk", "you", "summary", "install", "done", "failed"])
+    readonly property int asked: pages.length - 3
     property int step: 0
     property int reached: 0                // how far one has got: going back to change something does not undo the rest
+    property bool returning: false         // came from the summary to change one thing: from here one goes straight back
     onStepChanged: if (step < asked) reached = Math.max(reached, step)
-    readonly property string page: pages[step]
+    readonly property string page: pages[step] || "language"
     readonly property string run: Quickshell.env("NAKAR_INSTALLER_RUN") || "/run/nakar"      // the tests use another folder
 
     // ── what the person chooses ──
@@ -31,6 +34,7 @@ AppWindow {
     property string layout: Languages.keyboard(tongue)
     property string variant: ""
     property bool ownLayout: false
+    property string tried: ""              // what was written to try it
     property bool nvidia: true             // its maker's driver, if there is one for this card
     property bool power: false             // the powerful card for everything
     property bool calm: false              // the powerful card stays off
@@ -40,11 +44,13 @@ AppWindow {
     property real share: 0.5               // how much of what Windows can give goes to NakarOS
     property bool encrypt: false
     property string person: ""
-    property string user: ""
-    property bool ownUser: false
+    property string user: ""               // how it signs in: from the name
     property string secret: ""
     property string again: ""
-    property bool enter: false             // signs in without asking for the password
+    property string host: "nakaros"        // what the computer is called
+    property string color: "coral"         // the person's own: their picture, and their Nako
+    property string photo: ""              // that picture, drawn by the screen
+    property var programs: ["org.libreoffice.LibreOffice", "org.mozilla.thunderbird", "org.videolan.VLC"]      // by the name Flathub gives them
 
     // ── what the computer says ──
     property var places: ({ cities: [], formats: [], layouts: [], spoken: ["en"] })
@@ -91,27 +97,30 @@ AppWindow {
     property real began: 0
     property real left: -1                 // minutes, when it can be known
     property bool later: false             // the graphics driver could not be downloaded
+    property var missing: []               // nor these programs
     property var failure: null             // { error, detail }
 
     readonly property string problem: page === "place" ? (city ? "" : qsTr("Choose your city"))
         : page === "disk" ? (!disks ? blind ? qsTr("The disks could not be read") : qsTr("Looking at your disks…") : !disk ? qsTr("There is no disk to install on") : !way || way === "replace" && !leaves ? qsTr("Choose where to put it") : way === "piece" && !pieces.some(p => p.id === piece && p.fits) ? qsTr("Choose a partition") : "")
         : page === "you" ? (!person.trim() ? qsTr("Write your name")
-            : !user ? qsTr("Choose a user name")
-            : !/^[a-z_][a-z0-9_-]{0,30}$/.test(user) ? qsTr("The user name only takes lowercase letters and numbers")
-            : ["root", "nixos", "nobody", "wheel", "users"].includes(user) ? qsTr("That user name belongs to the system")
+            : !user ? qsTr("The name needs some letter from A to Z")
             : secret.length < 4 ? qsTr("The password needs at least 4 characters")
-            : secret !== again ? qsTr("The two passwords are different") : "") : ""
+            : secret !== again ? qsTr("Repeat the password")
+            : !/^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(host) ? qsTr("The computer's name only takes letters, numbers, and dashes") : "") : ""
 
-    function go(n) { step = Math.max(0, Math.min(asked - 1, n)); }
-    function show(name) { step = pages.indexOf(name); if (step >= asked) reached = asked - 1; }
+    function go(n) { returning = false; step = Math.max(0, Math.min(asked - 1, n)); }
+    function show(name) { const n = pages.indexOf(name); if (n < 0) return; step = n; if (step >= asked) reached = asked - 1; }
+    function change(name) { show(name); returning = true; }
     function next() {
         if (page === "done") Quickshell.execDetached(["systemctl", "reboot"]);
         else if (page === "failed") { failure = null; look(); show("disk"); }
         else if (page === "summary") sure();
-        else if (page !== "install" && !problem) go(step + 1);
+        else if (page !== "install" && !problem) { if (returning) { returning = false; show("summary"); } else go(step + 1); }
     }
     signal sure()                          // the face asks before anything is erased
-    function login(name) { return name.trim().split(/\s+/)[0].normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toLowerCase().replace(/^\d+/, ""); }
+    // "Ángel Ruiz" signs in as "angel". Some names already mean something on the system
+    function login(name) { const n = name.trim().split(/\s+/)[0].normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toLowerCase().replace(/^\d+/, "").slice(0, 30); return ["root", "nixos", "nobody", "wheel", "users", "audio", "video", "input", "disk", "render"].includes(n) ? n + "1" : n; }
+    onPersonChanged: user = login(person)
     mayClose: () => page !== "install"
 
     Loader { id: words; active: false; source: "Tongue.qml" }
@@ -151,7 +160,7 @@ AppWindow {
         id: self
         running: true
         command: win.nakar("installer", "computer")
-        stdout: StdioCollector { onStreamFinished: { try { win.computer = JSON.parse(text); win.power = win.computer.two && !win.computer.laptop; } catch (e) { win.computer = { name: "", processor: "", memory: 0, laptop: false, cards: [], nvidia: false, two: false }; } } }
+        stdout: StdioCollector { onStreamFinished: { try { win.computer = JSON.parse(text); win.power = win.computer.two && !win.computer.laptop; } catch (e) { win.computer = { name: "", processor: "", memory: 0, laptop: false, cards: [], parts: [], nvidia: false, two: false }; } } }
     }
     function look() { disks = null; blind = false; reading.running = false; reading.running = true; }
     Process {
@@ -178,10 +187,11 @@ AppWindow {
     function install() {
         const answers = {
             disk: { disk: drive, seal: disk.seal, way: way, piece: piece, size: Math.round(mine), encrypt: encrypt },
-            person: { name: person.trim(), user: user, password: secret, enter: enter, zone: zone, locale: locale + ".UTF-8", formats: written + ".UTF-8", layout: layout, variant: variant },
-            computer: { nvidia: computer.nvidia && nvidia && !calm, power: computer.two && power && !calm, calm: !!computer.calm && calm }
+            person: { name: person.trim(), user: user, host: host, password: secret, color: color, photo: photo, zone: zone, locale: locale + ".UTF-8", formats: written + ".UTF-8", layout: layout, variant: variant },
+            computer: { nvidia: computer.nvidia && nvidia && !calm, power: computer.two && power && !calm, calm: !!computer.calm && calm },
+            programs: programs
         };
-        progress = 0; stage = "start"; left = -1; began = Date.now(); failure = null;
+        progress = 0; stage = "start"; left = -1; began = Date.now(); failure = null; missing = [];
         work.answers = JSON.stringify(answers); state.old = state.pid;
         show("install");
         work.running = true;
@@ -218,8 +228,8 @@ AppWindow {
             if (v.state === "failed") { win.fail(v); return; }
             win.stage = v.stage; win.progress = v.done;
             const spent = (Date.now() - win.began) / 60000;
-            win.left = win.began && v.stage === "copy" && v.done > 0.2 && spent > 0.3 ? Math.max(1, Math.ceil(spent * (1 - v.done) / v.done)) : v.stage === "copy" ? win.left : -1;
-            if (v.state === "done") { win.later = !!v.later; win.progress = 1; win.show("done"); }
+            win.left = win.began && ["copy", "programs"].includes(v.stage) && v.done > 0.15 && spent > 0.3 ? Math.max(1, Math.ceil(spent * (1 - v.done) / v.done)) : ["copy", "programs"].includes(v.stage) ? win.left : -1;
+            if (v.state === "done") { win.later = !!v.later; win.missing = v.missing || []; win.progress = 1; win.show("done"); }
         }
     }
     Process { id: alive; property int pid: 0; command: ["test", "-d", "/proc/" + pid]; onExited: code => { if (!code) win.show("install"); } }
@@ -235,11 +245,11 @@ AppWindow {
         function install(): void { win.install(); }
         function status(): string {
             return JSON.stringify({ page: win.page, problem: win.problem, mine: Math.round(win.mine), zone: win.zone, layout: win.layout, locale: win.locale, formats: win.written, way: win.way, drive: win.drive, disks: win.disks ? win.disks.length : -1,
-                user: win.user, progress: win.progress, stage: win.stage, error: win.failure ? win.failure.error : "" });
+                user: win.user, tried: win.tried, tongue: win.tongue, progress: win.progress, stage: win.stage, error: win.failure ? win.failure.error : "" });
         }
     }
     Shortcut { sequence: "Alt+Right"; onActivated: win.next() }
-    Shortcut { sequence: "Alt+Left"; onActivated: if (win.step < win.asked) win.go(win.step - 1) }
+    Shortcut { sequence: "Alt+Left"; enabled: win.step < win.asked; onActivated: win.go(win.step - 1) }
 
     Nacre.Face { app: win }
 }

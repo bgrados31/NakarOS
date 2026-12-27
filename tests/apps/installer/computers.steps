@@ -1,0 +1,9 @@
+# Other computers, and coming back to a work in progress
+export COMPUTER=one; begin; go computer 3; check "with one card there is nothing to choose" '"computer":"false false"'; fits "one card"; photo one; next programs; close
+export COMPUTER=tower; begin; go computer 3; check "without a battery, always the powerful one" '"computer":"true true"'; fits "tower"; next cards; sleep .8; fits "tower, cards"; photo tower
+make 'win.nvidia = false' >/dev/null; make 'win.power = false' >/dev/null; fill; go summary; ipc next >/dev/null; check "done" '"page":"done"' 8; si "and it is done the way that was chosen" eval 'answer "\"nvidia\":false,\"power\":false"'; unset COMPUTER
+# Closed halfway: it opens where the work is
+printf '{"state":"working","stage":"copy","done":0.5,"pid":%s,"error":"","detail":""}' $$ >"$HOME/run/installer.json"; close; begin; check "it comes back to the work in progress" '"page":"install"'; sleep 1.5; photo half
+printf '{"state":"done","stage":"finish","done":1,"later":true,"missing":["org.gimp.GIMP"],"pid":%s,"error":"","detail":""}' $$ >"$HOME/run/installer.json"; check "and sees the end" '"page":"done"'; check "with what was left for later" '"later":true'; check "and which programs" '"missing":1'; sleep .8; fits "later"; photo later; close
+# Wi-Fi: the password is asked in its place, and a wrong one stays to be corrected
+begin; networks; go connection; photo wifi; make 'win.air.wrong = "Casa Lagunas"' >/dev/null; sleep .8; fits "wrong password"; photo wrong; networks true; sleep .8; check "connected" '"page":"connection"'; photo online

@@ -4,8 +4,10 @@ mod computer;
 mod disks;
 mod keyboard;
 mod orders;
+mod own;
 mod places;
 mod plan;
+mod programs;
 mod progress;
 mod recipe;
 mod work;
@@ -103,6 +105,8 @@ struct Answers {
     disk: plan::Choice,
     person: recipe::Person,
     computer: computer::Choice,
+    /// By the name Flathub gives them
+    programs: Vec<String>,
 }
 
 fn install() -> i32 {
@@ -138,7 +142,7 @@ fn start() -> Result<()> {
     let mut p = progress::Progress::new(progress::STATE);
     let r = serde_json::from_str::<Answers>(&text)
         .context("the answers cannot be read")
-        .and_then(|a| work::install(&a.disk, &a.person, &a.computer, &mut p));
+        .and_then(|a| work::install(&a.disk, &a.person, &a.computer, &a.programs, &mut p));
     if r.is_ok() {
         p.go("finish", 1.0);
     }

@@ -2,14 +2,15 @@
 export REAL=$NAKAR_BIN NAKAR_BIN=$REPO/tests/installer/rehearsal/nakar PATH=$REPO/tests/installer/rehearsal:$PATH NAKAR_INSTALLER_RUN=$HOME/run
 export QML2_IMPORT_PATH=${QT_PLUGIN_PATH%%/plugins*}/qml:$QML2_IMPORT_PATH; mkdir -p "$HOME/run"
 make() { probe make "$1"; }
-fill() { make 'win.person = "Ana"' >/dev/null; make 'win.user = "ana"' >/dev/null; make 'win.secret = win.again = "perla-1"' >/dev/null; }
+go() { ipc open "$1" >/dev/null; sleep "${2:-.9}"; }
+next() { ipc next >/dev/null; check "$1" "\"page\":\"$1\""; }
+fill() { make 'win.person = "Ana Torres"' >/dev/null; make 'win.secret = win.again = "perla-1"' >/dev/null; }
 answer() { grep -q -- "$1" "$HOME/answers.json"; }
 type_word() { local k; for k in "$@"; do key "$k"; done; }
-# Every page and every way of installing, at one size
+fits() { local i v; for i in 1 2 3 4 5 6; do v=$(probe cut); [ -z "$v" ] && { ok "all of it is read: $1"; return; }; sleep .2; done; ko "$1" "$v"; }
+networks() { make 'win.air.pretend = { wifi: true, wired: false, list: [{ name: "Casa Lagunas", strength: 0.9, secure: true, known: false, connected: '"${1:-false}"' }, { name: "Biblioteca", strength: 0.5, secure: true, known: false, connected: false }, { name: "Café Central", strength: 0.4, secure: false, known: false, connected: false }] }' >/dev/null; }
+# Every page, at one size
 pages() {
-    local p w; size "$1"
-    for p in language place keyboard computer disk you summary; do ipc open $p >/dev/null; sleep .4; rule "$1 $p"; done
-    ipc open disk >/dev/null
-    for w in erase replace piece beside; do make "win.way = '$w'" >/dev/null; sleep .3; rule "$1 $w"; done; photo "$1"
-    for p in install "done"; do ipc open "$p" >/dev/null; sleep .3; rule "$1 $p"; done
+    local p; size "$1"
+    for p in language place keyboard connection computer cards programs disk you summary install "done"; do go $p; [ $p = computer ] && sleep 2.6; fits "$1 $p"; done
 }

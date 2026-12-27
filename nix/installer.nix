@@ -12,12 +12,11 @@ let
       (lib.fileset.difference (lib.fileset.fileFilter (f: f.hasExt "nix") ./.) ./installer.nix)
     ];
   };
-  # The disc's own menu, in the disc's language
-  spanish = lib.importJSON ../languages/es.json;
-  menu = pkgs.callPackage ./menu.nix {
-    account = spanish."Opening your choice in %d s";
-    help = spanish."Arrows to choose · Enter to open";
-  };
+  # The disc speaks English until one says otherwise. The boot menu of the installed system is in the person's language, and without a
+  # connection it could not be made: there is one for each, among those written with Latin letters
+  menu = pkgs.callPackage ./menu.nix { };
+  menus = map (l: let t = lib.importJSON (../languages + "/${l}.json"); in pkgs.callPackage ./menu.nix { account = t."Opening your choice in %d s"; help = t."Arrows to choose · Enter to open"; })
+    [ "de" "es" "fr" "id" "it" "nl" "pl" "pt" "tr" ];
   # The countries by the name each of our languages gives them
   countries = pkgs.runCommand "nakaros-countries" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     python3 - ${pkgs.isocodes}/share ${../languages} >$out <<'X'
@@ -28,6 +27,19 @@ let
         t = gettext.translation("iso_3166-1", share / "locale", [code.replace("-", "_")]).gettext
         return {c["alpha_2"]: t(c.get("common_name", c["name"])) for c in all}
     print(json.dumps({f.stem: names(f.stem) for f in ours.glob("*.json")}, ensure_ascii=False))
+    X
+  '';
+  # And the keyboards, by the names xkeyboard-config already has in each language
+  keyboards = pkgs.runCommand "nakaros-keyboards" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python3 - ${pkgs.xkeyboard_config}/share ${../languages} >$out <<'X'
+    import gettext, json, pathlib, sys, xml.etree.ElementTree as tree
+    share, ours = map(pathlib.Path, sys.argv[1:])
+    rules = next(share.rglob("rules/evdev.xml"))
+    names = {i.findtext("description") for l in tree.parse(rules).iter("layout") for i in l.iter("configItem")}
+    def said(code):
+        t = gettext.translation("xkeyboard-config", share / "locale", [code.replace("-", "_"), code.split("-")[0]], fallback=True).gettext
+        return {n: t(n) for n in sorted(names) if n and t(n) != n}
+    print(json.dumps({f.stem: said(f.stem) for f in sorted(ours.glob("*.json"))}, ensure_ascii=False))
     X
   '';
   launcher = pkgs.runCommand "nakaros-installer" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -55,9 +67,11 @@ in {
     appendToMenuLabel = "";
   };
   # What the installer puts on the computer that the disc does not use: so it can also install offline
-  system.extraDependencies = [ menu (pkgs.callPackage ./menu.nix { }) ] ++ (import ../installer/model.nix { inherit pkgs lib sources; }).parts;
-  i18n.defaultLocale = "es_ES.UTF-8";
-  services.xserver.xkb.layout = lib.mkDefault "es";
+  system.extraDependencies = [ menu ] ++ menus ++ (import ../installer/model.nix { inherit pkgs lib sources; }).parts;
+  # Here there is never room to spare, and what looks unused is what the installation is about to copy: nothing is cleaned (nix/update.nix)
+  nix.settings = { min-free = lib.mkForce 0; max-free = lib.mkForce 0; };
+  i18n.defaultLocale = "en_US.UTF-8";
+  services.xserver.xkb.layout = lib.mkDefault "us";
   # Logs straight into the desktop without a password, and without blanking the screen mid-install
   services.displayManager.autoLogin = { enable = true; user = "nixos"; };
   # The installer comes first here, and on its own; the welcome screen waits for the installed system
@@ -79,6 +93,7 @@ in {
     etc = {
       "nakar/sources".source = sources;
       "nakar/countries".source = countries;
+      "nakar/keyboards".source = keyboards;
       "nakar/locales".text = lib.concatStringsSep "\n" config.nakar.locales;
     };
     systemPackages = [ launcher ] ++ (with pkgs; [ ntfs3g cryptsetup dosfstools e2fsprogs efibootmgr util-linux curl ]);

@@ -7,9 +7,14 @@ use std::fmt::Write;
 pub struct Person {
     pub name: String,
     pub user: String,
+    /// What the computer is called on the network. Empty, "nakaros".
+    pub host: String,
     pub password: String,
     /// Signs in without asking.
     pub enter: bool,
+    /// Their own color, one of Nako's; and the picture drawn with it until they put another.
+    pub color: String,
+    pub photo: String,
     /// "America/Lima"
     pub zone: String,
     /// "es_PE.UTF-8": the language, and how dates and numbers are written.
@@ -88,6 +93,14 @@ pub fn valid_user(u: &str) -> bool {
         && !TAKEN.contains(&u)
 }
 
+/// Letters, numbers, and dashes in the middle: what a network accepts as a name.
+pub fn valid_host(h: &str) -> bool {
+    (1..=63).contains(&h.len())
+        && !h.starts_with('-')
+        && !h.ends_with('-')
+        && h.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
 /// Language, zone, and keyboard codes: letters and little more, so they cannot carry anything else.
 fn code(s: &str) -> bool {
     s.len() < 64
@@ -99,6 +112,9 @@ fn code(s: &str) -> bool {
 pub fn wrong(p: &Person) -> Option<&'static str> {
     if !valid_user(&p.user) {
         return Some("user");
+    }
+    if !p.host.is_empty() && !valid_host(&p.host) {
+        return Some("host");
     }
     if p.password.is_empty() || p.password.contains(['\n', '\r', '\0']) {
         return Some("password");
@@ -171,7 +187,12 @@ pub fn configuration(p: &Person, g: &Ground, keymap: Option<&str>, version: &str
             quoted(name)
         );
     }
-    c.push_str("\n  networking.hostName = \"nakaros\";\n");
+    let host = if p.host.is_empty() {
+        "nakaros"
+    } else {
+        &p.host
+    };
+    let _ = writeln!(c, "\n  networking.hostName = {};", quoted(host));
     let _ = writeln!(c, "  time.timeZone = {};", quoted(&p.zone));
     if g.windows {
         c.push_str("  # Windows keeps local time in the clock: this way neither one gets the hour wrong\n  time.hardwareClockInLocalTime = true;\n");
@@ -283,6 +304,42 @@ mod tests {
                 ..ana()
             }),
             Some("answers")
+        );
+    }
+
+    #[test]
+    fn the_computers_name() {
+        for (h, good) in [
+            ("nakaros", true),
+            ("Ana-PC2", true),
+            ("", false),
+            ("-a", false),
+            ("a-", false),
+            ("a b", false),
+            ("ñ", false),
+            ("a\";", false),
+        ] {
+            assert_eq!(valid_host(h), good, "{h}");
+        }
+        let named = |h: &str| {
+            configuration(
+                &Person {
+                    host: h.into(),
+                    ..ana()
+                },
+                &Ground::default(),
+                None,
+                "26.11",
+            )
+        };
+        assert!(named("ana-pc").contains(r#"networking.hostName = "ana-pc";"#));
+        assert!(named("").contains(r#"networking.hostName = "nakaros";"#));
+        assert_eq!(
+            wrong(&Person {
+                host: "a b".into(),
+                ..ana()
+            }),
+            Some("host")
         );
     }
 

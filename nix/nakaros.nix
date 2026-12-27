@@ -63,11 +63,17 @@ let
     en = [ "AU" "BW" "CA" "DK" "GB" "HK" "IE" "NZ" "PH" "SG" "US" "ZA" "ZW" ];
     es = [ "AR" "BO" "CL" "CO" "CR" "DO" "EC" "ES" "GT" "HN" "MX" "NI" "PA" "PE" "PR" "PY" "SV" "US" "UY" "VE" ];
     fr = [ "BE" "CA" "CH" "FR" "LU" ];
+    id = [ "ID" ];
     it = [ "CH" "IT" ];
     ja = [ "JP" ];
     ko = [ "KR" ];
+    nl = [ "BE" "NL" ];
+    pl = [ "PL" ];
     pt = [ "BR" "PT" ];
-    zh = [ "CN" "SG" ];
+    ru = [ "RU" "UA" ];
+    tr = [ "CY" "TR" ];
+    uk = [ "UA" ];
+    zh = [ "CN" "HK" "SG" "TW" ];
   };
 in {
   options.nakar.locales = lib.mkOption {
@@ -239,7 +245,7 @@ in {
   services.flatpak.enable = true;
   programs.firefox = {
     enable = lib.mkDefault true;
-    languagePacks = [ "es-ES" "es-MX" ];
+    languagePacks = [ "de" "es-ES" "es-MX" "fr" "id" "it" "ja" "ko" "nl" "pl" "pt-BR" "pt-PT" "ru" "tr" "uk" "zh-CN" "zh-TW" ];
     # Opens on the home page without welcome screens
     # RequestedLocales empty: uses the system language
     policies = { RequestedLocales = ""; OverrideFirstRunPage = ""; OverridePostUpdatePage = ""; DontCheckDefaultBrowser = true; UserMessaging = { SkipOnboarding = true; FeatureRecommendations = false; };

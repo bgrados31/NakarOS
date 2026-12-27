@@ -9,6 +9,8 @@ pub struct Progress {
     at: PathBuf,
     stage: &'static str,
     done: f64,
+    /// How much of the bar the system takes: the rest is for the programs, which come last.
+    pub share: f64,
 }
 
 impl Progress {
@@ -17,11 +19,17 @@ impl Progress {
             at: at.into(),
             stage: "start",
             done: 0.0,
+            share: 1.0,
         }
     }
 
     /// Never goes back, and is only written when it can be noticed.
     pub fn go(&mut self, stage: &'static str, done: f64) {
+        let done = if stage == "programs" {
+            self.share + (1.0 - self.share) * done
+        } else {
+            self.share * done
+        };
         let done = done.clamp(self.done, 1.0);
         if stage == self.stage && done - self.done < 0.002 {
             return;

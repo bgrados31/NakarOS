@@ -4,8 +4,12 @@
  "important": false,
  "text": {
   "en": {
-   "summary": "Downloads are no longer missed, the Trash works again, and starting up no longer shows a black box.",
-   "new": [],
+   "summary": "A new installer, 16 languages, and many small things fixed: downloads, volume keys, Wi-Fi, Start and the Trash.",
+   "new": [
+    "A new installer, a single scene around a pearl: you find your city by writing it, try the keyboard on the screen, join the Wi-Fi without leaving, and Nako surfs while it installs",
+    "The installer explains your graphics cards and which driver it recommends, and lets you choose programs, the name of the computer, your color and your picture",
+    "NakarOS now speaks 16 languages: French, German, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Ukrainian, Indonesian, Japanese, Korean, and simplified and traditional Chinese join English and Spanish"
+   ],
    "fixed": [
     "Updating a theme from a friend or from the gallery could stop with “Trash is not private”. The same went for deleting files, if another program had created the Trash folder",
     "If you downloaded several files, Nako only told you about the first one. Now they are all counted in the same balloon, and its buttons are for the latest",
@@ -26,12 +30,17 @@
     "Firefox asks where to save each download. You can change it in its settings",
     "If something can’t be moved to the Trash, it says why",
     "Old versions are cleaned every week instead of every month, and also when the disk is running out of space",
-    "The mark that shows where you are, in Files and in the tabs, slides in one piece instead of stretching over everything in between"
+    "The mark that shows where you are, in Files and in the tabs, slides in one piece instead of stretching over everything in between",
+    "Going back in the installer no longer erases what you had already answered"
    ]
   },
   "es": {
-   "summary": "Las descargas ya no se pierden, la papelera vuelve a funcionar y al arrancar ya no sale un recuadro negro.",
-   "new": [],
+   "summary": "Un instalador nuevo, 16 idiomas y muchos arreglos: descargas, teclas de volumen, Wi-Fi, Inicio y la papelera.",
+   "new": [
+    "Un instalador nuevo, una sola escena alrededor de una perla: encuentras tu ciudad escribiéndola, pruebas el teclado en pantalla, te conectas al Wi-Fi sin salir y Nako surfea mientras se instala",
+    "El instalador explica tus tarjetas gráficas y qué controlador recomienda, y te deja elegir programas, el nombre del equipo, tu color y tu foto",
+    "NakarOS ya habla 16 idiomas: francés, alemán, italiano, portugués, neerlandés, polaco, turco, ruso, ucraniano, indonesio, japonés, coreano y chino simplificado y tradicional se suman al inglés y al español"
+   ],
    "fixed": [
     "Actualizar un tema de un amigo o de la galería podía pararse con «Papelera no privada». Lo mismo pasaba al borrar archivos, si otro programa había creado la carpeta de la papelera",
     "Si descargabas varios archivos, Nako solo avisaba del primero. Ahora los cuenta todos en el mismo globo, y sus botones son para el último",
@@ -52,7 +61,8 @@
     "Firefox pregunta dónde guardar cada descarga. Puedes cambiarlo en sus ajustes",
     "Si algo no se puede mover a la papelera, te dice por qué",
     "Las versiones antiguas se limpian cada semana en vez de cada mes, y también cuando queda poco espacio en el disco",
-    "La marca de dónde estás, en Archivos y en las pestañas, se desliza de una pieza en vez de estirarse sobre todo lo que hay en medio"
+    "La marca de dónde estás, en Archivos y en las pestañas, se desliza de una pieza en vez de estirarse sobre todo lo que hay en medio",
+    "Volver atrás en el instalador ya no borra lo que habías contestado"
    ]
   }
  }

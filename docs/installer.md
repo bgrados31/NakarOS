@@ -12,20 +12,36 @@ Windows works the same with Secure Boot off; a few games with anti-cheat ask for
 
 ## What it asks
 
-Language, place, keyboard, computer, disk, and person. Everything has a sensible answer already chosen, except anything that erases: that one is always for the person to choose, and it asks again before starting. Until **Install** is pressed, nothing is written.
+One decision per screen, on a single scene that fills it: a pearl that becomes whatever is being chosen (`apps/installer/pearl/pearl.frag`), with Nako living on it.
+
+| Step | What it is for |
+|---|---|
+| Language | A wheel with every language in `languages/`. English until another is chosen |
+| Region | A globe to turn, or a search. It gives the clock, the way of writing dates, and the keyboard |
+| Keyboard | All the ones XKB knows, with their variants. What is typed is written by the compositor with the chosen one: if it is right here, it is right |
+| Internet | Optional |
+| Drivers | What the computer has and what it lacks. Only NVIDIA is ever asked about |
+| Graphics | Only with two cards |
+| Programs | From Flathub (`apps/installer/Shop.js`), into the person's own account, as the Store would |
+| Disk | Below |
+| Account | Name, password, what the computer is called, and a color |
+| Summary | One tile for each step: pressing it goes there and comes straight back |
+
+Everything has a sensible answer already chosen, except anything that erases: that one is always for the person to choose, and it asks again before starting. Until **Install** is pressed, nothing is written.
+The color is the person's own: their picture is the pearl with their letter until they put a photo, and their Nako is born with it (`rust/installer/src/own.rs`).
 
 | Way | What happens |
 |---|---|
-| Next to Windows | Windows gives up room, or unused space is taken if there is enough. Its files and its start-up stay |
-| Erase everything | The whole disk |
-| Replace | NakarOS takes the place of one system: with several, each is offered by its name. If that system has a start-up partition or a swap nobody else uses, they leave with it. Other partitions stay |
-| By hand | One partition or one unused space |
+| Next to Windows | Windows gives up room, or unused space is taken if there is enough. Its files and its start-up stay. The border is dragged on the pearl |
+| The whole disk | Everything on it |
+| Replace | NakarOS takes the place of one system: with several, each is offered by its name. If that system has a start-up partition or a swap nobody else uses, they leave with it. Offered when something else would stay |
+| My way | One partition or one unused space |
 
 Windows is left alone, saying why and what to do about it, when it is half turned off (hibernated or with fast start-up), locked with BitLocker, or in need of a check. **Protect the disk** encrypts the system (LUKS2) with the person's password.
 
 ## The computer
 
-`nakar installer computer` recognizes the model, the processor, the memory, and the graphics cards.
+`nakar installer computer` recognizes the model, the processor, the memory, the graphics cards, and whether Wi-Fi, sound, Bluetooth, and the camera have a driver.
 
 - **Intel and AMD** need nothing: their drivers come with the system.
 - **NVIDIA**: its own driver is recommended. It cannot travel on the disc, so it is downloaded while installing; without a connection, or if it fails, the system is installed with the open-source one and Settings › Displays offers it later.
@@ -42,7 +58,7 @@ The log is `/run/nakar/installer.log`, and stays on the installed system in `/va
 
 It only runs on the disc: on any other system it refuses, whoever asks.
 
-**No connection is needed.** `installer/model.nix` describes a computer as the installer would leave it, and the disc carries everything it takes to build it. If you add something to `nix/nakaros.nix`, it is included on its own.
+**No connection is needed.** `installer/model.nix` describes a computer as the installer would leave it, and the disc carries everything it takes to build it. If you add something to `nix/nakaros.nix`, it is included on its own. The programs and the NVIDIA driver are the only things that are downloaded; what could not be is told at the end, and the system is installed just the same.
 
 ## Trying it
 

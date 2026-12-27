@@ -132,6 +132,8 @@ pub fn read() -> V {
         // Each country in each of our languages: { "es": { "PE": "Perú" } }
         "countries": fs::read_to_string("/etc/nakar/countries").ok().and_then(|t| serde_json::from_str::<V>(&t).ok()).unwrap_or_else(|| json!({})),
         "layouts": nakar_settings::layouts(),
+        // Each keyboard in each of our languages: { "es": { "Spanish (Dvorak)": "Español (Dvorak)" } }
+        "keyboards": fs::read_to_string("/etc/nakar/keyboards").ok().and_then(|t| serde_json::from_str::<V>(&t).ok()).unwrap_or_else(|| json!({})),
     })
 }
 

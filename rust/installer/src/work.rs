@@ -4,7 +4,9 @@
 use crate::{
     computer, disks,
     orders::{self, follow, log, run, said, typed},
+    own,
     plan::{self, Choice, Plan, Role},
+    programs,
     progress::{Nix, Progress},
     recipe::{self, Ground, Person},
 };
@@ -40,16 +42,30 @@ pub fn efi() -> bool {
     Path::new("/sys/firmware/efi").exists()
 }
 
-/// Installs it all. The answer: whether the graphics driver was left for later.
+/// What was left for later, because it could not be downloaded: the graphics driver, and which programs.
+#[derive(Debug, Default)]
+pub struct Later {
+    pub driver: bool,
+    pub programs: Vec<String>,
+}
+
+/// Installs it all.
 pub fn install(
     choice: &Choice,
     person: &Person,
     computer: &computer::Choice,
+    wanted: &[String],
     p: &mut Progress,
-) -> Result<bool> {
+) -> Result<Later> {
+    if !wanted.is_empty() {
+        p.share = 0.7;
+    }
     p.go("start", 0.002);
     if let Some(what) = recipe::wrong(person) {
         bail!(Stop(what, format!("invalid answers: {what}")));
+    }
+    if let Some(id) = wanted.iter().find(|id| !programs::valid(id)) {
+        bail!(Stop("answers", format!("not a program: {id}")));
     }
     ensure!(
         Path::new(SOURCES).join("nix/nakaros.nix").exists(),
@@ -60,7 +76,7 @@ pub fn install(
     let plan = plan::plan(&disks, efi(), choice)
         .map_err(|why| Stop(why, format!("the disk does not allow it: {why}")))?;
     log(&format!("{choice:?}\n{plan:?}"));
-    let r = whole(&plan, person, computer, p);
+    let r = whole(&plan, person, computer, wanted, p);
     if let Err(e) = &r {
         log(&format!("!! {e:#}"));
     }
@@ -73,10 +89,15 @@ fn whole(
     plan: &Plan,
     person: &Person,
     computer: &computer::Choice,
+    wanted: &[String],
     p: &mut Progress,
-) -> Result<bool> {
+) -> Result<Later> {
     let ground = ground(plan, person, p).map_err(|e| known("disk", e))?;
     let online = orders::try_said("curl", &["-fsS", "--max-time", "8", STORE]).is_ok();
+    if !online {
+        // The programs are left for later: the whole bar is for the system
+        p.share = 1.0;
+    }
     write_recipe(person, &ground, online, p)?;
     // Its maker does not let the driver travel on the disc: it is downloaded now, or later from Settings
     let driver = (computer.nvidia && !computer.calm)
@@ -117,8 +138,17 @@ fn whole(
     )
     .map_err(|e| known("finish", e))?;
     networks()?;
-    p.go("finish", 0.98);
-    Ok(later)
+    own::keep(Path::new(TARGET), person);
+    p.go("finish", 1.0);
+    let programs = if online && !wanted.is_empty() {
+        programs::install(TARGET, &person.user, wanted, p)
+    } else {
+        wanted.to_vec()
+    };
+    Ok(Later {
+        driver: later,
+        programs,
+    })
 }
 
 fn machine_has_driver(at: &Path) -> bool {
@@ -514,9 +544,9 @@ fn keep_log() -> Result<()> {
 }
 
 /// What the screen shows at the end, or why it stopped.
-pub fn result(r: &Result<bool>) -> serde_json::Value {
+pub fn result(r: &Result<Later>) -> serde_json::Value {
     match r {
-        Ok(later) => json!({"state": "done", "later": later}),
+        Ok(l) => json!({"state": "done", "later": l.driver, "missing": l.programs}),
         Err(e) => {
             let what = e.downcast_ref::<Stop>().map_or("other", |s| s.0);
             json!({"state": "failed", "error": what, "detail": format!("{e:#}")})

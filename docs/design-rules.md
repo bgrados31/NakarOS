@@ -46,6 +46,19 @@ The flaw to avoid: full-width cards with a label on the left, a button on the ri
 20. **Options in the same group have the same width**, and nothing rests on top of another element's border.
 21. Empty background below content is fine: never pad it with filler or stretch elements to cover it.
 
+## Life: neither a template nor a show
+
+22. **No colored stripe on the left edge** of a card or a row. What is chosen says so with its background.
+23. **Delete text that repeats what is already seen.** A title does not need a sentence below it explaining it; a hint stays only if it changes what the person would choose.
+24. **Plain words.** "Disk", not "Where your new life begins". The button says what it does.
+25. **Never a window on top of another window.** What is asked halfway opens in place, inside its row. One dialog at most, to confirm what cannot be undone.
+26. **Labels are for exceptions.** If every row has one, none says anything. What we recommend goes first and already chosen, without a "Recommended".
+27. **The whole row can be pressed**, not only its button or its circle.
+28. **One skeleton while loading**, with the shape of what is about to arrive, and in its place (rule 14).
+29. **When it looks finished, look again and delete something.** And before inventing a screen, see how good programs solve it.
+30. **Movement has a reason**: where something comes from, what changed, what answers to the finger. Going forward and going back enter from opposite sides; a key that is pressed sinks. Between 100 and 600 ms, and
+    nothing to wait for. With `Theme.plain`, none. A correct but lifeless screen is not finished either: each one deserves one detail that belongs only to it.
+
 ## The two designs
 
 These rules apply to both. The native design (`nacre/`) and the angular design (`tactical/`) differ in everything else. In the angular design, preserve its

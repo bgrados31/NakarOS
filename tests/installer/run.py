@@ -40,9 +40,9 @@ umount /tmp/w; mount /dev/vdb1 /tmp/w; mkdir -p /tmp/w/EFI/Microsoft/Boot /tmp/w
 def disks(pc): return json.loads(pc.says(f"{NAKAR} installer disks", 90))["disks"]
 
 
-def install(pc, disk, person=ANA, **choice):
+def install(pc, disk, person=ANA, programs=(), **choice):
     """Runs the engine the way the screens do, following its progress, and returns how it ended."""
-    answers = json.dumps({"disk": {"disk": disk["path"], "seal": disk["seal"], **choice}, "person": person})
+    answers = json.dumps({"disk": {"disk": disk["path"], "seal": disk["seal"], **choice}, "person": person, "programs": list(programs)})
     t = time.monotonic()
     pc.says(f"cat >/run/answers.json <<'X'\n{answers}\nX\n(systemd-run --quiet --collect --unit=installing -p StandardInput=file:/run/answers.json {NAKAR} installer install) 2>&1")
     seen, last = [], 0
@@ -86,27 +86,30 @@ class Screens:
 
 def by_hand(pc):
     """Every question answered as a person would, until it restarts on its own."""
-    s = Screens(pc); pc.photo("language"); check("it opens on its own, in the disc's language", s.now()["page"] == "language")
-    s.turn("place"); pc.press(776, 300); time.sleep(1); pc.write("lima"); time.sleep(1); pc.photo("city"); pc.key("ret"); s.until("zone", ANA["zone"]); check("the city is found by writing it", True)
-    s.turn("keyboard"); s.until("layout", "latam"); s.turn("computer"); s.turn("disk"); s.call("put", "way", "replace")
-    s.turn("you"); pc.write("Ana Ñandú".replace("ú", "u")); pc.key("tab", "tab"); pc.write(ANA["password"]); pc.key("tab"); pc.write(ANA["password"]); time.sleep(.5); pc.photo("you")
+    s = Screens(pc); time.sleep(2); pc.photo("language"); v = s.now(); check("it opens on its own, in English", v["page"] == "language" and v["tongue"] == "en", str(v))
+    pc.key("down"); s.until("tongue", "es"); check("the wheel changes the language", True)
+    s.turn("place"); pc.press(190, 145); time.sleep(1); pc.write("lima"); time.sleep(1); pc.photo("city"); pc.key("ret"); s.until("zone", ANA["zone"]); check("the city is found by writing it", True)
+    s.turn("keyboard"); s.until("layout", "latam"); time.sleep(1.5); pc.key("shift-3", "semicolon", "alt_r-q"); time.sleep(.6); v = s.now()["tried"]; pc.photo("tried"); check("Shift+3 writes # as it is printed", v == "#ñ@", v)
+    s.turn("connection"); s.turn("computer"); s.turn("programs"); s.turn("disk"); s.call("put", "way", "replace")
+    s.turn("you"); pc.write("Ana Ñandú".replace("ú", "u")); pc.key("ret"); pc.write(ANA["password"]); pc.key("ret"); pc.write(ANA["password"]); time.sleep(.5); s.call("put", "color", "mint"); time.sleep(.6); pc.photo("you")
     v = s.now(); check("the chosen keyboard already writes", v["user"] == ANA["user"] and not v["problem"], str(v))
     s.turn("summary"); pc.key("alt-right"); time.sleep(1); pc.photo("ask"); check("it asks before erasing", s.now()["page"] == "summary"); t = time.monotonic(); pc.key("ret"); s.until("page", "install")
     while (v := s.now())["page"] == "install" and time.monotonic() - t < 700:
         time.sleep(3)
-        if .3 < v["progress"] < .4: pc.photo("install")
+        if .3 < v["progress"] < .5: pc.photo("install")
     with open(f"{pc.folder}/install.log", "w") as f: f.write(pc.tries("cat /run/nakar/installer.log")[1])
     pc.photo(v["page"]); check("it installs", v["page"] == "done", str(v)); print(f"    done at {time.monotonic() - t:.0f} s"); return v["page"] == "done"
 
 
-def started(pc, folder, person=ANA, name=None):
+def started(pc, folder, person=ANA, name=None, host="nakaros", color=None):
     """The installed system, up and running."""
     pc.connect(150)
     pc.until("systemctl is-active display-manager", 90)
-    check("the disk's own system", "nakaros" in pc.says("hostname") and "NakarOS" in pc.says("grep ^NAME /etc/os-release"))
+    check("the disk's own system", pc.says("hostname").strip() == host and "NakarOS" in pc.says("grep ^NAME /etc/os-release"))
     check("time, language, and keyboard", all(x in pc.says("readlink /etc/localtime; cat /etc/locale.conf /etc/vconsole.conf; grep Layout /etc/X11/xorg.conf.d/00-keyboard.conf") for x in ("America/Lima", "es_PE.UTF-8", "la-latin1", "latam")))
     check("her password", "uid=" in pc.tries(f"(sleep 2; echo {person['password']}; sleep 2) | su nobody -s /bin/sh -c \"script -qec '/run/wrappers/bin/su {person['user']} -c id' /dev/null\"")[1] and "wheel" in pc.says(f"id {person['user']}"))
     check("her name", (name or person["name"]) in pc.says(f"getent passwd {person['user']}"))
+    if color: check("her color and her picture", color in pc.says(f"cat /home/{person['user']}/.config/nakar/mascot.json") and person["user"] in pc.says(f"stat -c %U /home/{person['user']}/.config/nakar /home/{person['user']}/.config/nakar/mascot.json"))
     check("nothing failed", pc.tries("systemctl --failed --no-legend --plain | grep .")[0] == 1, pc.tries("systemctl --failed --no-legend --plain")[1])
     check("it can update itself", pc.tries("test -f /etc/nixos/nakaros/nix/nakaros.nix && test -w /etc/nixos/configuration.nix && nix-instantiate '<nixpkgs/nixos>' -A system", 180)[0] == 0)
 
@@ -153,10 +156,11 @@ def erase():
     d = f"{output}/erase.qcow2"; blank(d, 60)
     with Computer(d, f"{output}/erase", live) as pc:
         pc.connect(); pc.says(WINDOWS % ("50GiB", ""), 90)
-        if install(pc, disks(pc)[0], way="erase", encrypt=True, person=ANA | {"enter": True})["state"] != "done": return
+        if install(pc, disks(pc)[0], way="erase", encrypt=True, programs=["org.gimp.GIMP"], person=ANA | {"enter": True, "host": "perla", "color": "lilac"})["state"] != "done": return
+        check("without a connection it says which programs are missing", json.loads(pc.says("cat /run/nakar/installer.json"))["missing"] == ["org.gimp.GIMP"])
         check("nothing readable outside", "crypto_LUKS" in pc.says("blkid /dev/vdb3")); check("nothing left open", pc.tries("test -e /dev/mapper/nakaros")[0] != 0)
     with Computer(d, f"{output}/erase") as pc:
-        time.sleep(22); pc.photo("password"); pc.write(ANA["password"] + "\n"); started(pc, "erase"); check("it opened with her password", "/dev/mapper/nakaros" in pc.says("findmnt -no SOURCE /"))
+        time.sleep(22); pc.photo("password"); pc.write(ANA["password"] + "\n"); started(pc, "erase", host="perla", color="lilac"); check("it opened with her password", "/dev/mapper/nakaros" in pc.says("findmnt -no SOURCE /"))
         pc.until("pgrep -u ana quickshell", 60); check("straight to the desktop", True); time.sleep(5); pc.photo("desktop")
         check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"))
 
@@ -169,7 +173,7 @@ def replace():
         check("the other partition stays", pc.says("ntfs-3g -o ro /dev/vdb5 /tmp/w; cat /tmp/w/verano.txt; umount -l /tmp/w") == "playa")
         pc.says("echo >/run/before"); pc.key("alt-right"); time.sleep(8); pc.shell.close(); pc.connect(150); check("and it restarts", pc.tries("test -e /run/before")[0] != 0)
     with Computer(d, f"{output}/replace") as pc:
-        started(pc, "replace", name="Ana Ñandu"); check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg") and pc.tries("test -e /boot/efi/EFI/Microsoft")[0] != 0)
+        started(pc, "replace", name="Ana Ñandu", color="mint"); check("and her picture where the sign-in looks for it", "PNG" in pc.says("head -c 4 /var/lib/AccountsService/icons/ana | tail -c 3; stat -c %s /home/ana/.face")); check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg") and pc.tries("test -e /boot/efi/EFI/Microsoft")[0] != 0)
 
 
 # After Windows, another system as NixOS leaves it: its own start-up, and its list of disks behind links into its store

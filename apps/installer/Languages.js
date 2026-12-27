@@ -4,7 +4,7 @@
 const all = {
     en: ["English", "English", "US", "us"], es: ["Español", "Spanish", "ES", "es"], fr: ["Français", "French", "FR", "fr"], de: ["Deutsch", "German", "DE", "de"],
     it: ["Italiano", "Italian", "IT", "it"], pt: ["Português", "Portuguese", "BR", "br"], ja: ["日本語", "Japanese", "JP", "jp"], ko: ["한국어", "Korean", "KR", "kr"],
-    "zh-CN": ["简体中文", "Chinese Simplified", "CN", "cn"], "zh-TW": ["繁體中文", "Chinese Traditional", "TW", "cn"],
+    "zh-CN": ["简体中文", "Chinese Simplified", "CN", "cn"], "zh-TW": ["繁體中文", "Chinese Traditional", "TW", "tw"],
     bg: ["Български", "Bulgarian", "BG", "bg"], ca: ["Català", "Catalan", "ES", "es"], cs: ["Čeština", "Czech", "CZ", "cz"],
     da: ["Dansk", "Danish", "DK", "dk"], el: ["Ελληνικά", "Greek", "GR", "gr"], et: ["Eesti", "Estonian", "EE", "ee"], eu: ["Euskara", "Basque", "ES", "es"],
     fi: ["Suomi", "Finnish", "FI", "fi"], gl: ["Galego", "Galician", "ES", "es"], hi: ["हिन्दी", "Hindi", "IN", "in"],
@@ -14,8 +14,12 @@ const all = {
     sl: ["Slovenščina", "Slovenian", "SI", "si"], sr: ["Српски", "Serbian", "RS", "rs"], sv: ["Svenska", "Swedish", "SE", "se"], th: ["ไทย", "Thai", "TH", "th"],
     tr: ["Türkçe", "Turkish", "TR", "tr"], uk: ["Українська", "Ukrainian", "UA", "ua"], vi: ["Tiếng Việt", "Vietnamese", "VN", "us"]
 }
+// How each one says hello
+const hellos = { en: "Hello!", es: "¡Hola!", fr: "Bonjour !", de: "Hallo!", it: "Ciao!", pt: "Olá!", ja: "こんにちは", ko: "안녕하세요", "zh-CN": "你好", "zh-TW": "你好", bg: "Здравей!", ca: "Hola!", cs: "Ahoj!", da: "Hej!", el: "Γεια!", et: "Tere!", eu: "Kaixo!", fi: "Hei!", gl: "Ola!", hi: "नमस्ते",
+    hr: "Bok!", hu: "Szia!", id: "Halo!", lt: "Labas!", lv: "Sveiki!", nb: "Hei!", nl: "Hallo!", pl: "Cześć!", ro: "Salut!", ru: "Привет!", sk: "Ahoj!", sl: "Živjo!", sr: "Здраво!", sv: "Hej!", th: "สวัสดี", tr: "Merhaba!", uk: "Привіт!", vi: "Xin chào!" };
 // untranslated: to here
 function name(id) { return all[id] ? all[id][0] : id; }
+function hello(id) { return hellos[id] || hellos.en; }
 function latin(id) { return all[id] ? all[id][1] : id; }
 function keyboard(id) { return all[id] ? all[id][3] : "us"; }
 // "es" in Peru is es_PE; "nl" in Peru, nl_NL. Among the ones the system has
