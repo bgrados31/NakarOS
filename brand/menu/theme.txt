@@ -4,8 +4,14 @@ title-text: ""
 desktop-image: "background.png"
 desktop-image-scale-method: "crop"
 desktop-color: "#000000"
+# When something is chosen, GRUB clears its window for texts, by default 70 % of the screen, over the menu already drawn: a black box.
+# Here it is the whole screen, and shows opening.png (`background_image`, in nix/boot.nix and nix/installer.nix).
 terminal-font: "Unifont Regular 16"
-terminal-box: "terminal_*.png"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
 
 + image {
   left = 50%-56

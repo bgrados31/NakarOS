@@ -34,8 +34,21 @@ let
     install -Dm644 ${../installer/org.nakar.installer.desktop} $out/share/applications/org.nakar.installer.desktop
     python3 ${../scripts/desktop-texts.py} ${../languages} $out/share/applications/*.desktop
   '';
+  # The disc writes its own grub.cfg, and after choosing it goes black twice: with a theme it has no picture for that moment, and each
+  # entry leaves the graphics for the computer's text console. The picture is added and the entries stay in graphics, like the installed
+  # system ("Text mode", with the T key, still has its console). It goes twice: in the disc's folder and in the partition that starts it
+  picture = "sed -e '/^ *set theme=/a background_image --mode stretch (\$root)/EFI/BOOT/grub-theme/opening.png' -e '/# Fallback to UEFI console for boot/,+1d'";
+  opening = c:
+    if c.target == "/EFI" then c // { source = pkgs.runCommand "nakaros-efi" { } "cp -r --no-preserve=mode ${c.source} $out; ${picture} -i $out/BOOT/grub.cfg; grep -q opening.png $out/BOOT/grub.cfg"; }
+    else if c.target == "/boot/efi.img" then c // { source = pkgs.runCommand "nakaros-efi.img" { nativeBuildInputs = [ pkgs.mtools ]; } ''
+      cp --no-preserve=mode ${c.source} $out; mcopy -i $out ::/EFI/BOOT/grub.cfg old
+      ${picture} old >grub.cfg; grep -q opening.png grub.cfg; touch --date=2000-01-01 grub.cfg; mcopy -o -m -i $out grub.cfg ::/EFI/BOOT/grub.cfg
+    ''; }
+    else c;
 in {
   imports = [ ./nakaros.nix ];
+  options.isoImage.contents = lib.mkOption { apply = map opening; };
+  config = {
   isoImage = {
     squashfsCompression = "zstd -Xcompression-level 19";
     grubTheme = lib.mkForce menu;
@@ -74,4 +87,5 @@ in {
   programs.partition-manager.enable = true;
   # The installer runs as administrator with `pkexec`; on the disc nobody is asked for a password
   security.polkit.enablePkexecWrapper = true;
+  };
 }

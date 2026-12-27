@@ -18,7 +18,8 @@ in {
       configurationLimit = lib.mkDefault 12;
       gfxmodeEfi = lib.mkDefault "auto";
       theme = lib.mkOverride 900 theme;
-      splashImage = lib.mkOverride 900 null;
+      # What is seen while the choice opens, instead of a black box over the menu
+      splashImage = lib.mkOverride 900 "${theme}/opening.png";
       extraEntriesBeforeNixOS = false;
       extraEntries = lib.mkIf cfg.efiSupport ''
         menuentry "${plate}" --class firmware { fwsetup }

@@ -1,4 +1,4 @@
-# Boot menu artwork (GRUB): background, symbol, icons, and fonts. Used by both the installed system and the installation disc.
+# Boot menu artwork (GRUB): background, symbol, icons, fonts, and what is seen while the choice opens. Used by both the installed system and the installation disc.
 { runCommand, lib, librsvg, imagemagick, grub2
 , account ? "Opening your choice in %d s", help ? "Arrows to choose · Enter to open" }:
 runCommand "nakaros-menu" { nativeBuildInputs = [ librsvg imagemagick grub2 ]; } ''
@@ -7,6 +7,9 @@ runCommand "nakaros-menu" { nativeBuildInputs = [ librsvg imagemagick grub2 ]; }
   # GRUB only supports non-interlaced 8-bit PNGs
   magick ${../themes/tide/wallpapers/abyss.jpg} -resize 1920x1200^ -gravity center -extent 1920x1200 -fill black -colorize 38 -strip -interlace none -depth 8 PNG24:background.png
   rsvg-convert -w 112 ${../brand/symbol-nacre.svg} -o symbol.png
+  # From choosing until the start-up screen (brand/boot/nakaros.script) takes over: the same colors, and the symbol in the same place
+  rsvg-convert -w 180 ${../brand/symbol-nacre.svg} -o large.png
+  magick -size 1920x1200 -depth 16 gradient:'#07262f-#04171d' large.png -geometry +870+414 -composite -strip -interlace none -depth 8 PNG24:opening.png; rm large.png
   piece() { # name, fill, border, radius: a 9-slice box
     echo "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect x='.5' y='.5' width='95' height='95' rx='$4' fill='$2' stroke='$3'/></svg>" | rsvg-convert -o c.png
     local n=$1 l=$4 m; m=$((96 - 2 * l))
@@ -17,7 +20,6 @@ runCommand "nakaros-menu" { nativeBuildInputs = [ librsvg imagemagick grub2 ]; }
   }
   piece option 'rgba(28,28,31,.82)' 'rgba(255,255,255,.10)' 20
   piece chosen '#f2ede6' '#f2ede6' 20
-  piece terminal 'rgba(0,0,0,.9)' 'rgba(255,255,255,.14)' 16
   icon() { echo "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke='#8a8a92' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>$2</svg>" | rsvg-convert -o icons/$1.png; }
   rsvg-convert -w 32 ${../brand/symbol-nacre.svg} -o icons/nixos.png
   icon windows "<path fill='#3a9be8' stroke='none' d='M4 4h11v11H4zM17 4h11v11H17zM4 17h11v11H4zM17 17h11v11H17z'/>"
