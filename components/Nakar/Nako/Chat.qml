@@ -25,6 +25,9 @@ Item {
     onOpenChanged: if (open && brain.field) focusField()
 
     Text { id: measure; visible: false; textFormat: Text.StyledText; text: root.shaped(1e6); font: words.font }
+    // While the pointer is on it, it does not leave
+    HoverHandler { margin: 12; onHoveredChanged: root.brain.held = hovered }
+    Component.onDestruction: if (brain) brain.held = false
     // One click finishes the sentence; another dismisses it
     MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: if (root.typing) root.finish(); else if (!root.speech?.keep && !root.brain.field) root.brain.quietDown() }
     Column {

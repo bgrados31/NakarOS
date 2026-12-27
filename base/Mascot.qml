@@ -138,10 +138,10 @@ Scope {
         aloudNow = aloud && !voice.listening && voice.speak(Emphasis.parse(text).plain, byVoice && m.asks === true)
         const e = Emphasis.parse(text), sign = m.sign ?? meant
         meant = ""; if (sign) Qt.callLater(() => root.body?.sign(sign))
-        speech = {n: ++_n, text: e.plain, marks: e.marks, buttons: m.buttons ?? [], keep: m.keep === true || (m.buttons ?? []).length > 0}
+        speech = {n: ++_n, text: e.plain, marks: e.marks, buttons: m.buttons ?? [], keep: m.keep === true || !m.lasts && (m.buttons ?? []).length > 0}
         answerTo = m.then ?? null
         if (byVoice && m.asks === true && !aloudNow) { turn.interval = Rhythm.times(speech.text).pop() + 350; turn.restart() } else turn.stop()
-        hush.interval = 2600 + text.length * 60
+        hush.interval = m.lasts ?? 2600 + text.length * 60        // `lasts`: it leaves on its own even with buttons
         if (speech.keep) hush.stop(); else hush.restart()
     }
     // Asked the user a question: once they finish typing it, goes back to listening
@@ -165,7 +165,8 @@ Scope {
         chirp.hush(); voice.hush(); voice.stop(); byVoice = false
          speech = null; field = false; answerTo = null; hush.stop(); life.wait(7000)
     }
-    Timer { id: hush; onTriggered: { if (voice.speaking || voice.listening) return restart(); if (root.field) root.speech = null; else root.quietDown() } }
+    property bool held: false                // the pointer is on the balloon: it does not leave while it is being read
+    Timer { id: hush; onTriggered: { if (voice.speaking || voice.listening || root.held) return restart(); if (root.field) root.speech = null; else root.quietDown() } }
     function press(id) {
         const f = answerTo
         touch(); speech = null; answerTo = null
@@ -595,7 +596,7 @@ Scope {
         if (m.prop) { prop_ = m.prop; after(9000, () => { if (root.prop_ === m.prop) root.prop_ = "" }) }
         if (m.mood) { mood = m.mood; calm.restart() }
         const text = m.text ?? line(kind, ...(args ?? []))
-        after(out && body?.landed ? 0 : 1300, () => { if (root.occupied) return; root.say(text, m); if (m.act) root.body?.act(m.act); if (m.sign) root.body?.sign(m.sign) })
+        after(out && body?.landed ? 0 : 1300, () => { if (root.occupied) return; root.say(text, m); m.said?.(); if (m.act) root.body?.act(m.act); if (m.sign) root.body?.sign(m.sign) })
         return true
     }
     Connections {
@@ -662,11 +663,7 @@ Scope {
     readonly property bool watching: enabled && !still
     LazyLoader {
         active: root.enabled && root.cfg.notify.downloads && root.downloads !== ""
-        Watch {
-            folder: "file://" + root.downloads
-            nameFilters: ["*"]
-            onArrived: (name, path) => { if (!/\.(part|crdownload|tmp|download|aria2)$|^\./i.test(name)) root.got(name, path) }
-        }
+        Landings { brain: root; nakar: root.nakar; folder: root.downloads }
     }
     LazyLoader {
         active: root.enabled && root.cfg.notify.devices
@@ -677,7 +674,7 @@ Scope {
     }
     property string downloads: ""
     Process { running: true; command: ["xdg-user-dir", "DOWNLOAD"]; stdout: StdioCollector { onStreamFinished: { const d = text.trim(); root.downloads = d && d !== Quickshell.env("HOME") ? d : "" } } }
-    function got(name, path) { landedFiles = landedFiles.filter(f => Date.now() - f.time < 86400000).concat([{name: name, path: path, time: Date.now()}]).slice(-50); moment("download", [name.length > 38 ? name.slice(0, 24) + "…" + name.slice(-11) : name], {every: 20000, act: "point", buttons: [{id: "open", text: qsTr("Open"), main: true}, {id: "show", text: qsTr("Show where it is")}], then: k => { Quickshell.execDetached(k === "open" ? ["xdg-open", path] : [nakar.bin, "show", path]); quietDown() }}) }
+    function landed_(f) { landedFiles = landedFiles.filter(x => Date.now() - x.time < 86400000).concat([{name: f.name, path: f.path, time: Date.now()}]).slice(-50) }
     readonly property alias versions: versions
     Versions { id: versions; brain: root }
     Process {

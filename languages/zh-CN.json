@@ -6732,5 +6732,8 @@
  "Back to player": "返回播放器",
  "Played": "已播放",
  "No audio files in Music, Downloads, Desktop or Documents": "“音乐”“下载”“桌面”和“文稿”中没有音频文件",
- "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "速度 %1 · 单击加快，右键减慢（[ ] ，= 正常）"
+ "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "速度 %1 · 单击加快，右键减慢（[ ] ，= 正常）",
+ "%1 downloads are ready. The latest, “%2”": "%1 个下载已完成，最新的是“%2”",
+ "Open the latest": "打开最新的",
+ "Could not move to Trash · {bad}": "无法移到废纸篓 · {bad}"
 }

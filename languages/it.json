@@ -6732,5 +6732,8 @@
  "Back to player": "Torna al lettore",
  "Played": "Ascoltato",
  "No audio files in Music, Downloads, Desktop or Documents": "Nessun file audio in Musica, Scaricati, Scrivania o Documenti",
- "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "Velocità %1 · clic più veloce, clic destro più lento ( [ ] , = normale)"
+ "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "Velocità %1 · clic più veloce, clic destro più lento ( [ ] , = normale)",
+ "%1 downloads are ready. The latest, “%2”": "%1 download pronti. L'ultimo: «%2»",
+ "Open the latest": "Apri l'ultimo",
+ "Could not move to Trash · {bad}": "Impossibile spostare nel cestino · {bad}"
 }

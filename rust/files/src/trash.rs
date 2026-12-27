@@ -168,11 +168,8 @@ pub fn order(op: &str, a: &[PathBuf]) -> Result<V> {
                 {
                     ns.push(path(p))
                 }
-                Err(e) => bad.push(if op == "delete" {
-                    format!("{}: {}", name(p), error(&e))
-                } else {
-                    name(p)
-                }),
+                // Why, and not only which one: it is what lets the person do something about it
+                Err(e) => bad.push(format!("{}: {}", name(p), error(&e))),
             }
         }
         let n = back.len();
@@ -202,17 +199,19 @@ pub fn order(op: &str, a: &[PathBuf]) -> Result<V> {
             } else {
                 tr!("{n} items moved to Trash", n = n)
             }
+        } else if n == 0 {
+            tr!("Could not move to Trash · {bad}", bad = bad.join("; "))
         } else if n == 1 {
             tr!(
                 "{n} item moved to Trash · failed: {bad}",
                 n = n,
-                bad = bad.join(", ")
+                bad = bad.join("; ")
             )
         } else {
             tr!(
                 "{n} items moved to Trash · failed: {bad}",
                 n = n,
-                bad = bad.join(", ")
+                bad = bad.join("; ")
             )
         };
         return Ok(resp(

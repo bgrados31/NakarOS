@@ -6732,5 +6732,8 @@
  "Back to player": "플레이어로 돌아가기",
  "Played": "들은 곡",
  "No audio files in Music, Downloads, Desktop or Documents": "음악, 다운로드, 데스크톱, 문서에 오디오 파일이 없어요",
- "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "속도 %1 · 클릭하면 빠르게, 오른쪽 클릭하면 느리게 ( [ ] , = 보통)"
+ "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "속도 %1 · 클릭하면 빠르게, 오른쪽 클릭하면 느리게 ( [ ] , = 보통)",
+ "%1 downloads are ready. The latest, “%2”": "다운로드 %1개가 끝났어요. 마지막은 “%2”",
+ "Open the latest": "마지막 것 열기",
+ "Could not move to Trash · {bad}": "휴지통으로 옮기지 못했어요 · {bad}"
 }

@@ -6732,5 +6732,8 @@
  "Back to player": "Voltar ao reprodutor",
  "Played": "Ouvido",
  "No audio files in Music, Downloads, Desktop or Documents": "Nenhum arquivo de áudio em Músicas, Downloads, Área de trabalho ou Documentos",
- "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "Velocidade %1 · clique mais rápido, clique direito mais lento ( [ ] , = normal)"
+ "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "Velocidade %1 · clique mais rápido, clique direito mais lento ( [ ] , = normal)",
+ "%1 downloads are ready. The latest, “%2”": "%1 downloads prontos. O último: “%2”",
+ "Open the latest": "Abrir o último",
+ "Could not move to Trash · {bad}": "Não foi possível mover para a lixeira · {bad}"
 }

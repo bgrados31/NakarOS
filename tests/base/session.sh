@@ -14,6 +14,8 @@ mkdir -m700 "$W/run"; mkdir -p "$W"/{.config,.cache,.local/state/nakar,.local/sh
 ln -s "$(command -v "${NAKAR_BIN:-nakar}")" "$W/bin/nakar"
 cp "$repo"/apps/*/*.desktop "$W/.local/share/applications/" 2>/dev/null || true
 mkdir -p "$W/.local/share/icons/hicolor/scalable/apps"; cp "$repo"/brand/icons/*.svg "$W/.local/share/icons/hicolor/scalable/apps/"; cp "$repo/brand/symbol-nacre.svg" "$W/.local/share/icons/hicolor/scalable/apps/org.nakar.bienvenida.svg"
+# Its folders, as in any home: without this there is no Downloads to watch
+mkdir -p "$W/Descargas"; echo 'XDG_DOWNLOAD_DIR="$HOME/Descargas"' >"$W/.config/user-dirs.dirs"
 # Always the same pinned apps: so clicks land where the steps say even if defaults change
 mkdir -p "$W/.config/nakar"; echo '["org.nakar.files","brave-browser","firefox","org.nakar.gallery","org.kde.konsole"]' >"$W/.config/nakar/pinned.json"
 if [[ -n ${MODE:-} ]]; then echo "$MODE" >"$W/.local/state/nakar/mode-now"; echo "{\"mode\":\"$MODE\"}" >"$W/.local/state/nakar/mode"; fi

@@ -242,7 +242,10 @@ in {
     languagePacks = [ "es-ES" "es-MX" ];
     # Opens on the home page without welcome screens
     # RequestedLocales empty: uses the system language
-    policies = { RequestedLocales = ""; OverrideFirstRunPage = ""; OverridePostUpdatePage = ""; DontCheckDefaultBrowser = true; UserMessaging = { SkipOnboarding = true; FeatureRecommendations = false; }; };
+    policies = { RequestedLocales = ""; OverrideFirstRunPage = ""; OverridePostUpdatePage = ""; DontCheckDefaultBrowser = true; UserMessaging = { SkipOnboarding = true; FeatureRecommendations = false; };
+      # It asks where to save each download. Only how it comes: anyone can change it in its settings
+      Preferences."browser.download.useDownloadDir" = { Value = false; Status = "default"; };
+    };
   };
   # GTK programs: the theme following KDE colors, our icons, our font, and the three window buttons
   programs.dconf.profiles.user.databases = [ { settings = {

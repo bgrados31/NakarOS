@@ -6,6 +6,7 @@ FolderListModel {
     id: watch
     property var known: null
     signal arrived(string name, string path)
+    signal looked()
     showDirs: false; showHidden: false; sortField: FolderListModel.Unsorted
     function look() {
         if (status !== FolderListModel.Ready) return
@@ -14,6 +15,7 @@ FolderListModel {
         const before = known
         known = now
         if (before) for (const n in now) if (!(n in before)) arrived(n, now[n])
+        looked()
     }
     onCountChanged: look()
     onStatusChanged: look()

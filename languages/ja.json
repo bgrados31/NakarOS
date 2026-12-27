@@ -6732,5 +6732,8 @@
  "Back to player": "プレーヤーに戻る",
  "Played": "再生済み",
  "No audio files in Music, Downloads, Desktop or Documents": "ミュージック、ダウンロード、デスクトップ、書類にオーディオファイルはありません",
- "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "速度 %1 · クリックで速く、右クリックで遅く（[ ] , = 標準）"
+ "Speed %1 · click faster, right-click slower ( [ ] , = normal)": "速度 %1 · クリックで速く、右クリックで遅く（[ ] , = 標準）",
+ "%1 downloads are ready. The latest, “%2”": "%1件のダウンロードが完了しました。最新は「%2」",
+ "Open the latest": "最新を開く",
+ "Could not move to Trash · {bad}": "ゴミ箱に入れられませんでした · {bad}"
 }
