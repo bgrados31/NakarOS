@@ -39,7 +39,8 @@ Item {
         property bool present: true; property bool wired: false; property bool connected: wifi && on !== ""; property string on: "Casa"; readonly property string name: connected ? on : ""
         property real strength: .82; property bool hasWifi: true; property bool wifi: true; property bool scan: false; property string busy: ""; property string wrong: ""
         property var known: ["Casa", "Trabajo"]
-        readonly property var list: [["Casa", .82, true], ["Trabajo", .4, true], ["Cafetería de la esquina", .66, false], ["Vecinos 5G", .51, true], ["MOVISTAR_9F21", .22, true]].map(n => ({name: n[0], strength: n[1], secure: n[2], known: known.includes(n[0]), connected: connected && on === n[0]})).sort((a, b) => b.connected - a.connected || b.known - a.known || b.strength - a.strength)
+        property real drift: 0; readonly property Timer waves: Timer { interval: 400; repeat: true; running: net.scan; onTriggered: net.drift = Math.random() * .1 }       // each search measures them again, as in real life
+        readonly property var list: [["Casa", .82, true], ["Trabajo", .4, true], ["Cafetería de la esquina", .66, false], ["Vecinos 5G", .51, true], ["MOVISTAR_9F21", .22, true]].map(n => ({name: n[0], strength: n[1] + drift, secure: n[2], known: known.includes(n[0]), connected: connected && on === n[0]})).sort((a, b) => b.connected - a.connected || b.known - a.known || b.strength - a.strength)
         function setWifi(v) { wifi = v }
         property string address: "192.168.1.24"; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest }
         function join(name, key) { wrong = ""; if (key === "malaclave") wrong = name; else { if (!known.includes(name)) known = known.concat([name]); on = name } root.did("join", name, key) }

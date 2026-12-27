@@ -12,14 +12,21 @@
     "Nako said a file was ready as soon as Firefox started downloading it. Now it waits until it is whole",
     "Choosing a system when turning on the computer drew a black box over the menu",
     "Settings only offered 11 keyboards. Now they are all there: 99, with more than 500 variants",
-    "While installing, the keyboard you chose was not the one that wrote: the symbols of another one came out"
+    "While installing, the keyboard you chose was not the one that wrote: the symbols of another one came out",
+    "Holding down the volume or brightness keys did nothing after the first step. Now they keep going until you let go",
+    "Typing a Wi-Fi password in the control center was interrupted every time the list of networks was refreshed",
+    "Start fell from the top of the screen when it opened. Now it appears where it belongs",
+    "The icon next to the volume and battery notices wandered down before settling",
+    "The tour offered the same orange twice",
+    "In the tour, the light arrived after the menu had already opened. Now it goes with it"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
     "The downloads balloon leaves on its own after a few seconds, unless you are pointing at it",
     "Firefox asks where to save each download. You can change it in its settings",
     "If something can’t be moved to the Trash, it says why",
-    "Old versions are cleaned every week instead of every month, and also when the disk is running out of space"
+    "Old versions are cleaned every week instead of every month, and also when the disk is running out of space",
+    "The mark that shows where you are, in Files and in the tabs, slides in one piece instead of stretching over everything in between"
    ]
   },
   "es": {
@@ -31,14 +38,21 @@
     "Nako decía que un archivo estaba listo en cuanto Firefox empezaba a descargarlo. Ahora espera a que esté completo",
     "Al elegir el sistema al encender, salía un recuadro negro encima del menú",
     "Ajustes solo ofrecía 11 teclados. Ahora están todos: 99, con más de 500 variantes",
-    "Al instalar, el teclado que elegías no era el que escribía: salían los símbolos de otro"
+    "Al instalar, el teclado que elegías no era el que escribía: salían los símbolos de otro",
+    "Mantener pulsadas las teclas de volumen o de brillo solo hacía el primer paso. Ahora siguen hasta que las sueltas",
+    "Al escribir la contraseña del Wi-Fi en el centro de control, se borraba cada vez que se actualizaba la lista de redes",
+    "Inicio caía desde arriba de la pantalla al abrirse. Ahora aparece en su sitio",
+    "El icono de los avisos de volumen y batería se iba hacia abajo antes de colocarse",
+    "El recorrido ofrecía dos veces el mismo naranja",
+    "En el recorrido, la luz llegaba cuando el menú ya estaba abierto. Ahora lo acompaña"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",
     "El globo de las descargas se va solo a los pocos segundos, salvo que tengas el ratón encima",
     "Firefox pregunta dónde guardar cada descarga. Puedes cambiarlo en sus ajustes",
     "Si algo no se puede mover a la papelera, te dice por qué",
-    "Las versiones antiguas se limpian cada semana en vez de cada mes, y también cuando queda poco espacio en el disco"
+    "Las versiones antiguas se limpian cada semana en vez de cada mes, y también cuando queda poco espacio en el disco",
+    "La marca de dónde estás, en Archivos y en las pestañas, se desliza de una pieza en vez de estirarse sobre todo lo que hay en medio"
    ]
   }
  }
