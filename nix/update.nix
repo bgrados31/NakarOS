@@ -36,11 +36,14 @@ in {
     # Installs or removes what is needed to create themes and programs (nix/create.nix)
     "nakar-create@" = service "Prepare the creation tools" "create %i";
   };
-  systemd.timers = { nakar-look = regular "daily"; nakar-clean = regular "monthly"; };
+  systemd.timers = { nakar-look = regular "daily"; nakar-clean = regular "weekly"; };
   environment.etc = {
     "nakar/version".text = lib.fileContents ../VERSION + "\n";
     "nakar/releases.json".text = builtins.toJSON history;
   };
+  # Between cleanings: if a download or a build leaves less than 5 GB, what nobody uses goes at that moment, until there are 15.
+  # The versions one can go back to are never touched here
+  nix.settings = { min-free = lib.mkDefault (5 * 1024 * 1024 * 1024); max-free = lib.mkDefault (15 * 1024 * 1024 * 1024); };
   # The last known state persists across reboots
   systemd.tmpfiles.rules = [ "d /run/nakar 0755 root root -" "C /run/nakar/update.json 0644 root root - /var/lib/nakar/update.json" ];
   boot.loader.systemd-boot.configurationLimit = lib.mkDefault 12;
