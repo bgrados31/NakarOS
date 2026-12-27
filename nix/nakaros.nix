@@ -166,7 +166,8 @@ in {
     '';
     # Overviews and window switcher: ours. Each user can change all of this in Settings.
     "xdg/kwinrc".source = ini.generate "kwinrc" {
-      Plugins = { overviewEnabled = false; windowviewEnabled = false; desktopgridEnabled = false; };
+      # "blendchanges" holds the picture still for a moment whenever KDE's colors change: that was the freeze between light and dark
+      Plugins = { overviewEnabled = false; windowviewEnabled = false; desktopgridEnabled = false; blendchangesEnabled = false; };
       Effect-overview.BorderActivate = 9;
       Windows = { ElectricBorderMaximize = true; ElectricBorderTiling = true; };
       # Curve, shadow, and bar for all windows: windows/. The radius is set by the theme

@@ -22,7 +22,8 @@
     "Start fell from the top of the screen when it opened. Now it appears where it belongs",
     "The icon next to the volume and battery notices wandered down before settling",
     "The tour offered the same orange twice",
-    "In the tour, the light arrived after the menu had already opened. Now it goes with it"
+    "In the tour, the light arrived after the menu had already opened. Now it goes with it",
+    "Switching between light and dark froze the screen for about half a second. Now it changes right away"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
@@ -54,7 +55,8 @@
     "Inicio caía desde arriba de la pantalla al abrirse. Ahora aparece en su sitio",
     "El icono de los avisos de volumen y batería se iba hacia abajo antes de colocarse",
     "El recorrido ofrecía dos veces el mismo naranja",
-    "En el recorrido, la luz llegaba cuando el menú ya estaba abierto. Ahora lo acompaña"
+    "En el recorrido, la luz llegaba cuando el menú ya estaba abierto. Ahora lo acompaña",
+    "Cambiar entre claro y oscuro congelaba la pantalla cerca de medio segundo. Ahora cambia al momento"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",
