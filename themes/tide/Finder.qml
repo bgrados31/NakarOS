@@ -15,7 +15,15 @@ Item {
     Kirigami.Theme.inherit: false; Kirigami.Theme.textColor: c.text     // monochrome icons
     readonly property var places: ({sheet: frame})      // what the intro shows
     Item { id: frame; x: sheet.x; y: searches.y; width: sheet.width; height: sheet.y + sheet.height - searches.y }
-    function prepares() { field.text = ""; start.all = false; start.marked = -1; menu.close(); field.forceActiveFocus() }
+    // It appears where it belongs: the window arrives without a size, and nothing should be seen growing into it
+    property bool placed: false
+    opacity: 0
+    readonly property bool still: !nakar.prefs.animations || nakar.quality === "light"
+    NumberAnimation { id: arrives; target: root; property: "opacity"; from: 0; to: 1; duration: root.still ? 0 : 130; easing.type: Easing.OutQuad }
+    Timer { id: settle; interval: 24; onTriggered: if (root.width > 0 && root.height > 0) { root.placed = true; arrives.restart() } }
+    onWidthChanged: if (!placed) settle.restart()
+    onHeightChanged: if (!placed) settle.restart()
+    function prepares() { arrives.stop(); placed = false; opacity = 0; settle.restart(); field.text = ""; start.all = false; start.marked = -1; menu.close(); field.forceActiveFocus() }
     onVisibleChanged: if (visible) prepares()
     Component.onCompleted: prepares()
     Connections { target: root.nakar.finder; function onTextChanged() { if (field.text !== root.nakar.finder.text) field.text = root.nakar.finder.text } }
@@ -30,9 +38,9 @@ Item {
     }
     Droplet {
         id: searches
-        nakar: root.nakar
-        anchors { horizontalCenter: parent.horizontalCenter }
-        y: sheet.y - 62; width: Math.min(root.searching ? 560 : 460, root.width - 40); height: 54
+        nakar: root.nakar; glides: root.placed
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: sheet.top; bottomMargin: 8 }
+        width: Math.min(root.searching ? 560 : 460, root.width - 40); height: 54
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
         VIcon { x: 18; anchors.verticalCenter: parent.verticalCenter; size: 22; name: "search"; opacity: root.nakar.finder.searching ? .45 : 1 }
         TextInput {
@@ -59,10 +67,9 @@ Item {
     }
     Droplet {
         id: sheet
-        nakar: root.nakar
-        anchors.horizontalCenter: parent.horizontalCenter
+        nakar: root.nakar; glides: root.placed
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
         width: Math.min(root.searching ? 780 : 720, parent.width - 28); height: Math.min(580, parent.height - 76); radius: 38
-        y: parent.height - height - 6
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         Start {
             id: start

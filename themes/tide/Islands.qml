@@ -36,6 +36,8 @@ Item {
     readonly property var signals: ({sound: c.text, brightness: "#e8a33d", charge: nakar.mode.dark ? "#3ecf83" : "#1f9d57", network: nakar.mode.dark ? "#4db1ff" : "#0a7fd1", music: c.accent, error: "#e5484d"})
 
     property var occurrence: null       // {family, icon, words, level}
+    property var told: null             // the last one: it stays written while its island closes
+    onOccurrenceChanged: if (occurrence) told = occurrence
     property bool ready: false
     function notifies(family, icon, words, level) {
         if (!ready || open) return
@@ -103,11 +105,14 @@ Item {
     Droplet {
         id: loose      // detaches from the center while a signal lasts
         nakar: root.nakar
-        readonly property bool outside: root.occurrence !== null && !root.open
-        width: outside ? 40 : 0; height: width
-        x: outside ? center.x + center.width + 7 : center.x + center.width / 2
-        y: 26 - height / 2
-        VIcon { anchors.centerIn: parent; size: 20; name: root.occurrence?.icon ?? "info"; color: root.signals[root.occurrence?.family] ?? root.c.text; visible: loose.width > 30 }
+        // One movement for everything: it comes out sideways, always at the height of the bar, and never away from the edge it hangs from
+        glides: false; slides: false
+        property real out: root.occurrence !== null && !root.open ? 1 : 0
+        Behavior on out { enabled: !loose.still; SpringAnimation { spring: 4.2; damping: .42; epsilon: .004 } }
+        width: 40 * Math.max(0, out); height: width
+        x: center.x + center.width / 2 + (center.width / 2 + 7) * out
+        anchors { verticalCenter: parent.top; verticalCenterOffset: 26; alignWhenCentered: false }
+        VIcon { anchors.centerIn: parent; size: 20; name: root.told?.icon ?? "info"; color: root.signals[root.told?.family] ?? root.c.text; opacity: Math.max(0, Math.min(1, loose.out * 2 - 1)) }
     }
 
     // ── the day, notifications, and what is happening ──
@@ -143,10 +148,10 @@ Item {
             opacity: root.occurrence && !root.inCenter && !nako.open ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Item { width: nako.room - 4; height: 40; visible: nako.room > 0 }
-            Say { text: root.occurrence?.words ?? ""; width: Math.min(implicitWidth, 290); anchors.verticalCenter: parent.verticalCenter }
+            Say { text: root.told?.words ?? ""; width: Math.min(implicitWidth, 290); anchors.verticalCenter: parent.verticalCenter }
             Rectangle {
-                visible: (root.occurrence?.level ?? -1) >= 0; width: 110; height: 6; radius: 3; color: Theme.creamA(.18); anchors.verticalCenter: parent.verticalCenter
-                Rectangle { width: parent.width * Math.max(0, root.occurrence?.level ?? 0); height: 6; radius: 3; color: root.signals[root.occurrence?.family] ?? root.c.text }
+                visible: (root.told?.level ?? -1) >= 0; width: 110; height: 6; radius: 3; color: Theme.creamA(.18); anchors.verticalCenter: parent.verticalCenter
+                Rectangle { width: parent.width * Math.max(0, root.told?.level ?? 0); height: 6; radius: 3; color: root.signals[root.told?.family] ?? root.c.text }
             }
         }
         MouseArea { anchors.fill: parent; enabled: !root.inCenter && !nako.open && root.zones.center !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.center) }
