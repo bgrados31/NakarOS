@@ -5,7 +5,7 @@
 # Usage: run.sh OUTPUT [CASE…]     Without cases, all of them, two at a time. Each one leaves up to 9 GB in OUTPUT, deleted when it passes.
 set -euo pipefail
 mkdir -p "$1"; output=$(realpath "$1"); shift; cd "$(dirname "$0")/../.."
-PATH=$(nix build --no-link --print-out-paths --impure --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux.python3')/bin:$PATH
+PATH=$(nix build --no-link --print-out-paths --impure --expr '(import ./tests/nixpkgs.nix).legacyPackages.x86_64-linux.python3')/bin:$PATH
 live=${LIVE:-$(nix build .#probe-installer --no-link --print-out-paths)}
 # From the person's service manager: some editors run their terminal inside a sandbox that hides part of /nix/store
 one() {

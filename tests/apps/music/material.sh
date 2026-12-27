@@ -45,7 +45,7 @@ cat >"$OUT/musica/Listas/Favoritas de prueba.m3u8" <<M3U
 M3U
 
 nix eval --raw --impure --expr '
-  let pkgs = (builtins.getFlake (toString ../..)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+  let pkgs = (import ../../tests/nixpkgs.nix).legacyPackages.x86_64-linux;
   in pkgs.lib.makeSearchPath "lib/gstreamer-1.0" (with pkgs.gst_all_1; [
     gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly
   ])

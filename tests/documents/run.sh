@@ -12,7 +12,7 @@ if [[ -z ${NAKAR_PDFIUM_LIB:-} ]]; then
         if [[ -f $cand ]]; then export NAKAR_PDFIUM="$cand"; break; fi
     done
     if [[ ! -f ${NAKAR_PDFIUM:-} ]]; then
-        pdf_out=$(nix eval --raw --impure --expr '(builtins.getFlake (toString ../..)).inputs.nixpkgs.legacyPackages.x86_64-linux.pdfium.outPath')
+        pdf_out=$(nix eval --raw --impure --expr '(import ../../tests/nixpkgs.nix).legacyPackages.x86_64-linux.pdfium.outPath')
         export NAKAR_PDFIUM="$pdf_out/lib/libpdfium.so"
     fi
 fi

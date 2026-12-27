@@ -2,11 +2,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # the programs used by the tests, without installing anything
 if [[ -z ${NAKAR_INSIDE:-} ]]; then
-    exec nix shell --impure --expr 'with (builtins.getFlake (toString ../..)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
+    exec nix shell --impure --expr 'with (import ../../tests/nixpkgs.nix).legacyPackages.${builtins.currentSystem};
         [ (python3.withPackages (p: [ p.pygobject3 p.pillow ])) pdfium p7zip libarchive ffmpeg unzip glib.bin tinysparql dbus util-linux ]' -c env NAKAR_INSIDE=1 bash "./$(basename "$0")" "$@"
 fi
 # the first page of PDFs is rendered by our program using this library
-export NAKAR_PDFIUM=${NAKAR_PDFIUM:-$(nix eval --impure --raw --expr '(builtins.getFlake (toString ../..)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}.pdfium.outPath')/lib/libpdfium.so}
+export NAKAR_PDFIUM=${NAKAR_PDFIUM:-$(nix eval --impure --raw --expr '(import ../../tests/nixpkgs.nix).legacyPackages.${builtins.currentSystem}.pdfium.outPath')/lib/libpdfium.so}
 export NAKAR=${NAKAR_BIN:?path to the nakar program is missing}
 export ARSENAL_OPS=${ARSENAL_OPS:-$(realpath ../../../Referencia/Ryoku-Valorant/files/.config/quickshell/valorant-arsenal/ops.py)}
 tmp=$(mktemp -d)

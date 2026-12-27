@@ -6,7 +6,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../language.sh"
 cd "$(dirname "$0")/../.."
 deps=$(nix build --no-link --print-out-paths --impure --expr '
-  let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+  let pkgs = (import ./tests/nixpkgs.nix).legacyPackages.x86_64-linux;
   in [ (pkgs.python3.withPackages (p: [ p.dbus-next ])) pkgs.wl-clipboard ]')
 while read -r dep; do export PATH="$dep/bin:$PATH"; done <<< "$deps"
 work=$(mktemp -d); trap 'rm -rf -- "$work"' EXIT

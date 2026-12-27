@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -m700 "$work"/{run,config,data,cache}
-pkgs=$(nix eval --raw --impure --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.outPath')
+pkgs=$(nix eval --raw --impure --expr '(import ./tests/nixpkgs.nix).outPath')
 support=$(bash "$(git rev-parse --show-toplevel)/tests/support.sh")
 nix shell "$pkgs"#{exiv2,libjpeg_turbo,imagemagick,glib} -c bash -c '
     exec env -i LANG="$LANG" LC_ALL="$LANG" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" HOME="$1" XDG_RUNTIME_DIR="$1/run" \

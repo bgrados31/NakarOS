@@ -9,7 +9,7 @@ app=$1 theme=$(realpath "$2"); mkdir -p "$3"; out=$(realpath "$3"); shift 3; cd 
 cases=$app; [[ ! -d $app/nacre ]] || grep -q '"shape": *"angular"' "$theme/theme.json" || cases=$app/nacre
 parts=("$@"); [[ $# -gt 0 ]] || parts=($(basename -s .steps "$cases"/*.steps))
 if [[ -z ${NAKAR_INSIDE:-} ]]; then
-    pkgs=$(nix eval --raw --impure --expr '(builtins.getFlake (toString ../../.)).inputs.nixpkgs.outPath')
+    pkgs=$(nix eval --raw --impure --expr '(import ../../tests/nixpkgs.nix).outPath')
     exec nix shell "$pkgs"#{exiv2,imagemagick,libjpeg_turbo,ffmpeg,python3,p7zip,libarchive,poppler-utils,wl-clipboard,qpdf,squashfsTools} -c env NAKAR_INSIDE=1 NAKAR_PDFIUM="$(nix build --no-link --print-out-paths "$pkgs#pdfium")/lib/libpdfium.so" bash ./run.sh "$app" "$theme" "$out" "${parts[@]}"
 fi
 export MATERIAL; MATERIAL=$(mktemp -d); trap 'rm -rf -- "$MATERIAL"' EXIT

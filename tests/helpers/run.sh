@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 source ../tools.sh; with ffmpeg jq libarchive poppler-utils
 : "${NAKAR_BIN:?}"
 house=$(mktemp -d); trap 'rm -rf -- "$house"' EXIT
-: "${NAKAR_PDFIUM:=$(nix build --no-link --print-out-paths "$(nix eval --raw --impure --expr "(builtins.getFlake (toString $(cd ../.. && pwd))).inputs.nixpkgs.outPath")#pdfium")/lib/libpdfium.so}"; export NAKAR_PDFIUM
+: "${NAKAR_PDFIUM:=$(nix build --no-link --print-out-paths "$(nix eval --raw --impure --expr "(import $(cd ../.. && pwd)/tests/nixpkgs.nix).outPath")#pdfium")/lib/libpdfium.so}"; export NAKAR_PDFIUM
 export HOME=$house XDG_DATA_HOME=$house/d XDG_STATE_HOME=$house/e XDG_CACHE_HOME=$house/c XDG_CONFIG_HOME=$house/f NAKAR_BOTTLES=$house/mar
 mkdir -p "$house/mar" "$house/Descargas" "$house/x"; ok=0; bad=0
 nk() { "$NAKAR_BIN" "$@" | tail -1; }

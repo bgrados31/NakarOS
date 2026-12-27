@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 nix eval --impure --json --expr '
 let
-  flake = builtins.getFlake (toString ./.);
+  flake = builtins.getFlake "git+file://${toString ./.}";
   inspect = name: machine:
     let
       cfg = machine.config;
@@ -30,7 +30,7 @@ fi
 export SOURCES="$src"
 nix eval --impure --json --expr '
 let
-  f = builtins.getFlake (toString ./.);
+  f = builtins.getFlake "git+file://${toString ./.}";
   pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux;
   de = n: (pkgs.callPackage (builtins.toPath (builtins.getEnv "SOURCES" + "/nix/${n}.nix")) {}).outPath;
 in assert de "nakar" == f.packages.x86_64-linux.nakar.outPath; assert de "windows" == f.packages.x86_64-linux.nakar-windows.outPath; de "nakar"'

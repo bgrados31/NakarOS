@@ -2,7 +2,7 @@
 # NEEDS: LIMIT=100
 # Real music (nakar music, without sound) controlled from the control center: what the island says is what the service does.
 export NAKAR_MUSIC_SINK=fakesink NAKAR_MUSIC_IDLE_SECS=0 XDG_MUSIC_DIR="$HOME/Música"
-export GST_PLUGIN_SYSTEM_PATH_1_0; GST_PLUGIN_SYSTEM_PATH_1_0=$(nix eval --raw --impure --expr "let p = (builtins.getFlake \"$REPO\").inputs.nixpkgs.legacyPackages.x86_64-linux; in p.lib.makeSearchPath \"lib/gstreamer-1.0\" (with p.gst_all_1; [gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly])" 2>/dev/null)
+export GST_PLUGIN_SYSTEM_PATH_1_0; GST_PLUGIN_SYSTEM_PATH_1_0=$(nix eval --raw --impure --expr "let p = (import $REPO/tests/nixpkgs.nix).legacyPackages.x86_64-linux; in p.lib.makeSearchPath \"lib/gstreamer-1.0\" (with p.gst_all_1; [gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly])" 2>/dev/null)
 mkdir -p "$XDG_MUSIC_DIR"
 for n in Uno Dos Tres; do ffmpeg -v error -f lavfi -i anullsrc=r=44100:cl=mono -t 90 -metadata title="$n" -metadata artist=Prueba "$XDG_MUSIC_DIR/$n.flac"; done
 engine() { nakar music state; }

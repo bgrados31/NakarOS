@@ -8,7 +8,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -m700 "$work/run" "$work/config"
 nakar=${NAKAR_BIN:?path to the nakar program is missing}
 plugins=$(nix eval --impure --raw --expr '
-  let p = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+  let p = (import ./tests/nixpkgs.nix).legacyPackages.x86_64-linux;
   in with p.gst_all_1; p.lib.makeSearchPath "lib/gstreamer-1.0"
     [ gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly p.pipewire ]')
 support=$(bash "$(git rev-parse --show-toplevel)/tests/support.sh")

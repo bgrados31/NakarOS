@@ -8,7 +8,7 @@ mkdir -m700 "$work/run" "$work/config"
 echo -e '[Layout]\nUse=true\nLayoutList=latam,es,us' >"$work/config/kxkbrc"
 support=$(bash "$(git rev-parse --show-toplevel)/tests/support.sh")
 extras=$(nix eval --impure --raw --expr '
-  let p = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+  let p = (import ./tests/nixpkgs.nix).legacyPackages.x86_64-linux;
   in p.lib.makeBinPath [ p.wl-clipboard ]')
 systemd-run --user --wait --pipe --collect --quiet --working-directory="$PWD" \
     -p RuntimeMaxSec=45 -p TimeoutStopSec=3 env -i LANG="$LANG" LC_ALL="$LANG" NAKAR_LANGUAGES="$NAKAR_LANGUAGES" PATH="$extras:$support:$PATH" \

@@ -8,7 +8,7 @@ with python3 ffmpeg curl dbus
 # Ensure GStreamer plugins come from the same nixpkgs as the project (independent of the computer environment)
 export GST_PLUGIN_SYSTEM_PATH_1_0
 GST_PLUGIN_SYSTEM_PATH_1_0=$(nix eval --raw --impure --expr '
-  let pkgs = (builtins.getFlake (toString ../..)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+  let pkgs = (import ../../tests/nixpkgs.nix).legacyPackages.x86_64-linux;
   in pkgs.lib.makeSearchPath "lib/gstreamer-1.0" (with pkgs.gst_all_1; [
     gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly
   ])

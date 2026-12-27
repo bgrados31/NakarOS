@@ -21,7 +21,7 @@ LATAM = {" ": "spc", "\n": "ret", "-": "slash", ".": "dot", ",": "comma", "ñ": 
 
 
 def tool(package, program):
-    out = subprocess.run(f"{NIX} '(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux.{package}'", shell=True, check=True, capture_output=True, text=True).stdout.split()
+    out = subprocess.run(f"{NIX} '(import ./tests/nixpkgs.nix).legacyPackages.x86_64-linux.{package}'", shell=True, check=True, capture_output=True, text=True).stdout.split()
     return next(f"{p}/{program}" for p in out if os.path.exists(f"{p}/{program}"))
 
 
