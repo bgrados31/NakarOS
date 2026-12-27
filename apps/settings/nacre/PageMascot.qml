@@ -706,7 +706,7 @@ Column {
                     width: root.slim ? 140 : 170
                     height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: nameInput.activeFocus ? 1.5 : 1; color: nameInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: nameInput.activeFocus ? 2 : 1; color: nameInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     HoverHandler { cursorShape: Qt.IBeamCursor }
                     TapHandler { onTapped: nameInput.forceActiveFocus() }
                     TextInput {
@@ -1122,7 +1122,7 @@ Column {
                 Rectangle {
                     width: root.slim ? 170 : 210; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: urlInput.activeFocus ? 1.5 : 1; color: urlInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: urlInput.activeFocus ? 2 : 1; color: urlInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     HoverHandler { cursorShape: Qt.IBeamCursor }
                     TapHandler { onTapped: urlInput.forceActiveFocus() }
                     TextInput {
@@ -1146,7 +1146,7 @@ Column {
                 Rectangle {
                     width: root.slim ? 150 : 180; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: sVoiceInput.activeFocus ? 1.5 : 1; color: sVoiceInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: sVoiceInput.activeFocus ? 2 : 1; color: sVoiceInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     HoverHandler { cursorShape: Qt.IBeamCursor }
                     TapHandler { onTapped: sVoiceInput.forceActiveFocus() }
                     TextInput {
@@ -1170,7 +1170,7 @@ Column {
                 Rectangle {
                     width: root.slim ? 150 : 180; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: sModelInput.activeFocus ? 1.5 : 1; color: sModelInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: sModelInput.activeFocus ? 2 : 1; color: sModelInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     HoverHandler { cursorShape: Qt.IBeamCursor }
                     TapHandler { onTapped: sModelInput.forceActiveFocus() }
                     TextInput {
@@ -1195,7 +1195,7 @@ Column {
                 Rectangle {
                     width: root.slim ? 120 : 140; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: keyInput.activeFocus ? 1.5 : 1; color: keyInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: keyInput.activeFocus ? 2 : 1; color: keyInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     HoverHandler { cursorShape: Qt.IBeamCursor }
                     TapHandler { onTapped: keyInput.forceActiveFocus() }
                     TextInput {
@@ -1378,7 +1378,7 @@ Column {
                 Rectangle {
                     width: root.slim ? 160 : 210; height: 34; radius: Theme.r(17)
                     color: Theme.creamA(0.08)
-                    border { width: agCmdInput.activeFocus ? 1.5 : 1; color: agCmdInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
+                    border { width: agCmdInput.activeFocus ? 2 : 1; color: agCmdInput.activeFocus ? Theme.red : Theme.lineA(0.14) }
                     Text {
                         visible: agCmdInput.text.length === 0
                         anchors { fill: parent; leftMargin: 12; rightMargin: 12 }

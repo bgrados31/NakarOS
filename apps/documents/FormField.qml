@@ -15,7 +15,7 @@ Item {
     readonly property bool typed: field.type === "text"
     x: field.box[0] * sheet.width; y: field.box[1] * sheet.height; width: field.box[2] * sheet.width; height: field.box[3] * sheet.height
     function set(v) { doc.change([{ op: "field", id: field.id, value: v }]); }
-    Rectangle { anchors.fill: parent; color: Theme.fade(Theme.red, mouse.containsMouse || input.activeFocus ? 0.16 : 0.07); border.width: input.activeFocus ? 1.5 : 0.5; border.color: Theme.fade(Theme.red, input.activeFocus ? 1 : 0.4); visible: !hole.locked; radius: hole.typed ? 0 : 2 }
+    Rectangle { anchors.fill: parent; color: Theme.fade(Theme.red, mouse.containsMouse || input.activeFocus ? 0.16 : 0.07); border.width: input.activeFocus ? 2 : 0.5; border.color: Theme.fade(Theme.red, input.activeFocus ? 1 : 0.4); visible: !hole.locked; radius: hole.typed ? 0 : 2 }
     Rectangle { anchors.fill: parent; visible: input.visible; color: hole.sheet.app.night ? "#1b1b1f" : "#ffffff" }
     MouseArea {
         id: mouse

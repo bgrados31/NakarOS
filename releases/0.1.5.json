@@ -33,7 +33,8 @@
     "Old versions are cleaned every week instead of every month, and also when the disk is running out of space",
     "The mark that shows where you are, in Files and in the tabs, slides in one piece instead of stretching over everything in between",
     "Going back in the installer no longer erases what you had already answered",
-    "The screenshot editor has the same bar as every window, so it can be moved, enlarged and closed; its tools are now below"
+    "The screenshot editor has the same bar as every window, so it can be moved, enlarged and closed; its tools are now below",
+    "Text fields take the shape of the buttons and the color of the theme, with a crisp border while you type; long text no longer goes under the eye of the password"
    ]
   },
   "es": {
@@ -66,7 +67,8 @@
     "Las versiones antiguas se limpian cada semana en vez de cada mes, y también cuando queda poco espacio en el disco",
     "La marca de dónde estás, en Archivos y en las pestañas, se desliza de una pieza en vez de estirarse sobre todo lo que hay en medio",
     "Volver atrás en el instalador ya no borra lo que habías contestado",
-    "El editor de capturas tiene la misma barra que las demás ventanas, para moverlo, agrandarlo y cerrarlo; sus herramientas quedan abajo"
+    "El editor de capturas tiene la misma barra que las demás ventanas, para moverlo, agrandarlo y cerrarlo; sus herramientas quedan abajo",
+    "Los campos de texto toman la forma de los botones y el color del tema, con un borde nítido mientras escribes; el texto largo ya no se mete debajo del ojo de la contraseña"
    ]
   }
  }

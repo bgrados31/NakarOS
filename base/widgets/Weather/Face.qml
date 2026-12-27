@@ -92,7 +92,7 @@ WidgetCard {
         Rectangle {
             width: parent.width; height: root.px(38); radius: Math.min(root.w.nakar.theme.radius, height / 2)
             color: root.c.raised
-            border { width: field.activeFocus ? 1.5 : 1; color: field.activeFocus ? root.c.accent : Theme.fade(root.c.text, 0.16) }
+            border { width: field.activeFocus ? 2 : 1; color: field.activeFocus ? root.c.accent : Theme.fade(root.c.text, 0.16) }
             VIcon { id: pushpin; anchors { left: parent.left; leftMargin: root.px(12); verticalCenter: parent.verticalCenter } name: "place"; size: root.px(16); color: root.c.accent }
             HoverHandler { cursorShape: Qt.IBeamCursor }
             TapHandler { onTapped: field.forceActiveFocus() }

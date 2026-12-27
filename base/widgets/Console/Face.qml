@@ -21,7 +21,7 @@ WidgetCard {
             radius: Math.min(root.w.nakar.theme.radius, height / 2)
             color: Theme.fade(root.c.raised, root.w.nakar.theme.night ? 0.88 : 0.94)
             border {
-                width: input.activeFocus ? 1.5 : 1
+                width: input.activeFocus ? 2 : 1
                 color: input.activeFocus ? root.c.accent : Theme.fade(root.c.text, root.w.nakar.theme.night ? 0.18 : 0.14)
             }
             Behavior on border.color { enabled: !root.light; ColorAnimation { duration: 120 } }

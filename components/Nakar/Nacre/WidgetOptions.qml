@@ -43,7 +43,7 @@ Column {
                     readonly property bool typing: write.activeFocus
                     text: row.modelData.label
                     Rectangle {
-                        width: 180; height: 32; radius: Theme.r(16); color: Theme.creamA(.08); border { width: write.activeFocus ? 1.5 : 0; color: Theme.fade(Theme.red, .7) }
+                        width: 180; height: 32; radius: Theme.r(16); color: Theme.creamA(.08); border { width: write.activeFocus ? 2 : 0; color: Theme.red }
                         HoverHandler { cursorShape: Qt.IBeamCursor }
                         TapHandler { onTapped: write.forceActiveFocus() }
                         TextInput {

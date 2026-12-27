@@ -49,7 +49,7 @@ PanelPage {
                 visible: one.asks; x: 14; width: parent.width - 28; spacing: 8
                 TextField {
                     id: key
-                    width: parent.width - enters.width - 8; hint: qsTr("Network password"); input.echoMode: ver.seen ? TextInput.Normal : TextInput.Password
+                    width: parent.width - enters.width - 8; hint: qsTr("Network password"); room: 36; input.echoMode: ver.seen ? TextInput.Normal : TextInput.Password
                     onVisibleChanged: if (visible) focusAll()
                     onAccepted: enters.clicked(null)
                     onCancelled: { root.open = ""; root.net.wrong = "" }
