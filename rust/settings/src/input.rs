@@ -27,12 +27,21 @@ pub fn layouts_available() -> Vec<V> {
         Some(PathBuf::from(
             "/run/current-system/sw/share/X11/xkb/rules/evdev.xml",
         )),
+        // Where NixOS leaves it
+        Some(PathBuf::from("/etc/X11/xkb/rules/evdev.xml")),
         Some(PathBuf::from("/usr/share/X11/xkb/rules/evdev.xml")),
     ];
     let mut map_es: std::collections::HashMap<&str, &str> = layouts_es().into_iter().collect();
+    // The list starts by saying how it is written (a DTD), which is refused unless asked for: without it there are no variants
     for path in cands.into_iter().flatten() {
         if let Ok(xml) = fs::read_to_string(&path)
-            && let Ok(doc) = roxmltree::Document::parse(&xml)
+            && let Ok(doc) = roxmltree::Document::parse_with_options(
+                &xml,
+                roxmltree::ParsingOptions {
+                    allow_dtd: true,
+                    ..Default::default()
+                },
+            )
         {
             let mut list = Vec::new();
             for lay in doc.descendants().filter(|n| n.has_tag_name("layout")) {
@@ -90,6 +99,7 @@ pub fn layouts_available() -> Vec<V> {
         Some(PathBuf::from(
             "/run/current-system/sw/share/X11/xkb/rules/evdev.lst",
         )),
+        Some(PathBuf::from("/etc/X11/xkb/rules/evdev.lst")),
         Some(PathBuf::from("/usr/share/X11/xkb/rules/evdev.lst")),
         Some(PathBuf::from("/usr/share/X11/xkb/rules/base.lst")),
     ];
