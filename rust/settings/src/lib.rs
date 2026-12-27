@@ -535,10 +535,12 @@ pub fn main(args: &[String]) -> i32 {
     }
 
     let cancel = Arc::new(AtomicBool::new(false));
-    let mut first = String::new();
-    let opt: V = if io::stdin().is_terminal() {
+    // The options come after the action, or on its input. They used to be read only there, and what came after was ignored without a word:
+    // the installer said it had changed the keyboard and it had not
+    let mut first = args.get(2).cloned().unwrap_or_default();
+    let opt: V = if first.is_empty() && io::stdin().is_terminal() {
         json!({})
-    } else if io::stdin().read_line(&mut first).unwrap_or(0) > 0 {
+    } else if !first.is_empty() || io::stdin().read_line(&mut first).unwrap_or(0) > 0 {
         match serde_json::from_str(&first).context(t("Invalid options")) {
             Ok(v) => v,
             Err(e) => {

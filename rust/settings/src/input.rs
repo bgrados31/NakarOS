@@ -525,20 +525,10 @@ pub fn apply(opt: &V, session: Option<&Connection>) -> Result<V> {
     config::ini_tell(session, &kxkb, &kb_edits)?;
     config::ini_tell(session, &kcm, &kcm_edits)?;
 
-    // Notifies KWin and the layout manager to apply immediately.
+    // KWin applies it at once, the keyboard too
     if let Some(bus) = session {
         if let Ok(p) = Proxy::new(bus, "org.kde.KWin", "/KWin", "org.kde.KWin") {
             let _ = p.call::<_, _, ()>("reconfigure", &());
-        }
-        if !kb_edits.is_empty()
-            && let Ok(p) = Proxy::new(
-                bus,
-                "org.kde.keyboard",
-                "/Layouts",
-                "org.kde.KeyboardLayouts",
-            )
-        {
-            let _ = p.call::<_, _, ()>("reloadConfig", &());
         }
     }
 

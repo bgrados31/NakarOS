@@ -11,7 +11,8 @@
     "If you downloaded several files, Nako only told you about the first one. Now they are all counted in the same balloon, and its buttons are for the latest",
     "Nako said a file was ready as soon as Firefox started downloading it. Now it waits until it is whole",
     "Choosing a system when turning on the computer drew a black box over the menu",
-    "Settings only offered 11 keyboards. Now they are all there: 99, with more than 500 variants"
+    "Settings only offered 11 keyboards. Now they are all there: 99, with more than 500 variants",
+    "While installing, the keyboard you chose was not the one that wrote: the symbols of another one came out"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
@@ -29,7 +30,8 @@
     "Si descargabas varios archivos, Nako solo avisaba del primero. Ahora los cuenta todos en el mismo globo, y sus botones son para el último",
     "Nako decía que un archivo estaba listo en cuanto Firefox empezaba a descargarlo. Ahora espera a que esté completo",
     "Al elegir el sistema al encender, salía un recuadro negro encima del menú",
-    "Ajustes solo ofrecía 11 teclados. Ahora están todos: 99, con más de 500 variantes"
+    "Ajustes solo ofrecía 11 teclados. Ahora están todos: 99, con más de 500 variantes",
+    "Al instalar, el teclado que elegías no era el que escribía: salían los símbolos de otro"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",
