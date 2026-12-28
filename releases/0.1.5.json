@@ -25,7 +25,8 @@
     "In the tour, the light arrived after the menu had already opened. Now it goes with it",
     "Switching between light and dark froze the screen for about half a second. Now it changes right away",
     "Apps could open with other colors, or white, before taking those of the theme. Now they come out complete from the first moment",
-    "Reviewing a theme said that its own widgets were missing"
+    "Reviewing a theme said that its own widgets were missing",
+    "When turning on the computer, the logo looked flattened for a moment on wide screens"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
@@ -64,7 +65,8 @@
     "En el recorrido, la luz llegaba cuando el menú ya estaba abierto. Ahora lo acompaña",
     "Cambiar entre claro y oscuro congelaba la pantalla cerca de medio segundo. Ahora cambia al momento",
     "Las apps podían abrirse con otros colores, o en blanco, antes de tomar los del tema. Ahora salen completas desde el primer momento",
-    "Al revisar un tema, decía que faltaban sus propios widgets"
+    "Al revisar un tema, decía que faltaban sus propios widgets",
+    "Al encender, el logo se veía aplastado un momento en pantallas panorámicas"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",

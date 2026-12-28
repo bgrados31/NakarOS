@@ -5,6 +5,7 @@ size = Math.Int(height * 0.15);
 
 symbol = Sprite(Image("symbol.png").Scale(size, size));
 symbol.SetPosition(width / 2 - size / 2, height * 0.42 - size / 2, 1);
+symbol.SetOpacity(0); there = 0;        # it comes in softly: what was here before is only the background
 
 length = Math.Int(height * 0.22); thick = Math.Max(3, Math.Int(height * 0.004));
 lighting = Image("lighting.png");
@@ -15,6 +16,7 @@ fun progress(time, amount) { target = amount; }
 Plymouth.SetBootProgressFunction(progress);
 
 fun draws() {
+    if (there < 1) { there = Math.Min(1, there + 0.07); symbol.SetOpacity(there); }
     if (target > seen) seen += (target - seen) * 0.06;
     bar.SetImage(lighting.Scale(Math.Max(thick, Math.Int(length * seen)), thick));
 }
