@@ -369,6 +369,16 @@ Item {
     Loader { id: tune; active: root.faced; source: "Music.qml" }
     Loader { id: touch; active: facts.finger; source: "Touch.qml" }
     property bool fingerWrong: false
+    property bool fingerWaits: false        // the reader said it is waiting; KDE takes two seconds more to say that there is one
+    // Whoever has taught a finger is asked for it first. Writing, or the button, goes to the password, and Escape comes back
+    property bool byHand: false
+    readonly property bool fingerFirst: facts.finger && !byHand && !noPasswordReady && !waiting
+    Connections {
+        target: root.auth
+        ignoreUnknownSignals: true
+        function onNoninteractiveInfo(kind) { if (Number(kind) & 1) root.fingerWaits = true }
+        function onAuthenticatorTypesChanged() { if (!(Number(root.auth.authenticatorTypes) & 1)) root.fingerWaits = false }
+    }
     Timer { id: fingerRests; interval: 1800; onTriggered: root.fingerWrong = false }
     Connections { target: facts; function onRefused(finger) { if (finger) { root.fingerWrong = true; fingerRests.restart() } } }
     Connections { target: touch.item; function onMissed() { facts.refused(true) } }
@@ -381,7 +391,7 @@ Item {
         person: root.userName; picture: root.userImage; host: root.hasCfg && config.host ? String(config.host) : ""
         now: root.now; twelve: root.hasCfg && /a/i.test(config.clockFormat || "")
         typed: root.field.text.length; checking: root.waiting; ready: root.noPasswordReady; wrong: root.statusError; said: root.statusMsg; caps: root.capsLockOn
-        finger: !!root.auth && (Number(root.auth.authenticatorTypes) & 1) !== 0      // PamAuthenticator::Fingerprint; without a reader or a known finger, 0
+        finger: root.fingerWaits || !!root.auth && (Number(root.auth.authenticatorTypes) & 1) !== 0      // PamAuthenticator::Fingerprint; without a reader or a known finger, 0
         touching: touch.item ? touch.item.on : false
         keyboard: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName ? String(kbSwitcher.layoutNames.shortName).toUpperCase() : ""
         keyboardName: kbSwitcher.layoutNames && kbSwitcher.layoutNames.longName ? String(kbSwitcher.layoutNames.longName) : ""
@@ -609,104 +619,133 @@ Item {
                         }
                     }
 
-                    // Password field (hidden if unlocked without a password prompt)
-                    Rectangle {
-                        visible: !root.noPasswordReady
+                    Item {
+                        id: wayIn
                         width: parent.width
-                        height: 44
-                        radius: Math.min(22, root.cardRadius)
-                        color: Qt.alpha(root.raisedColor, root.bare ? 0.9 : 1)
-                        border {
-                            width: pwdField.activeFocus ? 2 : 1
-                            color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
-                        }
+                        height: root.fingerFirst ? touchIt.implicitHeight : written.implicitHeight
+                        Behavior on height { enabled: facts.animated; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-                        TextInput {
-                            id: pwdField
-                            objectName: "pwdField"
-                            anchors { left: parent.left; leftMargin: 16; right: eyeBtn.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
-                            verticalAlignment: Text.AlignVCenter
-                            echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                            color: root.textColor
-                            selectionColor: root.accentColor
-                            selectedTextColor: root.onAccentColor
-                            font { family: root.fontName; pixelSize: 15 }
-                            clip: true
-                            enabled: !root.waiting
-                            onTextChanged: if (text.length > 0) idleClearTimer.restart(); else idleClearTimer.stop()
-                            onAccepted: root.submitPassword()
-                            Keys.onEscapePressed: root.clearPassword()
+                        Column {
+                            id: touchIt
+                            z: 2
+                            width: parent.width; spacing: 12
+                            opacity: root.fingerFirst ? 1 : 0; visible: opacity > 0
+                            Behavior on opacity { enabled: facts.animated; NumberAnimation { duration: 140 } }
+                            readonly property color ink: root.fingerWrong ? root.dangerColor : facts.touching ? root.accentColor : root.overText
+                            Item {
+                                width: parent.width; height: root.compactLayout ? 56 : 84
+                                Shape {
+                                    id: ridges
+                                    width: 24; height: 24; anchors.centerIn: parent; scale: parent.height / 24 * (facts.touching ? 0.94 : 1); preferredRendererType: Shape.CurveRenderer
+                                    Behavior on scale { enabled: facts.animated; NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                                    ShapePath {
+                                        fillColor: "transparent"; strokeColor: touchIt.ink; strokeWidth: 1.25; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                                        PathSvg { path: "M4.2 8.6C5.400 4.700 8.400 2.400 12 2.400c4.500 0 8 3.500 8 8.100 0 1.300 0 2.500-.1 3.700 M3.700 12.300c.1 1.400 0 2.700-.3 4 M6.100 18.900c.6-2.200.6-5 .6-8.400A5.300 5.300 0 0 1 12 5.100c3 0 5.300 2.400 5.300 5.400 0 3-.1 5.900-.7 8.700 M9 20.700c.6-2.900.5-6.400.5-10.200A2.550 2.550 0 0 1 12 7.900c1.400 0 2.500 1.100 2.500 2.600 0 3.900 0 7.400-.9 10.900 M12 10.700c.1 3.900 0 7.300-.7 10.900 M19.500 16.800c-.1.9-.2 1.700-.4 2.500" }
+                                    }
+                                }
+                            }
                             Text {
-                                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                                visible: !pwdField.text
-                                text: qsTr("Password")
-                                color: root.mutedColor
-                                font { family: root.fontName; pixelSize: 15 }
+                                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                text: root.fingerWrong ? qsTr("That finger was not recognized") : facts.touching ? qsTr("Reading your fingerprint") : qsTr("Put your finger on the reader")
+                                color: touchIt.ink
+                                font { family: root.fontName; pixelSize: 15; weight: Font.DemiBold }
+                            }
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: other.implicitWidth + 32; height: 36; radius: 18
+                                color: Qt.alpha(root.overText, otherMa.containsMouse ? 0.16 : 0.08)
+                                Text { id: other; anchors.centerIn: parent; text: qsTr("Use the password"); color: root.overText; font { family: root.fontName; pixelSize: 13; weight: Font.DemiBold } }
+                                MouseArea { id: otherMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.byHand = true; pwdField.forceActiveFocus() } }
                             }
                         }
 
-                        Rectangle {
-                            id: eyeBtn
-                            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                            width: 44; height: 32; radius: 16
-                            color: eyeMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.showPassword ? qsTr("Hide") : qsTr("View")
-                                color: root.mutedColor
-                                font { family: root.fontName; pixelSize: 11; weight: Font.DemiBold }
-                            }
-                            MouseArea {
-                                id: eyeMa
-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: root.showPassword = !root.showPassword
-                            }
-                        }
-                    }
+                        // It is there from the beginning, although it is not seen: whoever starts to write is already writing the password
+                        Column {
+                            id: written
+                            width: parent.width; spacing: root.compactLayout ? 8 : 16
+                            opacity: root.fingerFirst ? 0 : 1
+                            Behavior on opacity { enabled: facts.animated; NumberAnimation { duration: 140 } }
 
-                    // Single primary action: Unlock or Enter (when !hadPrompt)
-                    Rectangle {
-                        id: enterBtn
-                        width: parent.width
-                        height: 44
-                        radius: Math.min(22, root.cardRadius)
-                        color: root.waiting ? Qt.alpha(root.accentColor, 0.6) : root.accentColor
-                        Keys.onReturnPressed: root.submitPassword()
-                        Keys.onSpacePressed: root.submitPassword()
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.noPasswordReady ? qsTr("Sign in") : root.waiting ? qsTr("Checking…") : qsTr("Unlock")
-                            color: root.onAccentColor
-                            font { family: root.fontName; pixelSize: 15; weight: Font.Bold }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: !root.waiting || root.noPasswordReady
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.submitPassword()
-                        }
-                    }
+                            // Password field (hidden if unlocked without a password prompt)
+                            Rectangle {
+                                visible: !root.noPasswordReady
+                                width: parent.width
+                                height: 44
+                                radius: Math.min(22, root.cardRadius)
+                                color: Qt.alpha(root.raisedColor, root.bare ? 0.9 : 1)
+                                border {
+                                    width: pwdField.activeFocus ? 2 : 1
+                                    color: root.statusError ? root.dangerColor : pwdField.activeFocus ? root.accentColor : Qt.alpha(root.textColor, 0.18)
+                                }
 
-                    // The other way in, if the computer knows a finger: it fills up while there is one on the reader
-                    Row {
-                        id: ridge
-                        visible: facts.finger && !root.noPasswordReady
-                        anchors.horizontalCenter: parent.horizontalCenter; height: 28; spacing: 8
-                        readonly property color ink: root.fingerWrong ? root.dangerColor : facts.touching ? root.accentColor : root.bare ? "#ffffff" : root.mutedColor
-                        Shape {
-                            width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter; preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: "transparent"; strokeColor: ridge.ink; strokeWidth: 1.5; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                                PathSvg { path: "M5.7 9.5C6.600 6.200 9 4 12 4c3.700 0 6.400 2.900 6.400 6.500 0 3.200-.1 5.800-.7 8.400 M5.300 13.200c.1 1.500 0 2.700-.3 3.900 M8.200 19.300c.7-2.300.6-5.300.6-8.600A3.250 3.250 0 0 1 12 7.300c1.800 0 3.200 1.400 3.200 3.200 0 3.700-.1 6.700-1 9.900 M12 10.800c.1 3.600 0 6.600-.8 9.800" }
+                                TextInput {
+                                    id: pwdField
+                                    objectName: "pwdField"
+                                    anchors { left: parent.left; leftMargin: 16; right: eyeBtn.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
+                                    verticalAlignment: Text.AlignVCenter
+                                    echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                                    color: root.textColor
+                                    selectionColor: root.accentColor
+                                    selectedTextColor: root.onAccentColor
+                                    font { family: root.fontName; pixelSize: 15 }
+                                    clip: true
+                                    enabled: !root.waiting
+                                    onTextChanged: if (text.length > 0) { idleClearTimer.restart(); root.byHand = true } else idleClearTimer.stop()
+                                    onAccepted: root.submitPassword()
+                                    Keys.onEscapePressed: { if (text === "") root.byHand = false; root.clearPassword() }
+                                    Text {
+                                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                                        visible: !pwdField.text
+                                        text: qsTr("Password")
+                                        color: root.mutedColor
+                                        font { family: root.fontName; pixelSize: 15 }
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: eyeBtn
+                                    anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                    width: 44; height: 32; radius: 16
+                                    color: eyeMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : "transparent"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: root.showPassword ? qsTr("Hide") : qsTr("View")
+                                        color: root.mutedColor
+                                        font { family: root.fontName; pixelSize: 11; weight: Font.DemiBold }
+                                    }
+                                    MouseArea {
+                                        id: eyeMa
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.showPassword = !root.showPassword
+                                    }
+                                }
+                            }
+
+                            // Single primary action: Unlock or Enter (when !hadPrompt)
+                            Rectangle {
+                                id: enterBtn
+                                width: parent.width
+                                height: 44
+                                radius: Math.min(22, root.cardRadius)
+                                color: root.waiting ? Qt.alpha(root.accentColor, 0.6) : root.accentColor
+                                Keys.onReturnPressed: root.submitPassword()
+                                Keys.onSpacePressed: root.submitPassword()
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.noPasswordReady ? qsTr("Sign in") : root.waiting ? qsTr("Checking…") : qsTr("Unlock")
+                                    color: root.onAccentColor
+                                    font { family: root.fontName; pixelSize: 15; weight: Font.Bold }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: !root.waiting || root.noPasswordReady
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.submitPassword()
+                                }
                             }
                         }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.fingerWrong ? qsTr("That finger was not recognized") : facts.touching ? qsTr("Reading your fingerprint") : qsTr("Or put your finger on the reader")
-                            color: ridge.ink
-                            style: root.bare ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.3)
-                            font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
-                        }
+                        // What is not seen is not pressed
+                        MouseArea { anchors.fill: parent; enabled: root.fingerFirst; visible: enabled; z: 1; onClicked: pwdField.forceActiveFocus() }
                     }
 
                     Rectangle {

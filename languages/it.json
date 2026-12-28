@@ -6816,8 +6816,6 @@
  "Cancelled": "Annullato",
  "Done. Try it when the screen locks": "Fatto. Provalo quando lo schermo si blocca",
  "Fingerprint removed": "Impronta rimossa",
- "First, your password": "Prima, la tua password",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Sblocca lo schermo, autorizza le installazioni e funziona con sudo. All’accensione viene comunque chiesta la password.",
  "It was not read well. Once more": "Non è stata letta bene. Ancora una volta",
  "It will no longer open this computer.": "Non aprirà più questo computer.",
  "Its maker has not published how to use it: %1": "Il produttore non ha pubblicato come usarlo: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Anulare destro",
  "Right thumb": "Pollice destro",
  "Lift the finger and put it again": "Alza il dito e rimettilo",
- "Or put your finger on the reader": "O appoggia il dito sul lettore",
  "Press a finger to add it or remove it": "Premi un dito per aggiungerlo o toglierlo",
  "Press the finger you want to use": "Premi il dito che vuoi usare",
  "Put it more in the middle": "Mettilo più al centro",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Quel dito era già salvato",
  "That finger was not recognized": "Dito non riconosciuto",
  "The reader has no room for more fingers. Remove one first": "Nel lettore non c’è più spazio. Togli prima un dito",
- "Use the finger": "Usa il dito",
- "Your reader does not work on Linux yet": "Il tuo lettore non funziona ancora su Linux"
+ "Your reader does not work on Linux yet": "Il tuo lettore non funziona ancora su Linux",
+ "First, confirm that it’s you": "Prima, conferma che sei tu",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Viene chiesta prima della password: nella schermata di blocco, per i permessi e con sudo. All’accensione serve ancora la password.",
+ "Left hand": "Mano sinistra",
+ "Right hand": "Mano destra",
+ "Put your finger on the reader, or press Enter to write the password": "Appoggia il dito sul lettore, o premi Invio per scrivere la password",
+ "Use the password": "Usa la password"
 }

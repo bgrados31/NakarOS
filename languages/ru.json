@@ -6816,8 +6816,6 @@
  "Cancelled": "Отменено",
  "Done. Try it when the screen locks": "Готово. Попробуйте, когда экран заблокируется",
  "Fingerprint removed": "Отпечаток удалён",
- "First, your password": "Сначала ваш пароль",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Разблокирует экран, разрешает установку и работает с sudo. При включении компьютера по-прежнему нужен пароль.",
  "It was not read well. Once more": "Не удалось прочитать. Ещё раз",
  "It will no longer open this computer.": "Он больше не откроет этот компьютер.",
  "Its maker has not published how to use it: %1": "Производитель не опубликовал, как им пользоваться: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Правый безымянный палец",
  "Right thumb": "Правый большой палец",
  "Lift the finger and put it again": "Уберите палец и приложите снова",
- "Or put your finger on the reader": "Или приложите палец к считывателю",
  "Press a finger to add it or remove it": "Нажмите на палец, чтобы добавить или убрать его",
  "Press the finger you want to use": "Нажмите на палец, который хотите использовать",
  "Put it more in the middle": "Приложите ближе к середине",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Этот палец уже сохранён",
  "That finger was not recognized": "Палец не распознан",
  "The reader has no room for more fingers. Remove one first": "В считывателе нет места. Сначала удалите один палец",
- "Use the finger": "Использовать палец",
- "Your reader does not work on Linux yet": "Ваш считыватель пока не работает в Linux"
+ "Your reader does not work on Linux yet": "Ваш считыватель пока не работает в Linux",
+ "First, confirm that it’s you": "Сначала подтвердите, что это вы",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Запрашивается раньше пароля: на экране блокировки, для разрешений и с sudo. При включении компьютера пароль всё равно нужен.",
+ "Left hand": "Левая рука",
+ "Right hand": "Правая рука",
+ "Put your finger on the reader, or press Enter to write the password": "Приложите палец к считывателю или нажмите Enter, чтобы ввести пароль",
+ "Use the password": "Использовать пароль"
 }

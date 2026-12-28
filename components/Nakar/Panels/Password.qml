@@ -1,5 +1,5 @@
-// What the system asks for before doing something that needs permission: what for, and the password. `request` is the flow of polkit.
-// With `finger` (one is known), sending nothing asks for it on the reader: nix/finger.nix.
+// What the system asks for before doing something that needs permission: what for, and who one is. `request` is the flow of polkit.
+// If the person has taught a finger, it is asked for first (nix/finger.nix says so: "nakar:ready"); writing, or the button, goes to the password.
 import QtQuick
 import Nakar.Parts
 import Nakar.Nacre
@@ -8,34 +8,42 @@ Column {
     id: root
     required property var request
     property string user: ""
-    property bool finger: false
-    property bool reading: false         // waiting for a finger
-    property bool unknown: false         // it was not one of the known ones
     property bool done: false            // accepted: the lock opens
     property bool gone: false            // and then it leaves
     property bool wrong: false
     property bool caps: false
     property var given: null             // what was typed, until it is asked for or answered
+    property bool byHand: false          // the person prefers the password
+    property bool unknown: false         // that finger is not one of the known ones
+    signal stops(string name)            // the reader does not have to wait any longer
     readonly property bool asked: request?.isResponseRequired ?? false
     readonly property bool busy: given !== null || done
+    readonly property string said: String(request?.supplementaryMessage ?? "")
+    readonly property bool waits: said.startsWith("nakar:") && !asked && !done      // for a finger
+    readonly property bool finger: waits && !byHand
+    readonly property bool known: asked || waits || done || byHand                  // until then, nothing is said: it is a moment
     // whose password it is, when it is not that of whoever is here
     readonly property var who: request?.selectedIdentity ?? null
     readonly property string owner: who && who.string !== user ? who.displayName || who.string || "" : ""
     readonly property string prompt: String(request?.inputPrompt ?? "").replace(/[:：\s]+$/, "")
     spacing: 16
 
-    readonly property bool mine: finger && owner === ""          // only one's own finger is known
-    function send() { if (field.text === "") return touch(); if (busy) return; wrong = unknown = false; given = field.text; hand() }
-    function touch() { if (!mine || busy) return; wrong = unknown = false; reading = true; given = ""; hand() }
-    function hand() { if (given === null || !asked) return; const v = given; field.text = ""; sent = true; request.submit(v) }
+    function send() { if (field.text === "" || busy) return; wrong = false; given = field.text; hand() }
+    function hand() { if (given === null) return; if (!asked) { stop(); return } const v = given; field.text = ""; sent = true; request.submit(v) }
+    function stop() { if (waits) stops(who?.string ?? user) }
+    function toPassword() { byHand = true; stop(); field.input.forceActiveFocus() }
+    function leave() { stop(); request?.cancelAuthenticationRequest() }
     property bool sent: false
-    onAskedChanged: { if (sent && asked) { sent = false; given = null; reading = false } else hand(); if (asked) field.input.forceActiveFocus() }
-    onRequestChanged: { given = null; sent = false; wrong = unknown = reading = false; field.text = ""; seen.on = false; turn.angle = 0; if (request) field.input.forceActiveFocus() }
+    onSaidChanged: { if (said.startsWith("nakar:unknown")) { unknown = true; rests.restart(); graphic.wrong = true } hand() }
+    Timer { id: rests; interval: 1800; onTriggered: { root.unknown = false; graphic.wrong = false } }
+    onAskedChanged: { if (sent && asked) { sent = false; given = null } else hand(); if (asked) field.input.forceActiveFocus() }
+    onRequestChanged: { given = null; sent = false; wrong = unknown = byHand = false; field.text = ""; seen.on = false; turn.angle = 0; if (request) field.input.forceActiveFocus() }
     onDoneChanged: if (done) opens.start()
     Component.onCompleted: field.input.forceActiveFocus()
+    Component.onDestruction: stop()
     Connections {
         target: root.request
-        function onAuthenticationFailed() { root.wrong = !root.reading; root.unknown = root.reading; root.reading = false; root.given = null; root.sent = false; field.text = ""; field.input.forceActiveFocus(); if (!Theme.plain) no.restart() }
+        function onAuthenticationFailed() { if (root.sent) { root.wrong = root.byHand = true; field.text = ""; if (!Theme.plain) no.restart() } root.given = null; root.sent = false; field.input.forceActiveFocus() }
     }
 
     Row {
@@ -44,10 +52,8 @@ Column {
             id: lock
             width: 48; height: 48
             Rectangle { anchors.fill: parent; radius: Theme.r(24); color: Theme.fade(Theme.red, .16) }
-            Fingerprint { visible: root.reading && !root.done; anchors.centerIn: parent; size: 32; progress: 1 }
             Item {
                 id: shape
-                visible: !root.reading || root.done
                 width: 20; height: 24; x: 14; y: 11
                 Item {
                     id: shackle
@@ -78,40 +84,49 @@ Column {
         }
     }
     Say { width: parent.width; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 5; lineHeight: 1.15; text: root.request?.message ?? "" }
-    Column {
-        width: parent.width; spacing: 8
-        TextField {
-            id: field
-            width: parent.width; room: 36; enabled: !root.busy
-            hint: root.prompt === "" || /passw|contrase/i.test(root.prompt) ? qsTr("Password") : root.prompt
-            input.echoMode: seen.on || root.request?.responseVisible ? TextInput.Normal : TextInput.Password
-            input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-            onTextChanged: if (text !== "") root.wrong = false
-            onAccepted: root.send()
-            onCancelled: root.request?.cancelAuthenticationRequest()
-            Connections {
-                target: field.input.Keys
-                function onPressed(e) {
-                    if (e.key === Qt.Key_CapsLock) root.caps = false
-                    else if (e.text.length === 1 && e.text.toLowerCase() !== e.text.toUpperCase()) root.caps = (e.text === e.text.toUpperCase()) !== !!(e.modifiers & Qt.ShiftModifier)
-                }
-            }
-            RoundButton { id: seen; visible: !root.request?.responseVisible; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } size: 32; icon: "eye"; tip: qsTr("Show password"); onClicked: on = !on }
+    Item {
+        width: parent.width; height: root.finger ? 128 : 68
+        opacity: root.known ? 1 : 0
+        Behavior on height { enabled: !Theme.plain; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Column {      // the finger, first
+            width: parent.width; spacing: 12; visible: opacity > 0; opacity: root.finger ? 1 : 0
+            Behavior on opacity { enabled: !Theme.plain; NumberAnimation { duration: 140 } }
+            Fingerprint { id: graphic; anchors.horizontalCenter: parent.horizontalCenter; size: 88; progress: 1 }
+            Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; size: 14; strong: 580; color: root.unknown ? Theme.danger : Theme.cream; text: root.unknown ? qsTr("That finger was not recognized") : qsTr("Put your finger on the reader") }
         }
-        Say {        // its place is always there: nothing moves when it speaks
-            width: parent.width; height: 18; size: 13; verticalAlignment: Text.AlignVCenter
-            readonly property string said: root.request?.supplementaryMessage ?? ""
-            color: root.wrong || root.unknown || !root.reading && said !== "" && root.request?.supplementaryIsError ? Theme.danger : Theme.muted
-            text: root.reading ? qsTr("Put your finger on the reader") : root.unknown ? qsTr("That finger was not recognized") : root.wrong ? qsTr("That is not the password. Try again") : said !== "" ? said : root.caps ? qsTr("Caps Lock is on") : ""
+        Column {      // and the password. It is there, unseen, from the beginning: whoever starts to write is already writing it
+            width: parent.width; spacing: 8; opacity: root.finger ? 0 : 1
+            Behavior on opacity { enabled: !Theme.plain; NumberAnimation { duration: 140 } }
+            TextField {
+                id: field
+                width: parent.width; room: 36; enabled: !root.busy
+                hint: root.prompt === "" || /passw|contrase/i.test(root.prompt) ? qsTr("Password") : root.prompt
+                input.echoMode: seen.on || root.request?.responseVisible ? TextInput.Normal : TextInput.Password
+                input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                onTextChanged: if (text !== "") { root.wrong = false; if (root.finger) root.toPassword() }
+                onAccepted: root.send()
+                onCancelled: root.leave()
+                Connections {
+                    target: field.input.Keys
+                    function onPressed(e) {
+                        if (e.key === Qt.Key_CapsLock) root.caps = false
+                        else if (e.text.length === 1 && e.text.toLowerCase() !== e.text.toUpperCase()) root.caps = (e.text === e.text.toUpperCase()) !== !!(e.modifiers & Qt.ShiftModifier)
+                    }
+                }
+                RoundButton { id: seen; visible: !root.request?.responseVisible && !root.finger; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } size: 32; icon: "eye"; tip: qsTr("Show password"); onClicked: on = !on }
+            }
+            Say {        // its place is always there: nothing moves when it speaks
+                width: parent.width; height: 18; size: 13; verticalAlignment: Text.AlignVCenter
+                readonly property string told: root.said.startsWith("nakar:") ? "" : root.said
+                color: root.wrong || told !== "" && root.request?.supplementaryIsError ? Theme.danger : Theme.muted
+                text: root.wrong ? qsTr("That is not the password. Try again") : told !== "" ? told : root.caps ? qsTr("Caps Lock is on") : ""
+            }
         }
     }
-    Item {
-        width: parent.width; height: 42
-        RoundButton { visible: root.mine; size: 42; soft: true; icon: "finger"; label: root.width >= 340 ? qsTr("Use the finger") : ""; tip: label ? "" : qsTr("Use the finger"); on: root.reading; enabled: !root.busy || root.reading; onClicked: root.touch() }
-        Row {
+    Row {
         anchors.right: parent.right; spacing: 8
-        RoundButton { size: 42; soft: true; label: qsTr("Cancel"); onClicked: root.request?.cancelAuthenticationRequest() }
-        RoundButton { size: 42; filled: true; label: root.busy && !root.done && !root.reading ? qsTr("Checking…") : qsTr("Allow"); enabled: field.text !== "" && !root.busy || root.done; onClicked: root.send() }
-        }
+        RoundButton { size: 42; soft: true; label: qsTr("Cancel"); onClicked: root.leave() }
+        RoundButton { visible: root.finger; size: 42; soft: true; label: qsTr("Use the password"); onClicked: root.toPassword() }
+        RoundButton { visible: !root.finger; size: 42; filled: true; label: root.busy && !root.done ? qsTr("Checking…") : qsTr("Allow"); enabled: field.text !== "" && !root.busy || root.done; onClicked: root.send() }
     }
 }

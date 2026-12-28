@@ -6816,8 +6816,6 @@
  "Cancelled": "Abgebrochen",
  "Done. Try it when the screen locks": "Fertig. Probier es aus, wenn der Bildschirm gesperrt ist",
  "Fingerprint removed": "Fingerabdruck entfernt",
- "First, your password": "Zuerst dein Passwort",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Entsperrt den Bildschirm, erlaubt Installationen und funktioniert mit sudo. Beim Einschalten wird weiterhin das Passwort verlangt.",
  "It was not read well. Once more": "Nicht gut gelesen. Noch einmal",
  "It will no longer open this computer.": "Er öffnet diesen Computer nicht mehr.",
  "Its maker has not published how to use it: %1": "Der Hersteller hat nicht veröffentlicht, wie man ihn nutzt: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Rechter Ringfinger",
  "Right thumb": "Rechter Daumen",
  "Lift the finger and put it again": "Heb den Finger an und leg ihn wieder auf",
- "Or put your finger on the reader": "Oder leg den Finger auf den Leser",
  "Press a finger to add it or remove it": "Klick auf einen Finger, um ihn hinzuzufügen oder zu entfernen",
  "Press the finger you want to use": "Klick auf den Finger, den du nutzen willst",
  "Put it more in the middle": "Leg ihn weiter in die Mitte",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Dieser Finger war schon gespeichert",
  "That finger was not recognized": "Dieser Finger wurde nicht erkannt",
  "The reader has no room for more fingers. Remove one first": "Im Leser ist kein Platz mehr. Entfern zuerst einen Finger",
- "Use the finger": "Finger benutzen",
- "Your reader does not work on Linux yet": "Dein Leser funktioniert unter Linux noch nicht"
+ "Your reader does not work on Linux yet": "Dein Leser funktioniert unter Linux noch nicht",
+ "First, confirm that it’s you": "Bestätige zuerst, dass du es bist",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Wird vor dem Passwort verlangt: beim Entsperren, für Erlaubnisse und mit sudo. Beim Einschalten ist weiterhin das Passwort nötig.",
+ "Left hand": "Linke Hand",
+ "Right hand": "Rechte Hand",
+ "Put your finger on the reader, or press Enter to write the password": "Leg den Finger auf den Leser oder drück Enter, um das Passwort einzugeben",
+ "Use the password": "Passwort benutzen"
 }

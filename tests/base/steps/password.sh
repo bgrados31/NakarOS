@@ -10,14 +10,9 @@ key Escape 2>/dev/null; key 1; check "Escape cancels it" cancelled ipc keeper la
 # While it is there, nothing else takes the keyboard
 ipc panel open control; ipc keeper ask "Something" ana; check "the panel closes" '"panel":""'
 key 1
-# With a finger that the computer knows
-cat >"$HOME/bin/with-finger" <<X
-#!/bin/sh
-case "\$1 \$2 \$3" in "settings account finger") echo '{"ok":true,"ready":true}';; *) exec "$(command -v nakar)" "\$@";; esac
-X
-chmod +x "$HOME/bin/with-finger"
-ipc keeper bin "$HOME/bin/with-finger"
+# With a finger that the computer knows, it is asked for first
+ipc keeper teach true
 ipc keeper ask "Authentication is required to install software" ana; sleep 1; photo finger
-key 28; check "Enter with nothing written asks for the finger" reading ipc keeper last; sleep .3; photo finger-reads
-ipc keeper finger false; sleep .4; photo finger-unknown; key 28; check "again" reading ipc keeper last; ipc keeper finger true; check "a known one opens" accepted ipc keeper last
-ipc keeper ask "Authentication is needed to run a program as the super user" root; sleep 1; photo finger-of-another; key 28; sleep .3; check "for somebody else's password it is not offered" asked ipc keeper last; key 1
+ipc keeper finger false; sleep .4; photo finger-unknown; ipc keeper finger true; check "a known one opens" accepted ipc keeper last; sleep .8
+ipc keeper ask "Something" ana; sleep .8; key 25; check "whoever writes goes to the password" stopped ipc keeper last; sleep .4; for k in 18 30 19 38; do key $k; done; sleep .3; photo finger-writes; key 28; check "without losing a letter" accepted ipc keeper last; sleep .8
+ipc keeper ask "Something" ana; sleep .8; key 1; check "Escape cancels it" cancelled ipc keeper last

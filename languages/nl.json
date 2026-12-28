@@ -6816,8 +6816,6 @@
  "Cancelled": "Geannuleerd",
  "Done. Try it when the screen locks": "Klaar. Probeer het als het scherm vergrendeld is",
  "Fingerprint removed": "Vingerafdruk verwijderd",
- "First, your password": "Eerst je wachtwoord",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Ontgrendelt het scherm, geeft toestemming om te installeren en werkt met sudo. Bij het aanzetten blijft het wachtwoord nodig.",
  "It was not read well. Once more": "Niet goed gelezen. Nog een keer",
  "It will no longer open this computer.": "Hij opent deze computer niet meer.",
  "Its maker has not published how to use it: %1": "De maker heeft niet bekendgemaakt hoe hij werkt: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Rechterringvinger",
  "Right thumb": "Rechterduim",
  "Lift the finger and put it again": "Til de vinger op en leg hem opnieuw neer",
- "Or put your finger on the reader": "Of leg je vinger op de lezer",
  "Press a finger to add it or remove it": "Klik op een vinger om hem toe te voegen of te verwijderen",
  "Press the finger you want to use": "Klik op de vinger die je wilt gebruiken",
  "Put it more in the middle": "Leg hem meer in het midden",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Die vinger was al opgeslagen",
  "That finger was not recognized": "Die vinger is niet herkend",
  "The reader has no room for more fingers. Remove one first": "De lezer is vol. Verwijder eerst een vinger",
- "Use the finger": "Vinger gebruiken",
- "Your reader does not work on Linux yet": "Je lezer werkt nog niet onder Linux"
+ "Your reader does not work on Linux yet": "Je lezer werkt nog niet onder Linux",
+ "First, confirm that it’s you": "Bevestig eerst dat jij het bent",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Wordt vóór het wachtwoord gevraagd: op het vergrendelscherm, voor toestemming en met sudo. Bij het aanzetten blijft het wachtwoord nodig.",
+ "Left hand": "Linkerhand",
+ "Right hand": "Rechterhand",
+ "Put your finger on the reader, or press Enter to write the password": "Leg je vinger op de lezer, of druk op Enter om het wachtwoord te typen",
+ "Use the password": "Wachtwoord gebruiken"
 }

@@ -6816,8 +6816,6 @@
  "Cancelled": "Dibatalkan",
  "Done. Try it when the screen locks": "Selesai. Coba saat layar terkunci",
  "Fingerprint removed": "Sidik jari dihapus",
- "First, your password": "Pertama, kata sandi",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Membuka layar kunci, memberi izin memasang, dan bekerja dengan sudo. Saat komputer dinyalakan, kata sandi tetap diminta.",
  "It was not read well. Once more": "Tidak terbaca baik. Sekali lagi",
  "It will no longer open this computer.": "Tidak akan membuka komputer ini lagi.",
  "Its maker has not published how to use it: %1": "Pembuatnya belum menerbitkan cara memakainya: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Jari manis kanan",
  "Right thumb": "Ibu jari kanan",
  "Lift the finger and put it again": "Angkat jari lalu tempelkan lagi",
- "Or put your finger on the reader": "Atau tempelkan jari di pembaca",
  "Press a finger to add it or remove it": "Tekan jari untuk menambah atau menghapusnya",
  "Press the finger you want to use": "Tekan jari yang ingin dipakai",
  "Put it more in the middle": "Tempelkan lebih ke tengah",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Jari itu sudah tersimpan",
  "That finger was not recognized": "Jari itu tidak dikenali",
  "The reader has no room for more fingers. Remove one first": "Pembaca sudah penuh. Hapus satu jari dulu",
- "Use the finger": "Pakai jari",
- "Your reader does not work on Linux yet": "Pembacamu belum bekerja di Linux"
+ "Your reader does not work on Linux yet": "Pembacamu belum bekerja di Linux",
+ "First, confirm that it’s you": "Pertama, pastikan ini kamu",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Diminta sebelum kata sandi: di layar kunci, untuk memberi izin, dan dengan sudo. Saat komputer dinyalakan, kata sandi tetap diperlukan.",
+ "Left hand": "Tangan kiri",
+ "Right hand": "Tangan kanan",
+ "Put your finger on the reader, or press Enter to write the password": "Tempelkan jari di pembaca, atau tekan Enter untuk menulis kata sandi",
+ "Use the password": "Pakai kata sandi"
 }

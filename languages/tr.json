@@ -6816,8 +6816,6 @@
  "Cancelled": "İptal edildi",
  "Done. Try it when the screen locks": "Tamam. Ekran kilitlenince dene",
  "Fingerprint removed": "Parmak izi kaldırıldı",
- "First, your password": "Önce parolan",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Ekranı açar, kurulumlara izin verir ve sudo ile çalışır. Bilgisayar açılırken yine parola sorulur.",
  "It was not read well. Once more": "İyi okunamadı. Bir kez daha",
  "It will no longer open this computer.": "Artık bu bilgisayarı açmayacak.",
  "Its maker has not published how to use it: %1": "Üreticisi nasıl kullanılacağını yayımlamadı: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Sağ yüzük parmağı",
  "Right thumb": "Sağ başparmak",
  "Lift the finger and put it again": "Parmağını kaldırıp yeniden koy",
- "Or put your finger on the reader": "Ya da parmağını okuyucuya koy",
  "Press a finger to add it or remove it": "Eklemek ya da kaldırmak için bir parmağa bas",
  "Press the finger you want to use": "Kullanmak istediğin parmağa bas",
  "Put it more in the middle": "Daha ortaya koy",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "O parmak zaten kayıtlıydı",
  "That finger was not recognized": "Bu parmak tanınmadı",
  "The reader has no room for more fingers. Remove one first": "Okuyucuda yer kalmadı. Önce birini kaldır",
- "Use the finger": "Parmağı kullan",
- "Your reader does not work on Linux yet": "Okuyucun henüz Linux’ta çalışmıyor"
+ "Your reader does not work on Linux yet": "Okuyucun henüz Linux’ta çalışmıyor",
+ "First, confirm that it’s you": "Önce sen olduğunu doğrula",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Paroladan önce istenir: kilit ekranında, izin verirken ve sudo ile. Bilgisayar açılırken yine parola gerekir.",
+ "Left hand": "Sol el",
+ "Right hand": "Sağ el",
+ "Put your finger on the reader, or press Enter to write the password": "Parmağını okuyucuya koy ya da parolayı yazmak için Enter’a bas",
+ "Use the password": "Parolayı kullan"
 }

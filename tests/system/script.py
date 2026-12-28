@@ -278,16 +278,20 @@ if PART == "finger":
         machine.wait_until_succeeds("grep -q 'enrolled.*right-index-finger' /tmp/learn", timeout=10); print("LEARN", machine.succeed("cat /tmp/learn")[:1500]); assert ready()
     with subtest("Permission, with the finger"):
         ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec && touch /tmp/allowed'"); time.sleep(4); photo("32-asks", 1)
-        machine.send_key("ret"); time.sleep(2); photo("33-waits", 1); reader("SCAN other"); time.sleep(1.5); machine.fail("test -e /tmp/allowed")
+        reader("SCAN other"); time.sleep(1); photo("33-not-known", 0); machine.fail("test -e /tmp/allowed"); time.sleep(1)
         reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/allowed", timeout=10); time.sleep(1); photo("34-allowed", 1)
-        # A wrong password says so without waiting for any finger, and the right one is still good
+        # Whoever writes goes to the password, and does not wait for any finger, right or wrong
         ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec && touch /tmp/allowed-too'"); time.sleep(4)
-        machine.send_chars("bad\n"); time.sleep(4); photo("35-wrong", 1); machine.send_chars("ana\n"); machine.wait_until_succeeds("test -e /tmp/allowed-too", timeout=10)
+        machine.send_chars("bad\n"); time.sleep(5); photo("35-wrong", 1); began = time.monotonic(); machine.send_chars("ana\n"); machine.wait_until_succeeds("test -e /tmp/allowed-too", timeout=10)
+        print("WRITES", time.monotonic() - began); assert time.monotonic() - began < 6
+        # and closing the window leaves the reader free at once
+        ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec'"); time.sleep(4); machine.send_key("esc"); time.sleep(1.5); machine.fail("pgrep -f fprintd-verif[y]")
     with subtest("sudo, with the finger"):
-        machine.execute("su - ana -c \"(sleep 1; echo; sleep 8) | script -qec 'sudo -k touch /tmp/by-finger' /dev/null\" >/tmp/sudo-says 2>&1 &")
-        time.sleep(3); reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/by-finger", timeout=10); print("SUDO", machine.succeed("cat /tmp/sudo-says"))
+        sudo = lambda what, keys: machine.execute(f"su - ana -c \"({keys}) | script -qec 'sudo -k touch /tmp/{what}' /dev/null\" >/tmp/says-{what} 2>&1 &")
+        sudo("by-finger", "sleep 12"); time.sleep(3); reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/by-finger", timeout=10); print("SUDO", machine.succeed("cat /tmp/says-by-finger"))
+        sudo("by-hand", "sleep 3; echo; sleep 2; echo ana; sleep 3"); machine.wait_until_succeeds("test -e /tmp/by-hand", timeout=12); print("SUDO", machine.succeed("cat /tmp/says-by-hand"))
     with subtest("The lock screen opens with the finger"):
-        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); machine.wait_until_succeeds("journalctl -b --no-pager | grep -q 'Authenticator changed'", timeout=15); time.sleep(4); photo("36-lock", 5)
+        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); machine.wait_until_succeeds("journalctl -b --no-pager | grep -q 'Authenticator changed'", timeout=15); time.sleep(2); photo("36-lock", 1); time.sleep(2)
         reader("SCAN other"); time.sleep(.7); photo("37-not-known", 0); machine.succeed("pgrep -f [k]screenlocker_greet"); time.sleep(2)
         reader("SCAN mine"); machine.wait_until_fails("pgrep -f [k]screenlocker_greet", timeout=15); photo("38-back", 2)
         # and the password is still good

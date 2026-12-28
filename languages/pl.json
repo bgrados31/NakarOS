@@ -6816,8 +6816,6 @@
  "Cancelled": "Anulowano",
  "Done. Try it when the screen locks": "Gotowe. Wypróbuj, gdy ekran się zablokuje",
  "Fingerprint removed": "Usunięto odcisk",
- "First, your password": "Najpierw hasło",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "Odblokowuje ekran, zezwala na instalacje i działa z sudo. Przy włączaniu komputera nadal trzeba podać hasło.",
  "It was not read well. Once more": "Słabo odczytano. Jeszcze raz",
  "It will no longer open this computer.": "Nie otworzy już tego komputera.",
  "Its maker has not published how to use it: %1": "Producent nie opublikował, jak go używać: %1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "Prawy palec serdeczny",
  "Right thumb": "Prawy kciuk",
  "Lift the finger and put it again": "Unieś palec i przyłóż ponownie",
- "Or put your finger on the reader": "Albo przyłóż palec do czytnika",
  "Press a finger to add it or remove it": "Kliknij palec, aby go dodać lub usunąć",
  "Press the finger you want to use": "Kliknij palec, którego chcesz używać",
  "Put it more in the middle": "Przyłóż bliżej środka",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "Ten palec był już zapisany",
  "That finger was not recognized": "Nie rozpoznano palca",
  "The reader has no room for more fingers. Remove one first": "W czytniku brak miejsca. Najpierw usuń jeden palec",
- "Use the finger": "Użyj palca",
- "Your reader does not work on Linux yet": "Twój czytnik jeszcze nie działa w Linuksie"
+ "Your reader does not work on Linux yet": "Twój czytnik jeszcze nie działa w Linuksie",
+ "First, confirm that it’s you": "Najpierw potwierdź, że to ty",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Jest wymagany przed hasłem: na ekranie blokady, przy zgodach i z sudo. Przy włączaniu komputera nadal potrzebne jest hasło.",
+ "Left hand": "Lewa dłoń",
+ "Right hand": "Prawa dłoń",
+ "Put your finger on the reader, or press Enter to write the password": "Przyłóż palec do czytnika albo naciśnij Enter, aby wpisać hasło",
+ "Use the password": "Użyj hasła"
 }

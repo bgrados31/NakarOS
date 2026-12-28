@@ -6816,8 +6816,6 @@
  "Cancelled": "已取消",
  "Done. Try it when the screen locks": "完成。螢幕鎖定時試試看",
  "Fingerprint removed": "已移除指紋",
- "First, your password": "先輸入密碼",
- "It opens the lock screen, gives permission to install things and works with sudo. When you turn on the computer, it still asks for the password.": "可用於解鎖螢幕、授權安裝和 sudo。開機時仍需輸入密碼。",
  "It was not read well. Once more": "沒有讀清楚，再來一次",
  "It will no longer open this computer.": "它將無法再解鎖這台電腦。",
  "Its maker has not published how to use it: %1": "製造商尚未公開使用方法：%1",
@@ -6832,7 +6830,6 @@
  "Right ring finger": "右手無名指",
  "Right thumb": "右手拇指",
  "Lift the finger and put it again": "抬起手指再放一次",
- "Or put your finger on the reader": "或將手指放在讀取器上",
  "Press a finger to add it or remove it": "點按手指即可新增或移除",
  "Press the finger you want to use": "點按你想使用的手指",
  "Put it more in the middle": "再往中間放一點",
@@ -6843,6 +6840,11 @@
  "That finger was already saved": "該手指已經儲存過",
  "That finger was not recognized": "未能識別該手指",
  "The reader has no room for more fingers. Remove one first": "讀取器已滿，請先移除一個手指",
- "Use the finger": "使用指紋",
- "Your reader does not work on Linux yet": "你的讀取器尚不支援 Linux"
+ "Your reader does not work on Linux yet": "你的讀取器尚不支援 Linux",
+ "First, confirm that it’s you": "請先確認是你本人",
+ "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "會先於密碼要求指紋：解鎖螢幕、授權和使用 sudo 時。開機時仍需輸入密碼。",
+ "Left hand": "左手",
+ "Right hand": "右手",
+ "Put your finger on the reader, or press Enter to write the password": "將手指放在讀取器上，或按 Enter 輸入密碼",
+ "Use the password": "使用密碼"
 }

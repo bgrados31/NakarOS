@@ -7,7 +7,7 @@ Scope {
     id: root
     property var flow: null
     property string last: ""
-    property string bin: ""
+    property bool reader: false          // the person has taught a finger
     component Flow: QtObject {
         id: flow
         property string message: ""
@@ -21,9 +21,10 @@ Scope {
         signal authenticationFailed()
         signal authenticationRequestCancelled()
         property string typed: ""
-        // With nothing, the reader: it waits until `keeper finger` says how it went
-        function submit(value) { typed = value; isResponseRequired = false; if (value === "") root.last = "reading"; else looks.restart() }
-        function touched(known) { if (known) { root.last = "accepted"; authenticationSucceeded(); root.flow = null } else { root.last = "unknown"; authenticationFailed(); isResponseRequired = true } }
+        function submit(value) { typed = value; isResponseRequired = false; looks.restart() }
+        property int tries: 0
+        function touched(known) { if (known) { root.last = "accepted"; authenticationSucceeded(); root.flow = null } else { root.last = "unknown"; supplementaryMessage = "nakar:unknown " + ++tries } }
+        function stopped() { root.last = "stopped"; isResponseRequired = true }
         function cancelAuthenticationRequest() { root.last = "cancelled"; authenticationRequestCancelled(); root.flow = null }
         property Timer looks: Timer {
             interval: 500
@@ -32,13 +33,14 @@ Scope {
                 else { root.last = "wrong"; flow.authenticationFailed(); flow.isResponseRequired = true }
             }
         }
-        property Timer starts: Timer { interval: 150; running: true; onTriggered: flow.isResponseRequired = true }
+        property Timer starts: Timer { interval: 150; running: true; onTriggered: if (root.reader) flow.supplementaryMessage = "nakar:ready"; else flow.isResponseRequired = true }
     }
+    function stops(name) { root.flow?.stopped() }
     Component { id: one; Flow {} }
     IpcHandler {
         target: "keeper"
         function ask(message: string, who: string): void { root.last = "asked"; root.flow = one.createObject(root, {message: message, selectedIdentity: {string: who, displayName: who}}) }
-        function bin(path: string): void { root.bin = path }
+        function teach(on: bool): void { root.reader = on }
         function finger(known: bool): void { root.flow?.touched(known) }
         function last(): string { return root.last }
     }

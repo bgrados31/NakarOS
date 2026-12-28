@@ -77,7 +77,7 @@ def used():
     for f in files(["apps", "base", "installer"], "desktop"):
         for m in re.finditer(r"^(?:Name|GenericName|Comment|Keywords)=(.+)$", f.read_text(), re.M): all.setdefault(m[1], set()).add("")
     # The boot menu and the disk password
-    for f in ("nix/boot.nix", "nix/brand.nix"):
+    for f in ("nix/boot.nix", "nix/brand.nix", "nix/finger.nix"):
         for m in re.finditer(r'\bt "([^"]+)"', (ROOT / f).read_text()): all.setdefault(m[1], set()).add("")
     return all
 
