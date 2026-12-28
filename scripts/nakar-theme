@@ -29,7 +29,7 @@ review() {
     while IFS= read -r f; do
         [[ $f != ../* && $f != /* && $f != */../* ]] || { failure "“$f” is outside the theme folder"; x=1; continue; }
         [[ -e $d/$f ]] || { failure "missing file “$f”"; x=1; }
-    done < <(jq -r '[.wallpaper, .dark.wallpaper, .entry, .fonts[]?, (.views // {})[], (.wallpapers[]? | .day, .night), (.widgets[]? | .use | select(test(":") | not))] | .[] | select(. != null and . != "")' "$t")
+    done < <(jq -r '[.wallpaper, .dark.wallpaper, .entry, .fonts[]?, (.views // {})[], (.wallpapers[]? | .day, .night), (.widgets[]? | .use | select(test(":") | not))] | .[] | select(. != null and . != "") | sub("^widgets/(?<n>[^/]+)[.]qml$"; "widgets/\(.n)/\(.n).qml")' "$t")
     [[ $x == 1 ]] || ok "all files are present"
     # Readable text must be readable: 4.5 to 1 for body text and 3 to 1 for muted text and buttons (WCAG)
     x=reads; local c
