@@ -12,7 +12,7 @@ Column {
     property bool video: cap.recording
     readonly property var kinds: video
         ? [["crop", qsTr("Region"), "record"], ["window", qsTr("Window"), "record-window"], ["desktop", qsTr("Whole screen"), "record-screen"]]
-        : [["crop", qsTr("Region"), "zone"], ["window", qsTr("Window"), "window"], ["desktop", qsTr("Whole screen"), "screen"]].concat(cap.lastZone ? [["refresh", qsTr("Last area"), "again"]] : [])
+        : [["crop", qsTr("Region"), "zone"], ["window", qsTr("Window"), "window"], ["desktop", qsTr("Whole screen"), "screen"], ["type", qsTr("Text"), "text"]].concat(cap.lastZone ? [["refresh", qsTr("Last area"), "again"]] : [])
 
     Item {
         width: parent.width; height: 36
@@ -99,5 +99,12 @@ Column {
         Toggler { worn: root.cap.recordMic; onChanges: root.cap.recordMic = !root.cap.recordMic }
     }
 
-    Say { visible: !root.video; width: parent.width; horizontalAlignment: Text.AlignHCenter; quiet: true; size: 12; wrapMode: Text.Wrap; maximumLineCount: 2; text: qsTr("Captures appear in the corner to copy, save, or annotate") }
+    ItemRow {
+        visible: !root.video
+        icon: "save"
+        title: qsTr("Save by itself")
+        detail: qsTr("Every screenshot, in Pictures")
+        onTouches: root.cap.prefer({autosave: !root.cap.autosave})
+        Toggler { worn: root.cap.autosave; onChanges: root.cap.prefer({autosave: !root.cap.autosave}) }
+    }
 }

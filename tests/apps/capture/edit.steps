@@ -23,6 +23,17 @@ check "undoes the last annotation" '"ops":2'
 key 29+21; sleep .3
 check "redoes the annotation" '"ops":3'
 
+# An ellipse (key 9 -> keycode 10), and the eraser (key 0 -> keycode 11) takes away only what it touches
+key 10; sleep .2
+drag 420 480 560 560; sleep .3
+check "adds an ellipse" '"ops":4'
+photo ellipse
+key 11; sleep .2
+click 700 320; sleep .3
+check "the eraser takes the number away" '"ops":3'
+key 29+44; sleep .3
+check "and it comes back" '"ops":4'
+
 # Save with Ctrl+S
 key 29+31; sleep .8
 check "saves the annotated image to disk" 'anotada.png'

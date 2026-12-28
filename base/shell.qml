@@ -123,7 +123,7 @@ ShellRoot {
             if (overviewOpen) windows.requestThumbs(windows.list.map(w => w.uuid))
         }
 
-        // captures: "zone", "window", "screen"; and to record, "record" (an area), "record-window" or "record-screen".
+        // captures: "zone", "window", "screen", "free" (drawn by hand), "text" (copies the text there is); and to record, "record" (an area), "record-window" or "record-screen".
         function capture(what, delaySec) { captureCtrl.start(what || "zone", delaySec) }
         function captureDirect(what) { captureCtrl.start(what || "screen", 0, true) }
         function paste(id) { system.clipboard.copy(id); panel = ""; Quickshell.execDetached([bin, "paste"]) }
@@ -462,6 +462,9 @@ ShellRoot {
         function cancel(): void { captureCtrl.cancel() }
         function save(): void { captureCtrl.saveToast() }
         function copy(): void { captureCtrl.copyToast() }
+        function read(): void { captureCtrl.readToast() }
+        function throwAway(): void { captureCtrl.deleteToast() }
+        function prefer(json: string): void { captureCtrl.prefer(JSON.parse(json)) }
         function annotate(): void { captureCtrl.annotateToast() }
         function dismiss(): void { captureCtrl.dismissToast() }
         function stopRecording(): void { captureCtrl.stopRecording() }
@@ -490,7 +493,7 @@ ShellRoot {
                 brighter: () => s.brightness.set(s.brightness.level + .05), dimmer: () => s.brightness.set(s.brightness.level - .05),
                 play: () => s.media.toggle(), next: () => s.media.next(), previous: () => s.media.previous(),
                 shotArea: () => n.capture("zone"), shotScreen: () => n.captureDirect("screen"), shotWindow: () => n.captureDirect("window"),
-                recordArea: () => n.capture("record"),
+                shotText: () => n.capture("text"), recordArea: () => n.capture("record"),
                 pip: () => windows.togglePip(-1),
                 minimizeOthers: () => windows.minimizeOthers(-1),
                 lock: () => s.session.go("lock"), overview: () => n.toggleOverview(), mode: () => mode.toggle(), quiet: () => notices.setQuiet(!notices.quiet)

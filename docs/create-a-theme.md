@@ -544,6 +544,12 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   the ones of the interface; the notifications have their own switch), `volume` and `setVolume(v)`. If the theme has a menu for the sound, that is the place for them
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
+- `nakar.fillings`: by screen name, the window that fills it and the color of its upper edge (`{uuid, color}`, or `null`); the color is one on which the letters of the theme can be read.
+  A bar whose theme says `"bar.blend"` in `supports` gets thinner with such a window (`slim`), and can continue it: its window (`QsWindow.window`) says `blended` and `filling`. `themes/tide/Islands.qml` is the
+  example. With `"dock.yields"`, the dock leaves all the room to the window and comes back when the pointer reaches the edge; the theme has nothing to do. Without them, everything stays as it was
+- `nakar.captureApi`: screenshots. `start(mode)` opens the picker: `zone`, `window`, `screen`, `free` (drawn by hand), `text` (copies the text there is) or, to record, `record`, `record-window` and `record-screen`. `target` is the mode without
+  the `record`, `area` says that something is going to be marked, and `later(seconds)` waits and comes back. What was taken is in `toast` (`kind`, `path`, `saved`, `copied`, `msg`), with `copyToast()`, `saveToast()`,
+  `annotateToast()`, `readToast()` (its text) and `deleteToast()`. The person's preferences: `autosave` and `careful`, changed with `prefer({…})`
 - `nakar.panel`: currently open panel (`control`, `today`, `window`, `clipboard`, `emojis`, `capture`, `session`, `background`, `letter`, `nook`, `project`, `terminal`).
   `nakar.show(name, page)` toggles it
 - `nakar.paste(id)` pastes something from the clipboard history where the person was, and `nakar.insertText("🙂")` writes a character there: the panel closes first.

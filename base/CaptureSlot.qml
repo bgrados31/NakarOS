@@ -18,7 +18,8 @@ Scope {
         implicitWidth: countBox.implicitWidth
         implicitHeight: 54
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        // Waiting for a screenshot the keys stay where they were: the wait is there to open a menu, and it would close
+        WlrLayershell.keyboardFocus: root.cap.soon ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
 
         Rectangle {

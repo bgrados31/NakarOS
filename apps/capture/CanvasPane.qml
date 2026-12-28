@@ -107,6 +107,10 @@ Item {
                 ctx.strokeStyle = op.color || "#ff4d4f"
                 ctx.lineWidth = Math.max(1.5, (op.width || 4) * sx)
                 ctx.strokeRect(op.x * sx, op.y * sy, op.w * sx, op.h * sy)
+            } else if (op.kind === "ellipse") {
+                ctx.strokeStyle = op.color || "#ff4d4f"
+                ctx.lineWidth = Math.max(1.5, (op.width || 4) * sx)
+                ctx.beginPath(); ctx.ellipse(op.x * sx, op.y * sy, op.w * sx, op.h * sy); ctx.stroke()
             } else if (op.kind === "number") {
                 const cx = op.x * sx, cy = op.y * sy, r = Math.max(11, ((op.size || 30) * 0.5) * sx)
                 ctx.fillStyle = op.color || "#ff4d4f"
@@ -194,7 +198,7 @@ Item {
     // Mouse handler for drawing with all tools
     MouseArea {
         x: root.drawX; y: root.drawY; width: root.drawW; height: root.drawH
-        cursorShape: root.app.tool === "text" ? Qt.IBeamCursor : Qt.CrossCursor
+        cursorShape: root.app.tool === "text" ? Qt.IBeamCursor : root.app.tool === "erase" ? Qt.PointingHandCursor : Qt.CrossCursor
         property real sx: 0
         property real sy: 0
         function toImgX(vx) { return Math.max(0, Math.min(root.app.imgWidth, vx / Math.max(0.01, root.fitScale))) }
@@ -211,8 +215,10 @@ Item {
                 root.app.textEdit = { x: ix, y: iy, text: "" }
             } else if (t === "arrow") {
                 root.app.draftOp = { kind: "arrow", x1: ix, y1: iy, x2: ix, y2: iy, color: root.app.activeColor, width: root.app.strokeWidth }
-            } else if (t === "rect") {
-                root.app.draftOp = { kind: "rect", x: ix, y: iy, w: 0, h: 0, color: root.app.activeColor, width: root.app.strokeWidth }
+            } else if (t === "erase") {
+                root.app.eraseAt(ix, iy, 8 / Math.max(0.01, root.fitScale))
+            } else if (t === "rect" || t === "ellipse") {
+                root.app.draftOp = { kind: t, x: ix, y: iy, w: 0, h: 0, color: root.app.activeColor, width: root.app.strokeWidth }
             } else if (t === "redact") {
                 root.app.draftOp = { kind: "redact", x: Math.round(ix), y: Math.round(iy), w: 0, h: 0, mode: root.app.redactMode, block: 16, color: "#0f1115" }
             } else if (t === "highlight") {
@@ -226,10 +232,14 @@ Item {
         onPositionChanged: e => {
             const d = root.app.draftOp
             if (!pressed || !d) return
-            const ix = toImgX(e.x), iy = toImgY(e.y)
+            let ix = toImgX(e.x), iy = toImgY(e.y)
+            if ((e.modifiers & Qt.ShiftModifier) && (d.kind === "rect" || d.kind === "ellipse")) {      // a square, a circle
+                const side = Math.min(Math.abs(ix - sx), Math.abs(iy - sy))
+                ix = sx + Math.sign(ix - sx) * side; iy = sy + Math.sign(iy - sy) * side
+            }
             if (d.kind === "arrow") {
                 root.app.draftOp = Object.assign({}, d, { x2: ix, y2: iy })
-            } else if (d.kind === "rect" || d.kind === "crop") {
+            } else if (d.kind === "rect" || d.kind === "ellipse" || d.kind === "crop") {
                 root.app.draftOp = Object.assign({}, d, { x: Math.min(sx, ix), y: Math.min(sy, iy), w: Math.abs(ix - sx), h: Math.abs(iy - sy) })
             } else if (d.kind === "redact") {
                 root.app.draftOp = Object.assign({}, d, { x: Math.round(Math.min(sx, ix)), y: Math.round(Math.min(sy, iy)), w: Math.round(Math.abs(ix - sx)), h: Math.round(Math.abs(iy - sy)) })
@@ -243,7 +253,7 @@ Item {
             if (!d) return
             if (d.kind === "crop") {
                 root.app.applyCrop(d)
-            } else if ((d.kind === "rect" || d.kind === "redact") && d.w >= 4 && d.h >= 4) {
+            } else if ((d.kind === "rect" || d.kind === "ellipse" || d.kind === "redact") && d.w >= 4 && d.h >= 4) {
                 root.app.pushOp(d)
             } else if (d.kind === "arrow" && Math.hypot(d.x2 - d.x1, d.y2 - d.y1) >= 4) {
                 root.app.pushOp(d)

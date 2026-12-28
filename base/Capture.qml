@@ -10,10 +10,11 @@ Scope {
     readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
 
     property bool active: false            // fullscreen selector open
-    property string mode: "zone"           // zone | window | screen, and to record: record (an area) | record-window | record-screen
+    property string mode: "zone"           // zone | window | screen | free (drawn by hand) | text (to read it), and to record: record (an area) | record-window | record-screen
     readonly property bool video: mode.startsWith("record")
     readonly property string target: mode === "record" ? "zone" : mode.replace("record-", "")
-    function aim(what, video) { mode = !(video ?? root.video) ? what : what === "zone" ? "record" : "record-" + what }
+    readonly property bool area: ["zone", "free", "text"].includes(target)      // something is going to be marked, whatever for
+    function aim(what, video) { if ((video ?? root.video) && (what === "free" || what === "text")) { if (video === undefined) video = false; else what = "zone" } mode = !(video ?? root.video) ? what : what === "zone" ? "record" : "record-" + what }
     property int delay: 0                  // 0, 3, 5, 10 seconds
     property int countdown: 0              // countdown in progress
     property string pendingMode: "zone"
@@ -28,6 +29,17 @@ Scope {
     property bool recordAudio: true
     property bool recordMic: false         // the voice of whoever is there: only when asked for
     readonly property bool micReady: nakar.system.sound.micPresent
+
+    // What the person prefers, and it stays: keeping each picture in Pictures by itself, and being able to correct the area before taking it
+    property bool autosave: true
+    property bool careful: false
+    function prefer(what) { Object.assign(root, what); tastes.setText(JSON.stringify({autosave: autosave, careful: careful})) }
+    FileView {
+        id: tastes
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/capture.json"
+        printErrors: false; blockLoading: true; atomicWrites: true
+        onLoaded: { try { const s = JSON.parse(text()); root.autosave = s.autosave !== false; root.careful = s.careful === true } catch (e) {} }
+    }
 
     // Recording in progress (`nakar record`)
     property bool recording: false
@@ -102,6 +114,8 @@ Scope {
         if (recording && what === "record") { stopRecording(); return }      // the same keys that start it
         if (soon && what === "record") { cancel(); return }
         if (what === "record" && drawn && direct === undefined) { nakar.panel = ""; offering = !offering; return }
+        const open = nakar.panel !== "" || nakar.launcherOpen || nakar.switcherOpen || nakar.overviewOpen || active || countdown > 0 || toast !== null
+        dismissToast()              // or the one before would be in the picture
         nakar.panel = ""
         nakar.launcherOpen = false
         nakar.switcherOpen = false
@@ -115,7 +129,8 @@ Scope {
             countdown = d
             countTimer.restart()
         } else {
-            // Brief pause so the closed panel disappears from the compositor before freezing.
+            // Brief pause so what was open disappears from the compositor before freezing; with nothing open, none
+            prepTimer.interval = open ? 220 : 1
             prepTimer.restart()
         }
     }
@@ -129,6 +144,9 @@ Scope {
         cleanupFrozen()
     }
 
+    // From the picker: it goes away for a few seconds, so that a menu can be opened, and comes back
+    function later(seconds) { start(mode, seconds) }
+
     function cycleDelay() {
         const opts = [0, 3, 5, 10]
         delay = opts[(opts.indexOf(delay) + 1) % opts.length]
@@ -137,18 +155,14 @@ Scope {
     function launchAction() {
         if (soon) { const it = soon; soon = null; record(it.screen, it.what); return }
         if (!interactive && pendingMode === "screen") {
-            runShot(["screen", "--copy"], true)
+            runShot(["screen", "--copy"])
         } else if (!interactive && pendingMode === "window") {
-            runShot(["window", "--copy"], true)
+            runShot(["window", "--copy"])
         } else if (!interactive && pendingMode === "record-screen") {
             startRecording("", "")
         } else {
             mode = pendingMode
-            const scr = Quickshell.screens?.[0]?.name ?? ""
-            frozenScreen = scr
-            freezeProc.command = scr
-                ? [root.bin, "desktop", "capture", "freeze", "--screen", scr]
-                : [root.bin, "desktop", "capture", "freeze"]
+            freezeProc.command = [root.bin, "desktop", "capture", "freeze", "--screen", "here"]
             freezeProc.running = false
             freezeProc.running = true
         }
@@ -160,6 +174,7 @@ Scope {
             return
         }
         nakar.panel = ""
+        dismissToast()
         cancel()
         repeatWait.restart()
     }
@@ -189,7 +204,7 @@ Scope {
                 try { r = JSON.parse(text) } catch (e) {}
                 if (r && r.ok && r.path && root.lastZone) {
                     const z = root.lastZone
-                    root.runShot(["crop", r.path, String(z.x), String(z.y), String(z.w), String(z.h), "--scale", String(r.scale || 1), "--screen", repeatFreeze.targetScreen || "", "--copy"], false)
+                    root.runShot(["crop", r.path, String(z.x), String(z.y), String(z.w), String(z.h), "--scale", String(r.scale || 1), "--screen", repeatFreeze.targetScreen || "", "--copy"])
                 } else {
                     root.showErrorToast((r && r.error) || qsTr("Couldn't repeat the last area"))
                 }
@@ -197,7 +212,8 @@ Scope {
         }
     }
 
-    function commitZone(x, y, w, h, screenName, screenScale) {
+    // `then`: what to do with it afterwards ("annotate", or "read" its text instead of keeping it). `shape`: the points of a line drawn by hand
+    function commitZone(x, y, w, h, screenName, screenScale, then, shape) {
         active = false
         const sc = screenScale || frozenScale || 1
         const src = frozenPath
@@ -207,7 +223,8 @@ Scope {
             startRecording(screenName, Math.round(x) + "," + Math.round(y) + " " + Math.round(w) + "x" + Math.round(h))
             return
         }
-        runShot(["crop", src, String(Math.round(x)), String(Math.round(y)), String(Math.max(2, Math.round(w))), String(Math.max(2, Math.round(h))), "--scale", String(sc), "--screen", screenName || "", "--copy"], false)
+        runShot(["crop", src, String(Math.round(x)), String(Math.round(y)), String(Math.max(2, Math.round(w))), String(Math.max(2, Math.round(h))), "--scale", String(sc), "--screen", screenName || ""]
+            .concat(shape?.length ? ["--shape", shape.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")] : [], then === "read" || target === "text" ? ["--read"] : ["--copy"]), then)
     }
 
     function commitWindow(uuid) {
@@ -218,7 +235,7 @@ Scope {
             return
         }
         const args = uuid ? ["window", uuid, "--copy"] : ["window", "--copy"]
-        runShot(args, false)
+        runShot(args)
     }
 
     function commitScreen(screenName) {
@@ -226,7 +243,7 @@ Scope {
         if (!video && frozenPath) {          // the picker would still be in a new one
             const src = frozenPath
             frozenPath = ""
-            runShot(["screen", "--from", src, "--copy"], false)
+            runShot(["screen", "--from", src, "--copy"])
             return
         }
         cleanupFrozen()
@@ -235,12 +252,29 @@ Scope {
             return
         }
         const args = screenName ? ["screen", screenName, "--copy"] : ["screen", "--copy"]
-        runShot(args, false)
+        runShot(args)
     }
 
-    function runShot(args, direct) {
-        const proc = shotRunner.createObject(root, { args: args })
+    function runShot(args, then) {
+        const reads = args.includes("--read")
+        const proc = shotRunner.createObject(root, { args: args.concat(autosave && !reads ? ["--save"] : []), then: reads ? "read" : then || "" })
         proc.running = true
+    }
+
+    // The text there was in the picture, already in the clipboard
+    function tellText(r) {
+        const said = (r?.text ?? "").trim()
+        nakar.notices.raise({id: "text", app: qsTr("Capture"), appId: "", icon: "edit-copy", title: r?.ok !== true ? r?.error || qsTr("Couldn't read the text") : said ? qsTr("Text copied") : qsTr("There is no text there"), body: said, main: false, actions: []}, () => {})
+    }
+    function readToast() {
+        if (!toast?.path) return
+        const p = actionRunner.createObject(root, {args: ["read", toast.path], onDone: r => root.tellText(r)})
+        p.running = true
+    }
+    // To the trash, from where it can come back; one that was not kept yet is simply forgotten
+    function deleteToast() {
+        if (toast?.path && toast.saved) Quickshell.execDetached([bin, "files", "trash", toast.path])
+        dismissToast()
     }
 
     function showImageToast(res) {
@@ -251,7 +285,7 @@ Scope {
             height: res.height || 0,
             saved: res.saved === true,
             copied: res.copied === true,
-            msg: res.copied ? qsTr("Copied to clipboard") : qsTr("Screenshot ready")
+            msg: res.copied && res.saved ? qsTr("Copied and saved") : res.copied ? qsTr("Copied to clipboard") : qsTr("Screenshot ready")
         }
         toastTimer.restart()
         loadLastZone()
@@ -335,6 +369,9 @@ Scope {
             recordSeconds: recordSeconds,
             paused: recordPaused,
             mic: recordMic,
+            autosave: autosave,
+            careful: careful,
+            screen: frozenScreen,
             lastZone: lastZone,
             toast: toast
         }
@@ -378,6 +415,7 @@ Scope {
                     root.frozenWidth = r.width || 0
                     root.frozenHeight = r.height || 0
                     root.frozenScale = r.scale || 1
+                    root.frozenScreen = r.screen || (Quickshell.screens?.[0]?.name ?? "")
                     root.active = true
                 } else {
                     root.showErrorToast((r && r.error) || qsTr("Couldn't freeze the screen"))
@@ -428,13 +466,17 @@ Scope {
     Component {
         id: shotRunner
         Process {
+            id: shot
             property var args: []
+            property string then: ""
             command: [root.bin, "desktop", "capture"].concat(args)
             stdout: StdioCollector {
                 onStreamFinished: {
                     let r = null
                     try { r = JSON.parse(text) } catch (e) {}
-                    if (r && r.ok && r.path) root.showImageToast(r)
+                    if (shot.then === "read") root.tellText(r)
+                    else if (shot.then === "annotate" && r?.path) Quickshell.execDetached([root.bin, "app", "capture", r.path])
+                    else if (r && r.ok && r.path) root.showImageToast(r)
                     else root.showErrorToast((r && r.error) || qsTr("Couldn't take screenshot"))
                 }
             }

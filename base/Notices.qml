@@ -54,7 +54,7 @@ Scope {
     function hide(id) { fresh = fresh.filter(it => it.id !== id) }
     // A desktop notification (an alarm): {id, title, body, urgent, actions}. `answer` receives the clicked button, "default" or "closed"
     function raise(it, answer) {
-        const full = Object.assign({app: qsTr("Clock"), appId: "org.nakar.clock", icon: "org.nakar.clock", image: "", time: Date.now(), main: true, reply: false, sound: false, own: true, ms: it.urgent ? 0 : timeoutMs}, it)
+        const full = Object.assign({app: qsTr("Clock"), appId: "org.nakar.clock", icon: "org.nakar.clock", image: "", time: Date.now(), main: true, reply: false, sound: false, urgent: false, own: true, ms: it.urgent ? 0 : timeoutMs}, it)
         mine[it.id] = answer
         list = [full].concat(list.filter(o => o.id !== it.id)); unseen++
         if (!quiet || full.urgent) fresh = [full].concat(fresh.filter(o => o.id !== it.id)).slice(0, atOnce)

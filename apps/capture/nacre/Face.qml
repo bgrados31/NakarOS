@@ -45,6 +45,8 @@ Item {
                     Say { visible: root.width >= 560; height: 36; verticalAlignment: Text.AlignVCenter; rightPadding: 12; title: true; size: 18; text: qsTr("Screenshot") }
                 ]
                 tools: [
+                    RoundButton { icon: "shot"; label: root.width >= 860 ? qsTr("New", "screenshot") : ""; tip: qsTr("New screenshot (Ctrl+N)"); onClicked: root.app.another() },
+                    RoundButton { icon: "type"; label: root.width >= 980 ? qsTr("Copy text") : ""; tip: qsTr("Copy text (Ctrl+T)"); onClicked: root.app.readText() },
                     RoundButton { icon: "copy"; label: root.width >= 760 ? qsTr("Copy") : ""; tip: qsTr("Copy (Ctrl+C)"); onClicked: root.app.copyAndSave() },
                     RoundButton { filled: true; icon: "save"; label: root.width >= 660 ? qsTr("Save") : ""; tip: qsTr("Save (Ctrl+S)"); onClicked: root.app.saveFile() }
                 ]
@@ -64,7 +66,9 @@ Item {
                             ["redact", "", qsTr("Redact (4)")],
                             ["number", "", qsTr("Number (5)")],
                             ["rect", "rect", qsTr("Rectangle (6)")],
+                            ["ellipse", "ellipse", qsTr("Ellipse (9)")],
                             ["line", "pencil", qsTr("Freehand (7)")],
+                            ["erase", "erase", qsTr("Eraser (0)")],
                             ["crop", "crop", qsTr("Crop (8)")]
                         ]
                         Item {
@@ -101,7 +105,7 @@ Item {
                         }
                     }
                     Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.lineA(0.18) }
-                    RoundButton { anchors.verticalCenter: parent.verticalCenter; size: 36; soft: true; icon: "undo"; tip: qsTr("Undo (Ctrl+Z)"); enabled: root.app.ops.length > 0 || root.app.cropRect !== null; onClicked: root.app.undo() }
+                    RoundButton { anchors.verticalCenter: parent.verticalCenter; size: 36; soft: true; icon: "undo"; tip: qsTr("Undo (Ctrl+Z)"); enabled: root.app.past.length > 0 || root.app.cropRect !== null; onClicked: root.app.undo() }
                     RoundButton { anchors.verticalCenter: parent.verticalCenter; size: 36; soft: true; icon: "redo"; tip: qsTr("Redo (Ctrl+Y)"); enabled: root.app.redoStack.length > 0; onClicked: root.app.redo() }
                 }
                 Strip {

@@ -284,6 +284,46 @@ pub fn purge_thumbnails(dir: &Path, alive: &[&str]) {
     }
 }
 
+/// The color there is most of along the upper edge of a window, so that the bar above can continue it. None if it lets see through it.
+fn edge_color(img: &RgbaImage) -> Option<[u8; 3]> {
+    let mut seen: HashMap<[u8; 3], (u32, [u32; 3])> = HashMap::new();
+    let (mut all, mut clear) = (0u32, 0u32);
+    for y in 1..img.height().min(4) {
+        for x in 0..img.width() {
+            let [r, g, b, a] = img.get_pixel(x, y).0;
+            all += 1;
+            if a < 250 {
+                clear += 1;
+                continue;
+            }
+            // Nearly the same color counts as one, and what is given is its average
+            let e = seen.entry([r / 6, g / 6, b / 6]).or_default();
+            e.0 += 1;
+            for (sum, v) in e.1.iter_mut().zip([r, g, b]) {
+                *sum += u32::from(v);
+            }
+        }
+    }
+    if all == 0 || clear * 2 > all {
+        return None;
+    }
+    let (n, sum) = seen.into_values().max_by_key(|e| e.0)?;
+    Some(sum.map(|v| ((v + n / 2) / n) as u8))
+}
+
+pub fn edge(args: &[String]) -> Result<()> {
+    let [uuid] = args else {
+        bail!("Usage: nakar desktop edge WINDOW");
+    };
+    let mut how = options(false, true, false);
+    how.insert("include-shadow", Value::from(false));
+    let (img, _, _) = call_capture(|p, fd| p.call("CaptureWindow", &(uuid, how, fd)))?;
+    if let Some([r, g, b]) = edge_color(&img) {
+        println!("#{r:02x}{g:02x}{b:02x}");
+    }
+    Ok(())
+}
+
 /// Batch-captures thumbnails of windows given by UUID and purges closed ones. Prints one JSON per line.
 pub fn thumbnails(args: &[String]) -> Result<()> {
     let mut max_side = 480u32;
@@ -369,4 +409,20 @@ fn purge_closed_thumbnails() {
     purge_thumbnails(dir.path(), &["{alive-1}"]);
     assert!(dir.path().join("alive-1.png").exists());
     assert!(!dir.path().join("closed-2.png").exists());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_color_of_an_edge() {
+        let mut img = RgbaImage::from_pixel(100, 10, image::Rgba([20, 20, 22, 255]));
+        for x in 0..30 {
+            img.put_pixel(x, 2, image::Rgba([250, 0, 0, 255]));
+        }
+        assert_eq!(edge_color(&img), Some([20, 20, 22]));
+        let glass = RgbaImage::from_pixel(10, 10, image::Rgba([20, 20, 22, 90]));
+        assert_eq!(edge_color(&glass), None);
+    }
 }

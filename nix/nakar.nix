@@ -6,6 +6,7 @@ let
   language = callPackage ./language.nix { };
   windows = callPackage ./windows.nix { };
   voice = callPackage ./voice.nix { };
+  reader = callPackage ./reader.nix { };
   guide = [ ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md ];
   program = rustPlatform.buildRustPackage {
     pname = "nakar-program";
@@ -88,7 +89,7 @@ EOF
     --set-default NAKAR_BIN "$out/bin/nakar" \
     --suffix PATH : "${lib.makeBinPath [
       quickshell ffmpeg curl yt-dlp iproute2 wl-clipboard libjpeg_turbo satty libarchive _7zz libgsf udisks util-linux qpdf squashfsTools
-      kdePackages.libkscreen pulseaudio pipewire cups jq gawk dbus kdePackages.kwin
+      reader kdePackages.libkscreen pulseaudio pipewire cups jq gawk dbus kdePackages.kwin
     ]}" \
     --suffix QML2_IMPORT_PATH : "${lib.makeSearchPath "lib/qt-6/qml" (qt ++ [ language ])}" \
     --suffix QT_PLUGIN_PATH : "${lib.makeSearchPath "lib/qt-6/plugins" (qt ++ [ language ])}" \

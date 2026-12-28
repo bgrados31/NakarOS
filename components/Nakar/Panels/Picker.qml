@@ -1,6 +1,8 @@
-// The screenshot and recording picker, over the picture of the screen: area, window, or screen, with dimensions, magnifier, keyboard nudge,
-// repeat last area, and delay. A theme changes how it looks with `frame` (the veil and the outline) and `lens` (the magnifier).
+// The screenshot and recording picker, over the picture of the screen: an area, a window, all of it, a shape drawn by hand or the text there is.
+// Letting go of the mouse takes it, as in Windows. With Ctrl held, with the keys, for a video or if the person prefers it, the area stays to be corrected
+// first, with its own buttons beside it. The bar is above, and steps aside while something is being marked. A theme changes how it looks with `frame` (the veil and the outline) and `lens` (the magnifier).
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
@@ -26,7 +28,11 @@ Item {
     readonly property color tone: cap.video ? "#e5484d" : c.accent
     // What is lit, in points of the screen; the whole of it in "screen" mode
     readonly property bool marked: cap.target === "screen" || hasCutout
-    readonly property bool resizable: cap.target === "zone" && hasSel
+    readonly property bool boxed: cap.target === "zone" || cap.target === "text"
+    readonly property bool resizable: boxed && hasSel
+    property bool keep: false               // this area waits to be confirmed
+    readonly property bool settled: resizable && dragKind === "" && keep
+    property var trail: []                  // the line drawn by hand, [x, y]…
     readonly property rect cut: cap.target === "screen" ? Qt.rect(0, 0, width, height) : hasCutout ? Qt.rect(maskX, maskY, maskW, maskH) : Qt.rect(0, 0, 0, 0)
 
     // Current cursor position (for magnifier and window mode)
@@ -41,13 +47,16 @@ Item {
     property real origW: 0
     property real origH: 0
 
-    // Window under the cursor in "window" mode
+    // Window under the cursor in "window" mode. KWin counts from the first screen; here, from the corner of this one
+    readonly property point corner: Qt.point(root.QsWindow.window?.screen?.x ?? 0, root.QsWindow.window?.screen?.y ?? 0)
+    readonly property rect hoveredBox: { const g = hoveredWin?.geometry; if (!g) return Qt.rect(0, 0, 0, 0)
+        const x = Math.max(0, g.x - corner.x), y = Math.max(0, g.y - corner.y); return Qt.rect(x, y, Math.min(width, g.x - corner.x + g.width) - x, Math.min(height, g.y - corner.y + g.height) - y) }
     readonly property var hoveredWin: {
         if (cap.target !== "window") return null
         for (const w of nakar.windows.mru) {
             if (w.minimized || !w.geometry) continue
-            const g = w.geometry
-            if (curX >= g.x && curX <= g.x + g.width && curY >= g.y && curY <= g.y + g.height) return w
+            const g = w.geometry, x = curX + corner.x, y = curY + corner.y
+            if (x >= g.x && x <= g.x + g.width && y >= g.y && y <= g.y + g.height) return w
         }
         return null
     }
@@ -56,10 +65,31 @@ Item {
     Component.onCompleted: resetState()
 
     function resetState() {
-        selX = 0; selY = 0; selW = 0; selH = 0
-        dragKind = ""
+        clear()
+        bar.waiting = false
         cursorMoved = false
         forceActiveFocus()
+    }
+
+    function clear() { selX = 0; selY = 0; selW = 0; selH = 0; dragKind = ""; keep = false; trail = [] }
+    // From the bar or a number key. All of the screen has nothing to mark: a photo is taken at once
+    function choose(what) {
+        clear()
+        cap.aim(what)
+        if (what === "screen" && !cap.video) cap.commitScreen(screenName)
+    }
+
+    // Where to put something of this size beside what is marked, without leaving the screen: on the side asked for, on the other one and, if it reaches
+    // both edges, inside. `lined`: "left", "right" or "center" of what is marked
+    function beside(w, h, first, lined) {
+        const edge = 16, gap = 12, b = cut
+        const x = lined === "center" ? b.x + b.width / 2 - w / 2 : lined === "right" ? b.x + b.width - w : b.x
+        const over = b.y - gap - h, under = b.y + b.height + gap
+        const fits = {above: over >= edge, below: under + h <= height - edge}
+        const other = first === "above" ? "below" : "above"
+        const y = fits[first] ? (first === "above" ? over : under) : fits[other] ? (other === "above" ? over : under)
+            : first === "above" ? Math.max(edge, b.y + gap) : Math.min(height - edge, b.y + b.height - gap) - h
+        return Qt.point(Math.round(Math.max(edge, Math.min(width - w - edge, x))), Math.round(y))
     }
 
     function applyLastZone() {
@@ -70,22 +100,24 @@ Item {
         selY = Math.max(0, Math.min(height - 4, z.y))
         selW = Math.max(4, Math.min(width - selX, z.w))
         selH = Math.max(4, Math.min(height - selY, z.h))
+        keep = true
     }
 
-    function confirm() {
+    function confirm(then) {
         if (cap.target === "screen") {
             cap.commitScreen(screenName)
         } else if (cap.target === "window") {
             cap.commitWindow(hoveredWin ? hoveredWin.uuid : "")
         } else if (hasSel) {
-            cap.commitZone(selX, selY, selW, selH, screenName, screenScale)
+            cap.commitZone(selX, selY, selW, selH, screenName, screenScale, then ?? "", cap.target === "free" ? trail : null)
         } else if (cap.video) {
             cap.commitScreen(screenName)
         }
     }
 
     function nudge(dx, dy, resize) {
-        if (cap.target !== "zone") cap.aim("zone")
+        if (!boxed) { clear(); cap.aim("zone") }
+        keep = true
         if (!hasSel) {
             selX = Math.round(width * 0.25)
             selY = Math.round(height * 0.25)
@@ -113,11 +145,13 @@ Item {
         else if (e.key === Qt.Key_Up) { nudge(0, -step, resize); e.accepted = true }
         else if (e.key === Qt.Key_Down) { nudge(0, step, resize); e.accepted = true }
         else if (e.key === Qt.Key_R) { applyLastZone(); e.accepted = true }
-        else if (e.key === Qt.Key_D) { cap.cycleDelay(); e.accepted = true }
-        else if (e.key === Qt.Key_1) { cap.aim("zone"); e.accepted = true }
-        else if (e.key === Qt.Key_2) { cap.aim("window"); e.accepted = true }
-        else if (e.key === Qt.Key_3) { cap.aim("screen"); e.accepted = true }
-        else if (e.key === Qt.Key_4) { cap.aim(cap.target, !cap.video); e.accepted = true }
+        else if (e.key === Qt.Key_D) { if (!cap.video) bar.waiting = !bar.waiting; e.accepted = true }
+        else if (e.key === Qt.Key_1) { choose("zone"); e.accepted = true }
+        else if (e.key === Qt.Key_2) { choose("window"); e.accepted = true }
+        else if (e.key === Qt.Key_3) { choose("screen"); e.accepted = true }
+        else if (e.key === Qt.Key_4) { clear(); cap.aim(cap.target, !cap.video); e.accepted = true }
+        else if (e.key === Qt.Key_5 && !cap.video) { choose("free"); e.accepted = true }
+        else if (e.key === Qt.Key_6 && !cap.video) { choose("text"); e.accepted = true }
     }
 
     // ── frozen screen ──
@@ -131,11 +165,11 @@ Item {
     }
 
     // ── dimming around the selected area or window ──
-    readonly property real maskX: cap.target === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.x) : hasSel ? selX : 0
-    readonly property real maskY: cap.target === "window" && hoveredWin ? Math.max(0, hoveredWin.geometry.y) : hasSel ? selY : 0
-    readonly property real maskW: cap.target === "window" && hoveredWin ? hoveredWin.geometry.width : hasSel ? selW : 0
-    readonly property real maskH: cap.target === "window" && hoveredWin ? hoveredWin.geometry.height : hasSel ? selH : 0
-    readonly property bool hasCutout: cap.target === "screen" ? false : (maskW >= 4 && maskH >= 4)
+    readonly property real maskX: cap.target === "window" && hoveredWin ? hoveredBox.x : hasSel ? selX : 0
+    readonly property real maskY: cap.target === "window" && hoveredWin ? hoveredBox.y : hasSel ? selY : 0
+    readonly property real maskW: cap.target === "window" && hoveredWin ? hoveredBox.width : hasSel ? selW : 0
+    readonly property real maskH: cap.target === "window" && hoveredWin ? hoveredBox.height : hasSel ? selH : 0
+    readonly property bool hasCutout: cap.target !== "screen" && cap.target !== "free" && maskW >= 4 && maskH >= 4
 
     Loader { anchors.fill: parent; sourceComponent: root.frame ?? plain }
     Component {
@@ -164,7 +198,7 @@ Item {
 
                 // Handles on the 4 corners for zone/record
                 Repeater {
-                    model: root.cap.target === "zone" && root.hasSel
+                    model: root.resizable
                         ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
                     Rectangle {
                         required property var modelData
@@ -179,14 +213,29 @@ Item {
         }
     }
 
-    // ── label with dimensions (W × H) or window name; a red dot if it will be a video ──
+    // ── the line drawn by hand ──
+    Shape {
+        visible: root.cap.target === "free" && root.trail.length > 1
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: root.tone; strokeWidth: 2.5; fillColor: Qt.alpha("#ffffff", .16)
+            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: root.trail.map(p => Qt.point(p[0], p[1])) }
+        }
+    }
+
+    // ── how big it is, or which window; a red dot if it will be a video. Once an area is settled, its buttons say it ──
     Rectangle {
-        visible: root.hasCutout
+        id: size
+        visible: root.hasCutout && !root.settled
         readonly property string label: root.cap.target === "window" && root.hoveredWin
             ? (root.hoveredWin.title || root.hoveredWin.app) + " · " + Math.round(root.maskW) + " × " + Math.round(root.maskH)
             : Math.round(root.maskW) + " × " + Math.round(root.maskH) + " px"
-        x: Math.max(16, Math.min(parent.width - width - 16, root.maskX))
-        y: root.maskY >= 52 ? root.maskY - 44 : root.maskY + 12
+        // Away from the pointer, which carries the magnifier
+        readonly property point spot: root.beside(width, height, "above", root.dragKind === "new" && root.curX < root.anchorX ? "right" : "left")
+        readonly property bool under: bar.shown && spot.y < bar.y + bar.height + 12 && spot.x < bar.x + bar.width + 12 && spot.x + width > bar.x - 12
+        x: spot.x; y: under ? bar.y + bar.height + 12 : spot.y
         width: sizeRow.width + 24; height: 32; radius: Math.min(16, root.nakar.theme.radius)
         color: Qt.alpha(root.c.surface, 0.94)
         border { width: 1; color: Qt.alpha(root.c.text, 0.16) }
@@ -194,7 +243,7 @@ Item {
             id: sizeRow
             anchors.centerIn: parent; spacing: 8
             Rectangle { visible: root.cap.video; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: "#e5484d" }
-            Say { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, root.width - 96); size: 13; strong: 640; text: parent.parent.label }
+            Say { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, root.width - 96); size: 13; strong: 640; text: size.label }
         }
     }
 
@@ -203,8 +252,8 @@ Item {
         id: canvasArea
         anchors.fill: parent
         hoverEnabled: true
-        readonly property string over: root.cap.target !== "zone" ? "" : root.dragKind || hitHandle(root.curX, root.curY)
-        cursorShape: root.cap.target !== "zone" ? Qt.PointingHandCursor
+        readonly property string over: !root.boxed ? "" : root.dragKind || hitHandle(root.curX, root.curY)
+        cursorShape: root.cap.target === "free" ? Qt.CrossCursor : !root.boxed ? Qt.PointingHandCursor
             : over === "nw" || over === "se" ? Qt.SizeFDiagCursor : over === "ne" || over === "sw" ? Qt.SizeBDiagCursor
             : over === "n" || over === "s" ? Qt.SizeVerCursor : over === "w" || over === "e" ? Qt.SizeHorCursor
             : over === "move" ? Qt.SizeAllCursor : Qt.CrossCursor
@@ -240,6 +289,8 @@ Item {
                 root.cap.commitWindow(root.hoveredWin ? root.hoveredWin.uuid : "")
                 return
             }
+            bar.waiting = false
+            if (root.cap.target === "free") { root.dragKind = "free"; root.trail = [[e.x, e.y]]; return }
             root.dragKind = hitHandle(e.x, e.y)
             root.anchorX = e.x; root.anchorY = e.y
             root.origX = root.selX; root.origY = root.selY
@@ -251,12 +302,18 @@ Item {
         onPositionChanged: e => {
             root.curX = e.x; root.curY = e.y; root.cursorMoved = true
             if (!pressed || !root.dragKind) return
+            if (root.dragKind === "free") {
+                const last = root.trail[root.trail.length - 1], px = Math.max(0, Math.min(root.width, e.x)), py = Math.max(0, Math.min(root.height, e.y))
+                if (Math.hypot(px - last[0], py - last[1]) >= 3) root.trail = root.trail.concat([[px, py]])
+                return
+            }
             const dx = e.x - root.anchorX, dy = e.y - root.anchorY
             if (root.dragKind === "new") {
-                root.selX = Math.min(root.anchorX, e.x)
-                root.selY = Math.min(root.anchorY, e.y)
-                root.selW = Math.abs(dx)
-                root.selH = Math.abs(dy)
+                const ex = Math.max(0, Math.min(root.width, e.x)), ey = Math.max(0, Math.min(root.height, e.y))      // the pointer can leave the screen
+                root.selX = Math.min(root.anchorX, ex)
+                root.selY = Math.min(root.anchorY, ey)
+                root.selW = Math.abs(ex - root.anchorX)
+                root.selH = Math.abs(ey - root.anchorY)
             } else if (root.dragKind === "move") {
                 root.selX = Math.max(0, Math.min(root.width - root.origW, root.origX + dx))
                 root.selY = Math.max(0, Math.min(root.height - root.origH, root.origY + dy))
@@ -269,14 +326,28 @@ Item {
                 if (k.includes("s")) root.selH = Math.max(8, Math.min(root.height - root.origY, root.origH + dy))
             }
         }
-        onReleased: root.dragKind = ""
+        onReleased: e => {
+            const kind = root.dragKind
+            root.dragKind = ""
+            if (kind === "free") {
+                const xs = root.trail.map(p => p[0]), ys = root.trail.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys)
+                root.selX = x; root.selY = y; root.selW = Math.max(...xs) - x; root.selH = Math.max(...ys) - y
+                const space = root.trail.reduce((s, p, i, all) => { const q = all[(i + 1) % all.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0) / 2
+                if (root.hasSel && Math.abs(space) > 60) root.confirm(); else root.clear()          // a line that closes nothing is not a shape
+            } else if (kind === "new") {
+                if (!root.hasSel) return root.clear()
+                root.keep = root.cap.video || root.cap.careful || !!(e.modifiers & Qt.ControlModifier)
+                if (!root.keep) root.confirm()
+            }
+        }
+        onCanceled: root.clear()
         onDoubleClicked: if (root.hasSel) root.confirm()
     }
 
     // ── 5× magnifier around the cursor ──
     Item {
         id: loupe
-        visible: root.cursorMoved && root.cap.target === "zone" && root.frozenImgReady
+        visible: root.cursorMoved && root.cap.area && root.frozenImgReady && (!root.settled || root.dragKind !== "") && !(bar.shown && bar.hot)
         readonly property real zoom: 5
         readonly property real sz: 124
         width: sz; height: sz
@@ -327,100 +398,100 @@ Item {
     }
     readonly property bool frozenImgReady: frozenImg.status === Image.Ready
 
-    // ── floating toolbar ──
-    Rectangle {
-        id: bar
-        anchors.horizontalCenter: parent.horizontalCenter
-        // If the area covers the bottom, move the bar to the top
-        y: root.hasSel && (root.selY + root.selH > root.height - 104) && root.selY > 96 ? 16 : root.height - height - 24
-        width: Math.min(parent.width - 32, barRow.implicitWidth + 24)
-        height: 52; radius: 26
+    component Pill: Rectangle {
+        default property alias pieces: line.data
+        readonly property real natural: line.implicitWidth + 16
+        width: Math.min(root.width - 32, natural); height: 52; radius: 26
         color: Qt.alpha(root.c.surface, 0.94)
         border { width: 1; color: Qt.alpha(root.c.text, 0.16) }
         MouseArea { anchors.fill: parent }
+        Row { id: line; anchors.centerIn: parent; spacing: 4 }
+    }
+    component Mark: Item { width: 9; height: 36; Rectangle { anchors.centerIn: parent; width: 1; height: 24; color: Qt.alpha(root.c.text, 0.16) } }
 
-        Row {
-            id: barRow
-            anchors.centerIn: parent; spacing: 8
+    // ── what to capture: above, out of the way while something is being marked ──
+    Pill {
+        id: bar
+        readonly property bool shown: root.dragKind === "" && !root.settled
+        readonly property bool hot: over.hovered
+        readonly property bool worded: root.width >= 1200
+        property bool waiting: false        // choosing how long to wait
+        x: Math.round((parent.width - width) / 2); y: 16
+        opacity: shown ? 1 : 0; visible: opacity > 0; enabled: shown
+        Behavior on opacity { enabled: !Theme.plain; NumberAnimation { duration: 120 } }
+        HoverHandler { id: over }
 
-            // Photo or video
-            Repeater {
-                model: [[false, "shot", qsTr("Photo")], [true, "video", qsTr("Video", "recording")]]
-                RoundButton {
-                    required property var modelData
-                    size: 38; soft: true
-                    on: root.cap.video === modelData[0]
-                    icon: modelData[1]; tip: modelData[2]
-                    onClicked: root.cap.aim(root.cap.target, modelData[0])
-                }
-            }
-
-            Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(root.c.text, 0.16) }
-
-            Repeater {
-                model: [
-                    ["zone", "crop", qsTr("Region")],
-                    ["window", "window", qsTr("Window")],
-                    ["screen", "desktop", qsTr("Screen", "capture")]
-                ]
-                RoundButton {
-                    required property var modelData
-                    size: 38
-                    soft: true
-                    on: root.cap.target === modelData[0]
-                    icon: modelData[1]
-                    label: modelData[2]
-                    onClicked: root.cap.aim(modelData[0])
-                }
-            }
-
-            Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(root.c.text, 0.16) }
-
-            // What is heard in the video
+        Repeater {
+            model: [[false, "shot", qsTr("Photo")], [true, "video", qsTr("Video", "recording")]]
             RoundButton {
-                visible: root.cap.video
-                size: 38; soft: true
-                on: root.cap.recordAudio
-                icon: root.cap.recordAudio ? "speaker" : "mute"
-                label: root.cap.recordAudio ? qsTr("With audio") : qsTr("No audio")
-                onClicked: root.cap.recordAudio = !root.cap.recordAudio
+                required property var modelData
+                size: 36; soft: on
+                on: root.cap.video === modelData[0]
+                icon: modelData[1]; tip: modelData[2]
+                onClicked: { root.clear(); bar.waiting = false; root.cap.aim(root.cap.target, modelData[0]) }
             }
+        }
+        Mark {}
+        Repeater {
+            model: [["zone", "crop", qsTr("Region")], ["window", "window", qsTr("Window")], ["screen", "desktop", qsTr("Screen", "capture")]]
+                .concat(root.cap.video ? [] : [["free", "lasso", qsTr("Freeform", "capture")], ["text", "type", qsTr("Text")]])
             RoundButton {
-                visible: root.cap.video && root.cap.micReady
-                size: 38; soft: true
-                on: root.cap.recordMic
-                icon: "mic"
-                label: root.cap.recordMic ? qsTr("With microphone") : qsTr("No microphone")
-                onClicked: root.cap.recordMic = !root.cap.recordMic
+                required property var modelData
+                size: 36; soft: on
+                on: root.cap.target === modelData[0]
+                icon: modelData[1]
+                label: bar.worded ? modelData[2] : ""
+                tip: modelData[0] === "text" ? qsTr("Copy the text of an area") : bar.worded ? "" : modelData[2]
+                onClicked: root.choose(modelData[0])
             }
+        }
+        Mark {}
+        RoundButton { visible: !root.cap.video; size: 36; soft: on; on: bar.waiting; icon: "timer"; tip: qsTr("Wait before capturing (D)"); onClicked: bar.waiting = !bar.waiting }
+        Repeater {
+            model: bar.waiting && !root.cap.video ? [3, 5, 10] : []
+            RoundButton { required property int modelData; size: 36; soft: true; label: qsTr("%1 s").arg(modelData); onClicked: root.cap.later(modelData) }
+        }
+        RoundButton { visible: root.cap.lastZone !== null && root.cap.target === "zone"; size: 36; icon: "refresh"; tip: qsTr("Repeat last area (R)"); onClicked: root.applyLastZone() }
+        RoundButton { visible: !root.cap.video; size: 36; icon: "eyedropper"; tip: qsTr("Copy a color"); onClicked: { root.cap.cancel(); root.cap.pickColor() } }
+        RoundButton { visible: !root.cap.video; size: 36; soft: on; on: root.cap.careful; icon: "sliders"; tip: qsTr("Adjust the area before capturing (Ctrl)"); onClicked: root.cap.prefer({careful: !root.cap.careful}) }
+        RoundButton {
+            visible: root.cap.target === "screen"
+            size: 36; filled: true
+            icon: root.cap.video ? "play" : "check"
+            label: root.cap.video ? qsTr("Record") : qsTr("Capture")
+            onClicked: root.confirm()
+        }
+        Mark {}
+        RoundButton { size: 36; icon: "close"; tip: qsTr("Cancel (Esc)"); onClicked: root.cap.cancel() }
+    }
 
-            RoundButton {
-                visible: root.cap.lastZone !== null && root.cap.target === "zone"
-                size: 38; soft: true; icon: "refresh"; label: qsTr("Last area"); tip: qsTr("Repeat last area (R)")
-                onClicked: root.applyLastZone()
-            }
-
-            RoundButton {
-                visible: !root.cap.video
-                size: 38; soft: true; icon: "timer"
-                label: root.cap.delay > 0 ? qsTr("%1 s").arg(root.cap.delay) : qsTr("No delay")
-                tip: qsTr("Change delay (D)")
-                onClicked: root.cap.cycleDelay()
-            }
-
-            RoundButton {
-                visible: root.hasSel || root.cap.target === "screen" || root.cap.video && root.cap.target === "zone"
-                size: 38; filled: true
-                danger: root.cap.video
-                icon: root.cap.video ? "play" : "check"
-                label: root.cap.video ? qsTr("Record") : qsTr("Capture")
-                onClicked: root.confirm()
-            }
-
-            RoundButton {
-                size: 38; soft: true; icon: "close"; tip: qsTr("Cancel (Esc)")
-                onClicked: root.cap.cancel()
-            }
+    // ── what to do with the area, beside it ──
+    Pill {
+        id: acts
+        readonly property point spot: root.beside(width, height, "below", "center")
+        x: spot.x; y: spot.y
+        visible: root.settled
+        Say { anchors.verticalCenter: parent.verticalCenter; leftPadding: 12; rightPadding: 8; size: 13; strong: 640; font.features: {"tnum": 1}; text: Math.round(root.selW) + " × " + Math.round(root.selH) }
+        RoundButton {
+            visible: root.cap.video
+            size: 36; soft: true; on: root.cap.recordAudio
+            icon: root.cap.recordAudio ? "speaker" : "mute"; tip: root.cap.recordAudio ? qsTr("With audio") : qsTr("No audio")
+            onClicked: root.cap.recordAudio = !root.cap.recordAudio
+        }
+        RoundButton {
+            visible: root.cap.video && root.cap.micReady
+            size: 36; soft: true; on: root.cap.recordMic
+            icon: "mic"; tip: root.cap.recordMic ? qsTr("With microphone") : qsTr("No microphone")
+            onClicked: root.cap.recordMic = !root.cap.recordMic
+        }
+        RoundButton { visible: root.cap.target === "zone" && !root.cap.video; size: 36; soft: true; icon: "pencil"; tip: qsTr("Annotate"); onClicked: root.confirm("annotate") }
+        RoundButton { visible: root.cap.target === "zone" && !root.cap.video; size: 36; soft: true; icon: "type"; tip: qsTr("Copy text"); onClicked: root.confirm("read") }
+        RoundButton { size: 36; soft: true; icon: "close"; tip: qsTr("Choose again"); onClicked: root.clear() }
+        RoundButton {
+            size: 36; filled: true
+            icon: root.cap.video ? "play" : root.cap.target === "text" ? "copy" : "check"
+            label: root.cap.video ? qsTr("Record") : root.cap.target === "text" ? qsTr("Copy text") : qsTr("Capture")
+            onClicked: root.confirm()
         }
     }
 }

@@ -102,11 +102,12 @@ fn save_last_zone(z: &LastZone) {
 }
 
 fn copy_png(path: &Path) -> bool {
-    let Ok(bytes) = fs::read(path) else {
-        return false;
-    };
+    fs::read(path).is_ok_and(|bytes| copy_as("image/png", &bytes))
+}
+
+fn copy_as(kind: &str, bytes: &[u8]) -> bool {
     let Ok(mut child) = Command::new("wl-copy")
-        .args(["--type", "image/png"])
+        .args(["--type", kind])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -115,17 +116,140 @@ fn copy_png(path: &Path) -> bool {
         return false;
     };
     if let Some(mut stdin) = child.stdin.take()
-        && stdin.write_all(&bytes).is_err()
+        && stdin.write_all(bytes).is_err()
     {
         return false;
     }
     child.wait().is_ok_and(|s| s.success())
 }
 
+/// The screen where the person is, as KWin sees it: the one of the pointer or of the window in use.
+fn screen_here() -> Option<String> {
+    let bus = zbus::blocking::Connection::session().ok()?;
+    zbus::blocking::Proxy::new(&bus, "org.kde.KWin", "/KWin", "org.kde.KWin")
+        .ok()?
+        .call::<_, _, String>("activeOutputName", &())
+        .ok()
+        .filter(|n| !n.is_empty())
+}
+
+/// Leaves transparent what is outside a line drawn by hand (points of the picture, already in pixels).
+fn cut_shape(img: &mut image::RgbaImage, points: &[(f32, f32)]) -> Result<()> {
+    use tiny_skia::{FillRule, Mask, PathBuilder, Transform};
+    let mut line = PathBuilder::new();
+    for (i, (x, y)) in points.iter().enumerate() {
+        if i == 0 {
+            line.move_to(*x, *y);
+        } else {
+            line.line_to(*x, *y);
+        }
+    }
+    line.close();
+    let empty = || nakar_language::t("Selected area is empty");
+    let path = line.finish().context(empty())?;
+    let mut mask = Mask::new(img.width(), img.height()).context(empty())?;
+    mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+    for (px, m) in img.pixels_mut().zip(mask.data()) {
+        px.0[3] = ((u16::from(px.0[3]) * u16::from(*m) + 127) / 255) as u8;
+    }
+    Ok(())
+}
+
+/// `x,y x,y …`, in points of the screen.
+fn parse_shape(text: &str) -> Vec<(f32, f32)> {
+    text.split_whitespace()
+        .filter_map(|p| {
+            let (x, y) = p.split_once(',')?;
+            Some((x.parse().ok()?, y.parse().ok()?))
+        })
+        .collect()
+}
+
+/// What the reader calls the language of the person, always with English beside it: there is some in every screen.
+fn reading_languages(locale: &str) -> String {
+    let own = match locale {
+        l if l.starts_with("zh") && ["TW", "HK", "Hant"].iter().any(|r| l.contains(r)) => "chi_tra",
+        l => match l.split(['_', '-']).next().unwrap_or("") {
+            "zh" => "chi_sim",
+            "es" => "spa",
+            "fr" => "fra",
+            "de" => "deu",
+            "it" => "ita",
+            "pt" => "por",
+            "ja" => "jpn",
+            "ko" => "kor",
+            "ru" => "rus",
+            "pl" => "pol",
+            "tr" => "tur",
+            "nl" => "nld",
+            "uk" => "ukr",
+            "id" => "ind",
+            _ => "",
+        },
+    };
+    if own.is_empty() {
+        "eng".into()
+    } else {
+        format!("{own}+eng")
+    }
+}
+
+/// The text there is in a picture, read in this computer.
+fn read_text(img: &image::RgbaImage) -> Result<String> {
+    let mut grey = image::DynamicImage::ImageRgba8(img.clone()).to_luma8();
+    // Letters of a screen are small for the reader, which learnt from printed pages
+    let most = grey.width().max(grey.height()).max(1);
+    let times = (6000 / most).clamp(1, 3);
+    if times > 1 {
+        grey = imageops::resize(
+            &grey,
+            grey.width() * times,
+            grey.height() * times,
+            imageops::FilterType::CatmullRom,
+        );
+    }
+    let file = tempfile::Builder::new()
+        .prefix("read-")
+        .suffix(".png")
+        .tempfile_in(temp_dir()?)?;
+    grey.save_with_format(file.path(), image::ImageFormat::Png)?;
+    let languages = reading_languages(&nakar_language::region());
+    // As a page with its columns and, if it sees none, as a single block: a word alone is not a page
+    for layout in ["3", "6"] {
+        let out = Command::new("tesseract")
+            .arg(file.path())
+            .args(["-", "-l", &languages, "--psm", layout])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .context(nakar_language::t("Couldn't read the text"))?;
+        ensure!(
+            out.status.success(),
+            nakar_language::t("Couldn't read the text")
+        );
+        let text = String::from_utf8_lossy(&out.stdout)
+            .replace('\u{c}', "")
+            .trim()
+            .to_owned();
+        if !text.is_empty() {
+            return Ok(text);
+        }
+    }
+    Ok(String::new())
+}
+
+/// Reads it and, if there is something, leaves it in the clipboard.
+fn read_and_copy(img: &image::RgbaImage) -> Result<()> {
+    let text = read_text(img)?;
+    let copied = !text.is_empty() && copy_as("text/plain;charset=utf-8", text.as_bytes());
+    println!("{}", json!({"ok": true, "text": text, "copied": copied}));
+    Ok(())
+}
+
 pub fn order(args: &[String]) -> Result<()> {
     let Some((op, rest)) = args.split_first() else {
         bail!(
-            "Usage: nakar desktop capture freeze|crop|screen|window|save|copy|last-zone|annotate|delete"
+            "Usage: nakar desktop capture freeze|crop|screen|window|read|save|copy|last-zone|annotate|delete"
         );
     };
     match op.as_str() {
@@ -137,6 +261,11 @@ pub fn order(args: &[String]) -> Result<()> {
                 if a == "--screen" {
                     full_screen = it.next().map(String::as_str);
                 }
+            }
+            // `here`: the one where the person is
+            let here = (full_screen == Some("here")).then(screen_here).flatten();
+            if full_screen == Some("here") {
+                full_screen = here.as_deref();
             }
             let dir = temp_dir()?;
             clean_old(&dir);
@@ -163,13 +292,13 @@ pub fn order(args: &[String]) -> Result<()> {
             screenshot2::write_png(&img, &destination)?;
             println!(
                 "{}",
-                json!({"ok": true, "path": destination, "width": img.width(), "height": img.height(), "scale": scale})
+                json!({"ok": true, "path": destination, "width": img.width(), "height": img.height(), "scale": scale, "screen": full_screen})
             );
         }
         "crop" => {
             ensure!(
                 rest.len() >= 5,
-                "Usage: nakar desktop capture crop SOURCE X Y W H [--scale S] [--screen NAME] [--save] [--copy]"
+                "Usage: nakar desktop capture crop SOURCE X Y W H [--scale S] [--screen NAME] [--shape 'X,Y X,Y…'] [--save] [--copy] [--read]"
             );
             let origin = Path::new(&rest[0]);
             let x: i32 = rest[1]
@@ -188,11 +317,18 @@ pub fn order(args: &[String]) -> Result<()> {
             let mut save = false;
             let mut copy = false;
             let mut screen = String::new();
+            let mut shape = Vec::new();
+            let mut read = false;
             let mut i = 5;
             while i < rest.len() {
                 match rest[i].as_str() {
                     "--save" => save = true,
                     "--copy" => copy = true,
+                    "--read" => read = true,
+                    "--shape" if i + 1 < rest.len() => {
+                        i += 1;
+                        shape = parse_shape(&rest[i]);
+                    }
                     "--scale" if i + 1 < rest.len() => {
                         i += 1;
                         scale = rest[i].parse::<f64>().unwrap_or(1.0).clamp(0.5, 4.0);
@@ -220,12 +356,25 @@ pub fn order(args: &[String]) -> Result<()> {
                 cw > 0 && ch > 0,
                 nakar_language::t("Selected area is empty")
             );
-            let crop = imageops::crop_imm(&img, cx, cy, cw, ch).to_image();
+            let mut crop = imageops::crop_imm(&img, cx, cy, cw, ch).to_image();
+            if read {
+                delete_frozen(origin);
+                return read_and_copy(&crop);
+            }
+            if shape.len() >= 3 {
+                let inside: Vec<_> = shape
+                    .iter()
+                    .map(|(x, y)| (x * scale as f32 - cx as f32, y * scale as f32 - cy as f32))
+                    .collect();
+                cut_shape(&mut crop, &inside)?;
+            }
             let dir = if save { dir_images()? } else { temp_dir()? };
             let destination = unique_destination(&dir)?;
             screenshot2::write_png(&crop, &destination)?;
             delete_frozen(origin);
-            save_last_zone(&LastZone { x, y, w, h, screen });
+            if shape.is_empty() {
+                save_last_zone(&LastZone { x, y, w, h, screen });
+            }
             let copied = copy && copy_png(&destination);
             println!(
                 "{}",
@@ -307,6 +456,15 @@ pub fn order(args: &[String]) -> Result<()> {
                 json!({"ok": true, "path": destination, "width": img.width(), "height": img.height(), "scale": scale, "windowId": wid, "saved": save, "copied": copied})
             );
         }
+        "read" => {
+            let [path] = rest else {
+                bail!("Usage: nakar desktop capture read FILE");
+            };
+            let img = image::open(path)
+                .context(nakar_language::t("Screenshot not found"))?
+                .to_rgba8();
+            read_and_copy(&img)?;
+        }
         "save" => {
             let Some(origin) = rest.first() else {
                 bail!("Usage: nakar desktop capture save SOURCE [TARGET]");
@@ -372,4 +530,27 @@ pub fn order(args: &[String]) -> Result<()> {
         ),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn languages_to_read() {
+        assert_eq!(reading_languages("es_CO"), "spa+eng");
+        assert_eq!(reading_languages("en"), "eng");
+        assert_eq!(reading_languages("zh_CN"), "chi_sim+eng");
+        assert_eq!(reading_languages("zh_TW"), "chi_tra+eng");
+    }
+
+    #[test]
+    fn a_shape_cuts_what_is_outside() {
+        let mut img = image::RgbaImage::from_pixel(20, 20, image::Rgba([9, 9, 9, 255]));
+        let line = parse_shape("0,0 20,0 0,20 nothing");
+        assert_eq!(line.len(), 3);
+        cut_shape(&mut img, &line).unwrap();
+        assert_eq!(img.get_pixel(3, 3).0[3], 255);
+        assert_eq!(img.get_pixel(17, 17).0[3], 0);
+    }
 }

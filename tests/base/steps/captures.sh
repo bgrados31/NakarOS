@@ -12,7 +12,7 @@ sleep .7; photo panel-capture
 ipc capture start zone
 check "opens the custom capture selector" '"active":true' ipc capture status
 sleep .5
-drag 320 180 960 560
+drag 320 180 960 560 29          # with Ctrl, it stays to be corrected
 sleep .3
 # Nudge 10 px right with Shift+Right arrow and widen with Alt+Right arrow
 key 42+106 56+106
@@ -24,8 +24,7 @@ key 28; sleep .7
 check "closes the selector and shows the corner thumbnail" '"kind":"image"' ipc capture status
 photo thumbnail-corner
 
-# Save to Pictures/Screenshots
-ipc capture save
+# It is kept in Pictures/Screenshots by itself
 check "saves the screenshot to disk" '"saved":true' ipc capture status
 SAVED=$(ipc capture status | jq -r '.toast.path')
 test -s "$SAVED" && ok "the saved PNG file exists" || ko "the saved PNG file exists" "$SAVED"
@@ -64,7 +63,7 @@ key 1; sleep .4
 
 # ── recording (a pretend recorder: the real one is in tests/recorder) ──
 ipc panel open capture; sleep .6
-click 855 42; sleep .3; photo panel-video
+click 855 42; sleep .3; photo panel-video; ipc panel open capture
 ipc capture start record-window; sleep 1
 check "chooses a window to record" '"mode":"record-window"' ipc capture status
 relocate 700 400; sleep .3; photo picker-window
@@ -88,6 +87,6 @@ grep -q '|3[12][0-9],[12][0-9][0-9] 7[56][0-9]x4[12][0-9]|true|false|' "$HOME/re
 ipc capture stopRecording; check "and it is saved" '"kind":"video"' ipc capture status
 # The sides can be dragged too, and the whole screen is framed
 ipc capture dismiss; ipc capture start zone; check "an area once more" '"active":true' ipc capture status; sleep .4
-drag 400 250 900 600; sleep .2; drag 900 420 1000 420; sleep .3; photo picker-side; key 28; sleep .8
+drag 400 250 900 600 29; sleep .2; drag 900 420 1000 420; sleep .3; photo picker-side; key 28; sleep .8
 check "a side can be stretched" '"w":60[0-9],' ipc capture status
 ipc capture dismiss; ipc capture start screen; check "the whole screen" '"mode":"screen"' ipc capture status; photo picker-screen; key 1

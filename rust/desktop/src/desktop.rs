@@ -17,7 +17,8 @@ const ORDERS: &[(&str, &[&str])] = &[
     ("today", &["panel", "open", "today"]),
     ("clipboard", &["panel", "open", "clipboard"]),
     ("emojis-panel", &["panel", "open", "emojis"]),
-    ("capture", &["panel", "open", "capture"]),
+    ("capture", &["orders", "run", "shotArea"]),
+    ("read-text", &["orders", "run", "shotText"]),
     ("session", &["panel", "open", "session"]),
     ("project", &["panel", "project"]),
     ("console", &["panel", "terminal"]),
@@ -66,8 +67,9 @@ pub fn desktop(args: &[String]) -> Result<()> {
     if let Some((first, rest)) = args.split_first() {
         match first.as_str() {
             "thumbnails" => return super::screenshot2::thumbnails(rest),
+            "edge" => return super::screenshot2::edge(rest),
             "desktops" => return super::desktops::order(rest),
-            // Alone, opens the panel (Print Screen); with anything after it, takes the screenshot
+            // Alone, chooses an area (Print Screen); with anything after it, takes the screenshot
             "capture" if !rest.is_empty() => return super::capture::order(rest),
             "console" if !rest.is_empty() => return super::console::order(rest),
             "terminal-look" => return super::terminal_look::order(),

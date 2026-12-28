@@ -117,15 +117,17 @@ PanelWindow {
                 }
             }
 
-            // Action buttons for image capture (same height, aligned to width)
+            // What can be done with it: it is already copied and, unless the person prefers otherwise, saved
             Row {
                 visible: root.isImage
                 width: parent.width
                 spacing: 8
-                readonly property real btnW: Math.floor((width - 16) / 3)
-                RoundButton { width: parent.btnW; size: 36; soft: true; icon: "copy"; label: root.info?.copied ? qsTr("Copied", "screenshot") : qsTr("Copy"); onClicked: root.cap.copyToast() }
-                RoundButton { width: parent.btnW; size: 36; soft: true; icon: "save"; label: root.info?.saved ? qsTr("Saved", "feminine") : qsTr("Save"); onClicked: root.cap.saveToast() }
-                RoundButton { width: parent.width - parent.btnW * 2 - 16; size: 36; filled: true; icon: "pencil"; label: qsTr("Annotate"); onClicked: root.cap.annotateToast() }
+                readonly property bool kept: root.info?.saved === true
+                readonly property real wide: Math.floor((width - 2 * 36 - 24) / 2)
+                RoundButton { width: parent.wide; size: 36; filled: true; icon: "pencil"; label: qsTr("Annotate"); onClicked: root.cap.annotateToast() }
+                RoundButton { width: parent.width - parent.wide - 2 * 36 - 24; size: 36; soft: true; icon: "type"; label: qsTr("Copy text"); onClicked: root.cap.readToast() }
+                RoundButton { size: 36; soft: true; icon: parent.kept ? "folder" : "save"; tip: parent.kept ? qsTr("Show folder") : qsTr("Save"); onClicked: { if (!parent.kept) return root.cap.saveToast(); Quickshell.execDetached([root.nakar.bin, "show", root.info.path]); root.cap.dismissToast() } }
+                RoundButton { size: 36; soft: true; danger: true; icon: "trash"; tip: qsTr("Delete"); onClicked: root.cap.deleteToast() }
             }
 
             // Buttons for recorded video

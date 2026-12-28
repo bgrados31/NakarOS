@@ -37,7 +37,9 @@ Item {
                         ["redact", "eye", qsTr("Redact (4)").toUpperCase()],
                         ["number", "plus", qsTr("Number (5)").toUpperCase()],
                         ["rect", "rect", qsTr("Rectangle (6)").toUpperCase()],
+                        ["ellipse", "ellipse", qsTr("Ellipse (9)").toUpperCase()],
                         ["line", "pencil", qsTr("Freehand (7)").toUpperCase()],
+                        ["erase", "erase", qsTr("Eraser (0)").toUpperCase()],
                         ["crop", "crop", qsTr("Crop (8)").toUpperCase()]
                     ]
                     BarButton {
@@ -49,7 +51,7 @@ Item {
                         onActivated: root.app.tool = modelData[0]
                     }
                 }
-                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "undo"; tip: qsTr("Undo").toUpperCase(); enabled: root.app.ops.length > 0 || root.app.cropRect !== null; onActivated: root.app.undo() }
+                BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "undo"; tip: qsTr("Undo").toUpperCase(); enabled: root.app.past.length > 0 || root.app.cropRect !== null; onActivated: root.app.undo() }
                 BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "redo"; tip: qsTr("Redo").toUpperCase(); enabled: root.app.redoStack.length > 0; onActivated: root.app.redo() }
             }
         }
@@ -58,6 +60,8 @@ Item {
             id: rightActions
             anchors { right: parent.right; rightMargin: root.rim; verticalCenter: parent.verticalCenter }
             spacing: 8
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "shot"; tip: qsTr("New screenshot (Ctrl+N)").toUpperCase(); onActivated: root.app.another() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "type"; tip: qsTr("Copy text (Ctrl+T)").toUpperCase(); onActivated: root.app.readText() }
             BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "copy"; label: root.width >= 760 ? qsTr("Copy").toUpperCase() : ""; tip: qsTr("Copy (Ctrl+C)").toUpperCase(); onActivated: root.app.copyAndSave() }
             BarButton { anchors.verticalCenter: parent.verticalCenter; icon: "save"; label: root.width >= 660 ? qsTr("Save").toUpperCase() : ""; tip: qsTr("Save (Ctrl+S)").toUpperCase(); accent: true; onActivated: root.app.saveFile() }
             WindowButtons { anchors.verticalCenter: parent.verticalCenter; win: root.app; room: root.width; onCloseClicked: root.app.quit() }

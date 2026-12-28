@@ -5,7 +5,7 @@ Type=Application
 Name=NakarOS
 Exec=nakar desktop
 X-KDE-GlobalShortcutType=Service
-Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;RecordArea;Project;Console;Session;Windows;Switch;SwitchBack;Mute;Microphone;Play;Next;Previous;Files;Settings;Calculator;Activity;
+Actions=Start;Nako;Speak;Control;Mixer;Today;Clipboard;Emojis;Capture;Area;Screen;Window;ReadText;RecordArea;Project;Console;Session;Windows;Switch;SwitchBack;Mute;Microphone;Play;Next;Previous;Files;Settings;Calculator;Activity;
 
 [Desktop Action Start]
 Name=Start
@@ -60,12 +60,17 @@ X-KDE-Shortcuts=Meta+Shift+S
 [Desktop Action Screen]
 Name=Capture full screen
 Exec=nakar desktop screen
-X-KDE-Shortcuts=Shift+Print
+X-KDE-Shortcuts=Meta+Print,Shift+Print
 
 [Desktop Action Window]
 Name=Capture window
 Exec=nakar desktop window
-X-KDE-Shortcuts=Alt+Print,Meta+Print
+X-KDE-Shortcuts=Alt+Print
+
+[Desktop Action ReadText]
+Name=Copy text from the screen
+Exec=nakar desktop read-text
+X-KDE-Shortcuts=Meta+Shift+T
 
 [Desktop Action RecordArea]
 Name=Record area

@@ -1,4 +1,5 @@
 //@ pragma AppId org.nakar.capture
+import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -6,7 +7,7 @@ import Nakar.Parts
 import "nacre" as Nacre
 import "tactical" as Tactical
 
-// Screenshot annotation editor: arrow, text, highlight, irreversible redact, number, rectangle, stroke, crop, and undo/redo.
+// Screenshot annotation editor: arrow, text, highlight, irreversible redact, number, rectangle, ellipse, stroke, eraser, crop, undo/redo, and copying the text of the picture.
 AppWindow {
     id: win
     title: filePath ? qsTr("%1 · Annotate screenshot").arg(Format.baseName(filePath)) : qsTr("Annotate screenshot")
@@ -17,7 +18,7 @@ AppWindow {
     property int imgWidth: 1
     property int imgHeight: 1
 
-    // Herramienta activa: arrow | text | highlight | redact | number | rect | line | crop
+    // The tool in use: arrow | text | highlight | redact | number | rect | ellipse | line | erase | crop
     property string tool: "arrow"
     property string redactMode: "solid"        // solid | pixelate (solid by default: truly irreversible)
     property string activeColor: "#ff4d4f"
@@ -26,6 +27,7 @@ AppWindow {
 
     // Operation history in actual image coordinates
     property var ops: []
+    property var past: []                      // what `ops` was before each change, to undo it
     property var redoStack: []
     property var cropRect: null                // {x, y, w, h} in actual pixels
     property var draftOp: null                 // in-progress operation while dragging
@@ -44,29 +46,65 @@ AppWindow {
 
     function say(t, bad) { if (t) toast.show(t, bad) }
 
-    function pushOp(op) {
-        ops = ops.concat([op])
+    function change(next) {
+        past = past.concat([ops])
+        ops = next
         redoStack = []
         canvasDirty()
+    }
+    function pushOp(op) { change(ops.concat([op])) }
+
+    // The one drawn there, the last on top: a click with the eraser takes it away
+    function strokeAt(x, y, slack) {
+        const near = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, k = l ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l)) : 0; return Math.hypot(px - a[0] - k * dx, py - a[1] - k * dy) }
+        for (let i = ops.length - 1; i >= 0; i--) {
+            const o = ops[i], d = slack + (o.width || 0) / 2, inside = x >= o.x - d && x <= o.x + o.w + d && y >= o.y - d && y <= o.y + o.h + d
+            if (o.kind === "arrow" && near(x, y, [o.x1, o.y1], [o.x2, o.y2]) <= d + 6) return i
+            if (o.points && o.points.some((p, k) => near(x, y, p, o.points[k + 1] ?? p) <= d)) return i
+            if (o.kind === "number" && Math.hypot(x - o.x, y - o.y) <= o.size / 2 + slack) return i
+            if (o.kind === "text" && x >= o.x - slack && y >= o.y - slack && x <= o.x + o.text.length * o.size * .6 + 18 + slack && y <= o.y + o.size * 1.3 + 10 + slack) return i
+            if ((o.kind === "redact" || o.kind === "rect" || o.kind === "ellipse") && inside) return i
+        }
+        return -1
+    }
+    function eraseAt(x, y, slack) { const i = strokeAt(x, y, slack); if (i >= 0) change(ops.filter((o, k) => k !== i)) }
+
+    // Another screenshot: this one steps aside, so that it is not in the picture
+    function another() { win.minimized = true; Quickshell.execDetached(win.nakar("desktop", "area")) }
+
+    function readText() {
+        if (!filePath || reader.running) return
+        reader.command = win.nakar("desktop", "capture", "read", filePath)
+        reader.running = true
+    }
+    Process {
+        id: reader
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = {}
+                try { r = JSON.parse(text) } catch (e) {}
+                win.say(!r.ok ? qsTr("Couldn't read the text") : r.text ? qsTr("Text copied") : qsTr("There is no text there"), !r.ok)
+            }
+        }
     }
 
     function undo() {
         if (textEdit) { textEdit = null; return }
-        if (!ops.length) {
+        if (!past.length) {
             if (cropRect) { cropRect = null; canvasDirty(); say(qsTr("Crop cleared")) }
             return
         }
-        const last = ops[ops.length - 1]
-        ops = ops.slice(0, ops.length - 1)
-        redoStack = redoStack.concat([last])
+        redoStack = redoStack.concat([ops])
+        ops = past[past.length - 1]
+        past = past.slice(0, -1)
         canvasDirty()
     }
 
     function redo() {
         if (!redoStack.length) return
-        const last = redoStack[redoStack.length - 1]
-        redoStack = redoStack.slice(0, redoStack.length - 1)
-        ops = ops.concat([last])
+        past = past.concat([ops])
+        ops = redoStack[redoStack.length - 1]
+        redoStack = redoStack.slice(0, -1)
         canvasDirty()
     }
 
@@ -97,7 +135,9 @@ AppWindow {
         if (textEdit) commitText(textEdit.text)
         busy = true
         const hasText = ops.some(o => o.kind === "text")
-        const out = destPath || savedPath || (win.homeDir + "/Imágenes/Capturas/Captura-" + Qt.formatDateTime(new Date(), "yyyy-MM-dd-HHmmss") + "-anotada.png")
+        // Beside the one it comes from; if that one was never kept, where the screenshots are
+        const folder = filePath.startsWith((Quickshell.env("XDG_RUNTIME_DIR") || "/run/") + "/") ? String(StandardPaths.writableLocation(StandardPaths.PicturesLocation)).replace("file://", "") + "/Capturas" : filePath.replace(/\/[^/]*$/, "")
+        const out = destPath || savedPath || (folder + "/Captura-" + Qt.formatDateTime(new Date(), "yyyy-MM-dd-HHmmss") + "-anotada.png")
         const runExport = overlayPath => {
             const payload = {
                 source: filePath,
@@ -194,7 +234,7 @@ AppWindow {
 
     IpcHandler {
         target: "capture"
-        function open(path: string): void { win.filePath = path; win.ops = []; win.redoStack = []; win.cropRect = null }
+        function open(path: string): void { win.filePath = path; win.ops = []; win.past = []; win.redoStack = []; win.cropRect = null }
         function status(): string { return JSON.stringify({ file: win.filePath, tool: win.tool, ops: win.ops.length, crop: win.cropRect, saved: win.savedPath }) }
     }
 
@@ -212,6 +252,10 @@ AppWindow {
     Shortcut { sequence: "6"; enabled: !win.textEdit; onActivated: win.tool = "rect" }
     Shortcut { sequence: "7"; enabled: !win.textEdit; onActivated: win.tool = "line" }
     Shortcut { sequence: "8"; enabled: !win.textEdit; onActivated: win.tool = "crop" }
+    Shortcut { sequence: "9"; enabled: !win.textEdit; onActivated: win.tool = "ellipse" }
+    Shortcut { sequence: "0"; enabled: !win.textEdit; onActivated: win.tool = "erase" }
+    Shortcut { sequence: "Ctrl+N"; enabled: !win.textEdit; onActivated: win.another() }
+    Shortcut { sequence: "Ctrl+T"; enabled: !win.textEdit; onActivated: win.readText() }
     Shortcut { sequence: "Escape"; enabled: !win.textEdit; onActivated: win.quit() }
 
     Loader {

@@ -48,6 +48,14 @@ pub fn locale() -> String {
         .to_owned()
 }
 
+/// The same with its country, where it changes how it is written: "es_CO", "zh_TW", "en".
+pub fn region() -> String {
+    requests(|v| env::var(v).ok())
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| "en".into())
+}
+
 fn search(folder: &Path, requests: &[String]) -> Table {
     for which in requests {
         let short = which.split(['_', '-']).next().unwrap_or(which);
