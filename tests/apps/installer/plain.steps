@@ -1,0 +1,8 @@
+# Without graphics worth the name (a virtual machine, a card without its driver): everything is there, and it rests
+echo light >"$HOME/.local/state/nakar/level-now"
+begin; networks; fill
+for p in language place keyboard connection computer programs disk you summary; do
+    go $p 1.6; a=$(awk '{print $14 + $15}' /proc/$Q/stat); sleep 2; b=$(awk '{print $14 + $15}' /proc/$Q/stat)
+    si "$p rests ($(((b - a) / 2)) % of a processor)" [ $((b - a)) -lt 16 ]; photo $p
+done
+si "and that was its clock" [ "${b:-0}" -gt 20 ]
