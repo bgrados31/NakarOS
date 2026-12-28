@@ -516,7 +516,7 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
 - `nakar.terminal`: a small terminal for a theme that draws the panel `terminal` (`draws`); Super+X opens it, and without such a theme, the person's real terminal. `run(line)`, `stop()` (Ctrl+C; the second time, it has to), `clear()`, `busy`, `folder` and `place` (the same, with `~`),
   `lines` (`kind`: `asked`, `said`, `wrong` or `note`, and `text`), `history`, `complete(text, (from, ways) => …)`, `open(line)` (in the real one; without a line, only that) and the signal `ended(code)`. What needs a whole screen or a password opens there by itself
 - `nakar.desktops`: `list` (`id`, `name`, `position`, `current`, `count`), `current`, `count`, `switchTo(id)`, `create(name)`, `remove(id)`, `rename(id, name)`, `moveWindow(row, id)`
-- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
+- `nakar.apps`: `all`, `pinned`, `frequent`, `search(text)`, `launch(app)` (`execute(action)` runs one of its `actions`, and `used(id)` counts it as used), `visit(id)` (goes to its last used window), `usual("browser", app => …)` (the one the person chose for something: also `terminal`, `mail`, `music`…; `null` if there is none), for the ones that stay running without a window (`nakar.system.tray`), `resident(item)` says which one it is (`{app, name}`) and `approach(item)` goes to it (`Resident`, from `Nakar.Panels`, is its button), `pin(id)`, `unpin(id)`, `movePin(id, place)`, `quit(id)` (closes its windows; `quit(id, true)` ends it without asking, and the person must know). A launcher can let the person put
   apps away: `hide(id, true)` and `hidden`, the list of their IDs; it is the launcher that leaves them out. `nakar image color ICON` prints the main color of an icon, by its name or its file. For the
   dock, `dock` is the ordered list of app IDs and `info(id)` returns `{id, app, name, icon, pinned, windows, active, waiting, opening}` for each (`opening`: it was asked for and its window is not here yet; an app that is not pinned joins `dock` from that moment); `windows` contains
   entries from `nakar.windows.list`. Using `Repeater { model: ScriptModel { values: nakar.apps.dock } }` (from `Quickshell`) updates only changed delegates
@@ -587,7 +587,8 @@ Always check `present`: not every computer has every device. Levels range from 0
 
 Views can use `import Nakar.Parts` and, for rounded designs, `import Nakar.Nacre`—the same components used by apps.
 `VIcon { name: "wifi"; size: 18; color: … }` renders system icons; `nakar theme icons` lists all valid names. An unknown name does not throw an error: it renders a fallback or nothing.
-Any view that needs text input declares `readonly property bool keys` and receives keyboard focus whenever it is `true`.
+Any view that needs text input declares `readonly property bool keys` and receives keyboard focus whenever it is `true`. The base closes what a bar opens (`nakar.panel`) with a click anywhere on the screen. A view of the dock
+with something of its own open, such as a menu, gets the same: `keys: true` meanwhile, and a `function dismiss()` that closes it.
 
 `base/neutral/Dock.qml` is the best starting point for a dock or bar; `base/neutral/Bar.qml` is just an empty rectangle.
 

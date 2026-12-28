@@ -53,7 +53,7 @@ Item {
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier
                 if (menu.visible) {
-                    if (e.key === Qt.Key_Down) menu.step(1); else if (e.key === Qt.Key_Up) menu.step(-1); else if (e.key === Qt.Key_Return) menu.activate(); else menu.close()
+                    if (e.key === Qt.Key_Down) menu.step(1); else if (e.key === Qt.Key_Up) menu.step(-1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) menu.activate(); else if (e.key === Qt.Key_Escape) menu.close()
                 } else if (e.key === Qt.Key_Down || e.key === Qt.Key_Up) { const d = e.key === Qt.Key_Down ? 1 : -1; root.searching ? found.moves(d) : start.moves(0, d) }
                 else if (!root.searching && !text && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) start.moves(e.key === Qt.Key_Right ? 1 : -1, 0)
                 else if (e.key === Qt.Key_Tab && !root.searching) start.all = !start.all

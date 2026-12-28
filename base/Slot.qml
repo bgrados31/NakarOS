@@ -40,6 +40,16 @@ PanelWindow {
     implicitWidth: Math.min(effectiveSize + reach, screen?.width ?? 9999)
     implicitHeight: Math.min(effectiveSize + reach, screen?.height ?? 9999)
 
+    // For whoever has to leave it out (Outside.qml): the whole window, or only the strip it occupies when nothing is open
+    readonly property rect whole: at(upright ? implicitWidth : implicitHeight)
+    readonly property rect strip: at(effectiveSize)
+    function at(deep) {
+        const W = screen?.width ?? width, H = screen?.height ?? height
+        if (!visible) return Qt.rect(0, 0, 0, 0)
+        return Qt.rect(effectiveEdge === "right" ? W - deep : 0, effectiveEdge === "bottom" ? H - deep : 0, upright ? deep : W, upright ? H : deep)
+    }
+    readonly property Item shown: view.item      // the view, once loaded
+
     property bool revealed: false
     readonly property bool keepShown: !autoHide || revealed || (name === "bar" && (nakar.panelOpen || nakar.notices.fresh.length > 0)) || (name === "dock" && nakar.launcherOpen) || view.item?.busy === true
     Timer { id: hideTimer; interval: 450; onTriggered: root.revealed = false }
@@ -81,5 +91,10 @@ PanelWindow {
                 else hideTimer.restart()
             }
         }
+    }
+    // Pressing here also ends what was open elsewhere; the press goes on to whatever it was for. On top, or the buttons keep it for themselves
+    Item {
+        anchors.fill: parent
+        PointHandler { acceptedButtons: Qt.AllButtons; onActiveChanged: if (active) root.nakar.pressed(root.name, view, point.scenePressPosition) }
     }
 }

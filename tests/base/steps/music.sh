@@ -15,11 +15,11 @@ for v in 1 2 3 4 5 6; do
 done
 check "shows its title" '"media":"Uno"' says
 ipc panel open control; check "opens control" '"panel":"control"'; sleep .9; photo music
-click 1302 482; check "pause" '"status":"paused"' engine; check "and is shown paused" '"playing":false' says
-click 1302 482; check "follows" '"status":"playing"' engine; check "and is shown playing" '"playing":true' says
-click 1342 480; check "next" '"media":"Dos"' says
-click 1262 480; check "previous" '"media":"Uno"' says
-click 1180 523; check "seek through the song" '"posMs":[3-6][0-9][0-9][0-9][0-9]\b' engine; photo jump
+click 1306 562; check "pause" '"status":"paused"' engine; check "and is shown paused" '"playing":false' says
+click 1306 562; check "follows" '"status":"playing"' engine; check "and is shown playing" '"playing":true' says
+click 1346 562; check "next" '"media":"Dos"' says
+click 1266 562; check "previous" '"media":"Uno"' says
+click 1180 603; check "seek through the song" '"posMs":[3-6][0-9][0-9][0-9][0-9]\b' engine; photo jump
 nakar music pause >/dev/null; check "if paused from outside, notices" '"playing":false' says
 ipc orders run play; check "the keyboard key resumes it" '"status":"playing"' engine
 nakar music quit >/dev/null; check "when closing the service, the island goes away" '"media":""' says

@@ -6751,5 +6751,6 @@
  "Allow": "İzin ver",
  "Confirm that it’s you": "Sen olduğunu onayla",
  "That is not the password. Try again": "Parola bu değil. Yeniden dene",
- "With the password of %1": "%1 kullanıcısının parolasıyla"
+ "With the password of %1": "%1 kullanıcısının parolasıyla",
+ "In the background": "Arka planda"
 }

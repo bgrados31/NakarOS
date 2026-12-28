@@ -25,3 +25,5 @@ Gauge 1.0 Gauge.qml
 WindowPanel 1.0 WindowPanel.qml
 Project 1.0 Project.qml
 Password 1.0 Password.qml
+Resident 1.0 Resident.qml
+Choices 1.0 Choices.qml

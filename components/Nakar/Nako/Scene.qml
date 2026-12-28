@@ -15,7 +15,11 @@ Item {
     readonly property bool home: brain.enabled && !brain.touring && (!brain.out || brain.hosted)
     readonly property bool open: brain.enabled && brain.out && brain.hosted
     readonly property bool talk: open && (brain.speech !== null || brain.field || brain.voice.listening)
-    readonly property bool writing: open && brain.field
+    readonly property bool writing: open && (brain.field || brain.attended)
+    // The keys went to another window: whoever was talking to it has moved on
+    readonly property bool attentive: Window.active
+    onAttentiveChanged: if (!attentive && writing) elsewhere.restart(); else elsewhere.stop()
+    Timer { id: elsewhere; interval: 160; onTriggered: if (root.writing && !root.attentive) root.brain.leftAlone() }
     readonly property real restSize: Math.round(tall * .68)
     readonly property real room: home || sinking ? Math.round(restSize * 1.3) : 0
     readonly property int pad: 18

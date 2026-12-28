@@ -6751,5 +6751,6 @@
  "Allow": "Permitir",
  "Confirm that it’s you": "Confirme que é você",
  "That is not the password. Try again": "Essa não é a senha. Tente de novo",
- "With the password of %1": "Com a senha de %1"
+ "With the password of %1": "Com a senha de %1",
+ "In the background": "Em segundo plano"
 }

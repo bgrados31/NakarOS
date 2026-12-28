@@ -6751,5 +6751,6 @@
  "Allow": "允许",
  "Confirm that it’s you": "确认是你本人",
  "That is not the password. Try again": "密码不对，请重试",
- "With the password of %1": "使用 %1 的密码"
+ "With the password of %1": "使用 %1 的密码",
+ "In the background": "后台运行"
 }

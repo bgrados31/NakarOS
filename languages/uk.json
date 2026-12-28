@@ -6751,5 +6751,6 @@
  "Allow": "Дозволити",
  "Confirm that it’s you": "Підтвердь, що це ти",
  "That is not the password. Try again": "Неправильний пароль. Спробуй ще раз",
- "With the password of %1": "З паролем користувача %1"
+ "With the password of %1": "З паролем користувача %1",
+ "In the background": "У фоні"
 }

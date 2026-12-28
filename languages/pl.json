@@ -6751,5 +6751,6 @@
  "Allow": "Zezwól",
  "Confirm that it’s you": "Potwierdź, że to Ty",
  "That is not the password. Try again": "To nie jest właściwe hasło. Spróbuj ponownie",
- "With the password of %1": "Hasłem użytkownika %1"
+ "With the password of %1": "Hasłem użytkownika %1",
+ "In the background": "W tle"
 }

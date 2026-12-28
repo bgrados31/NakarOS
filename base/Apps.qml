@@ -115,6 +115,22 @@ Item {
         return w.length > 0
     }
 
+    // ── those that stay running without a window (`system.tray`): which app each one is, and going to it ──
+    function resident(item) {
+        const word = fold(item.title || item.tooltipTitle || "").trim(), id = fold(item.id).replace(/[_-]?(status[_-]?icon|tray)?([_-]?\d+)?$/, "")
+        const is = a => [a.id, a.startupClass, a.name].some(n => { const f = fold(n ?? ""); return f !== "" && (f === word || f === id || f.split(".").pop() === id) })
+        const app = all.find(a => groups[a.id] && is(a)) ?? all.find(is) ?? null
+        return {app: app, name: app?.name || item.title || item.tooltipTitle || (id ? id[0].toUpperCase() + id.slice(1) : item.id)}
+    }
+    // Its window to the front. Without one it is told, and if it does nothing, it is opened again: that brings back most of them
+    function approach(item) {
+        const app = resident(item).app
+        if (app && visit(app.id)) return
+        if (!item.onlyMenu) item.activate()
+        if (app) { calls.app = app; opens(app.id); calls.restart() }
+    }
+    Timer { id: calls; property var app: null; interval: 900; onTriggered: if (app && !(root.groups[root.key(app.id)] ?? []).length) root.execute(app) }
+
     // Close all the windows of an app; `force`, end it without asking (the engine of Activity, which refuses with what holds the session)
     function quit(id, force) {
         const w = groups[id] ?? []

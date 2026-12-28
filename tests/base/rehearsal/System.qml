@@ -64,7 +64,13 @@ Item {
         property bool present: true; property bool playing: true; property string title: "Primera luz"; property string artist: "Marina"; property string cover: ""; property string app: "Reproductor"; property real length: 214; property bool canSeek: true; property bool canToggle: true; property bool canNext: true; property bool canPrevious: true; property real at: 61
         function position() { return at } function seek(s) { at = s } function toggle() { playing = !playing } function next() { title = "Bruma" } function previous() { title = "Alba" } function raise() { root.did("raise") }
     }
-    property var tray: []
+    // Two that stay without a window: one like Discord, which only gives a strange name, and another that only has a menu
+    component Entry: QtObject { property string text: ""; property bool isSeparator: false; property bool enabled: true; property int checkState: 0; property int buttonType: 0; property bool hasChildren: false; signal triggered(); onTriggered: root.did("menu " + text) }
+    property var tray: [chat, cloud]
+    QtObject { id: chat; property string id: "files_status_icon_1"; property string title: ""; property string tooltipTitle: ""; property string icon: "image://icon/org.nakar.files"; property bool onlyMenu: false; property bool hasMenu: true; property var menu: null; function activate() { root.did("activate files") } function secondaryActivate() {}
+        property list<Entry> entries: [Entry { text: "_Mute" }, Entry { text: "Deafen"; checkState: 2; buttonType: 1 }, Entry { isSeparator: true }, Entry { text: "Check for updates"; enabled: false }, Entry { text: "Quit" }] }
+    QtObject { id: cloud; property string id: "sync"; property string title: "Sync"; property string tooltipTitle: ""; property string icon: "image://icon/org.nakar.music"; property bool onlyMenu: true; property bool hasMenu: true; property var menu: null; function activate() {} function secondaryActivate() {}
+        property list<Entry> entries: [Entry { text: "Pause" }] }
     readonly property QtObject load: QtObject { property bool present: true; property real cpu: .23; property real memory: .41; property int temperature: 52; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }
     property var warnings: ({})
     readonly property QtObject locks: QtObject { property bool present: true; property bool caps: false; property bool num: false; property var watchers: []; function watch(who, on) { const rest = watchers.filter(w => w !== who); watchers = on ? rest.concat([who]) : rest } }

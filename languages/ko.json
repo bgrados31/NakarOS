@@ -6751,5 +6751,6 @@
  "Allow": "허용",
  "Confirm that it’s you": "본인 확인",
  "That is not the password. Try again": "비밀번호가 맞지 않습니다. 다시 시도하세요",
- "With the password of %1": "%1의 비밀번호로 확인합니다"
+ "With the password of %1": "%1의 비밀번호로 확인합니다",
+ "In the background": "백그라운드"
 }

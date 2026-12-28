@@ -54,6 +54,15 @@ ShellRoot {
             aside = ""
             panelPage = page ?? ""; panel = panel === name && !page ? "" : name
         }
+        // Panels that open inside the bar's own window, which does not reach the whole screen
+        readonly property bool inBar: panel !== "" && theme.ownPanels && !theme.draws.includes(panel) && (theme.drawnPanels.includes(panel) || !["letter", "nook"].includes(panel))
+        // A press on the bar, the dock or the wallpaper: what was open and is not under it closes
+        function pressed(where, view, at) {
+            if (where === "dock" && inBar && theme.layout("bar").size > 0) panel = ""
+            const n = mascot.nest, own = where === "bar" && mascot.hosted && n && view && n.Window.window === view.Window.window
+            if (own) { const p = n.mapFromItem(null, at.x, at.y); if (p.x >= 0 && p.y >= 0 && p.x <= n.width && p.y <= n.height) return }
+            mascot.leftAlone()
+        }
         property bool launcherOpen: false
         function toggleLauncher() { panel = ""; switcherOpen = false; overviewOpen = false; launcherOpen = !launcherOpen }
 
@@ -259,6 +268,7 @@ ShellRoot {
             function taken(edge) { return [bar, dock].reduce((n, s) => n + (s.visible && s.effectiveEdge === edge ? s.exclusiveZone : 0), 0) }
             readonly property rect free: Qt.rect(taken("left"), taken("top"), modelData.width - taken("left") - taken("right"), modelData.height - taken("top") - taken("bottom"))
             WidgetEditor { nakar: root.nakar; screen: display.modelData; free: display.free }
+            Outside { nakar: root.nakar; screen: display.modelData; bar: bar; dock: dock }
             Slot { id: bar; name: "bar"; nakar: root.nakar; screen: display.modelData }
             Slot { id: dock; name: "dock"; nakar: root.nakar; screen: display.modelData }
             Variants {

@@ -6751,5 +6751,6 @@
  "Allow": "Autoriser",
  "Confirm that it’s you": "Confirme que c’est bien toi",
  "That is not the password. Try again": "Ce n’est pas le bon mot de passe. Réessaie",
- "With the password of %1": "Avec le mot de passe de %1"
+ "With the password of %1": "Avec le mot de passe de %1",
+ "In the background": "En arrière-plan"
 }

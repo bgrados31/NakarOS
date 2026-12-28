@@ -6751,5 +6751,6 @@
  "Allow": "Разрешить",
  "Confirm that it’s you": "Подтверди, что это ты",
  "That is not the password. Try again": "Неверный пароль. Попробуй ещё раз",
- "With the password of %1": "С паролем пользователя %1"
+ "With the password of %1": "С паролем пользователя %1",
+ "In the background": "В фоне"
 }

@@ -26,7 +26,12 @@
     "Switching between light and dark froze the screen for about half a second. Now it changes right away",
     "Apps could open with other colors, or white, before taking those of the theme. Now they come out complete from the first moment",
     "Reviewing a theme said that its own widgets were missing",
-    "When turning on the computer, the logo looked flattened for a moment on wide screens"
+    "When turning on the computer, the logo looked flattened for a moment on wide screens",
+    "What opened from the bar (the calendar, the control center, the clipboard, the menu of an app) stayed there if you clicked far from it. Now a click anywhere else closes it",
+    "The conversation with Nako did not end when you went on with something else. Now it does, on the bar and on the desktop, and that click also reaches what you clicked",
+    "The right-click menus closed when pressing Shift or any other key",
+    "The icons of the apps that stay running, like Discord, did nothing. Now they say which app they are, a click goes to it, and the right button shows its menu",
+    "The windows of an app, when hovering it on the bar, came out below, over the icons, and stuck to the bar. Now they appear in their place, on a sheet of their own"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
@@ -41,7 +46,9 @@
     "An app that takes its time hops on the bar until its window appears, also when it is opened from Start",
     "The home of Music no longer waits for the internet to show what is yours",
     "When something needs your password, NakarOS asks for it in a window of its own, with the colors of your theme: it warns about Caps Lock, says if it was wrong, and nothing else on the screen can read what you type",
-    "NakarOS also starts on computers that forget what they have installed, something that some do on their own"
+    "NakarOS also starts on computers that forget what they have installed, something that some do on their own",
+    "The app in front has a light behind its icon, instead of a bump on the bar",
+    "The control center is in order: connections, sliders, what is turned on and off, what opens something else, music, and the apps in the background"
    ]
   },
   "es": {
@@ -67,7 +74,12 @@
     "Cambiar entre claro y oscuro congelaba la pantalla cerca de medio segundo. Ahora cambia al momento",
     "Las apps podían abrirse con otros colores, o en blanco, antes de tomar los del tema. Ahora salen completas desde el primer momento",
     "Al revisar un tema, decía que faltaban sus propios widgets",
-    "Al encender, el logo se veía aplastado un momento en pantallas panorámicas"
+    "Al encender, el logo se veía aplastado un momento en pantallas panorámicas",
+    "Lo que se abría desde la barra (el calendario, el centro de control, el portapapeles, el menú de una app) se quedaba ahí si pulsabas lejos. Ahora se cierra pulsando en cualquier otro sitio",
+    "La charla con Nako no terminaba al seguir con otra cosa. Ahora sí, en la barra y en el escritorio, y ese clic también llega a lo que pulsaste",
+    "Los menús del botón derecho se cerraban al pulsar Shift o cualquier otra tecla",
+    "Los iconos de las apps que siguen abiertas, como Discord, no hacían nada. Ahora dicen qué app son, un clic te lleva a ella y el botón derecho muestra su menú",
+    "Al pasar por una app de la barra, sus ventanas salían abajo, encima de los iconos, y pegadas a la barra. Ahora aparecen en su sitio, en una hoja aparte"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",
@@ -82,7 +94,9 @@
     "Una app que tarda salta en la barra hasta que aparece su ventana, también si se abre desde Inicio",
     "El inicio de Música ya no espera a internet para mostrar lo tuyo",
     "Cuando algo necesita tu contraseña, NakarOS la pide en una ventana propia, con los colores de tu tema: avisa de Bloq Mayús, dice si te equivocaste y nada más en la pantalla puede leer lo que escribes",
-    "NakarOS también arranca en equipos que olvidan lo que tienen instalado, algo que algunos hacen por su cuenta"
+    "NakarOS también arranca en equipos que olvidan lo que tienen instalado, algo que algunos hacen por su cuenta",
+    "La app que está delante lleva una luz detrás del icono, en vez de un bulto en la barra",
+    "El centro de control está ordenado: conexiones, controles deslizantes, lo que se enciende y se apaga, lo que abre otra cosa, la música y las apps en segundo plano"
    ]
   }
  }

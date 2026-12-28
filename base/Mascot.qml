@@ -165,6 +165,9 @@ Scope {
         chirp.hush(); voice.hush(); voice.stop(); byVoice = false
          speech = null; field = false; answerTo = null; hush.stop(); life.wait(7000)
     }
+    // The person called it and it waits for an answer. Going on with something else closes the conversation; what it says on its own leaves by itself
+    readonly property bool attended: out && (field || called && answerTo !== null && (speech?.buttons.length ?? 0) > 0)
+    function leftAlone() { if (attended && !voice.listening) quietDown() }
     property bool held: false                // the pointer is on the balloon: it does not leave while it is being read
     Timer { id: hush; onTriggered: { if (voice.speaking || voice.listening || root.held) return restart(); if (root.field) root.speech = null; else root.quietDown() } }
     function press(id) {

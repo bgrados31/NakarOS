@@ -20,9 +20,17 @@ PanelWindow {
     implicitHeight: tall ? (screen?.height ?? 1080) : strip
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "dock"           // KWin slides and fades the ones it does not know, and it was seen twice when it got home: this one moves by itself
-    WlrLayershell.keyboardFocus: brain.field ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // The keys go to it when it is called, also with a shortcut; from then on, a click somewhere else takes them away
+    WlrLayershell.keyboardFocus: !(brain.field || brain.attended) ? WlrKeyboardFocus.None : takes.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    Timer { id: takes; interval: 700; running: root.brain.field || root.brain.attended }
     // The mask only tracks the item's own position, not its parent's: that is why `solid` hangs off the window
     mask: Region { item: solid; Region { item: bubble.visible ? bubble : null } }
+    // The keys went to another window: whoever was talking to it has moved on
+    Item {
+        readonly property bool attentive: Window.active
+        onAttentiveChanged: if (!attentive && root.brain.attended) elsewhere.restart(); else elsewhere.stop()
+        Timer { id: elsewhere; interval: 160; onTriggered: if (!parent.attentive) root.brain.leftAlone() }
+    }
     Item { id: solid; x: spot.x - 4; y: spot.y - 4; width: root.mode === "rise" ? 0 : spot.width + 8; height: spot.height + 4 }
 
     // ── where it is: px is Nako's center and h is the distance from the floor to its feet ──

@@ -6751,5 +6751,6 @@
  "Allow": "許可",
  "Confirm that it’s you": "本人確認",
  "That is not the password. Try again": "パスワードが違います。もう一度お試しください",
- "With the password of %1": "%1 のパスワードを使います"
+ "With the password of %1": "%1 のパスワードを使います",
+ "In the background": "バックグラウンド"
 }

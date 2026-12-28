@@ -43,7 +43,7 @@ PanelWindow {
     Menu {
         id: menu
         onVisibleChanged: if (!visible) root.open = false
-        Keys.onPressed: e => { if (e.key === Qt.Key_Down) step(1); else if (e.key === Qt.Key_Up) step(-1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) activate(); else close(); e.accepted = true }
+        Keys.onPressed: e => { if (e.key === Qt.Key_Down) step(1); else if (e.key === Qt.Key_Up) step(-1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) activate(); else if (e.key === Qt.Key_Escape) close(); e.accepted = true }
         onPicked: act => {
             const n = root.nakar
             if (act === "w:adjust") n.widgets.edit(root.widget)

@@ -6751,5 +6751,6 @@
  "Allow": "允許",
  "Confirm that it’s you": "確認是你本人",
  "That is not the password. Try again": "密碼不對，請再試一次",
- "With the password of %1": "使用 %1 的密碼"
+ "With the password of %1": "使用 %1 的密碼",
+ "In the background": "背景執行"
 }

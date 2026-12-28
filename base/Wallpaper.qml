@@ -96,4 +96,8 @@ PanelWindow {
         active: root.deskPrefs.showIcons && !root.nakar.theme.entry
         sourceComponent: Component { DesktopIcons { nakar: root.nakar } }
     }
+    Item {
+        anchors.fill: parent
+        PointHandler { acceptedButtons: Qt.AllButtons; onActiveChanged: if (active) root.nakar.pressed("wallpaper", null, point.scenePressPosition) }
+    }
 }

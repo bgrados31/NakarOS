@@ -220,17 +220,9 @@ Item {
             height: 36; spacing: 12
             opacity: right.its ? 0 : 1; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 140 } }
-            Repeater {      // apps still running in the background
-                model: root.width > 800 ? root.s.tray.slice(0, 5) : []
-                Image {
-                    id: resident
-                    required property var modelData
-                    width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; source: modelData.icon; sourceSize: Qt.size(36, 36)
-                    MouseArea {
-                        anchors { fill: parent; margins: -5 } acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: e => { const p = resident.mapToItem(root, 0, 36); if (e.button === Qt.RightButton || resident.modelData.onlyMenu) resident.modelData.display(root.QsWindow.window, p.x, p.y); else resident.modelData.activate() }
-                    }
-                }
+            Row {
+                visible: residents.count > 0; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                Repeater { id: residents; model: root.width > 800 ? root.s.tray.slice(0, 5) : []; Resident { required property var modelData; nakar: root.nakar; item: modelData } }      // apps still running in the background
             }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.micBusy; name: "mic"; color: root.signals.music }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.bluetooth.present && root.s.bluetooth.connected.length > 0; name: "bluetooth"; color: root.c.text }
