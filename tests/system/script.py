@@ -211,7 +211,7 @@ if PART == "settings":
     with subtest("Another person, with a password"):
         order = "echo '" + json.dumps({"user": "luna", "name": "Luna", "admin": False, "password": "marea"}) + "' | systemd-run --user -q --wait --pipe nakar settings account user_create >/tmp/luna 2>&1 &"
         nako_ready(); photo("20b-desktop", 5); key("esc", 2); ana(order)
-        machine.wait_until_succeeds("journalctl -b --no-pager | grep -q 'polkit-kde.*REQUEST'", timeout=15); photo("21-asks", 5)
+        photo("21-asks", 5)      # our own window asks for the password
         for _ in range(3):
             machine.send_chars("ana\n")
             if not machine.execute("timeout 6 sh -c 'until id luna; do sleep .3; done'")[0]: break
