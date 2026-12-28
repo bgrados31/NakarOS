@@ -381,7 +381,7 @@ Item {
         person: root.userName; picture: root.userImage; host: root.hasCfg && config.host ? String(config.host) : ""
         now: root.now; twelve: root.hasCfg && /a/i.test(config.clockFormat || "")
         typed: root.field.text.length; checking: root.waiting; ready: root.noPasswordReady; wrong: root.statusError; said: root.statusMsg; caps: root.capsLockOn
-        finger: !!root.auth && (Number(root.auth.authenticatorTypes) & 2) !== 0
+        finger: !!root.auth && (Number(root.auth.authenticatorTypes) & 1) !== 0      // PamAuthenticator::Fingerprint; without a reader or a known finger, 0
         touching: touch.item ? touch.item.on : false
         keyboard: kbSwitcher.layoutNames && kbSwitcher.layoutNames.shortName ? String(kbSwitcher.layoutNames.shortName).toUpperCase() : ""
         keyboardName: kbSwitcher.layoutNames && kbSwitcher.layoutNames.longName ? String(kbSwitcher.layoutNames.longName) : ""

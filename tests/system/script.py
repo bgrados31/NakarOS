@@ -287,7 +287,7 @@ if PART == "finger":
         machine.execute("su - ana -c \"(sleep 1; echo; sleep 8) | script -qec 'sudo -k touch /tmp/by-finger' /dev/null\" >/tmp/sudo-says 2>&1 &")
         time.sleep(3); reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/by-finger", timeout=10); print("SUDO", machine.succeed("cat /tmp/sudo-says"))
     with subtest("The lock screen opens with the finger"):
-        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); photo("36-lock", 5)
+        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); machine.wait_until_succeeds("journalctl -b --no-pager | grep -q 'Authenticator changed'", timeout=15); time.sleep(4); photo("36-lock", 5)
         reader("SCAN other"); time.sleep(.7); photo("37-not-known", 0); machine.succeed("pgrep -f [k]screenlocker_greet"); time.sleep(2)
         reader("SCAN mine"); machine.wait_until_fails("pgrep -f [k]screenlocker_greet", timeout=15); photo("38-back", 2)
         # and the password is still good
