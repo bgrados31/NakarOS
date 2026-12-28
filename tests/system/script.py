@@ -257,6 +257,48 @@ if PART == "settings":
         assert "Madrid" in machine.succeed("readlink -f /etc/localtime"), "The time zone is lost when restarting"
         log_in(); machine.wait_until_succeeds("su - ana -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active nakar-desktop'", timeout=60); photo("24-english", 9, True)
         assert "LANG=en_US" in ana("systemctl --user show-environment"), "The language does not change when signing in again"
+if PART == "finger":
+    READER = "/run/fprintd/reader"
+    def reader(order): machine.succeed(f"printf '%s' '{order}' | socat -t1 - UNIX-CONNECT:{READER}")
+    def settings_finger(action, out, **what):
+        ana(f"echo {shlex.quote(json.dumps(what))} | systemd-run --user -q --wait --pipe nakar settings account {action} >/tmp/{out} 2>&1 &")
+    ready = lambda: '"ready":true' in ana("systemd-run --user -q --wait --pipe nakar settings account finger {}")
+    with subtest("A computer with a reader and no finger yet"):
+        nako_ready(); key("esc", 2); assert not ready(); photo("30-desktop", 1)
+        shown = ana("systemd-run --user -q --wait --pipe nakar settings account show {}"); assert '"present":true' in shown, shown
+        # Without fingers nothing changes: an empty password is a wrong one, and it says so at once
+        began = time.monotonic(); machine.fail("su - ana -c 'echo | sudo -S -k true'"); assert time.monotonic() - began < 8, "sudo waits for a finger nobody has"
+    with subtest("It learns a finger, with the password first"):
+        settings_finger("fingerprint_register", "learn", finger="right-index-finger"); time.sleep(4); photo("31-password", 1)
+        machine.send_chars("ana\n"); machine.wait_until_succeeds("grep -q ready /tmp/learn", timeout=20)
+        reader("RETRY 3"); time.sleep(.5)
+        for _ in range(12):
+            if "enroll-completed" in machine.succeed("cat /tmp/learn"): break
+            reader("SCAN mine"); time.sleep(.6)
+        machine.wait_until_succeeds("grep -q 'enrolled.*right-index-finger' /tmp/learn", timeout=10); print("LEARN", machine.succeed("cat /tmp/learn")[:1500]); assert ready()
+    with subtest("Permission, with the finger"):
+        ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec && touch /tmp/allowed'"); time.sleep(4); photo("32-asks", 1)
+        machine.send_key("ret"); time.sleep(2); photo("33-waits", 1); reader("SCAN other"); time.sleep(1.5); machine.fail("test -e /tmp/allowed")
+        reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/allowed", timeout=10); time.sleep(1); photo("34-allowed", 1)
+        # A wrong password says so without waiting for any finger, and the right one is still good
+        ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec && touch /tmp/allowed-too'"); time.sleep(4)
+        machine.send_chars("bad\n"); time.sleep(4); photo("35-wrong", 1); machine.send_chars("ana\n"); machine.wait_until_succeeds("test -e /tmp/allowed-too", timeout=10)
+    with subtest("sudo, with the finger"):
+        machine.execute("su - ana -c \"(sleep 1; echo; sleep 8) | script -qec 'sudo -k touch /tmp/by-finger' /dev/null\" >/tmp/sudo-says 2>&1 &")
+        time.sleep(3); reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/by-finger", timeout=10); print("SUDO", machine.succeed("cat /tmp/sudo-says"))
+    with subtest("The lock screen opens with the finger"):
+        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); photo("36-lock", 5)
+        reader("SCAN other"); time.sleep(.7); photo("37-not-known", 0); machine.succeed("pgrep -f [k]screenlocker_greet"); time.sleep(2)
+        reader("SCAN mine"); machine.wait_until_fails("pgrep -f [k]screenlocker_greet", timeout=15); photo("38-back", 2)
+        # and the password is still good
+        machine.succeed("loginctl lock-sessions"); machine.wait_until_succeeds("pgrep -f [k]screenlocker_greet", timeout=20); time.sleep(4)
+        for _ in range(3):
+            machine.send_chars("ana\n")
+            if machine.execute("timeout 6 sh -c 'while pgrep -f [k]screenlocker_greet; do sleep .2; done'")[0] == 0: break
+        machine.fail("pgrep -f [k]screenlocker_greet")
+    with subtest("And it forgets it"):
+        settings_finger("fingerprint_delete", "forget", finger="right-index-finger"); time.sleep(4); machine.send_chars("ana\n"); time.sleep(3)
+        print("FORGET", machine.succeed("cat /tmp/forget")[-600:]); assert not ready()
 print("MEMORY\n" + machine.succeed("free -m; ps -eo rss,comm --sort=-rss | head -20"))
 print("NOTICES\n" + ana("journalctl --user -b -p warning --no-pager -o cat | sort | uniq -c | sort -rn | cut -c1-240 | head -60"))
 with subtest("Nothing crashed"):

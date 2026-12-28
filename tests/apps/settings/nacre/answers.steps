@@ -17,6 +17,12 @@ answer power '{ok:true,onBattery:true,battery:{screenOffMin:5,suspendMin:15,lidA
 rule power-battery; photo power
 ir datetime .5; photo datetime
 ir account .5; photo account
+# the fingerprint reader: two hands, and what happens while it learns a finger
+probe ver "win.be.setArea('account', Object.assign({}, win.be.account, {fingerprint:{present:true,deviceName:'Goodix',swipe:false,enrolled:['right-index-finger','right-thumb']}})), win.go('account','fingerprint',true), 1" >/dev/null; sleep 2.2; rule fingers; photo fingers
+f="(function g(i){if(!i)return null;if(i.names!==undefined&&i.learning!==undefined)return i;for(const c of i.children||[]){const r=g(c);if(r)return r}return null})(win.look.page)"
+probe ver "const f=$f; f.learning='right-middle-finger'; f.job=99; win.be.finger={finger:'right-middle-finger',how:'enroll-stage-passed',done:3,of:8}; 1" >/dev/null; sleep .7; rule fingers-learning; photo fingers-learning; shown "3 de 8"
+probe ver "const f=$f; win.be.finger={finger:'right-middle-finger',how:'enroll-finger-not-centered',done:3,of:8}; 1" >/dev/null; sleep .4; shown "centro"; probe ver "const f=$f; f.job=0; f.learning=''; f.ended='right-middle-finger'; 1" >/dev/null; sleep .6; photo fingers-done
+probe ver "const f=$f; f.ended=''; win.be.setArea('account', Object.assign({}, win.be.account, {fingerprint:{present:false,enrolled:[],deaf:'Goodix FingerPrint (27c6:538d)'}})), 1" >/dev/null; sleep .6; shown "27c6:538d"; photo finger-deaf
 probe ver "win.openAddUser()" >/dev/null; sleep .5; photo person; probe ver "userDlg.close()" >/dev/null
 ir printers .5
 answer printers '{ok:true,present:true,active:true,jobs:[],modified:[],printers:[{name:"Oficina",state:"idle",default:true},{name:"Casa",state:"idle",default:false}]}'

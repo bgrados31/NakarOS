@@ -387,15 +387,15 @@ Column {
         }
 
         ASection {
-            visible: !!(root.cu.fingerprint && root.cu.fingerprint.present)
+            visible: !!(root.cu.fingerprint && (root.cu.fingerprint.present || root.cu.fingerprint.deaf))
             whole: true
             app: root.app; anchorId: "fingerprint"
             title: qsTr("Fingerprint")
+            Fingers { visible: !!(root.cu.fingerprint && root.cu.fingerprint.present); app: root.app; facts: root.cu.fingerprint || ({}) }
             FieldRow {
-                text: qsTr("Enrolled fingers")
-                value: root.cu.fingerprint && root.cu.fingerprint.enrolled ? String(root.cu.fingerprint.enrolled.length) : "0"
-                RoundButton { size: 30; soft: true; icon: "plus"; label: qsTr("Enroll"); onClicked: root.app.applyChange("account", "fingerprint_register", { finger: "right-index-finger" }, null, qsTr("Fingerprint enrolled")) }
-                RoundButton { visible: !!(root.cu.fingerprint && root.cu.fingerprint.enrolled && root.cu.fingerprint.enrolled.length); size: 30; danger: true; label: qsTr("Delete"); onClicked: root.app.applyChange("account", "fingerprint_delete", {}, null, qsTr("Fingerprints cleared")) }
+                visible: !!(root.cu.fingerprint && root.cu.fingerprint.deaf)
+                text: qsTr("Your reader does not work on Linux yet")
+                hint: qsTr("Its maker has not published how to use it: %1").arg(root.cu.fingerprint?.deaf ?? "")
             }
         }
     }

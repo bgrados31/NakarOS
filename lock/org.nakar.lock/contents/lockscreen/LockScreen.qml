@@ -2,6 +2,7 @@
 // Authentication is 100% delegated to kscreenlocker's `authenticator` object (PAM).
 // No wallpaper control and no continuous animations.
 import QtQuick
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.components as PW
 import org.kde.plasma.workspace.keyboardlayout as Keyboards
@@ -366,7 +367,10 @@ Item {
     }
     Loader { id: charge; active: root.faced; source: "Battery.qml" }
     Loader { id: tune; active: root.faced; source: "Music.qml" }
-    Loader { id: touch; active: root.faced && facts.finger; source: "Touch.qml" }
+    Loader { id: touch; active: facts.finger; source: "Touch.qml" }
+    property bool fingerWrong: false
+    Timer { id: fingerRests; interval: 1800; onTriggered: root.fingerWrong = false }
+    Connections { target: facts; function onRefused(finger) { if (finger) { root.fingerWrong = true; fingerRests.restart() } } }
     Connections { target: touch.item; function onMissed() { facts.refused(true) } }
     Facts {
         id: facts
@@ -680,6 +684,28 @@ Item {
                             enabled: !root.waiting || root.noPasswordReady
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.submitPassword()
+                        }
+                    }
+
+                    // The other way in, if the computer knows a finger: it fills up while there is one on the reader
+                    Row {
+                        id: ridge
+                        visible: facts.finger && !root.noPasswordReady
+                        anchors.horizontalCenter: parent.horizontalCenter; height: 28; spacing: 8
+                        readonly property color ink: root.fingerWrong ? root.dangerColor : facts.touching ? root.accentColor : root.bare ? "#ffffff" : root.mutedColor
+                        Shape {
+                            width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter; preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                fillColor: "transparent"; strokeColor: ridge.ink; strokeWidth: 1.5; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                                PathSvg { path: "M5.7 9.5C6.600 6.200 9 4 12 4c3.700 0 6.400 2.900 6.400 6.500 0 3.200-.1 5.800-.7 8.400 M5.300 13.200c.1 1.500 0 2.700-.3 3.900 M8.200 19.300c.7-2.300.6-5.300.6-8.600A3.250 3.250 0 0 1 12 7.300c1.800 0 3.200 1.400 3.200 3.200 0 3.700-.1 6.700-1 9.900 M12 10.800c.1 3.600 0 6.600-.8 9.800" }
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.fingerWrong ? qsTr("That finger was not recognized") : facts.touching ? qsTr("Reading your fingerprint") : qsTr("Or put your finger on the reader")
+                            color: ridge.ink
+                            style: root.bare ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.3)
+                            font { family: root.fontName; pixelSize: 13; weight: Font.Medium }
                         }
                     }
 

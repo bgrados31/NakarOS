@@ -7,6 +7,7 @@ Scope {
     id: root
     property var flow: null
     property string last: ""
+    property string bin: ""
     component Flow: QtObject {
         id: flow
         property string message: ""
@@ -20,7 +21,9 @@ Scope {
         signal authenticationFailed()
         signal authenticationRequestCancelled()
         property string typed: ""
-        function submit(value) { typed = value; isResponseRequired = false; looks.restart() }
+        // With nothing, the reader: it waits until `keeper finger` says how it went
+        function submit(value) { typed = value; isResponseRequired = false; if (value === "") root.last = "reading"; else looks.restart() }
+        function touched(known) { if (known) { root.last = "accepted"; authenticationSucceeded(); root.flow = null } else { root.last = "unknown"; authenticationFailed(); isResponseRequired = true } }
         function cancelAuthenticationRequest() { root.last = "cancelled"; authenticationRequestCancelled(); root.flow = null }
         property Timer looks: Timer {
             interval: 500
@@ -35,6 +38,8 @@ Scope {
     IpcHandler {
         target: "keeper"
         function ask(message: string, who: string): void { root.last = "asked"; root.flow = one.createObject(root, {message: message, selectedIdentity: {string: who, displayName: who}}) }
+        function bin(path: string): void { root.bin = path }
+        function finger(known: bool): void { root.flow?.touched(known) }
         function last(): string { return root.last }
     }
 }

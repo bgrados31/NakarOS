@@ -31,6 +31,7 @@ QtObject {
     property var datetime: ({})
     property var language: ({})
     property var account: ({})
+    property var finger: ({})            // how the touches on the reader go while it learns one: {finger, how, done, of}
     property var privacy: ({})
     property var accessibility: ({})
     property var system: ({})
@@ -182,7 +183,7 @@ QtObject {
 
     function call(area, action, payload, cb) {
         var cmd = action ? (area + "." + action) : area;
-        talk.ask(cmd, payload || {}, function(r) {
+        return talk.ask(cmd, payload || {}, function(r) {
             if (r.ok) {
                 // Most writes return the updated area state
                 if (area === "datetime" && action === "apply") setArea("datetime", r);

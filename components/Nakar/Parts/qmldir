@@ -28,6 +28,7 @@ TierMark 1.0 TierMark.qml
 Tile 1.0 Tile.qml
 Toast 1.0 Toast.qml
 VIcon 1.0 VIcon.qml
+Fingerprint 1.0 Fingerprint.qml
 WindowButton 1.0 WindowButton.qml
 WindowButtons 1.0 WindowButtons.qml
 RenameBox 1.0 RenameBox.qml

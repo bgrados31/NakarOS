@@ -258,8 +258,9 @@ fn dispatch(
         ("account", "" | "show" | "read") => ok_wrap(account::read(system)),
         ("account", "apply") => account::apply(opt, system),
         ("account", "password") => account::change_password(opt, system),
-        ("account", "fingerprint_register") => account::fingerprint_register(opt, system),
-        ("account", "fingerprint_delete") => account::fingerprint_delete(system),
+        ("account", "fingerprint_register") => account::fingerprint_register(opt, system, cancel),
+        ("account", "fingerprint_delete") => account::fingerprint_delete(opt, system),
+        ("account", "finger") => Ok(account::finger(system)),
         ("account", "user_create") => account::user_create(opt, system),
         ("account", "user_remove") => account::user_remove(opt, system),
 

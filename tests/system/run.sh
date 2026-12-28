@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The whole of NakarOS in virtual machines (QEMU with KVM): login, session, shortcuts, applications, lock and recovery. It never touches this computer.
-# Usage: run.sh OUTPUT [REVISION]     Leaves the pictures and one log per machine. Two machines run at the same time, and then a third one. PART=settings runs only that one.
+# Usage: run.sh OUTPUT [REVISION]     Leaves the pictures and one log per machine. Two machines run at the same time, and then the other two. PART=settings runs only that one.
 # MACHINES=/nix/store/… uses machines already built, even if the folder has changed since.
 # With REVISION it tests that commit and not what is half done in the folder.
 set -euo pipefail
@@ -16,4 +16,5 @@ one() {
 }
 r=0; [[ -z ${PART:-} ]] || { one "$PART"; exit; }
 one keys & a=$!; one life & b=$!
-wait "$a" || r=1; wait "$b" || r=1; one settings || r=1; exit "$r"
+wait "$a" || r=1; wait "$b" || r=1; one settings & a=$!; one finger & b=$!
+wait "$a" || r=1; wait "$b" || r=1; exit "$r"

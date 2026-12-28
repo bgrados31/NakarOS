@@ -7,6 +7,11 @@ use std::{
     io::Read,
     os::unix::fs::PermissionsExt,
     ptr,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::RecvTimeoutError,
+    },
+    time::Duration,
 };
 use zbus::{
     blocking::{Connection, Proxy},
@@ -66,28 +71,50 @@ const LIBPAM: &str = match option_env!("NAKAR_LIBPAM") {
     None => "libpam.so.0",
 };
 
-fn read_fingerprint(system: Option<&Connection>, user: &str) -> V {
-    let Some(bus) = system else {
-        return json!({"present": false, "enrolled": []});
-    };
-    let Ok(mgr) = Proxy::new(
+// untranslated: from here, names of the reader's service
+const READER: &str = "net.reactivated.Fprint";
+const READERS: &str = "/net/reactivated/Fprint/Manager";
+
+/// The fingerprint reader there is, if the system can use it.
+fn reader(bus: &Connection) -> Option<Proxy<'static>> {
+    let all = Proxy::new(bus, READER, READERS, "net.reactivated.Fprint.Manager").ok()?;
+    let path: OwnedObjectPath = all.call("GetDefaultDevice", &()).ok()?;
+    Proxy::new(
         bus,
-        "net.reactivated.Fprint",
-        "/net/reactivated/Fprint/Manager",
-        "net.reactivated.Fprint.Manager",
-    ) else {
-        return json!({"present": false, "enrolled": []});
-    };
-    let Ok(dev_path) = mgr.call::<_, _, OwnedObjectPath>("GetDefaultDevice", &()) else {
-        return json!({"present": false, "enrolled": []});
-    };
-    let Ok(dev) = Proxy::new(
-        bus,
-        "net.reactivated.Fprint",
-        dev_path.as_str(),
+        READER,
+        path.as_str().to_owned(),
         "net.reactivated.Fprint.Device",
-    ) else {
-        return json!({"present": false, "enrolled": []});
+    )
+    .ok()
+}
+// untranslated: to here
+
+/// A reader that is there but nobody has a free driver for: the list comes from libfprint itself (nix/finger.nix). Its name, as it calls itself.
+fn deaf_reader(root: &Path) -> Option<String> {
+    let known = fs::read_to_string(root.join("etc/nakar/finger-unsupported")).ok()?;
+    let known: Vec<_> = known.split_whitespace().collect();
+    fs::read_dir(root.join("sys/bus/usb/devices"))
+        .ok()?
+        .flatten()
+        .find_map(|d| {
+            let read =
+                |n: &str| fs::read_to_string(d.path().join(n)).map(|t| t.trim().to_lowercase());
+            let id = format!("{}:{}", read("idVendor").ok()?, read("idProduct").ok()?);
+            known.contains(&id.as_str()).then(|| {
+                let name = ["manufacturer", "product"]
+                    .iter()
+                    .filter_map(|n| fs::read_to_string(d.path().join(n)).ok())
+                    .map(|t| t.trim().to_owned())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                format!("{name} ({id})").trim().to_owned()
+            })
+        })
+}
+
+fn read_fingerprint(system: Option<&Connection>, user: &str) -> V {
+    let Some(dev) = system.and_then(reader) else {
+        return json!({"present": false, "enrolled": [], "deaf": deaf_reader(Path::new("/"))});
     };
     let dev_name = dev
         .get_property::<String>("name")
@@ -97,10 +124,17 @@ fn read_fingerprint(system: Option<&Connection>, user: &str) -> V {
         .unwrap_or_default();
     json!({
         "present": true,
-        "device": dev_path.as_str(),
+        "device": dev.path().as_str(),
         "deviceName": dev_name,
+        "swipe": dev.get_property::<String>("scan-type").is_ok_and(|s| s == "swipe"),
         "enrolled": enrolled,
     })
+}
+
+/// Only what whoever asks for permission needs to know: whether a finger can be used.
+pub fn finger(system: Option<&Connection>) -> V {
+    let read = read_fingerprint(system, &user());
+    json!({"ok": true, "ready": read["enrolled"].as_array().is_some_and(|l| !l.is_empty()), "swipe": read["swipe"] == true})
 }
 
 fn list_other_users(system: Option<&Connection>, current_user: &str) -> Vec<V> {
@@ -163,70 +197,98 @@ fn list_other_users(system: Option<&Connection>, current_user: &str) -> Vec<V> {
     users
 }
 
-pub fn fingerprint_register(opt: &V, system: Option<&Connection>) -> Result<V> {
+/// Learns a finger. Each touch is told as it happens (`finger`: how it went, how many there are and how many are needed), and it can be cancelled.
+pub fn fingerprint_register(
+    opt: &V,
+    system: Option<&Connection>,
+    cancel: &AtomicBool,
+) -> Result<V> {
     let finger = opt["finger"].as_str().unwrap_or("right-index-finger");
     let bus = system.ok_or_else(|| failure("tool", t("No fingerprint reader available")))?;
-    let mgr = Proxy::new(
-        bus,
-        "net.reactivated.Fprint",
-        "/net/reactivated/Fprint/Manager",
-        "net.reactivated.Fprint.Manager",
-    )?;
-    let dev_path: OwnedObjectPath = mgr
-        .call("GetDefaultDevice", &())
-        .map_err(|_| failure("tool", t("No fingerprint reader found")))?;
-    let dev = Proxy::new(
-        bus,
-        "net.reactivated.Fprint",
-        dev_path.as_str(),
-        "net.reactivated.Fprint.Device",
-    )?;
+    let dev = reader(bus).ok_or_else(|| failure("tool", t("No fingerprint reader found")))?;
     let user = user();
     config::ask::<_, ()>(&dev, "Claim", &(user.as_str(),))
         .map_err(|_| failure("perm", t("Could not claim fingerprint reader")))?;
+    let of = dev
+        .get_property::<i32>("num-enroll-stages")
+        .unwrap_or(5)
+        .max(1);
+    let tell = |how: &str, done: i32| {
+        super::emit(
+            json!({"event": "finger", "data": {"finger": finger, "how": how, "done": done, "of": of}}),
+        )
+    };
     // The reader says how each touch went; the finger is learned when it says it is done
     let mut touches = dev.receive_signal("EnrollStatus")?;
-    let res = config::ask::<_, ()>(&dev, "EnrollStart", &(finger,)).and_then(|()| {
-        for touch in &mut touches {
-            let (how, done): (String, bool) = touch.body().deserialize()?;
-            if how == "enroll-completed" {
-                return Ok(());
+    let res = config::ask::<_, ()>(&dev, "EnrollStart", &(finger,))
+        .map_err(|e| e.to_string())
+        .and_then(|()| {
+            let _ = tell("ready", 0);
+            let (says, hears) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                for touch in &mut touches {
+                    let Ok(it) = touch.body().deserialize::<(String, bool)>() else {
+                        break;
+                    };
+                    if says.send(it).is_err() {
+                        break;
+                    }
+                }
+            });
+            let mut done = 0;
+            loop {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err("cancelled".into());
+                }
+                match hears.recv_timeout(Duration::from_millis(150)) {
+                    Ok((how, last)) => {
+                        if how == "enroll-stage-passed" || how == "enroll-completed" {
+                            done += 1;
+                        }
+                        let _ = tell(&how, if how == "enroll-completed" { of } else { done });
+                        if how == "enroll-completed" {
+                            return Ok(());
+                        }
+                        if last {
+                            return Err(how);
+                        }
+                    }
+                    Err(RecvTimeoutError::Timeout) => (),
+                    Err(RecvTimeoutError::Disconnected) => return Err("gone".into()),
+                }
             }
-            if done {
-                return Err(zbus::Error::Failure(how));
-            }
-        }
-        Err(zbus::Error::InterfaceNotFound)
-    });
+        });
     let _ = dev.call::<_, _, ()>("EnrollStop", &());
     let _ = dev.call::<_, _, ()>("Release", &());
-    res.map_err(|_| failure("apply", t("Could not enroll fingerprint")))?;
+    if let Err(how) = res {
+        return Err(match how.as_str() {
+            "cancelled" => failure("cancelled", t("Cancelled")),
+            "enroll-duplicate" => failure("apply", t("That finger was already saved")),
+            "enroll-data-full" => failure(
+                "apply",
+                t("The reader has no room for more fingers. Remove one first"),
+            ),
+            _ => failure("apply", t("Could not enroll fingerprint")),
+        });
+    }
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
     Ok(data)
 }
 
-pub fn fingerprint_delete(system: Option<&Connection>) -> Result<V> {
+/// Forgets one finger (`finger`), or all of them.
+pub fn fingerprint_delete(opt: &V, system: Option<&Connection>) -> Result<V> {
     let bus = system.ok_or_else(|| failure("tool", t("No fingerprint reader available")))?;
-    let mgr = Proxy::new(
-        bus,
-        "net.reactivated.Fprint",
-        "/net/reactivated/Fprint/Manager",
-        "net.reactivated.Fprint.Manager",
-    )?;
-    let dev_path: OwnedObjectPath = mgr
-        .call("GetDefaultDevice", &())
-        .map_err(|_| failure("tool", t("No fingerprint reader found")))?;
-    let dev = Proxy::new(
-        bus,
-        "net.reactivated.Fprint",
-        dev_path.as_str(),
-        "net.reactivated.Fprint.Device",
-    )?;
+    let dev = reader(bus).ok_or_else(|| failure("tool", t("No fingerprint reader found")))?;
     let user = user();
-    config::ask::<_, ()>(&dev, "DeleteEnrolledFingers", &(user.as_str(),))
-        .or_else(|_| config::ask::<_, ()>(&dev, "DeleteEnrolledFingers2", &()))
-        .map_err(|_| failure("perm", t("Could not clear enrolled fingerprints")))?;
+    config::ask::<_, ()>(&dev, "Claim", &(user.as_str(),))
+        .map_err(|_| failure("perm", t("Could not claim fingerprint reader")))?;
+    let res = match opt["finger"].as_str() {
+        Some(finger) => config::ask::<_, ()>(&dev, "DeleteEnrolledFinger", &(finger,)),
+        None => config::ask::<_, ()>(&dev, "DeleteEnrolledFingers2", &()),
+    };
+    let _ = dev.call::<_, _, ()>("Release", &());
+    res.map_err(|_| failure("perm", t("Could not clear enrolled fingerprints")))?;
     let mut data = read(Some(bus))?;
     data["ok"] = json!(true);
     Ok(data)
@@ -865,6 +927,31 @@ pub fn change_password(opt: &V, system: Option<&Connection>) -> Result<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reader_nobody_has_a_driver_for() {
+        let t = tempfile::tempdir().unwrap();
+        let put = |at: &str, text: &str| {
+            let p = t.path().join(at);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, text).unwrap();
+        };
+        for (n, v) in [
+            ("idVendor", "27C6\n"),
+            ("idProduct", "538d\n"),
+            ("product", "Goodix FingerPrint\n"),
+        ] {
+            put(&format!("sys/bus/usb/devices/3-7/{n}"), v);
+        }
+        assert_eq!(deaf_reader(t.path()), None, "without the list");
+        put("etc/nakar/finger-unsupported", "0a5c:5840\n27c6:538d\n");
+        assert_eq!(
+            deaf_reader(t.path()).unwrap(),
+            "Goodix FingerPrint (27c6:538d)"
+        );
+        put("etc/nakar/finger-unsupported", "0a5c:5840\n");
+        assert_eq!(deaf_reader(t.path()), None);
+    }
 
     #[test]
     fn official_sha_512_crypt_vector() {

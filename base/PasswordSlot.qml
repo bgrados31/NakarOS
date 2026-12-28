@@ -2,6 +2,7 @@
 // what is typed. It is the same in every theme, with its colors: a password is not something to be asked for in a different way each time.
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Nakar.Parts
 import Nakar.Panels
@@ -10,10 +11,17 @@ Scope {
     id: root
     required property var nakar
     Keeper { id: keeper }
+    // Whether a finger can be used, asked each time: the person may have just taught one
+    property bool finger: false
+    Process {
+        id: asks
+        command: [keeper.bin || root.nakar.bin, "settings", "account", "finger", "{}"]      // the tests have a made-up one
+        stdout: StdioCollector { onStreamFinished: { try { root.finger = JSON.parse(text).ready === true } catch (e) {} } }
+    }
     readonly property var flow: keeper.flow
     property var request: null           // the one being shown: it stays for a moment after being accepted, to say so
     onFlowChanged: {
-        if (flow) { leaves.stop(); request = flow; nakar.panel = ""; nakar.aside = ""; nakar.launcherOpen = false }
+        if (flow) { asks.running = true; leaves.stop(); request = flow; nakar.panel = ""; nakar.aside = ""; nakar.launcherOpen = false }
         else if (request && !leaves.running) request = null
     }
     Connections {
@@ -49,7 +57,7 @@ Scope {
                 opacity: !veil.here || leaves.running && ask.gone ? 0 : 1; scale: veil.here || Theme.plain ? 1 : .96
                 Behavior on opacity { enabled: !Theme.plain; NumberAnimation { duration: 180 } }
                 Behavior on scale { enabled: !Theme.plain; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Password { id: ask; x: 24; y: 24; width: parent.width - 48; request: root.request; user: root.nakar.system.about.user; done: leaves.running }
+                Password { id: ask; x: 24; y: 24; width: parent.width - 48; request: root.request; user: root.nakar.system.about.user; finger: root.finger; done: leaves.running }
             }
         }
     }
