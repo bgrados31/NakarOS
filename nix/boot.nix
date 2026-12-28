@@ -35,6 +35,15 @@ in {
           [ "$(cat "$s/status" 2>/dev/null)" = connected ] && head -n 1 "$s/modes" && break
         done | ${pkgs.gawk}/bin/awk -F '[xi]' '$2 > 0 { was = 9; n = split("125 133 150 160 178 237 356", all, " "); for (i = 1; i <= n; i++) { d = log($1 / $2 * 100 / all[i]); d = d < 0 ? -d : d; if (d < was) { was = d; best = all[i] } } print best }') || true
         if [ -n "$shape" ] && [ -e /boot/background.png ]; then cp "${opening}/$shape.png" /boot/background.png || true; fi
+      '' + lib.optionalString cfg.efiSupport ''
+        # Some computers lose the list of what they can start, and then only look for this file: ours goes there when there is none, and it is kept
+        # up to date. That of Windows or another system is not touched: `spare` says which one we left
+        ( cd ${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint}/EFI
+          own=$(ls -t NakarOS*/grubx64.efi | head -n 1); sum() { sha256sum "$1" | cut -d ' ' -f 1; }
+          spare=''${own%/*}/spare
+          if [ -n "$own" ] && { [ ! -e BOOT/BOOTX64.EFI ] || [ "$(cat "$spare" 2>/dev/null)" = "$(sum BOOT/BOOTX64.EFI)" ]; }; then
+            mkdir -p BOOT && cp "$own" BOOT/BOOTX64.NEW && mv BOOT/BOOTX64.NEW BOOT/BOOTX64.EFI && sum BOOT/BOOTX64.EFI >"$spare"
+          fi ) || true
       '';
     };
   };

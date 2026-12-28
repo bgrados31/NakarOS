@@ -34,7 +34,7 @@ printf 'label: gpt\\nsize=100MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, nam
 udevadm settle; mkfs.fat -F32 /dev/vdb1 >/dev/null; mkntfs -Q -q -L Windows /dev/vdb3; mkntfs -Q -q -L Recovery /dev/vdb4
 mkdir -p /tmp/w; ntfs-3g /dev/vdb3 /tmp/w; mkdir -p /tmp/w/Windows/System32/config /tmp/w/Users/Eva
 head -c 200M /dev/urandom >/tmp/w/Users/Eva/fotos.bin; echo SYSTEM >/tmp/w/Windows/System32/config/SYSTEM; (cd /tmp/w && sha256sum Users/Eva/fotos.bin) >/root/sum; cat /root/sum
-umount /tmp/w; mount /dev/vdb1 /tmp/w; mkdir -p /tmp/w/EFI/Microsoft/Boot /tmp/w/EFI/Boot; cp /run/current-system/sw/lib/systemd/boot/efi/systemd-bootx64.efi /tmp/w/EFI/Microsoft/Boot/bootmgfw.efi; echo BCD >/tmp/w/EFI/Microsoft/Boot/BCD; umount /tmp/w; udevadm trigger --settle /dev/vdb*"""
+umount /tmp/w; mount /dev/vdb1 /tmp/w; mkdir -p /tmp/w/EFI/Microsoft/Boot /tmp/w/EFI/Boot; cp /run/current-system/sw/lib/systemd/boot/efi/systemd-bootx64.efi /tmp/w/EFI/Microsoft/Boot/bootmgfw.efi; cp /tmp/w/EFI/Microsoft/Boot/bootmgfw.efi /tmp/w/EFI/Boot/bootx64.efi; echo BCD >/tmp/w/EFI/Microsoft/Boot/BCD; umount /tmp/w; udevadm trigger --settle /dev/vdb*"""
 
 
 def disks(pc): return json.loads(pc.says(f"{NAKAR} installer disks", 90))["disks"]
@@ -110,6 +110,9 @@ def started(pc, folder, person=ANA, name=None, host="nakaros", color=None):
     check("her password", "uid=" in pc.tries(f"(sleep 2; echo {person['password']}; sleep 2) | su nobody -s /bin/sh -c \"script -qec '/run/wrappers/bin/su {person['user']} -c id' /dev/null\"")[1] and "wheel" in pc.says(f"id {person['user']}"))
     check("her name", (name or person["name"]) in pc.says(f"getent passwd {person['user']}"))
     if color: check("her color and her picture", color in pc.says(f"cat /home/{person['user']}/.config/nakar/mascot.json") and person["user"] in pc.says(f"stat -c %U /home/{person['user']}/.config/nakar /home/{person['user']}/.config/nakar/mascot.json"))
+    if pc.tries("test -d /boot/efi/EFI")[0] == 0:
+        there = pc.tries("test -e /boot/efi/EFI/Microsoft/Boot/bootmgfw.efi")[0] == 0; ours, windows = (pc.tries(f"cmp /boot/efi/EFI/Boot/bootx64.efi /boot/efi/EFI/{x}")[0] == 0 for x in ("NakarOS-boot-efi/grubx64.efi", "Microsoft/Boot/bootmgfw.efi"))
+        check("and it starts even if the computer loses its list" if not there else "the spare start-up of Windows stays", windows if there else ours)
     check("nothing failed", pc.tries("systemctl --failed --no-legend --plain | grep .")[0] == 1, pc.tries("systemctl --failed --no-legend --plain")[1])
     check("it can update itself", pc.tries("test -f /etc/nixos/nakaros/nix/nakaros.nix && test -w /etc/nixos/configuration.nix && nix-instantiate '<nixpkgs/nixos>' -A system", 180)[0] == 0)
 

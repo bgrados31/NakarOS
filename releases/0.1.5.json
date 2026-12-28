@@ -40,7 +40,8 @@
     "Text fields take the shape of the buttons and the color of the theme, with a crisp border while you type; long text no longer goes under the eye of the password",
     "An app that takes its time hops on the bar until its window appears, also when it is opened from Start",
     "The home of Music no longer waits for the internet to show what is yours",
-    "When something needs your password, NakarOS asks for it in a window of its own, with the colors of your theme: it warns about Caps Lock, says if it was wrong, and nothing else on the screen can read what you type"
+    "When something needs your password, NakarOS asks for it in a window of its own, with the colors of your theme: it warns about Caps Lock, says if it was wrong, and nothing else on the screen can read what you type",
+    "NakarOS also starts on computers that forget what they have installed, something that some do on their own"
    ]
   },
   "es": {
@@ -80,7 +81,8 @@
     "Los campos de texto toman la forma de los botones y el color del tema, con un borde nítido mientras escribes; el texto largo ya no se mete debajo del ojo de la contraseña",
     "Una app que tarda salta en la barra hasta que aparece su ventana, también si se abre desde Inicio",
     "El inicio de Música ya no espera a internet para mostrar lo tuyo",
-    "Cuando algo necesita tu contraseña, NakarOS la pide en una ventana propia, con los colores de tu tema: avisa de Bloq Mayús, dice si te equivocaste y nada más en la pantalla puede leer lo que escribes"
+    "Cuando algo necesita tu contraseña, NakarOS la pide en una ventana propia, con los colores de tu tema: avisa de Bloq Mayús, dice si te equivocaste y nada más en la pantalla puede leer lo que escribes",
+    "NakarOS también arranca en equipos que olvidan lo que tienen instalado, algo que algunos hacen por su cuenta"
    ]
   }
  }

@@ -524,7 +524,15 @@ fn unlist_with(gone: impl Fn(&str) -> bool) {
 
 /// Windows is gone: neither its start-up files nor its entry in the computer's own list are of any use, and the menu would show it.
 fn forget() {
-    let old = Path::new(TARGET).join("boot/efi/EFI/Microsoft");
+    let all = Path::new(TARGET).join("boot/efi/EFI");
+    let old = all.join("Microsoft");
+    // Its copy for computers that lose their list goes too, and leaves its place to ours (nix/boot.nix). If it is another system's, it stays
+    let spare = all.join("Boot/bootx64.efi");
+    if let (Ok(a), Ok(b)) = (fs::read(&spare), fs::read(old.join("Boot/bootmgfw.efi")))
+        && a == b
+    {
+        let _ = fs::remove_file(&spare);
+    }
     if old.exists()
         && let Err(e) = fs::remove_dir_all(&old)
     {
