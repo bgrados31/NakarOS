@@ -288,7 +288,7 @@ Column {
             Toggle {
                 width: parent.width
                 text: qsTr("Blend with maximized windows")
-                hint: qsTr("Takes the color of the window")
+                hint: qsTr("Takes their color, their title and their buttons")
                 on: !(root.esc.bar && root.esc.bar.blend === false)
                 onToggled: root.app.applyChange("desktop", "apply", { bar: { blend: !!(root.esc.bar && root.esc.bar.blend === false) } }, null, qsTr("Top bar updated"))
             }

@@ -271,7 +271,7 @@ ShellRoot {
             Blend { nakar: root.nakar; screen: display.modelData; onFillingChanged: root.nakar.fillings = Object.assign({}, root.nakar.fillings, {[display.modelData.name]: filling}) }
             WidgetEditor { nakar: root.nakar; screen: display.modelData; free: display.free }
             Outside { nakar: root.nakar; screen: display.modelData; bar: bar; dock: dock }
-            Slot { id: bar; name: "bar"; nakar: root.nakar; screen: display.modelData }
+            Slot { id: bar; name: "bar"; nakar: root.nakar; screen: display.modelData; onCarriesChanged: windows.carry(display.modelData.name, carries); Component.onDestruction: windows.carry(display.modelData.name, false) }
             Slot { id: dock; name: "dock"; nakar: root.nakar; screen: display.modelData }
             Variants {
                 model: widgets.uses
@@ -384,6 +384,8 @@ ShellRoot {
         function arrange(how: string): void { windows.arrange(how) }
         function pip(): void { windows.togglePip(-1) }
         function minimizeOthers(): void { windows.minimizeOthers(-1) }
+        // the ones that fill a screen, as the bar sees them
+        function filled(): string { return JSON.stringify(Object.keys(root.nakar.fillings).map(s => { const f = root.nakar.fillings[s], w = f && windows.list.find(w => w.uuid === f.uuid); return f ? {screen: s, title: f.title, titled: f.titled, color: String(f.color), ink: String(f.ink), line: f.line !== "", top: w?.geometry?.y, height: w?.geometry?.height} : null }).filter(f => f)) }
         function snapStatus(): string { return JSON.stringify({ side: root.nakar.snapAssistSide }) }
         function thumbs(): string { return JSON.stringify(windows.thumbs) }
     }

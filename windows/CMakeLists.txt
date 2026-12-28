@@ -5,14 +5,14 @@ set(CMAKE_AUTOMOC ON)
 find_package(ECM REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDECompilerSettings NO_POLICY_SCOPE)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Quick)      # KWin requires Widgets and Quick
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Quick DBus)      # KWin requires Widgets and Quick
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config)
 find_package(KDecoration3 REQUIRED)
 find_package(KWin REQUIRED)
 add_library(org.nakar.window MODULE decoration.cpp)
 target_link_libraries(org.nakar.window PRIVATE Qt6::Gui KF6::CoreAddons KF6::ConfigCore KDecoration3::KDecoration)
 add_library(nakarwindows MODULE order.cpp)
-target_link_libraries(nakarwindows PRIVATE Qt6::Gui KF6::CoreAddons KWin::kwin)
+target_link_libraries(nakarwindows PRIVATE Qt6::Gui Qt6::DBus KF6::CoreAddons KDecoration3::KDecoration KWin::kwin)
 add_library(nakarlight MODULE light.cpp)
 target_link_libraries(nakarlight PRIVATE Qt6::Gui KF6::CoreAddons KF6::ConfigCore KWin::kwin)
 set_target_properties(org.nakar.window nakarwindows nakarlight PROPERTIES PREFIX "")      # KDE looks them up by their exact name

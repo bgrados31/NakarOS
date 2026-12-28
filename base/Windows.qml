@@ -241,6 +241,17 @@ Scope {
     function kwinOverview() { order("Overview") }
     function showDesktop() { order("Show Desktop") }
     // untranslated: to here
+    function toggleMaximized(row) { if (valid(row)) tasks.requestToggleMaximized(tasks.makeModelIndex(row)) }
+    function settle() { settles.restart() }                    // the bar grew: what is under it moves away
+    Timer { id: settles; interval: 250; onTriggered: root.tell(["settle"]) }
+    function menu(uuid) { tell(["menu", "s", uuid]) }        // the one of the window, where the pointer is
+    // The screens whose bar carries the title of the window that fills them. KWin forgets it if this process ends (windows/order.cpp)
+    property var carrying: []
+    function carry(screen, on) { const l = carrying.filter(s => s !== screen).concat(on ? [screen] : []); if (String(l) !== String(carrying)) { carrying = l; carries.restart() } }
+    FileView { id: slate; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nakar-bar.json"; preload: false; printErrors: false; atomicWrites: true }      // and for our apps, that draw their own
+    Timer { id: carries; interval: 30; onTriggered: { slate.setText(JSON.stringify(root.carrying)); root.tell(["fold", "as", String(root.carrying.length)].concat(root.carrying)) } }
+    Component.onCompleted: carries.start()
+    function tell(what) { Quickshell.execDetached(["busctl", "--user", "call", "org.kde.KWin", "/org/nakar/Windows", "org.nakar.Windows"].concat(what)) } // untranslated
     function close(row) { if (valid(row)) tasks.requestClose(tasks.makeModelIndex(row)) }
     function closeUuid(uuid) { const r = rowByUuid(uuid); if (r >= 0) close(r) }
     function snapshot() {

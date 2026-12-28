@@ -27,7 +27,12 @@ Item {
     // With a window that fills the screen, the islands lose their glass and rest on a strip of its color, as if the bar were part of it
     readonly property var slot: root.QsWindow.window
     readonly property bool merged: slot?.blended === true
-    readonly property int lift: merged ? 6 : 0
+    readonly property int lift: merged ? 8 : 0
+    readonly property var filling: slot?.filling ?? null
+    readonly property color ink: merged && filling ? filling.ink : c.text              // letters that are read on that window
+    readonly property color inkLow: merged ? Qt.alpha(ink, .7) : Theme.muted
+    // A window without a bar of its own has it here: its title on the left, its buttons on the right
+    readonly property bool titled: merged && filling?.titled === true
     readonly property bool open: panel !== ""
     readonly property bool dueToRing: s.media.present && s.media.playing
     readonly property bool inCenter: open && panel !== "control" && panel !== "window"
@@ -71,7 +76,7 @@ Item {
     readonly property var places: ({center: center, control: right, window: left})      // what the intro shows
     property Region hit: open ? all : islands
     Region { id: all; item: root }
-    Region { id: islands; Region { item: left } Region { item: center } Region { item: right } Region { item: fallen } }
+    Region { id: islands; Region { item: root.titled ? strip : null } Region { item: left } Region { item: center } Region { item: right } Region { item: controls } Region { item: fallen } }
     MouseArea { anchors.fill: parent; enabled: root.open; onClicked: root.nakar.panel = "" }
 
     Rectangle {
@@ -79,7 +84,15 @@ Item {
         property color ground: root.slot?.filling?.color ?? root.c.surface
         property color last: ground
         onGroundChanged: if (root.merged) last = ground
-        width: parent.width; height: root.slot?.slim ?? 40; color: last
+        width: parent.width; height: root.slot?.slim ?? 36; color: last
+        Image { anchors.fill: parent; source: root.filling?.line ?? ""; fillMode: Image.Stretch; visible: status === Image.Ready; smooth: false }      // a sidebar or a gradient go on upward
+        MouseArea {      // as the title bar of any window
+            property real from: 0
+            anchors.fill: parent; enabled: root.titled; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onPressed: ev => { from = ev.y; if (ev.button === Qt.RightButton) root.nakar.windows.menu(root.filling.uuid); else root.nakar.windows.activate(root.filling.row) }
+            onDoubleClicked: ev => { if (ev.button === Qt.LeftButton) root.nakar.windows.toggleMaximized(root.filling.row) }
+            onPositionChanged: ev => { if (pressedButtons & Qt.LeftButton && ev.y - from > 48) { from = 1e9; root.nakar.windows.toggleMaximized(root.filling.row) } }
+        }
         opacity: root.merged ? 1 : 0; visible: opacity > 0
         Behavior on opacity { enabled: root.animOn; NumberAnimation { duration: 160 } }
         Behavior on color { enabled: root.animOn && strip.opacity === 1; ColorAnimation { duration: 160 } }
@@ -98,8 +111,8 @@ Item {
         id: left
         nakar: root.nakar
         readonly property bool its: root.panel === "window"
-        readonly property string title: root.nakar.windows.activeTitle
-        x: 14; y: 8 - root.lift; bare: root.merged && !its
+        readonly property string title: root.titled ? root.filling.title : root.nakar.windows.activeTitle
+        x: root.merged && !its ? 4 : 14; y: 8 - root.lift; bare: root.merged && !its
         width: its ? 336 : !title ? 0 : Math.min(head.implicitWidth + 28, Math.max(120, root.width / 2 - center.width / 2 - 60)); height: its ? leftSheet.tall + 32 : 36
         radius: its ? 30 : 18
         visible: title !== "" || its || width > 1
@@ -109,8 +122,8 @@ Item {
             x: 12; height: 36; spacing: 9
             opacity: left.its ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 140 } }
-            Kirigami.Icon { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter; source: root.nakar.windows.activeIcon; visible: valid }
-            Say { anchors.verticalCenter: parent.verticalCenter; text: left.title; width: Math.min(implicitWidth, root.width < 900 ? 130 : 280) }
+            Kirigami.Icon { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter; source: root.titled ? root.filling.icon : root.nakar.windows.activeIcon; visible: valid }
+            Say { anchors.verticalCenter: parent.verticalCenter; text: left.title; color: root.ink; opacity: !root.titled || root.filling.active ? 1 : .6; width: Math.min(implicitWidth, root.width < 900 ? 130 : root.titled ? Math.max(280, root.width / 2 - center.width / 2 - 120) : 280) }
         }
         MouseArea { anchors.fill: parent; enabled: !left.its && root.zones.left !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.left) }
         PanelSheet { id: leftSheet; open: left.its; wide: 304; piece: Component { WindowPanel { nakar: root.nakar } } }
@@ -127,7 +140,7 @@ Item {
         width: 40 * Math.max(0, out); height: width
         x: center.x + center.width / 2 + (center.width / 2 + 7) * out
         anchors { verticalCenter: parent.top; verticalCenterOffset: 26 - root.lift; alignWhenCentered: false }
-        VIcon { anchors.centerIn: parent; size: 20; name: root.told?.icon ?? "info"; color: root.signals[root.told?.family] ?? root.c.text; opacity: Math.max(0, Math.min(1, loose.out * 2 - 1)) }
+        VIcon { anchors.centerIn: parent; size: 20; name: root.told?.icon ?? "info"; color: root.signals[root.told?.family] && root.told.family !== "sound" ? root.signals[root.told.family] : root.ink; opacity: Math.max(0, Math.min(1, loose.out * 2 - 1)) }
     }
 
     // ── the day, notifications, and what is happening ──
@@ -153,10 +166,10 @@ Item {
                 visible: root.dueToRing; spacing: 3; anchors.verticalCenter: parent.verticalCenter
                 Repeater { model: [9, 15, 11]; Rectangle { required property int modelData; width: 3; height: modelData; radius: 1.5; color: root.signals.music; anchors.verticalCenter: parent.verticalCenter } }
             }
-            Say { visible: root.width > 640; anchors.verticalCenter: parent.verticalCenter; quiet: true; text: root.nakar.mascot.focus.on || root.nakar.mascot.focus.resting ? root.nakar.mascot.focus.say() : Qt.locale().toString(root.nakar.clock.date, qsTr("ddd, MMM d")).replace(/\./g, "") }
-            Say { anchors.verticalCenter: parent.verticalCenter; title: true; size: Math.round(19 * root.fontScale); text: LocalTime.time(root.nakar.clock.date) }
+            Say { visible: root.width > 640; anchors.verticalCenter: parent.verticalCenter; color: root.inkLow; text: root.nakar.mascot.focus.on || root.nakar.mascot.focus.resting ? root.nakar.mascot.focus.say() : Qt.locale().toString(root.nakar.clock.date, qsTr("ddd, MMM d")).replace(/\./g, "") }
+            Say { anchors.verticalCenter: parent.verticalCenter; title: true; size: Math.round(19 * root.fontScale); color: root.ink; text: LocalTime.time(root.nakar.clock.date) }
             Rectangle { visible: root.nakar.notices.unseen > 0 && !root.nakar.notices.quiet; width: 8; height: 8; radius: 4; color: root.c.accent; anchors.verticalCenter: parent.verticalCenter }
-            VIcon { visible: root.nakar.notices.quiet; name: "belloff"; size: 16; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
+            VIcon { visible: root.nakar.notices.quiet; name: "belloff"; size: 16; color: root.inkLow; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
             id: notice
@@ -164,10 +177,10 @@ Item {
             opacity: root.occurrence && !root.inCenter && !nako.open ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Item { width: nako.room - 4; height: 40; visible: nako.room > 0 }
-            Say { text: root.told?.words ?? ""; width: Math.min(implicitWidth, 290); anchors.verticalCenter: parent.verticalCenter }
+            Say { color: root.ink; text: root.told?.words ?? ""; width: Math.min(implicitWidth, 290); anchors.verticalCenter: parent.verticalCenter }
             Rectangle {
-                visible: (root.told?.level ?? -1) >= 0; width: 110; height: 6; radius: 3; color: Theme.creamA(.18); anchors.verticalCenter: parent.verticalCenter
-                Rectangle { width: parent.width * Math.max(0, root.told?.level ?? 0); height: 6; radius: 3; color: root.signals[root.told?.family] ?? root.c.text }
+                visible: (root.told?.level ?? -1) >= 0; width: 110; height: 6; radius: 3; color: Qt.alpha(root.ink, .18); anchors.verticalCenter: parent.verticalCenter
+                Rectangle { width: parent.width * Math.max(0, root.told?.level ?? 0); height: 6; radius: 3; color: root.signals[root.told?.family] && root.told.family !== "sound" ? root.signals[root.told.family] : root.ink }
             }
         }
         MouseArea { anchors.fill: parent; enabled: !root.inCenter && !nako.open && root.zones.center !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.center) }
@@ -219,13 +232,35 @@ Item {
         onFreshChanged: if (!fresh.length) root.answering = false
     }
 
+    // ── the buttons of the window that has its bar here ──
+    Row {
+        id: controls
+        anchors { right: parent.right; rightMargin: 6 }
+        y: 3; spacing: 4; height: 30; visible: root.titled && !root.open
+        component Act: Item {
+            id: act
+            property string icon: ""
+            property string says: ""
+            property bool ends: false
+            signal done()
+            width: 30; height: 30
+            Accessible.role: Accessible.Button; Accessible.name: says
+            Rectangle { anchors.fill: parent; radius: 10; color: act.ends && touch.containsMouse ? (touch.pressed ? "#a82323" : "#c93a34") : Qt.alpha(root.ink, touch.pressed ? .18 : touch.containsMouse ? .1 : 0) }
+            VIcon { anchors.centerIn: parent; size: 17; name: act.icon; color: act.ends && touch.containsMouse ? "#ffffff" : root.ink; opacity: touch.containsMouse || root.filling?.active ? 1 : .6 }
+            MouseArea { id: touch; anchors.fill: parent; anchors.topMargin: -3; hoverEnabled: true; onClicked: act.done() }      // up to the very edge of the screen
+        }
+        Act { icon: "minus"; says: qsTr("Minimize"); onDone: root.nakar.windows.minimize(root.filling.row) }
+        Act { icon: "unmax"; says: qsTr("Restore"); onDone: root.nakar.windows.toggleMaximized(root.filling.row) }
+        Act { icon: "close"; ends: true; says: qsTr("Close"); onDone: root.nakar.windows.close(root.filling.row) }
+    }
+
     // ── computer status and control center ──
     Droplet {
         id: right
         nakar: root.nakar
         readonly property bool its: root.panel === "control"
         visible: !root.inCenter || root.width / 2 - center.measure / 2 > rightRow.implicitWidth + 60       // what is open in the center does not overlap it
-        anchors { right: parent.right; rightMargin: 14 }
+        anchors { right: parent.right; rightMargin: root.titled ? controls.width + 10 : 14 }
         bare: root.merged && !its
         y: 8 - root.lift; height: its ? Math.min(rightSheet.tall + 32, root.height - 90) : 36; width: its ? 400 : rightRow.implicitWidth + 28
         radius: its ? 34 : 18
@@ -242,18 +277,18 @@ Item {
                 Repeater { id: residents; model: root.width > 800 ? root.s.tray.slice(0, 5) : []; Resident { required property var modelData; nakar: root.nakar; item: modelData } }      // apps still running in the background
             }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.micBusy; name: "mic"; color: root.signals.music }
-            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.bluetooth.present && root.s.bluetooth.connected.length > 0; name: "bluetooth"; color: root.c.text }
-            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.network.present; name: root.s.network.wired ? "cable" : root.s.network.connected ? "wifi" : "wifiOff"; color: root.c.text }
-            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.present; name: root.s.sound.muted ? "mute" : "speaker"; color: root.c.text }
+            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.bluetooth.present && root.s.bluetooth.connected.length > 0; name: "bluetooth"; color: root.ink }
+            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.network.present; name: root.s.network.wired ? "cable" : root.s.network.connected ? "wifi" : "wifiOff"; color: root.ink }
+            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.present; name: root.s.sound.muted ? "mute" : "speaker"; color: root.ink }
             Row {       // the battery is a small glass slider
                 visible: root.s.battery.present; spacing: 7; anchors.verticalCenter: parent.verticalCenter
                 Rectangle {
-                    width: 28; height: 14; radius: 7; color: Theme.creamA(.20); anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { x: 2; y: 2; height: 10; radius: 5; width: Math.max(10, 24 * root.s.battery.level); color: root.s.battery.charging ? root.signals.charge : root.s.battery.level < .2 ? root.signals.error : root.c.text }
+                    width: 28; height: 14; radius: 7; color: Qt.alpha(root.ink, .20); anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { x: 2; y: 2; height: 10; radius: 5; width: Math.max(10, 24 * root.s.battery.level); color: root.s.battery.charging ? root.signals.charge : root.s.battery.level < .2 ? root.signals.error : root.ink }
                 }
-                Say { text: qsTr("%1%").arg(Math.round(root.s.battery.level * 100)); anchors.verticalCenter: parent.verticalCenter }
+                Say { color: root.ink; text: qsTr("%1%").arg(Math.round(root.s.battery.level * 100)); anchors.verticalCenter: parent.verticalCenter }
             }
-            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: !root.s.network.present && !root.s.sound.present && !root.s.battery.present; name: "sliders"; color: root.c.text }
+            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: !root.s.network.present && !root.s.sound.present && !root.s.battery.present; name: "sliders"; color: root.ink }
         }
         PanelSheet { id: rightSheet; open: right.its; wide: 368; limit: root.height - 122; piece: Component { Control { nakar: root.nakar; signals: root.signals } } }
     }

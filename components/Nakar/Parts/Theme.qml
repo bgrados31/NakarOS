@@ -141,6 +141,15 @@ Singleton {
         onFileChanged: reload()
         onLoaded: { try { root.card = JSON.parse(text()) } catch (e) { root.card = {} } }
     }
+    // the screens whose bar carries the title and the buttons of the window that fills them: there, an app does not draw its own (AppWindow, `carried`)
+    property var carrying: []
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nakar-bar.json"
+        printErrors: false; watchChanges: true; blockLoading: true
+        onFileChanged: reload()
+        onLoaded: { try { root.carrying = JSON.parse(text()) } catch (e) { root.carrying = [] } }
+        onLoadFailed: root.carrying = []
+    }
     // fonts bundled with the theme, without needing to install them
     Instantiator {
         model: root.raw.fonts ?? []

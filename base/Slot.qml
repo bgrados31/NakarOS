@@ -20,6 +20,8 @@ PanelWindow {
     readonly property var filling: nakar.fillings[screen?.name] ?? null
     function wants(what) { return prefSlot !== null && prefSlot[what] && nakar.theme.source !== "" && nakar.theme.supportsPref(name + "." + what) }
     readonly property bool blended: filling !== null && name === "bar" && effectiveEdge === "top" && !autoHide && wants("blend")
+    // It can also carry the title and the buttons of that window, which then draws none: one strip instead of two
+    readonly property bool carries: visible && name === "bar" && effectiveEdge === "top" && !autoHide && wants("blend") && nakar.theme.supportsPref("bar.titles")
     readonly property bool gives: filling !== null && name === "dock" && wants("yields")
     readonly property bool hides: autoHide || gives
 
@@ -62,6 +64,7 @@ PanelWindow {
     Timer { id: hideTimer; interval: 450; onTriggered: root.revealed = false }
     Timer { id: showTimer; interval: root.gives ? 140 : 0; onTriggered: root.revealed = true }      // passing by the edge of an app is not asking for it
     function settle() { if (edge.hovered || over.hovered) hideTimer.stop(); else { showTimer.stop(); hideTimer.restart() } }
+    onBlendedChanged: if (!blended) nakar.windows.settle()
     onHidesChanged: { revealed = false; hideTimer.stop(); showTimer.stop() }
 
     // the view asks for the keys while it has something open to type in: true takes them; "click" lets them go with a click outside
@@ -70,7 +73,7 @@ PanelWindow {
     Region { id: bothMask; regions: view.item?.hit ? [edgeMask, view.item.hit] : [edgeMask] }
     mask: !hides ? (view.item?.hit ?? null) : !keepShown ? edgeMask : view.item?.hit ? bothMask : null
     readonly property int room: autoHide ? 0 : effectiveSize          // what it takes when nothing fills the screen
-    readonly property int slim: Math.min(effectiveSize, Math.round(40 * scaling))
+    readonly property int slim: Math.min(effectiveSize, Math.round(36 * scaling))
     exclusiveZone: hides ? 0 : blended ? slim : effectiveSize
 
     Item {

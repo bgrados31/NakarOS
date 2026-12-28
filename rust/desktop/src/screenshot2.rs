@@ -311,6 +311,52 @@ fn edge_color(img: &RgbaImage) -> Option<[u8; 3]> {
     Some(sum.map(|v| ((v + n / 2) / n) as u8))
 }
 
+fn light([r, g, b]: [u8; 3]) -> f32 {
+    let of = |v: u8| (f32::from(v) / 255.0).powf(2.2);
+    0.2126 * of(r) + 0.7152 * of(g) + 0.0722 * of(b)
+}
+
+/// Whether what is written on this color has to be light, and how well it is read (as WCAG counts it).
+fn ink(c: [u8; 3]) -> (bool, f32) {
+    let (white, black) = (1.05 / (light(c) + 0.05), (light(c) + 0.05) / 0.06);
+    (white >= black, white.max(black))
+}
+
+/// The upper edge as it goes from one side to the other, without what is written on it: a sidebar of another tone or a gradient continue upward too.
+/// None if it is all alike, or if the letters of the bar would not be read in some part.
+fn edge_line(img: &RgbaImage, most: [u8; 3]) -> Option<RgbaImage> {
+    let (wide, rows) = (img.width() as i32, img.height().min(5));
+    let mut out = RgbaImage::new(img.width(), 1);
+    let (mut varies, bright) = (false, ink(most).0);
+    for x in 0..wide {
+        // the one in the middle of its neighbours: edges stay sharp, and thin things go away
+        let mut near: Vec<[u8; 3]> = (-14..=14)
+            .step_by(2)
+            .filter(|d| (0..wide).contains(&(x + d)))
+            .flat_map(|d| (1..rows).map(move |y| (x + d, y)))
+            .map(|(x, y)| {
+                let [r, g, b, _] = img.get_pixel(x as u32, y).0;
+                [r, g, b]
+            })
+            .collect();
+        near.sort_by_key(|c| u32::from(c[0]) * 3 + u32::from(c[1]) * 6 + u32::from(c[2]));
+        let c = *near.get(near.len() / 2)?;
+        let reads = if bright {
+            1.05 / (light(c) + 0.05)
+        } else {
+            (light(c) + 0.05) / 0.06
+        };
+        if reads < 3.5 {
+            return None;
+        }
+        varies |= c.iter().zip(most).any(|(a, b)| a.abs_diff(b) > 2);
+        out.put_pixel(x as u32, 0, image::Rgba([c[0], c[1], c[2], 255]));
+    }
+    varies.then_some(out)
+}
+
+/// `{color, light, line}`: the color of the upper edge of a window, whether what is written on it has to be light, and the whole edge, one pixel high,
+/// if it changes from one side to the other.
 pub fn edge(args: &[String]) -> Result<()> {
     let [uuid] = args else {
         bail!("Usage: nakar desktop edge WINDOW");
@@ -318,8 +364,22 @@ pub fn edge(args: &[String]) -> Result<()> {
     let mut how = options(false, true, false);
     how.insert("include-shadow", Value::from(false));
     let (img, _, _) = call_capture(|p, fd| p.call("CaptureWindow", &(uuid, how, fd)))?;
-    if let Some([r, g, b]) = edge_color(&img) {
-        println!("#{r:02x}{g:02x}{b:02x}");
+    if let Some(c) = edge_color(&img) {
+        let line = edge_line(&img, c)
+            .map(|l| -> Result<String> {
+                let mut png = std::io::Cursor::new(Vec::new());
+                l.write_to(&mut png, image::ImageFormat::Png)?;
+                Ok(format!(
+                    "data:image/png;base64,{}",
+                    glib::base64_encode(png.get_ref())
+                ))
+            })
+            .transpose()?;
+        let [r, g, b] = c;
+        println!(
+            "{}",
+            serde_json::json!({"color": format!("#{r:02x}{g:02x}{b:02x}"), "light": ink(c).0, "line": line.unwrap_or_default()})
+        );
     }
     Ok(())
 }
@@ -424,5 +484,32 @@ mod tests {
         assert_eq!(edge_color(&img), Some([20, 20, 22]));
         let glass = RgbaImage::from_pixel(10, 10, image::Rgba([20, 20, 22, 90]));
         assert_eq!(edge_color(&glass), None);
+    }
+
+    #[test]
+    fn the_edge_from_side_to_side() {
+        let dark = [20, 20, 22];
+        let paint = |c: [u8; 3]| image::Rgba([c[0], c[1], c[2], 255]);
+        let mut img = RgbaImage::from_pixel(400, 10, paint(dark));
+        assert!(edge_line(&img, dark).is_none(), "all alike");
+        // a sidebar, and a thin letter that must not leave a trace
+        for y in 0..10 {
+            for x in 0..100 {
+                img.put_pixel(x, y, paint([40, 44, 60]));
+            }
+            img.put_pixel(250, y, paint([255, 255, 255]));
+        }
+        let line = edge_line(&img, dark).unwrap();
+        assert_eq!(line.get_pixel(99, 0).0[..3], [40, 44, 60]);
+        assert_eq!(line.get_pixel(100, 0).0[..3], dark);
+        assert_eq!(line.get_pixel(250, 0).0[..3], dark);
+        // with a white half, the letters would not be read there
+        for y in 0..10 {
+            for x in 0..100 {
+                img.put_pixel(x, y, paint([250, 250, 250]));
+            }
+        }
+        assert!(edge_line(&img, dark).is_none());
+        assert!(ink(dark).0 && !ink([240, 244, 240]).0);
     }
 }

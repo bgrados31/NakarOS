@@ -96,7 +96,10 @@ public:
     QColor foreground() const { return shape.bar.isValid() && shape.ink.isValid() ? shape.ink : window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Foreground); }
     bool withBar() const { return style() == Style::Titled && !window()->windowClass().contains(QLatin1String("org.nakar.")); }
     // Whole pixels at any scale: half of one would leave a line between the bar and the window
-    qreal high() const { const qreal s = window()->scale(); return std::round(shape.height * s) / s; }
+    qreal high() const { const qreal s = window()->scale(); return folded() ? 0 : std::round(shape.height * s) / s; }
+    // Maximized, and the bar of the desktop carries its title and its buttons (windows/order.cpp says so): one strip instead of two
+    bool folded() const { return window()->isMaximized() && property("nakarFold").toBool(); }
+    Q_INVOKABLE void folds() { wears(); measures(); update(); }
     Shape shape = Shape::reads();
 private:
     void measures();
@@ -111,12 +114,15 @@ public:
         setGeometry(QRectF(0, 0, button, button));
         connect(this, &DecorationButton::hoveredChanged, this, [this] { update(); });
         auto *v = frame->window();
-        const auto follows = [this](bool can) { setVisible(can); static_cast<Frame *>(decoration())->update(); };
+        const auto follows = [this](bool can) { if (hidden) was = can; else setVisible(can); static_cast<Frame *>(decoration())->update(); };
         if (kind == DecorationButtonType::Maximize) { setVisible(v->isMaximizeable()); connect(v, &DecoratedWindow::maximizeableChanged, this, follows); }
         if (kind == DecorationButtonType::Minimize) { setVisible(v->isMinimizeable()); connect(v, &DecoratedWindow::minimizeableChanged, this, follows); }
         if (kind == DecorationButtonType::Close) { setVisible(v->isCloseable()); connect(v, &DecoratedWindow::closeableChanged, this, follows); }
         if (kind == DecorationButtonType::Menu) connect(v, &DecoratedWindow::iconChanged, this, [this] { update(); });
     }
+    // Folded, what is not seen cannot be pressed
+    void hides(bool on) { if (on == hidden) return; hidden = on; if (on) { was = isVisible(); setVisible(false); } else setVisible(was); }
+    bool hidden = false, was = true;
     static DecorationButton *act(DecorationButtonType kind, Decoration *frame, QObject *parent) {
         switch (kind) {
         case DecorationButtonType::Menu: case DecorationButtonType::Close: case DecorationButtonType::Maximize: case DecorationButtonType::Minimize:
@@ -161,6 +167,7 @@ public:
 
 bool Frame::init() {
     auto *v = window();
+    setProperty("nakarTitle", withBar());
     if (withBar()) {
         left = std::make_unique<DecorationButtonGroup>(DecorationButtonGroup::Position::Left, this, &Button::act);
         right = std::make_unique<DecorationButtonGroup>(DecorationButtonGroup::Position::Right, this, &Button::act);
@@ -201,6 +208,8 @@ void Frame::wears() {
 void Frame::measures() {
     if (!withBar()) return;
     const qreal height = high();
+    for (auto *g : {left.get(), right.get()})
+        for (const auto &b : g->buttons()) if (auto *own = qobject_cast<Button *>(b)) own->hides(folded());
     const qreal width = window()->width();
     setTitleBar(QRectF(0, 0, width, height));
     left->setPos(QPointF(margin, (height - button) / 2));
@@ -209,7 +218,7 @@ void Frame::measures() {
 }
 
 void Frame::paint(QPainter *p, const QRectF &zone) {
-    if (!withBar()) return;
+    if (!withBar() || folded()) return;
     const qreal height = high();
     const QRectF bar(0, 0, size().width(), height);
     if (!zone.intersects(bar)) return;

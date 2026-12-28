@@ -22,8 +22,9 @@ Item {
     readonly property string brand: win.title.split(/ [·—] /).pop().toUpperCase()
     readonly property bool astray: title !== "" && !brand.includes(title.toUpperCase())      // somewhere else than the first page
     readonly property real gap: cut ? 0 : Theme.rim
+    readonly property bool carried: win.carried === true     // its buttons are in the bar of the desktop
     readonly property real leftEnd: place.visible ? place.x + place.width : cut ? plate.width : 0
-    readonly property real rightStart: side.x
+    readonly property real rightStart: side.visible ? side.x : width - (cut ? 6 : gap)
     // the center area without overlapping the sides
     readonly property real middleRoom: Math.max(0, rightStart - leftEnd - 2 * (cut ? 12 : gap))
     signal backClicked()
@@ -91,16 +92,16 @@ Item {
         objectName: "edge"
         y: bar.gap; height: bar.cut ? 40 : 44
         x: bar.width - width - (bar.cut ? 6 : bar.gap)
-        width: tray.implicitWidth + 8
+        width: tray.implicitWidth + 8; visible: tray.implicitWidth > 0
         Glass { visible: !bar.cut; anchors.fill: parent; behind: bar.behind }
         Row {
             id: tray
             x: 4; anchors.verticalCenter: parent.verticalCenter; spacing: 2
             Row { id: extra; spacing: 2 }
-            Rectangle { visible: extra.width > 0; width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.creamA(0.14) }
-            RoundButton { visible: bar.width >= 520; icon: "minus"; tip: qsTr("Minimize"); iconSize: 17; onClicked: bar.win.minimized = true }
-            RoundButton { visible: bar.width >= 420; icon: bar.win.maximized ? "unmax" : "max"; tip: bar.win.maximized ? qsTr("Restore") : qsTr("Maximize"); iconSize: 17; onClicked: bar.win.maximized = !bar.win.maximized }
-            RoundButton { icon: "close"; danger: true; tip: qsTr("Close"); iconSize: 18; onClicked: bar.win.quit() }
+            Rectangle { visible: extra.width > 0 && !bar.carried; width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.creamA(0.14) }
+            RoundButton { visible: !bar.carried && bar.width >= 520; icon: "minus"; tip: qsTr("Minimize"); iconSize: 17; onClicked: bar.win.minimized = true }
+            RoundButton { visible: !bar.carried && bar.width >= 420; icon: bar.win.maximized ? "unmax" : "max"; tip: bar.win.maximized ? qsTr("Restore") : qsTr("Maximize"); iconSize: 17; onClicked: bar.win.maximized = !bar.win.maximized }
+            RoundButton { visible: !bar.carried; icon: "close"; danger: true; tip: qsTr("Close"); iconSize: 18; onClicked: bar.win.quit() }
         }
     }
 }

@@ -25,6 +25,7 @@ FloatingWindow {
     Copier { id: copier }
     // common sizes: parts adapt with them
     Binding { target: Theme; property: "rim"; value: win.width < 620 ? 10 : 16 }
+    readonly property bool carried: maximized && !fullscreen && Theme.carrying.includes(screen?.name ?? "")      // the bar of the desktop has its buttons
     readonly property bool compact: width < 480
     readonly property bool tight: width < 200
 }
