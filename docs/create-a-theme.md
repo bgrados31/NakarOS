@@ -433,14 +433,14 @@ Without them, frames are rendered once and cached, so they have zero ongoing cos
 
 ## Terminal
 
-`terminal` gives the person's terminal (Konsole) the colours of the theme. Without it, it has the ones of NakarOS. The windows already open keep theirs.
+`terminal` gives the terminal of NakarOS the colours of the theme, at once in the windows already open, and Konsole's too. Without it, it has its own.
 
     "terminal": {"background": "#0b0f14", "text": "#ece8e1", "cursor": "#ff4655", "image": "terminal/night.png", "strength": 0.3,
                  "colors": ["#1f2326", "#ff4655", …]}
 
 `colors` are the sixteen of any terminal: black, red, green, yellow, blue, magenta, cyan and white, and then the same ones, brighter. `image` is a picture of the
-theme behind the text, cropped to fill the window, and `strength` how much of it is seen, from 0 to 1. If the person chose another
-profile for their terminal, or made one called «NakarOS», theirs stays.
+theme behind the text, cropped to fill the window, and `strength` how much of it is seen, from 0 to 1. The prompt and the greeting use only those colours, so they
+change with them. A person who asked for light paper keeps it. In Konsole, whoever chose another profile, or made one called «NakarOS», keeps theirs.
 
 ## Cursor
 
@@ -544,9 +544,11 @@ A view declares `required property var nakar`. A `Widget` receives it automatica
   the ones of the interface; the notifications have their own switch), `volume` and `setVolume(v)`. If the theme has a menu for the sound, that is the place for them
 - `nakar.mode`: `chosen`, `dark`, `set("dark")`, `toggle()`, `hours(night, day)`
 - `nakar.wallpaper`: `file`, `still` (static frame, for blurred glass effects), `list`, `set("theme:ID")`, `fog(veil)` for readable contrast over the wallpaper
-- `nakar.fillings`: by screen name, the window that fills it and the color of its upper edge (`{uuid, color}`, or `null`); the color is one on which the letters of the theme can be read.
-  A bar whose theme says `"bar.blend"` in `supports` gets thinner with such a window (`slim`), and can continue it: its window (`QsWindow.window`) says `blended` and `filling`. `themes/tide/Islands.qml` is the
-  example. With `"dock.yields"`, the dock leaves all the room to the window and comes back when the pointer reaches the edge; the theme has nothing to do. Without them, everything stays as it was
+- `nakar.fillings`: by screen name, the window that fills it, or `null`: `{uuid, title, icon, row, active, color, ink, line, titled}`. `color` is the one of its upper edge, `ink` the one letters are read with on it, and `line` a picture
+  of that edge, one pixel high, when it changes from one side to the other (a sidebar, a gradient): stretched over the bar, it goes on upward.
+  A bar whose theme says `"bar.blend"` in `supports` gets thinner with such a window (`slim`), and can continue it: its window (`QsWindow.window`) says `blended` and `filling`. With `"bar.titles"` too, the bar carries the
+  title and the buttons of that window, which stops drawing its own, and it must draw them when `titled`: `nakar.windows.minimize(row)`, `toggleMaximized(row)`, `close(row)` and `menu(uuid)`. Programs that bring their own bar (browsers) are not `titled`.
+  `themes/tide/Islands.qml` is the example. With `"dock.yields"`, the dock leaves all the room to the window and comes back when the pointer reaches the edge; the theme has nothing to do. Without them, everything stays as it was
 - `nakar.captureApi`: screenshots. `start(mode)` opens the picker: `zone`, `window`, `screen`, `free` (drawn by hand), `text` (copies the text there is) or, to record, `record`, `record-window` and `record-screen`. `target` is the mode without
   the `record`, `area` says that something is going to be marked, and `later(seconds)` waits and comes back. What was taken is in `toast` (`kind`, `path`, `saved`, `copied`, `msg`), with `copyToast()`, `saveToast()`,
   `annotateToast()`, `readToast()` (its text) and `deleteToast()`. The person's preferences: `autosave` and `careful`, changed with `prefer({…})`

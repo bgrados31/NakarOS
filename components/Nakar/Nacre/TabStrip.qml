@@ -2,6 +2,7 @@ import QtQuick
 import Nakar.Parts
 
 // Window tabs in an island: `items` are { label, icon }. Click to show; middle-click or × to close; ＋ for a new one.
+// `dot`, a color, says that something happened there.
 // With `accepts(urls, i)` they also accept files: hovering a drag opens the tab. Same as Tabs, from Piezas.
 Item {
     id: tabs
@@ -10,6 +11,7 @@ Item {
     property int current: 0
     property var accepts: null
     property Item behind: null
+    property string addTip: qsTr("New tab  ·  Ctrl+T")
     signal picked(int i)
     signal closed(int i)
     signal added()
@@ -41,6 +43,7 @@ Item {
                 Accessible.role: Accessible.PageTab; Accessible.name: info.label || ""
                 Rectangle { anchors.fill: parent; radius: Theme.r(height / 2); color: drop.containsDrag ? Theme.fade(Theme.red, 0.3) : Theme.creamA(tab.hot && !tab.on ? 0.06 : 0) }
                 VIcon { id: sign; x: 12; anchors.verticalCenter: parent.verticalCenter; name: tab.info.icon || "folder"; size: 17; color: tab.on ? Theme.accentText : Theme.cream }
+                Rectangle { visible: !!tab.info.dot; x: sign.x + 11; y: sign.y - 1; width: 8; height: 8; radius: 4; color: tab.info.dot || "transparent" }
                 Say { anchors.left: sign.right; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: cross.visible ? 28 : 10; anchors.verticalCenter: parent.verticalCenter; text: tab.info.label || ""; size: 13; strong: tab.on ? 660 : 520; color: tab.on ? Theme.accentText : Theme.cream }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor; onClicked: ev => ev.button === Qt.MiddleButton ? tabs.closed(tab.index) : tabs.picked(tab.index) }
                 RoundButton { id: cross; visible: tab.on || tab.hot; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; size: 24; icon: "close"; onClicked: tabs.closed(tab.index) }
@@ -54,5 +57,5 @@ Item {
             }
         }
     }
-    RoundButton { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: "plus"; tip: qsTr("New tab  ·  Ctrl+T"); onClicked: tabs.added() }
+    RoundButton { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; size: 32; icon: "plus"; tip: tabs.addTip; onClicked: tabs.added() }
 }

@@ -1,0 +1,22 @@
+opens; check "with bash, in the home folder" '"label":"~"'; photo hello
+w "cd project"; check "it knows the folder" '"label":"project"'
+w "sleep 1.2; false"; check "and what is running" '"running":true,"command":"sleep 1.2; false"'; check "and how it ended" '"running":false,"command":"sleep 1.2; false","code":1'
+key 35 24 38 30; key 28; check "types with the keyboard" 'hola'; check "and says when something does not exist" '"code":127'
+w 'echo "one $USER" | grep one  # note'; sleep .5; ipc write "git sta" >/dev/null; sleep .5; key 15; sleep .8; photo prompt; key 29+46; sleep .3
+w "clear"; sleep .4; w "printf 'see https://nakar.org/x and ./notes.txt\\n'"; check "writes" 'and ./notes.txt'
+equal "nothing under the pointer" "undefined" probe make 'win.here.linkFor("nowhere")'
+equal "a link" "url https://nakar.org/x" probe make 'win.here.linkFor("https")'
+equal "a file of this folder" "path $HOME/project/notes.txt" probe make 'win.here.linkFor("notes")'
+key 29+42+30; check "marks everything" '"marked":true'; key 29+46; check "and copies it with Ctrl+C" '"marked":false'
+w "clear"; sleep .4; ipc write "echo " >/dev/null; wl-copy pasted; sleep .3; key 29+47; sleep .3; key 28; check "pastes with Ctrl+V" 'echo pasted'
+key 29+27; check "larger letters" '"letter":13'; key 29+53; check "and back" '"letter":12'
+key 29+42+30; key 29+46; w "clear"; w "seq 1 3000"; check "a lot of text" '2999'; key 29+42+33; check "opens the search" '"searching":true'; key 2 6 11 11; sleep .8; photo search; equal "finds it" true probe make 'win.here.marked && win.here.found !== null'; key 1; check "and closes it" '"searching":false'
+key 29+42+20; check "a second tab, in the same folder" '"tabs":2,"tab":1,"panes":1.*"label":"project"'
+key 29+42+32; check "splits it" '"panes":2,"upright":false,"at":1'; w "sleep 30"; check "something is running" '"running":true'; photo split
+key 29+42+105; check "goes to the pane beside" '"at":0'; key 29+42+106; check "and back" '"at":1'
+key 29+42+17; check "asks before stopping it" '"asking":true'; photo asks; key 1; check "Esc leaves it" '"panes":2.*"asking":false'
+key 29+42+17; sleep .4; key 28; check "Enter closes it" '"panes":1'
+w exit; check "the tab goes with its shell" '"tabs":1'
+close; start "$HOME/project"; check "opens in a folder" '"folder":"[^"]*/project"' 8; check "and remembers" '"letter":12'
+close; NAKAR_ORDER='{"line":"echo done $((40+2))"}' start; check "writes a line and stays" 'done 42' 8; w "echo more"; check "with a shell" 'more'
+close; NAKAR_ORDER='{"run":["sh","-c","echo only this; sleep 3"]}' start; check "a program alone" 'only this' 8; for i in $(seq 60); do alive || break; sleep .1; done; alive && ko "and closes with it" "" || ok "and closes with it"

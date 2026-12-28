@@ -10,6 +10,7 @@ pub(crate) mod desktops;
 pub(crate) mod emojis;
 mod face;
 mod gallery;
+mod hello;
 pub mod lean;
 mod mode;
 mod pack;
@@ -199,26 +200,47 @@ fn data() -> Result<PathBuf> {
     Ok(folder)
 }
 
-/// Opens the terminal in a folder: $TERMINAL, the system default, or the first one available. With a line after `--`, it runs it there and leaves
-/// the terminal open.
-fn terminal(args: &[String]) -> Result<()> {
-    let (args, line) = match args {
-        [rest @ .., dashes, line] if dashes == "--" => (rest, Some(line)),
-        _ => (args, None),
+/// The person's terminal: ours, unless they chose another one in Settings or with $TERMINAL.
+fn chosen_terminal() -> Option<String> {
+    let own = |name: &str| {
+        name.is_empty() || name.contains("nakar") || name.trim_end_matches(".desktop") == "terminal"
     };
+    let by_hand = env::var("TERMINAL").unwrap_or_default();
+    if !own(&by_hand) {
+        return Some(by_hand);
+    }
+    let text = fs::read_to_string(themes::config_dir().join("kdeglobals")).unwrap_or_default();
+    let name = nakar_language::field_at(&text, "General", "TerminalApplication")?; // untranslated
+    let name = name.trim();
+    let program = name
+        .trim_end_matches(".desktop")
+        .rsplit('.')
+        .next()?
+        .to_lowercase();
+    (!own(name)).then_some(match program.as_str() {
+        "console" => "kgx".into(),
+        _ => program,
+    })
+}
+
+/// Opens the terminal in a folder. With a line after `--`, it runs it there and leaves the terminal open; with `-e`, a program and nothing else, as
+/// other terminals do.
+fn terminal(args: &[String]) -> Result<()> {
+    let at = args.iter().position(|a| a == "-e" || a == "--");
+    let (args, rest) = args.split_at(at.unwrap_or(args.len()));
+    let order: &[String] = rest.get(1..).unwrap_or_default();
+    let line = (rest.first().is_some_and(|a| a == "--") && order.len() == 1).then(|| &order[0]);
     let folder = match args {
         [] => env::current_dir()?,
         [folder] => path(folder)?,
-        _ => bail!("Usage: nakar terminal [FOLDER] [-- LINE]"),
+        _ => bail!("Usage: nakar terminal [FOLDER] [-- LINE | -e PROGRAM…]"),
     };
     ensure!(
         folder.is_dir(),
         "{}",
         nakar_language::tr!("{path} does not exist", path = folder.display())
     );
-    let chosen = env::var("TERMINAL").unwrap_or_default();
-    let all = [
-        chosen.as_str(),
+    let others = [
         "xdg-terminal-exec",
         "konsole",
         "foot",
@@ -229,31 +251,84 @@ fn terminal(args: &[String]) -> Result<()> {
         "gnome-terminal",
         "xterm",
     ];
-    for name in all.into_iter().filter(|n| !n.is_empty()) {
-        let mut order = Command::new(name);
-        if let Some(line) = line {
-            // Almost all of them understand -e; it stays afterwards, in the person's shell
+    // Almost all of them understand -e; a line stays afterwards, in the person's shell
+    let words: Vec<String> = match line {
+        Some(line) => {
             let shell = env::var("SHELL").unwrap_or_else(|_| "bash".into());
-            order.args(if name == "xdg-terminal-exec" {
-                &[][..]
-            } else {
-                &["-e"][..]
-            });
-            order.args([
+            let words = [
                 "bash",
                 "-c",
                 "eval \"$1\"; exec \"$2\"",
                 "bash",
                 line,
                 &shell,
-            ]);
+            ];
+            words.map(str::to_owned).to_vec()
         }
-        let failure = order.current_dir(&folder).env("PWD", &folder).exec();
+        None => order.to_vec(),
+    };
+    let run = |name: &str| {
+        let mut o = Command::new(name);
+        if !words.is_empty() {
+            if name != "xdg-terminal-exec" {
+                o.arg("-e");
+            }
+            o.args(&words);
+        }
+        o.current_dir(&folder).env("PWD", &folder).exec()
+    };
+    if let Some(name) = chosen_terminal() {
+        let failure = run(&name);
+        if failure.kind() != std::io::ErrorKind::NotFound {
+            return Err(failure).context(nakar_language::tr!("Couldn't open {name}", name = name));
+        }
+    }
+    if data().is_ok_and(|d| d.join("apps/terminal/shell.qml").is_file()) {
+        let asked = match line {
+            Some(line) => serde_json::json!({ "line": line }).to_string(),
+            None if !order.is_empty() => serde_json::json!({ "run": order }).to_string(),
+            None => String::new(),
+        };
+        // SAFETY: a short command, with a single thread: it is replaced by the window right away.
+        unsafe { env::set_var("NAKAR_ORDER", asked) };
+        return open(&["terminal".into(), folder.to_string_lossy().into_owned()]);
+    }
+    for name in others {
+        let failure = run(name);
         if failure.kind() != std::io::ErrorKind::NotFound {
             return Err(failure).context(nakar_language::tr!("Couldn't open {name}", name = name));
         }
     }
     bail!("{}", nakar_language::t("No terminal installed"))
+}
+
+/// `nakar desktop notice APP TITLE [TEXT]`: a notice in the name of an app.
+fn notice(args: &[String]) -> Result<()> {
+    let [app, title, rest @ ..] = args else {
+        bail!("Usage: nakar desktop notice APP TITLE [TEXT]");
+    };
+    let text = rest.first().map_or("", String::as_str);
+    let hints = std::collections::HashMap::from([(
+        "desktop-entry", // untranslated
+        zbus::zvariant::Value::from(app.as_str()),
+    )]);
+    zbus::blocking::Connection::session()?.call_method(
+        Some("org.freedesktop.Notifications"),
+        "/org/freedesktop/Notifications",
+        Some("org.freedesktop.Notifications"),
+        "Notify", // untranslated
+        &(
+            app.as_str(),
+            0u32,
+            app.as_str(),
+            title.as_str(),
+            text,
+            Vec::<&str>::new(),
+            hints,
+            -1i32,
+        ),
+    )?;
+    Ok(())
 }
 
 /// Store identifiers and links that are not files on disk.
@@ -435,6 +510,9 @@ pub fn show_file(args: &[String]) -> i32 {
 }
 pub fn terminal_in(args: &[String]) -> i32 {
     output(terminal(args))
+}
+pub fn hello() -> i32 {
+    output(hello::order())
 }
 pub fn desktop(args: &[String]) -> i32 {
     output(desktop::desktop(args))

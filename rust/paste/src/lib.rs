@@ -96,6 +96,7 @@ fn terminal(app: &str) -> bool {
             | "com.mitchellh.ghostty"
             | "org.gnome.console"
             | "org.kde.konsole"
+            | "org.nakar.terminal"
             | "xterm"
             | "konsole"
             | "org.kde.yakuake"
@@ -225,6 +226,7 @@ fn families() {
         "XTerm",
         "Alacritty",
         "org.kde.konsole.desktop",
+        "org.nakar.terminal",
         "org.gnome.Console",
         "footclient",
     ] {

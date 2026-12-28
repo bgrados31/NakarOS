@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Write orders to the computer
+Exec=nakar terminal
+Icon=org.nakar.terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=console;command line;shell;bash;prompt;cmd;konsole;
+StartupWMClass=org.nakar.terminal
+Actions=new;
+
+[Desktop Action new]
+Name=New window
+Exec=nakar terminal

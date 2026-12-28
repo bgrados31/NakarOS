@@ -1,0 +1,5 @@
+opens; w "ls -la"; sleep .5
+for s in 1600x1050 1100x700 700x500 480x700 320x640 700x260; do size $s; sleep .6; rule "$s"; photo "$s"; done
+size 1100x700; key 29+42+20; sleep .5; key 29+42+32; sleep .8; rule "tabs"; photo tabs
+probe make 'face.tune(face)' >/dev/null; sleep .5; photo menu; key 1; click 600 300; sleep .3
+probe make 'win.prefs.paper = "light"' >/dev/null; sleep .4; w "ls"; sleep .5; photo light

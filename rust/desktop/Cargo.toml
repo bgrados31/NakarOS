@@ -5,7 +5,7 @@ edition.workspace = true
 
 [dependencies]
 anyhow = "1"
-rustix = { version = "1", features = ["fs", "pipe"] }
+rustix = { version = "1", features = ["fs", "pipe", "termios"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client"] }
 wayland-protocols-plasma = { version = "0.3.12", features = ["client"] }

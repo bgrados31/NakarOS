@@ -1,12 +1,13 @@
 # The `nakar` program, apps, and shared parts, with everything they need to run.
 { lib, rustPlatform, runCommand, makeWrapper, pkg-config, desktop-file-utils, gst_all_1, pipewire, quickshell, qt6, kdePackages
 , ffmpeg, curl, yt-dlp, iproute2, wl-clipboard, libjpeg_turbo, satty
-, glib, glib-networking, libarchive, _7zz, libgsf, udisks, util-linux, pam, zstd, libxkbcommon, pdfium, qpdf, squashfsTools, pulseaudio, cups, python3, callPackage, jq, gawk, dbus }:
+, glib, glib-networking, libarchive, _7zz, libgsf, udisks, util-linux, pam, zstd, libxkbcommon, pdfium, qpdf, squashfsTools, pulseaudio, cups, python3, callPackage, jq, gawk, dbus, blesh }:
 let
   language = callPackage ./language.nix { };
   windows = callPackage ./windows.nix { };
   voice = callPackage ./voice.nix { };
   reader = callPackage ./reader.nix { };
+  terminal = callPackage ./terminal.nix { };
   guide = [ ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md ];
   program = rustPlatform.buildRustPackage {
     pname = "nakar-program";
@@ -25,7 +26,7 @@ let
     # Nako's ears and voice. What they know (the models) is not included here: downloaded if the user wants
     env.NAKAR_VOICE = "${voice}/lib/libnakar-voice.so";
   };
-  qt = [ qt6.qtmultimedia qt6.qtdeclarative qt6.qtsvg qt6.qtimageformats kdePackages.kimageformats kdePackages.kirigami.unwrapped kdePackages.kpipewire ];      # unwrapped: the other one only adds 120 MB of headers
+  qt = [ qt6.qtmultimedia qt6.qtdeclarative qt6.qtsvg qt6.qtimageformats kdePackages.kimageformats kdePackages.kirigami.unwrapped kdePackages.kpipewire terminal ];      # unwrapped: the other one only adds 120 MB of headers
 in
 runCommand "nakar-${lib.fileContents ../VERSION}" { nativeBuildInputs = [ makeWrapper desktop-file-utils python3 ]; meta.mainProgram = "nakar"; } ''
   mkdir -p "$out/share/nakar" "$out/share/applications"
@@ -68,6 +69,11 @@ EOF
   install -Dm644 ${../brand/icons/nako.png} "$out/share/icons/hicolor/256x256/apps/org.nakar.nako.png"
   # Theme colors for KDE apps, and window styling for GTK apps
   mkdir "$out/share/color-schemes"; cp ${../themes/tide/schemes}/*.colors "$out/share/color-schemes/"
+  # The terminal, by the names other programs look for
+  mkdir -p "$out/bin"
+  printf '#!/bin/sh\nexec %s terminal "$@"\n' "$out/bin/nakar" >"$out/bin/nakar-terminal"
+  printf '#!/bin/sh\n[ $# = 0 ] && exec %s terminal\nexec %s terminal -e "$@"\n' "$out/bin/nakar" "$out/bin/nakar" >"$out/bin/xdg-terminal-exec"
+  chmod +x "$out"/bin/*
   cp -r ${../windows/gtk} "$out/share/nakar/gtk"
   mkdir "$out/share/konsole"; cp ${../windows/terminal}/* "$out/share/konsole/"
   mkdir -p "$out/share/plasma/look-and-feel"; cp -r ${../windows/look} "$out/share/plasma/look-and-feel/org.nakar.look"
@@ -86,6 +92,7 @@ EOF
     --set-default NAKAR_DATA "$out/share/nakar" \
     --set-default NAKAR_LANGUAGES "$out/share/nakar/languages" \
     --set-default NAKAR_WINDOWS ${windows} \
+    --set-default NAKAR_BLESH ${blesh}/share/blesh/ble.sh \
     --set-default NAKAR_BIN "$out/bin/nakar" \
     --suffix PATH : "${lib.makeBinPath [
       quickshell ffmpeg curl yt-dlp iproute2 wl-clipboard libjpeg_turbo satty libarchive _7zz libgsf udisks util-linux qpdf squashfsTools

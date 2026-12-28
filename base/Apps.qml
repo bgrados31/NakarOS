@@ -9,10 +9,10 @@ Item {
     property bool showRunning: true
     readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
     // Pinned to the bar and launcher: list of identifiers in ~/.config/nakar/pinned.json
-    property var pinnedIds: ["org.nakar.files", "brave-browser", "firefox", "org.nakar.store", "org.nakar.gallery", "org.nakar.music", "org.nakar.documents", "org.nakar.settings", "org.kde.konsole"]
+    property var pinnedIds: ["org.nakar.files", "brave-browser", "firefox", "org.nakar.store", "org.nakar.gallery", "org.nakar.music", "org.nakar.documents", "org.nakar.settings", "org.nakar.terminal"]
     readonly property var pinned: DesktopEntries.applications.values && pinnedIds.map(id => DesktopEntries.byId(id)).filter(a => a)
     // KDE tools that already have a replacement here: listing them would only confuse users. They remain installed
-    readonly property var repeated: ["cups", "systemsettings", "kdesystemsettings", "org.kde.plasma.emojier", "org.kde.kmenuedit", "org.kde.drkonqi.coredump.gui", "org.kde.kinfocenter", "org.kde.kwalletmanager"]
+    readonly property var repeated: ["cups", "systemsettings", "kdesystemsettings", "org.kde.plasma.emojier", "org.kde.kmenuedit", "org.kde.drkonqi.coredump.gui", "org.kde.kinfocenter", "org.kde.kwalletmanager", "org.kde.konsole"]
     readonly property var all: Array.from(DesktopEntries.applications.values).filter(a => !repeated.includes(a.id)).sort((a, b) => a.name.localeCompare(b.name))
     // How often and when each one was used: {id: [count, last time]}
     property var usage: ({})
@@ -23,7 +23,22 @@ Item {
         path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/nakar/pinned.json"
         printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) root.pinnedIds = l.filter(x => typeof x === "string") } catch (e) { console.warn("Pinned: file cannot be read") } }
+        onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) { root.pinnedIds = l.filter(x => typeof x === "string"); Qt.callLater(root.moves) } } catch (e) { console.warn("Pinned: file cannot be read") } }
+    }
+    // Our terminal takes the place Konsole had in the bar, once: whoever pins Konsole afterwards keeps it
+    function moves() {
+        if (!moved.known || moved.done || !DesktopEntries.byId("org.nakar.terminal")) return
+        moved.done = true; moved.setText('{"terminal":true}')
+        if (isPinned("org.kde.konsole")) keep(pinnedIds.filter(p => p !== "org.nakar.terminal").map(p => p === "org.kde.konsole" ? "org.nakar.terminal" : p))
+    }
+    FileView {
+        id: moved
+        property bool known: false
+        property bool done: false
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/moved.json"
+        printErrors: false
+        onLoaded: { done = text().includes("terminal"); known = true }
+        onLoadFailed: { known = true; Qt.callLater(root.moves) }
     }
     // Put away by the person, for a launcher that lets them: it keeps them out of its list, and shows them on request
     property var hidden: []
@@ -80,7 +95,7 @@ Item {
     }
     // Through `nakar run`: programs do not inherit what is only for our windows
     // Games ask for the powerful card, when there are two; `strong` asks for it for anything else
-    function execute(entry, strong) { Quickshell.execDetached({command: [bin, "run"].concat(strong || entry.categories?.includes("Game") ? ["--strong"] : [], entry.command), workingDirectory: entry.workingDirectory}) }
+    function execute(entry, strong) { Quickshell.execDetached({command: (entry.runInTerminal ? [bin, "terminal", "-e"] : [bin, "run"].concat(strong || entry.categories?.includes("Game") ? ["--strong"] : [])).concat(entry.command), workingDirectory: entry.workingDirectory}) }
     function launch(app, strong) {
         execute(app, strong)
         used(app.id)

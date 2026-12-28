@@ -108,6 +108,7 @@ Windows are styled by `windows/` (two KWin modules), not by individual apps:
 
 - **Every window** shares the same corner curve (20, `[Nakar] Radius` in `kwinrc`, set by the theme), a 1 px border, and the same shadow—our apps, KDE apps, and client-side-decorated apps (Firefox, GNOME). Maximized or fullscreen windows are square with no shadow.
 - **One title bar only.** NakarOS apps draw their own; all other apps get the system title bar (42 px tall, with classic − ▢ × glyphs and a red × on hover). Colors come from `themes/*/schemes`.
+- **Maximized, a single strip**: the bar of the desktop carries the title and the buttons, in the color of the window (`carried` in `AppWindow`; `TopBar` and `WindowButtons` already hide theirs).
 - **Breathing room**: 8 px gap from the bar, dock, screen edges, and between half-tiled windows. No window opens behind the dock; if it doesn't fit, it shrinks.
 - A new app never draws its own window shadow or rounded outer corners. Anything placed near the edge keeps at least `Theme.rim` of inset so the corner curve never clips it.
 

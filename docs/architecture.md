@@ -25,7 +25,7 @@ Each layer only talks to the one next to it. A theme never calls KWin or spawns 
 |---|---|
 | `base/` | The desktop: `shell.qml` ties everything together; `Theme.qml` reads the theme; `Windows`, `Apps`, `System`, `Notices`, `Desktops`, `Mode`, `Prefs`… are what every theme receives. `neutral/` is the fallback look, and `template/` is a starter theme |
 | `themes/tide/` | The built-in theme, light and dark. The best example of a complete theme |
-| `apps/` | One folder per app. `shell.qml` is the engine (state, actions, and keyboard shortcuts) and `nacre/` is the visual layer |
+| `apps/` | One folder per app. `shell.qml` is the engine (state, actions, and keyboard shortcuts) and `nacre/` is the visual layer. The engine of `terminal` is the one of Konsole (`nix/terminal.nix`, with a patch) and what bash reads in it is in `apps/terminal/shell` |
 | `components/Nakar/` | Shared building blocks: `Nacre` (the design system), `Parts` (common controls), `Panels` (control center, today, notifications…), `Widgets` (widget base and card), `Files`, `Hours`, `Index` |
 | `rust/` | A single binary, `nakar`, with one module per task |
 | `windows/` | Two KWin modules: the title bar, corner rounding, and shadow for every window, plus tiling slot order |

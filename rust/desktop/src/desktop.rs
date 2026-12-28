@@ -72,6 +72,7 @@ pub fn desktop(args: &[String]) -> Result<()> {
             // Alone, chooses an area (Print Screen); with anything after it, takes the screenshot
             "capture" if !rest.is_empty() => return super::capture::order(rest),
             "console" if !rest.is_empty() => return super::console::order(rest),
+            "notice" => return super::notice(rest),
             "terminal-look" => return super::terminal_look::order(),
             "projection" => return super::projection::order(rest),
             "emojis" => return super::emojis::order(rest),

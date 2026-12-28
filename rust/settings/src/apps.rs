@@ -231,6 +231,7 @@ pub fn defaults_read() -> Result<V> {
     )
     .unwrap_or_default();
     let term_cands = [
+        "org.nakar.terminal.desktop",
         "kitty.desktop",
         "org.kde.konsole.desktop",
         "foot.desktop",
@@ -248,6 +249,8 @@ pub fn defaults_read() -> Result<V> {
     term_opts.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     let term_cur = if !term_explicit.is_empty() {
         term_explicit
+    } else if apps.contains_key(term_cands[0]) {
+        term_cands[0].to_string()
     } else {
         term_opts
             .first()

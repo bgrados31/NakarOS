@@ -1,6 +1,6 @@
 # Super+X: the person's terminal, or the small one of a theme that draws it.
 now() { ipc panel typed; }
-key 125+45; check "Super+X opens the terminal" konsole ipc windows list; no "and no panel" '"panel":"terminal"'
+key 125+45; check "Super+X opens the terminal" org.nakar.terminal ipc windows list; no "and no panel" '"panel":"terminal"'
 mkdir -p "$HOME/some"
 echo 'import QtQuick; Item { id: r; required property var nakar; Connections { target: r.nakar.terminal; function onEnded(c) { console.info("ENDED", c) } } }' >"$HOME/some/Panels.qml"
 echo '{"api":1,"name":"Some","views":{"panels":"Panels.qml"},"draws":["terminal"],"panels":false}' >"$HOME/some/theme.json"; ipc theme set "$HOME/some" >/dev/null; sleep .4

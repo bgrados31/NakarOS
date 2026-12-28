@@ -4,7 +4,7 @@ printf x >"$HOME/Documentos/Presupuesto cocina.xlsx"; printf x >"$HOME/Documento
 click 573 818; check "the button opens the launcher" open ipc launcher status; sleep 1; photo start
 key 15; sleep .6; photo all; key 15
 key 25 19 18 31 22 25; check "finds files when typing" 'Presupuesto cocina.xlsx' ipc launcher results
-ipc launcher type konsole; check "and apps" '"app","Konsole"' ipc launcher results
+ipc launcher type konsole; check "and apps" '"app","Terminal"' ipc launcher results
 ipc launcher type konsoel; ipc launcher type frefox; check "even if a letter is missing" '"app","Firefox"' ipc launcher results
 ipc launcher type "$count"; check "hace cuentas" '"calc","36"' ipc launcher results
 ipc launcher type "nakar.example"; check "recognizes an address" "\"web\",\"$open nakar.example\"" ipc launcher results

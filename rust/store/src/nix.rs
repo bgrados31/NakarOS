@@ -845,8 +845,9 @@ pub fn open(inputs: &[NixInput], state: &DiskState, id: &str) -> Result<()> {
                 t("This program doesn't open on its own: it's used by other apps"),
             ));
         };
-        let mut c = Command::new(env::var("TERMINAL").unwrap_or_else(|_| "konsole".into()));
+        let mut c = Command::new(env::var("NAKAR_BIN").unwrap_or_else(|_| "nakar".into()));
         c.args([
+            "terminal",
             "-e",
             "sh",
             "-c",

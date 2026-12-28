@@ -1,0 +1,10 @@
+opens; w "clear"; sleep 1; w "printf 'see https://nakar.org/x and notes\\n'"; sleep .5
+# the first line of the paper is at 93; what is written, two below
+row=$(probe make 'win.here.text().split("\n").findIndex(l => l.startsWith("see https"))'); y=$((92 + 11 + row * 22))
+drag 36 $y 200 $y; check "dragging marks" '"marked":true'; photo marked
+key 29+46; sleep .3; case "$(wl-paste 2>/dev/null)" in "see https"*) ok "and it is copied";; *) ko "and it is copied" "$(wl-paste 2>&1)";; esac
+double 140 $y; check "two clicks mark a word" '"marked":true'; click 700 500; check "one click takes it off" '"marked":false'
+BUTTON=right python3 "$REPO/tests/apps/control.py" click 140 $y; sleep .6; photo menu; key 108 108 1; equal "Esc closes the menu" 0 probe make 'Number(face.choosing)'
+w "seq 1 500"; check "a lot" '500'; sleep .3; a=$(probe make "win.here.above"); python3 "$REPO/tests/apps/control.py" wheel 700 400 -60; sleep .4; photo above; equal "the fingers go up as much as they move" true probe make "Math.abs($a - win.here.above - 40) < 4"
+click 1355 815; sleep .4; equal "and the button comes back down" "$a" probe make "win.here.above"
+w "nano --version | head -1"; sleep .5; w "less $HOME/steps"; sleep 1; photo less; check "a program of the whole screen" '"running":true,"command":"less'; ipc write q >/dev/null; check "and back" '"running":false'

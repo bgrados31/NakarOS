@@ -35,6 +35,11 @@ let
     cp -r ${../themes/tide/fonts} $d/fonts
     cp ${../themes/tide/wallpapers}/{lagoon,abyss}.jpg $d/wallpapers/
   '';
+  # The letters of the terminal and the code editors, and the little drawings many of their programs use
+  letters = pkgs.runCommand "nakaros-letters" { } ''
+    d=$out/share/fonts/truetype; mkdir -p $d
+    cp ${pkgs.jetbrains-mono}/share/fonts/truetype/JetBrainsMono-{Regular,Italic,Bold,BoldItalic}.ttf ${pkgs.nerd-fonts.symbols-only}/share/fonts/truetype/NerdFonts/Symbols/SymbolsNerdFontMono-Regular.ttf $d/
+  '';
   # System programs opened from Settings or on their own: hidden from the launcher
   hidden = lib.hiPrio (pkgs.runCommand "nakaros-hidden" { } ''
     mkdir -p $out/share/applications
@@ -110,7 +115,9 @@ in {
   }) ];
   # The usual fonts, without a second Chinese and Japanese one, and another made of dots
   fonts.enableDefaultPackages = lib.mkForce false;
-  fonts.packages = with pkgs; [ dejavu_fonts freefont_ttf gyre-fonts liberation_ttf noto-fonts-cjk-sans noto-fonts-color-emoji ];
+  fonts.packages = with pkgs; [ dejavu_fonts freefont_ttf gyre-fonts liberation_ttf noto-fonts-cjk-sans noto-fonts-color-emoji letters ];
+  fonts.fontconfig.defaultFonts.monospace = lib.mkBefore [ "JetBrains Mono" ];
+  environment.sessionVariables.TERMINAL = lib.mkDefault "nakar-terminal";
   # Every language of the C library, once more, only for AppImage programs: with ours is enough
   programs.appimage.package = let less = pkgs // { inherit (config.i18n) glibcLocales; }; in pkgs.appimage-run.override { buildFHSEnv = pkgs.buildFHSEnv.override { callPackage = lib.callPackageWith (less // { pkgs = less; }); }; };
   services.speechd.package = pkgs.speechd.override { espeak = pkgs.espeak.override { mbrolaSupport = false; }; };
@@ -118,7 +125,7 @@ in {
   documentation = { nixos.enable = lib.mkDefault false; doc.enable = lib.mkDefault false; info.enable = lib.mkDefault false; };
   # Identical files are kept once, each week, plugged in and with the lowest priority
   nix.optimise = { automatic = lib.mkDefault true; dates = lib.mkDefault [ "weekly" ]; };
-  # Things our apps already do are not included twice. Console and KDE's advanced settings stay.
+  # Things our apps already do are not included twice. KDE's console and advanced settings stay as spares.
   environment.plasma6.excludePackages = with kde; [
     ark dolphin dolphin-plugins baloo-widgets elisa gwenview okular kate khelpcenter spectacle krdp discover plasma-workspace-wallpapers union
     qrca
@@ -160,6 +167,8 @@ in {
       font=${font 10 400}
       menuFont=${font 10 400}
       toolBarFont=${font 10 400}
+      TerminalApplication=nakar-terminal
+      TerminalService=org.nakar.terminal.desktop
       smallestReadableFont=${font 9 400}
       [WM]
       activeFont=${font 10 600}
@@ -174,7 +183,7 @@ in {
       "org.kde.kdecoration2" = { library = "org.nakar.window"; theme = ""; ButtonsOnLeft = "M"; ButtonsOnRight = "IAX"; BorderSize = "None"; BorderSizeAuto = false; };
       Nakar.Radius = 20;
     };
-    # The terminal, with our colors
+    # Konsole stays as a spare, with our colors
     "xdg/konsolerc".source = ini.generate "konsolerc" { "Desktop Entry".DefaultProfile = "NakarOS.profile"; };
     "xdg/ksplashrc".source = ini.generate "ksplashrc" { KSplash = { Engine = "none"; Theme = "None"; }; };
     "xdg/kscreenlockerrc".text = lib.mkDefault ''
@@ -238,7 +247,7 @@ in {
       description = "Fallback desktop";
       partOf = [ "graphical-session.target" ];
       path = lib.mkForce [ ];
-      serviceConfig = { Environment = "PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop"; ExecStart = "${kde.plasma-workspace}/bin/plasmashell --no-respawn"; Slice = "session.slice"; };
+      serviceConfig = { Environment = "PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop"; ExecStartPre = "-${pkgs.coreutils}/bin/rm -f %t/nakar-bar.json"; ExecStart = "${kde.plasma-workspace}/bin/plasmashell --no-respawn"; Slice = "session.slice"; };
     };
     # and with it, KDE's window for the password: ours went away with the desktop
     nakar-aid-password = {

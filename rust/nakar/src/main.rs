@@ -50,9 +50,10 @@ fn main() {
         Some(n @ ("theme" | "agents")) => utility(n, rest),
         Some("run") => nakar_desktop::lean::run(rest),
         Some("terminal") => nakar_desktop::terminal_in(rest),
+        Some("hello") => nakar_desktop::hello(),
         _ => {
             eprintln!(
-                "Usage: nakar nako [SENTENCE] | app NAME [FILE] | show FILE | terminal [FOLDER] | paste [TEXT]\n       nakar mode light|dark|auto | background FILE|theme | theme | agents [help]\n       nakar voice | sky | errand | downloads | memories | bottle | agent | desktop | update\n\nWhat the apps and the desktop use: nakar service | machine | watcher | image | record | library | search | calculate | packages |\n       settings | activity | understand | documents | music | store | session | photo | audio | trash | run | installer"
+                "Usage: nakar nako [SENTENCE] | app NAME [FILE] | show FILE | terminal [FOLDER] | hello | paste [TEXT]\n       nakar mode light|dark|auto | background FILE|theme | theme | agents [help]\n       nakar voice | sky | errand | downloads | memories | bottle | agent | desktop | update\n\nWhat the apps and the desktop use: nakar service | machine | watcher | image | record | library | search | calculate | packages |\n       settings | activity | understand | documents | music | store | session | photo | audio | trash | run | installer"
             );
             2
         }

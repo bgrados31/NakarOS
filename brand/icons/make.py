@@ -13,6 +13,7 @@ APPS = {  # stroke, light, mid, and deep color
     "clock": ("clock", "#ffd9b8", "#f0894f", "#b1461f"),
     "themes": ("palette", "#ffd0e8", "#c78bf0", "#4a7fe0"),
     "capture": ("shot", "#f8c4ea", "#c76ac0", "#7c3190"),
+    "terminal": ("terminal", "#9fb4bd", "#3f5a66", "#10262f"),
     "/utilities-terminal": ("terminal", "#9fb4bd", "#3f5a66", "#10262f"),       # third-party ones go into the system icon theme (theme/)
 }
 BBOX = "M29 0H99A29 29 0 0 1 128 29V99A29 29 0 0 1 99 128H29A29 29 0 0 1 0 99V29A29 29 0 0 1 29 0Z"

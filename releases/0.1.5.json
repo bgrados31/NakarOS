@@ -11,7 +11,8 @@
     "NakarOS now speaks 16 languages: French, German, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Ukrainian, Indonesian, Japanese, Korean, and simplified and traditional Chinese join English and Spanish",
     "Screenshots like in Windows: drag and it is done, copied and saved by itself. Also a shape drawn by hand, a wait of 3, 5 or 10 seconds to open a menu first, and the color of any point",
     "Copy the text there is in a picture or on the screen (Super+Shift+T), without internet",
-    "With a maximized window, the top bar takes its color and the dock leaves it all the room; it comes back at the edge. Both can be turned off in Settings"
+    "A maximized window and the top bar are one: the bar takes its color, its title and its buttons, so there is a single strip instead of two, and the dock leaves it all the room and comes back at the edge. Both can be turned off in Settings",
+    "NakarOS has its own terminal: tabs, panes side by side, search, links that open, copying and pasting like everywhere else, and it tells you when something long ends. While you write it suggests and colours, the prompt says where you are and the branch, and it greets you with the logo and how your computer is doing (“nakar hello”)"
    ],
    "fixed": [
     "Updating a theme from a friend or from the gallery could stop with “Trash is not private”. The same went for deleting files, if another program had created the Trash folder",
@@ -55,7 +56,8 @@
     "The app in front has a light behind its icon, instead of a bump on the bar",
     "The control center is in order: connections, sliders, what is turned on and off, what opens something else, music, and the apps in the background",
     "Print Screen goes straight to choosing the area, and Super+Print Screen captures the whole screen",
-    "The screenshot editor has an ellipse, an eraser and a button for another screenshot"
+    "The screenshot editor has an ellipse, an eraser and a button for another screenshot",
+    "Terminal programs open from the launcher"
    ]
   },
   "es": {
@@ -66,7 +68,8 @@
     "NakarOS ya habla 16 idiomas: francés, alemán, italiano, portugués, neerlandés, polaco, turco, ruso, ucraniano, indonesio, japonés, coreano y chino simplificado y tradicional se suman al inglés y al español",
     "Capturas como en Windows: arrastra y listo, se copia y se guarda sola. También con forma a mano, espera de 3, 5 o 10 segundos para abrir antes un menú, y el color de cualquier punto",
     "Copiar el texto que hay en una imagen o en la pantalla (Super+Shift+T), sin internet",
-    "Con una ventana maximizada, la barra de arriba toma su color y el dock le deja todo el sitio; vuelve al llegar al borde. Las dos cosas se apagan en Ajustes"
+    "Una ventana maximizada y la barra de arriba son una sola: la barra toma su color, su título y sus botones, así hay una franja en vez de dos, y el dock le deja todo el sitio y vuelve al llegar al borde. Las dos cosas se apagan en Ajustes",
+    "NakarOS tiene su propia terminal: pestañas, paneles juntos, búsqueda, enlaces que se abren, copiar y pegar como en todas partes, y avisa cuando termina algo largo. Mientras escribes sugiere y colorea, muestra dónde estás y la rama, y te saluda con el logo y cómo va tu equipo («nakar hello»)"
    ],
    "fixed": [
     "Actualizar un tema de un amigo o de la galería podía pararse con «Papelera no privada». Lo mismo pasaba al borrar archivos, si otro programa había creado la carpeta de la papelera",
@@ -110,7 +113,8 @@
     "La app que está delante lleva una luz detrás del icono, en vez de un bulto en la barra",
     "El centro de control está ordenado: conexiones, controles deslizantes, lo que se enciende y se apaga, lo que abre otra cosa, la música y las apps en segundo plano",
     "Impr Pant va directo a elegir la zona, y Super+Impr Pant captura toda la pantalla",
-    "El editor de capturas tiene elipse, borrador y un botón para hacer otra captura"
+    "El editor de capturas tiene elipse, borrador y un botón para hacer otra captura",
+    "Los programas de terminal se abren desde el buscador"
    ]
   }
  }

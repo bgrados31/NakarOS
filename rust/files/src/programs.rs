@@ -263,13 +263,7 @@ fn open(f: &Path, paths: &[String]) -> Result<()> {
     }
     ensure!(!args.is_empty(), "{}", t("app not found"));
     if x.get("Terminal").is_some_and(|s| s == "true") {
-        args.splice(
-            ..0,
-            [
-                env::var("TERMINAL").unwrap_or_else(|_| "konsole".into()),
-                "-e".into(),
-            ],
-        );
+        args.splice(..0, nakar_terminal());
     }
     let mut c = Command::new(&args[0]);
     c.args(&args[1..]);
@@ -277,6 +271,11 @@ fn open(f: &Path, paths: &[String]) -> Result<()> {
         c.current_dir(dir);
     }
     launch(&mut c)
+}
+/// What opens a program inside a terminal: `nakar terminal -e` knows which one the person uses.
+pub fn nakar_terminal() -> [String; 3] {
+    let nakar = env::var("NAKAR_BIN").unwrap_or_else(|_| "nakar".into());
+    [nakar, "terminal".into(), "-e".into()]
 }
 pub fn order(op: &str, a: &[String]) -> Result<V> {
     let files = desktops();

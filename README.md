@@ -38,7 +38,7 @@ It is designed so someone coming from Windows can use it right away without a le
 
 ## What's included
 
-- **Built-in apps**: Files, Gallery, Player, Music, Documents, Archives, Store, Activity, Clock, Calculator, Capture, Settings, Themes, and Welcome.
+- **Built-in apps**: Files, Gallery, Player, Music, Documents, Archives, Store, Activity, Clock, Calculator, Capture, Terminal, Settings, Themes, and Welcome.
 - **One consistent look for every window**, including third-party apps: the same corner curve, the same title bar, and the same buttons.
 - **Full themes**: colors, font, bar, dock, launcher, widgets, and even the visual face of every app. If a theme breaks, the desktop falls back to a neutral look and everything stays open.
 - **Nako, a little crab living in the bar**: strolls around, plays, notifies you about alarms, battery, downloads, or rain, and carries out typed or spoken requests offline. Drop a photo on it to resize it, study together in focus mode, remember where you left your keys, send messages in a bottle, and keep what it finds on its beach. With your own accounts, it can also ask an AI agent and watch GitHub. [More](docs/mascot.md)

@@ -19,6 +19,7 @@ mkdir -p "$W/Descargas"; echo 'XDG_DOWNLOAD_DIR="$HOME/Descargas"' >"$W/.config/
 # KWin's effects, on and off as the system leaves them
 { echo "[Plugins]"; sed -n 's/^ *Plugins = { \(.*\) };$/\1/p' "$repo/nix/nakaros.nix" | tr ';' '\n' | tr -d ' ' | grep .; } >"$W/.config/kwinrc"
 # Always the same pinned apps: so clicks land where the steps say even if defaults change
+echo '{"terminal":true}' >"$W/.local/state/nakar/moved.json"      # Konsole stays pinned: the steps use it
 mkdir -p "$W/.config/nakar"; echo '["org.nakar.files","brave-browser","firefox","org.nakar.gallery","org.kde.konsole"]' >"$W/.config/nakar/pinned.json"
 if [[ -n ${MODE:-} ]]; then echo "$MODE" >"$W/.local/state/nakar/mode-now"; echo "{\"mode\":\"$MODE\"}" >"$W/.local/state/nakar/mode"; fi
 [[ -n ${THEME:-} ]] && printf %s "$(realpath "$THEME")" >"$W/.local/state/nakar/theme"

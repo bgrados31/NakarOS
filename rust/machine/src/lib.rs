@@ -5,6 +5,7 @@
 //! failing on incomplete data.
 
 pub mod graphics;
+pub mod names;
 
 use std::env;
 use std::fs;

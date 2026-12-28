@@ -1,0 +1,573 @@
+diff -urN a/lib/ksession.cpp b/lib/ksession.cpp
+--- a/lib/ksession.cpp	2026-12-28 16:13:45.214379986 -0500
++++ b/lib/ksession.cpp	2026-12-28 16:31:32.053706949 -0500
+@@ -78,7 +78,6 @@
+     m_shellProgram = shellProg;
+     session->setProgram(shellProg);
+ 
+-    setenv("TERM", "xterm", 1);
+ 
+     //session->setProgram();
+ 
+@@ -93,6 +92,7 @@
+     session->setDarkBackground(true);
+ 
+     session->setKeyBindings("");
++    connect(session->emulation(), &Emulation::titleChanged, this, &KSession::told);
+ 
+     return session;
+ }
+@@ -236,7 +236,7 @@
+     PlainTextDecoder historyDecoder;
+ 
+     historyDecoder.begin(&historyStream);
+-    m_session->emulation()->writeToStream(&historyDecoder);
++    m_session->emulation()->writeToStream(&historyDecoder, 0, m_session->emulation()->lineCount() - 1);
+     historyDecoder.end();
+ 
+     return history;
+diff -urN a/lib/ksession.h b/lib/ksession.h
+--- a/lib/ksession.h	2026-12-28 16:13:45.214422561 -0500
++++ b/lib/ksession.h	2026-12-28 16:15:30.868777485 -0500
+@@ -45,6 +45,8 @@
+     Q_PROPERTY(bool hasActiveProcess READ hasActiveProcess)
+     Q_PROPERTY(QString foregroundProcessName READ foregroundProcessName)
+     Q_PROPERTY(QString currentDir READ currentDir)
++    Q_PROPERTY(QStringList environment WRITE setEnvironment)
++    Q_PROPERTY(int historySize READ historySize WRITE setHistorySize NOTIFY historySizeChanged)
+ 
+ public:
+     KSession(QObject *parent = 0);
+@@ -114,6 +116,8 @@
+     QString currentDir();
+ 
+ signals:
++    /** What the program says in an OSC sequence: its number and its text. */
++    void told(int what, const QString &text);
+     void started();
+     void finished();
+     void copyAvailable(bool);
+diff -urN a/lib/Screen.cpp b/lib/Screen.cpp
+--- a/lib/Screen.cpp	2026-12-28 16:13:45.208817767 -0500
++++ b/lib/Screen.cpp	2026-12-28 16:15:30.869206469 -0500
+@@ -29,6 +29,7 @@
+ #include <unistd.h>
+ #include <cstring>
+ #include <cctype>
++#include <algorithm>
+ 
+ // Qt
+ #include <QTextStream>
+@@ -342,6 +343,7 @@
+ void Screen::resizeImage(int new_lines, int new_columns)
+ {
+     if ((new_lines==lines) && (new_columns==columns)) return;
++    if (hasScroll()) return refold(new_lines, new_columns);
+ 
+     if (cuY > new_lines-1)
+     { // attempt to preserve focus and lines
+@@ -380,6 +382,89 @@
+     initTabStops();
+     clearSelection();
+ }
++
++void Screen::refold(int new_lines, int new_columns)
++{
++    const auto blank = [](const Character &c) { return c == Character(); };
++    const auto trims = [&](ImageLine &l) { while (!l.isEmpty() && blank(l.last())) l.removeLast(); };
++    struct Row { ImageLine cells; bool goesOn; };
++    QVector<Row> out;
++    ImageLine whole;
++    int curLine = -1, curCol = 0, firstOfScreen = 0;
++    const auto folds = [&](int cursor) {
++        int start = 0;
++        const int first = out.size();
++        do {
++            int size = qMin<int>(new_columns, whole.size() - start);
++            if (size > 1 && start + size < whole.size() && whole[start + size].character == 0) --size;      // never half a wide letter
++            if (cursor >= start && (cursor < start + size || start + size >= whole.size())) {
++                curLine = out.size();
++                curCol = qMin(cursor - start, new_columns - 1);
++            }
++            out.append({whole.mid(start, size), start + size < whole.size()});
++            start += size;
++        } while (start < whole.size());
++        whole.clear();
++        return first;
++    };
++    const int above = history->getLines();
++    for (int i = 0; i < above; ++i) {
++        ImageLine l(history->getLineLen(i));
++        if (!l.isEmpty()) history->getCells(i, 0, l.size(), l.data());
++        whole += l;
++        if (!history->isWrappedLine(i)) folds(-1);
++    }
++    int last = lines - 1;
++    const auto empty = [&](int i) { return std::all_of(screenLines[i].cbegin(), screenLines[i].cend(), blank); };
++    while (last > cuY && empty(last)) --last;
++    const bool full = last == lines - 1;
++    firstOfScreen = whole.isEmpty() ? out.size() : -1;
++    int cursor = -1;
++    for (int i = 0; i <= last; ++i) {
++        ImageLine l = screenLines[i];
++        const bool goesOn = (lineProperties[i] & LINE_WRAPPED) && i < last;
++        if (goesOn && l.size() < columns) l.resize(columns);
++        else if (!goesOn) trims(l);
++        if (i == cuY) cursor = whole.size() + cuX;
++        whole += l;
++        if (!goesOn) {
++            const int first = folds(cursor);
++            if (firstOfScreen < 0) firstOfScreen = first;
++            cursor = -1;
++        }
++    }
++    // What was at the bottom stays at the bottom; after clearing the screen, what is above does not come down
++    int top = qMax(0, static_cast<int>(out.size()) - new_lines);
++    if (!full) top = qMax(top, qMin(firstOfScreen, curLine));
++    top = qMin(top, curLine);
++
++    HistoryScroll *fresh = history->getType().scroll(nullptr);
++    for (int i = 0; i < top; ++i) {
++        fresh->addCellsVector(out[i].cells);
++        fresh->addLine(out[i].goesOn);
++    }
++    delete history;
++    history = fresh;
++
++    clearSelection();
++    delete[] screenLines;
++    screenLines = new ImageLine[new_lines + 1];
++    lineProperties.resize(new_lines + 1);
++    for (int i = 0; i <= new_lines; ++i) {
++        const int j = top + i;
++        const bool some = i < new_lines && j < out.size();
++        if (some) screenLines[i] = out[j].cells;
++        lineProperties[i] = some && out[j].goesOn ? LINE_WRAPPED : LINE_DEFAULT;
++    }
++    lines = new_lines;
++    columns = new_columns;
++    cuY = qBound(0, curLine - top, lines - 1);
++    cuX = qBound(0, curCol, columns - 1);
++    _topMargin = 0;
++    _bottomMargin = lines - 1;
++    initTabStops();
++    clearSelection();
++}
+ 
+ void Screen::setDefaultMargins()
+ {
+diff -urN a/lib/Screen.h b/lib/Screen.h
+--- a/lib/Screen.h	2026-12-28 16:13:45.208860773 -0500
++++ b/lib/Screen.h	2026-12-28 16:15:30.869097737 -0500
+@@ -373,6 +373,8 @@
+      * cleared.
+      */
+     void resizeImage(int new_lines, int new_columns);
++    /** Folds the lines again to a new width, the ones above included. */
++    void refold(int new_lines, int new_columns);
+ 
+     /**
+      * Returns the current screen image.
+diff -urN a/lib/TerminalDisplay.cpp b/lib/TerminalDisplay.cpp
+--- a/lib/TerminalDisplay.cpp	2026-12-28 16:13:45.209319302 -0500
++++ b/lib/TerminalDisplay.cpp	2026-12-28 16:42:34.763284816 -0500
+@@ -51,6 +51,9 @@
+ #include <QGuiApplication>
+ #include <QQuickWindow>
+ #include <QUrl>
++#include <QDir>
++#include <QFileInfo>
++#include <QFontMetricsF>
+ #include <QDrag>
+ 
+ // KDE
+@@ -70,6 +73,7 @@
+ #include "Filter.h"
+ #include "konsole_wcwidth.h"
+ #include "ScreenWindow.h"
++#include "Screen.h"
+ #include "TerminalCharacterDecoder.h"
+ 
+ using namespace Konsole;
+@@ -158,6 +162,8 @@
+         connect(_screenWindow, &ScreenWindow::outputChanged, this, &TerminalDisplay::updateLineProperties);
+         connect(_screenWindow, &ScreenWindow::outputChanged, this, &TerminalDisplay::updateImage);
+         connect(_screenWindow, &ScreenWindow::scrollToEnd, this, &TerminalDisplay::scrollToEnd);
++        connect(_screenWindow, &ScreenWindow::selectionChanged, this, [this] { updateImage(); selectionChanged(); });
++        connect(_screenWindow, &ScreenWindow::outputChanged, this, [this] { if (m_selecting) selectionChanged(); });
+         window->setWindowLines(_lines);
+     }
+ }
+@@ -210,12 +216,15 @@
+    QCodec.
+ */
+ 
++// Lines, blocks, the arrow of the prompt and the round ends of a pill: from a font they leave gaps between one line and the next
++static bool drawn(wchar_t c) { return (c >= 0x2500 && c <= 0x259F) || c == 0x276F || c == 0xE0B4 || c == 0xE0B6; }
++
+ bool TerminalDisplay::isLineChar(Character c) const {
+-    return _drawLineChars && c.isLineChar();
++    return _drawLineChars && !(c.rendition & RE_EXTENDED_CHAR) && drawn(c.character);
+ }
+ 
+ bool TerminalDisplay::isLineCharString(const std::wstring& string) const {
+-    return string.length() > 0 && _drawLineChars && (string[0] & 0xFF80) == 0x2500;
++    return string.length() > 0 && _drawLineChars && drawn(string[0]);
+ }
+ 
+ 
+@@ -330,6 +339,12 @@
+   // italic, etc) are stored in QFont independently, in almost all cases styleName is not needed.
+   font.setStyleName(QString());
+ 
++  // Each letter exactly in its cell, whatever the size: otherwise a long line drifts from the ones above
++  font.setFeature(QFont::Tag("calt"), 0);      // two letters drawn as one do not fit in cells
++  font.setLetterSpacing(QFont::AbsoluteSpacing, 0);
++  const qreal its = QFontMetricsF(font).horizontalAdvance(QLatin1Char('M'));
++  font.setLetterSpacing(QFont::AbsoluteSpacing, qRound(its) - its);
++
+   m_font = font;
+   fontChange(font);
+   emit vtFontChanged();
+@@ -464,7 +479,7 @@
+   setColorTable(base_color_table);
+   //setMouseTracking(true);
+ 
+-  setAcceptedMouseButtons(Qt::LeftButton);
++  setAcceptedMouseButtons(Qt::NoButton);      // they come from the window that holds it: simulateMouse…
+ 
+   setFlags(ItemHasContents | ItemAcceptsInputMethod);
+ 
+@@ -707,6 +722,44 @@
+     }
+ }
+ 
++static void drawBlock(QPainter& paint, int x, int y, int w, int h, wchar_t c)
++{
++    const QColor ink = paint.pen().color();
++    const auto fill = [&](int x0, int y0, int x1, int y1, qreal a = 1) { QColor i = ink; i.setAlphaF(ink.alphaF() * a); paint.fillRect(QRect(QPoint(x + x0, y + y0), QPoint(x + x1 - 1, y + y1 - 1)), i); };
++    const int cx = qRound(w / 2.0), cy = qRound(h / 2.0);
++    if (c == 0x276F) {
++        paint.save();
++        paint.setRenderHint(QPainter::Antialiasing);
++        paint.setPen(QPen(ink, qMax(1.5, h / 10.0), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
++        const qreal m = y + h * .54, t = h * .2;
++        paint.drawPolyline(QPolygonF({QPointF(x + w * .22, m - t), QPointF(x + w * .22 + t, m), QPointF(x + w * .22, m + t)}));
++        paint.restore();
++    } else if (c == 0xE0B4 || c == 0xE0B6) {      // the right and left ends of a pill
++        paint.save();
++        paint.setRenderHint(QPainter::Antialiasing);
++        paint.setPen(Qt::NoPen);
++        paint.setBrush(ink);
++        paint.setClipRect(x, y, w, h);
++        paint.drawEllipse(QRectF(c == 0xE0B4 ? x - w : x, y, 2 * w, h));
++        paint.restore();
++    } else if (c == 0x2580) fill(0, 0, w, cy);
++    else if (c <= 0x2588) fill(0, h - (c == 0x2584 ? h - cy : qRound(h * (c - 0x2580) / 8.0)), w, h);
++    else if (c <= 0x258F) fill(0, 0, c == 0x258C ? cx : qRound(w * (0x2590 - c) / 8.0), h);
++    else if (c == 0x2590) fill(cx, 0, w, h);
++    else if (c <= 0x2593) fill(0, 0, w, h, (c - 0x2590) * .25);
++    else if (c == 0x2594) fill(0, 0, w, qRound(h / 8.0));
++    else if (c == 0x2595) fill(w - qMax(1, qRound(w / 8.0)), 0, w, h);
++    else {
++        // quadrants: 1, upper left; 2, upper right; 4, lower left; 8, lower right
++        static constexpr int parts[] = {4, 8, 1, 13, 9, 7, 11, 2, 6, 14};
++        const int q = parts[c - 0x2596];
++        if (q & 1) fill(0, 0, cx, cy);
++        if (q & 2) fill(cx, 0, w, cy);
++        if (q & 4) fill(0, cy, cx, h);
++        if (q & 8) fill(cx, cy, w, h);
++    }
++}
++
+ void TerminalDisplay::drawLineCharString(    QPainter& painter, int x, int y, const std::wstring& str,
+                                     const Character* attributes) const
+ {
+@@ -721,6 +774,10 @@
+ 
+         for (size_t i=0 ; i < str.length(); i++)
+         {
++            if (str[i] >= 0x2580) {
++                drawBlock(painter, x + (_fontWidth*i), y, _fontWidth, _fontHeight, str[i]);
++                continue;
++            }
+             uint8_t code = static_cast<uint8_t>(str[i] & 0xffU);
+             if (LineChars[code])
+                 drawLineChar(painter, x + (_fontWidth*i), y, _fontWidth, _fontHeight, code);
+@@ -840,12 +897,9 @@
+             {
+                 painter.fillRect(cursorRect, _cursorColor.isValid() ? _cursorColor : foregroundColor);
+ 
+-                if ( !_cursorColor.isValid() )
+-                {
+-                    // invert the colour used to draw the text to ensure that the character at
+-                    // the cursor position is readable
+-                    invertCharacterColor = true;
+-                }
++                // invert the colour used to draw the text to ensure that the character at
++                // the cursor position is readable
++                invertCharacterColor = true;
+             }
+        }
+        else if ( _cursorShape == Emulation::KeyboardCursorShape::UnderlineCursor )
+@@ -854,10 +908,7 @@
+                              cursorRect.right(),
+                              cursorRect.bottom());
+        else if ( _cursorShape == Emulation::KeyboardCursorShape::IBeamCursor )
+-            painter.drawLine(cursorRect.left(),
+-                             cursorRect.top(),
+-                             cursorRect.left(),
+-                             cursorRect.bottom());
++            painter.fillRect(QRect(cursorRect.left(), cursorRect.top(), 2, cursorRect.height()), painter.pen().color());
+ 
+     }
+ }
+@@ -930,7 +981,7 @@
+             }
+             else
+             {
+-                painter.drawText(rect.x(), rect.y() + _fontAscent + _lineSpacing,
++                painter.drawText(rect.x(), rect.y() + _fontAscent + _lineSpacing / 2,
+                                  QString::fromStdWString(text));
+             }
+         }
+@@ -1984,8 +2035,6 @@
+         len++; // Adjust for trailing part of multi-column character
+ 
+             bool save__fixedFont = _fixedFont;
+-         if (lineDraw)
+-            _fixedFont = false;
+          unistr.resize(p);
+ 
+          // Create a text scaling matrix for double width and double height lines.
+@@ -2233,7 +2282,7 @@
+ 
+ void TerminalDisplay::mousePressEvent(QMouseEvent* ev)
+ {
+-  if ( _possibleTripleClick && (ev->button()==Qt::LeftButton) ) {
++  if ( _possibleTripleClick && (ev->button()==Qt::LeftButton) && (ev->pos() - m_doubleAt).manhattanLength() < 8 ) {
+     mouseTripleClickEvent(ev);
+     return;
+   }
+@@ -2871,6 +2920,7 @@
+    }
+ 
+   _possibleTripleClick=true;
++  m_doubleAt = ev->pos();
+ 
+   QTimer::singleShot(QApplication::doubleClickInterval(),this,
+                      SLOT(tripleClickTimeout()));
+@@ -3409,7 +3459,9 @@
+ 
+ void TerminalDisplay::selectionChanged()
+ {
+-    emit copyAvailable(_screenWindow->selectedText(false).isEmpty() == false);
++    const bool some = !_screenWindow->selectedText(false).isEmpty();
++    emit copyAvailable(some);
++    if (some != m_selecting) { m_selecting = some; emit selectingChanged(); }
+ }
+ 
+ void TerminalDisplay::swapColorTable()
+@@ -3846,6 +3898,102 @@
+     }
+ }
+ 
++void TerminalDisplay::setColors(const QVariantList &list)
++{
++    if (list == m_colors || list.size() < 18) return;
++    m_colors = list;
++    const auto its = [&](int i) { return list[i].value<QColor>().isValid() ? list[i].value<QColor>() : QColor(list[i].toString()); };
++    ColorEntry table[TABLE_COLORS];
++    for (int strong = 0; strong < INTENSITIES; ++strong) {
++        table[strong * BASE_COLORS + DEFAULT_FORE_COLOR].color = its(1);
++        table[strong * BASE_COLORS + DEFAULT_BACK_COLOR].color = its(0);
++        for (int i = 0; i < 8; ++i) table[strong * BASE_COLORS + 2 + i].color = its(2 + strong * 8 + i);
++    }
++    setColorTable(table);
++    setFillColor(Qt::transparent);
++    update();
++    emit colorSchemeChanged();
++}
++
++QString TerminalDisplay::selectedText() const { return _screenWindow ? _screenWindow->selectedText(true) : QString(); }
++void TerminalDisplay::clearSelection() { if (_screenWindow) _screenWindow->clearSelection(); }
++void TerminalDisplay::selectAll()
++{
++    if (!_screenWindow) return;
++    Screen *s = _screenWindow->screen();
++    _preserveLineBreaks = true;
++    s->setSelectionStart(0, 0, false);
++    s->setSelectionEnd(_columns - 1, s->getHistLines() + s->getCursorY());
++    _screenWindow->notifyOutputChanged();
++    selectionChanged();
++}
++
++void TerminalDisplay::scrollTo(int line) { _scrollBar->setValue(line); }
++void TerminalDisplay::mark(int fromColumn, int fromLine, int toColumn, int toLine)
++{
++    if (!_screenWindow) return;
++    if (fromLine < _screenWindow->currentLine() || toLine >= _screenWindow->currentLine() + _lines) scrollTo(fromLine - _lines / 3);
++    _preserveLineBreaks = true;
++    Screen *s = _screenWindow->screen();
++    s->setSelectionStart(fromColumn, fromLine, false);
++    s->setSelectionEnd(toColumn, toLine);
++    _screenWindow->notifyOutputChanged();
++    selectionChanged();
++}
++
++QVariantMap TerminalDisplay::linkAt(qreal x, qreal y) const
++{
++    if (!_image || y < _topMargin || x < _leftMargin) return {};
++    const int row = (y - _topMargin) / _fontHeight, col = (x - _leftMargin) / _fontWidth;
++    if (row >= _usedLines || col >= _usedColumns) return {};
++    // the whole line, which may take several rows
++    int from = row, to = row;
++    const auto wraps = [&](int l) { return l >= 0 && l < _lineProperties.size() && (_lineProperties[l] & LINE_WRAPPED); };
++    while (wraps(from - 1)) --from;
++    while (wraps(to) && to + 1 < _usedLines) ++to;
++    QString text;
++    QVector<QPoint> cells;
++    int at = -1;
++    for (int l = from; l <= to; ++l)
++        for (int c = 0; c < _usedColumns; ++c) {
++            const Character &it = _image[loc(c, l)];
++            if (l == row && c == col) at = text.size() - (it.character == 0 && !text.isEmpty() ? 1 : 0);
++            if (!it.character) continue;
++            const QString s = it.rendition & RE_EXTENDED_CHAR ? QStringLiteral("\uFFFD") : QString::fromWCharArray(&it.character, 1);
++            for (int i = 0; i < s.size(); ++i) cells.append(QPoint(c, l));
++            text += s;
++        }
++    static const QRegularExpression urls(QStringLiteral("(?:https?|ftp|file)://[^\\s<>\"'`│]+|www\\.[^\\s<>\"'`│]+\\.[^\\s<>\"'`│]+")),
++        paths(QStringLiteral("(?:~|\\.{1,2})?/?[\\p{L}\\p{N}_@+.%-]+(?:/[\\p{L}\\p{N}_@+.%-]*)*(?::\\d+)*|~?/"));
++    for (const auto *re : {&urls, &paths})
++        for (auto all = re->globalMatch(text); all.hasNext();) {
++            const auto m = all.next();
++            if (at < m.capturedStart() || at >= m.capturedEnd()) continue;
++            QString s = m.captured();
++            while (s.size() > 1 && (QStringLiteral(".,;:!?").contains(s.back()) || (s.back() == QLatin1Char(')') && !s.contains(QLatin1Char('('))) || s.back() == QLatin1Char(']'))) s.chop(1);
++            if (at >= m.capturedStart() + s.size()) return {};
++            const int length = s.size();
++            QString kind = QStringLiteral("url");
++            if (re == &paths) {
++                s.remove(QRegularExpression(QStringLiteral("(?::\\d+)+$")));
++                if (s.startsWith(QLatin1Char('~'))) s.replace(0, 1, QDir::homePath());
++                if (!s.startsWith(QLatin1Char('/'))) s = (m_session ? m_session->currentDir() : QDir::homePath()) + QLatin1Char('/') + s;
++                if (!QFileInfo::exists(s)) return {};
++                s = QDir::cleanPath(s);
++                kind = QFileInfo(s).isDir() ? QStringLiteral("folder") : QStringLiteral("path");
++            } else if (s.startsWith(QLatin1String("www."))) s.prepend(QLatin1String("https://"));
++            QVariantList rects;
++            for (int i = m.capturedStart(); i < m.capturedStart() + length;) {
++                int j = i;
++                while (j + 1 < m.capturedStart() + length && cells[j + 1].y() == cells[i].y()) ++j;
++                rects.append(QRectF(_leftMargin + cells[i].x() * _fontWidth, _topMargin + cells[i].y() * _fontHeight, (cells[j].x() - cells[i].x() + 1) * _fontWidth, _fontHeight));
++                i = j + 1;
++            }
++            return {{QStringLiteral("kind"), kind}, {QStringLiteral("text"), s}, {QStringLiteral("rects"), rects}};
++        }
++    return {};
++}
++
+ QString TerminalDisplay::colorScheme() const
+ {
+     return _colorScheme;
+diff -urN a/lib/TerminalDisplay.h b/lib/TerminalDisplay.h
+--- a/lib/TerminalDisplay.h	2026-12-28 16:13:45.209398369 -0500
++++ b/lib/TerminalDisplay.h	2026-12-28 16:42:34.763458148 -0500
+@@ -112,6 +112,12 @@
+    Q_PROPERTY(bool blinkingCursor       READ blinkingCursor   WRITE setBlinkingCursor NOTIFY blinkingCursorStateChanged)
+    Q_PROPERTY(bool antialiasText        READ antialias       WRITE setAntialias)
+    Q_PROPERTY(QStringList availableColorSchemes READ availableColorSchemes NOTIFY availableColorSchemesChanged)
++   // NakarOS: the colours come from the theme (background, text and the sixteen), not from files
++   Q_PROPERTY(QVariantList colors       READ colors WRITE setColors NOTIFY colorSchemeChanged)
++   Q_PROPERTY(QColor cursorColor        READ keyboardCursorColor WRITE setCursorColor NOTIFY colorSchemeChanged)
++   Q_PROPERTY(int cursorShape           READ cursorShape WRITE setCursorShape NOTIFY cursorShapeChanged)
++   Q_PROPERTY(qreal backgroundOpacity   READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY colorSchemeChanged)
++   Q_PROPERTY(bool selecting            READ selecting NOTIFY selectingChanged)
+    Q_PROPERTY(bool useFBORendering      READ useFBORendering WRITE setUseFBORendering)
+ 
+ public:
+@@ -119,6 +125,23 @@
+     TerminalDisplay(QQuickItem *parent=0);
+     virtual ~TerminalDisplay();
+ 
++    QVariantList colors() const { return m_colors; }
++    void setColors(const QVariantList &list);
++    void setCursorColor(const QColor &color) { setKeyboardCursorColor(!color.isValid(), color); update(); emit colorSchemeChanged(); }
++    int cursorShape() const { return static_cast<int>(_cursorShape); }
++    void setCursorShape(int shape) { setKeyboardCursorShape(static_cast<QTermWidget::KeyboardCursorShape>(shape)); update(); emit cursorShapeChanged(); }
++    qreal backgroundOpacity() const { return _opacity; }
++    void setBackgroundOpacity(qreal o) { setOpacity(o); update(); emit colorSchemeChanged(); }
++    bool selecting() const { return m_selecting; }
++    Q_INVOKABLE QString selectedText() const;
++    Q_INVOKABLE void clearSelection();
++    Q_INVOKABLE void selectAll();
++    /** Marks what a search found and brings it into view. The lines count from the first one there is. */
++    Q_INVOKABLE void mark(int fromColumn, int fromLine, int toColumn, int toLine);
++    Q_INVOKABLE void scrollTo(int line);
++    /** What can be opened under a point: {kind: "url" or "path", text, rects}, or nothing. */
++    Q_INVOKABLE QVariantMap linkAt(qreal x, qreal y) const;
++
+     /** Returns the terminal color palette used by the display. */
+     const ColorEntry* colorTable() const;
+     /** Sets the terminal color palette used by the display. */
+@@ -675,6 +698,8 @@
+     void lineSpacingChanged();
+     void availableColorSchemesChanged();
+     void colorSchemeChanged();
++    void cursorShapeChanged();
++    void selectingChanged();
+     void fullCursorHeightChanged();
+     void blinkingCursorStateChanged();
+     void boldIntenseChanged();
+@@ -853,6 +878,9 @@
+     bool _drawTextTestFlag;         // indicates when text drawing metrics are being tested
+     bool _boldIntense;   // Whether intense colors should be rendered with bold font
+     bool _italicEnabled; // Whether italic rendition is allowed
++    QVariantList m_colors;
++    bool m_selecting = false;
++    QPoint m_doubleAt;
+     bool _useFBORendering; // Whether to use FramebufferObject (true) or Image (false)
+ 
+     int _leftMargin;    // offset
+diff -urN a/lib/Vt102Emulation.cpp b/lib/Vt102Emulation.cpp
+--- a/lib/Vt102Emulation.cpp	2026-12-28 16:13:45.209444421 -0500
++++ b/lib/Vt102Emulation.cpp	2026-12-28 16:15:30.869029472 -0500
+@@ -255,7 +255,8 @@
+ #define epe( )     (p >=  3  && s[2] == '!')
+ #define egt( )     (p >=  3  && s[2] == '>')
+ #define esp( )     (p ==  4  && s[3] == ' ')
+-#define Xpe        (tokenBufferPos >= 2 && tokenBuffer[1] == ']')
++// Also the other sequences that end like this one (DCS, APC, PM, SOS): they are read whole and left out, instead of being written on the screen
++#define Xpe        (tokenBufferPos >= 2 && (tokenBuffer[1] == ']' || tokenBuffer[1] == 'P' || tokenBuffer[1] == '_' || tokenBuffer[1] == '^' || tokenBuffer[1] == 'X'))
+ #define Xte        (Xpe      && (cc ==  7 || (prevCC == 27 && cc == 92) )) // 27, 92 => "\e\\" (ST, String Terminator)
+ #define ces(C)     (cc < 256 && (charClass[cc] & (C)) == (C) && !Xte)
+ 
+@@ -306,6 +307,7 @@
+     if (lec(3,2,'?')) { return; }
+     if (lec(3,2,'>')) { return; }
+     if (lec(3,2,'!')) { return; }
++    if (p >= 3 && (s[2] == '<' || s[2] == '=')) { if (p > 3 && cc >= '@' && cc <= '~') resetTokenizer(); return; }      // the keyboard of kitty: not here
+     if (lun(       )) { processToken( TY_CHR(), applyCharset(cc), 0);   resetTokenizer(); return; }
+     if (lec(2,0,ESC)) { processToken( TY_ESC(s[1]), 0, 0);              resetTokenizer(); return; }
+     if (les(3,1,SCS)) { processToken( TY_ESC_CS(s[1],s[2]), 0, 0);      resetTokenizer(); return; }
+@@ -385,6 +387,7 @@
+ {
+   // Describes the window or terminal session attribute to change
+   // See Session::UserTitleChange for possible values
++  if (tokenBuffer[1] != ']') return;
+   int attributeToChange = 0;
+   int i;
+   for (i = 2; i < tokenBufferPos     &&
+@@ -405,6 +408,11 @@
+   // ignored, only the second char in ST ("\e\\") is appended to tokenBuffer.
+   QString newValue = QString::fromWCharArray(tokenBuffer + i + 1, tokenBufferPos-i-2);
+ 
++  // where a command begins and ends (133), notices (9, 777) and questions about colours: each one counts
++  if (attributeToChange == 133 || attributeToChange == 9 || attributeToChange == 777 || attributeToChange == 7 || (newValue == QLatin1String("?") && (attributeToChange == 10 || attributeToChange == 11))) {
++    emit titleChanged(attributeToChange, newValue);
++    return;
++  }
+   _pendingTitleUpdates[attributeToChange] = newValue;
+   _titleUpdateTimer->start(20);
+ }

@@ -1,0 +1,9 @@
+opens; w "clear"; sleep 1.5
+long=$(printf 'word%02d ' $(seq 1 40)); w "echo $long"; check "a long line" 'word40'
+size 700x500; sleep .8; photo narrow; equal "nothing is lost when narrow" 2 probe make 'win.here.text().replace(/\n/g, "").split("word40").length - 1'
+size 1400x860; sleep .8; photo wide; equal "nor when wide again" 2 probe make 'win.here.text().replace(/\n/g, "").split("word40").length - 1'
+w "seq 1 200"; check "a page and more" '200'; size 900x400; sleep .6; size 1400x860; sleep .6
+equal "in order" true probe make '/\n199\s*\n200\s*\n/.test(win.here.text())'; photo after
+# what programs send and is not for the eyes
+w "clear"; sleep 1; w "printf '\\033P+q544e\\033\\\\\\033[>1u\\033[<u\\033[=1;1u\\033[?2026h\\033]8;;x\\007clean\\033]8;;\\007\\n'"; sleep .5
+equal "unknown sequences leave no trace" true probe make '/\nclean\s*\n/.test(win.here.text())'; photo clean
