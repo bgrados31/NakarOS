@@ -285,6 +285,13 @@ Column {
                 on: !!(root.esc.bar && root.esc.bar.autoHide)
                 onToggled: root.app.applyChange("desktop", "apply", { bar: { autoHide: !(root.esc.bar && root.esc.bar.autoHide) } }, null, qsTr("Top bar auto-hide updated"))
             }
+            Toggle {
+                width: parent.width
+                text: qsTr("Blend with maximized windows")
+                hint: qsTr("Takes the color of the window")
+                on: !(root.esc.bar && root.esc.bar.blend === false)
+                onToggled: root.app.applyChange("desktop", "apply", { bar: { blend: !!(root.esc.bar && root.esc.bar.blend === false) } }, null, qsTr("Top bar updated"))
+            }
         }
 
         // Fila 1 derecha: Dock (4 filas)
@@ -315,6 +322,13 @@ Column {
                 text: qsTr("Auto-hide")
                 on: !!(root.esc.dock && root.esc.dock.autoHide)
                 onToggled: root.app.applyChange("desktop", "apply", { dock: { autoHide: !(root.esc.dock && root.esc.dock.autoHide) } }, null, qsTr("Dock auto-hide updated"))
+            }
+            Toggle {
+                width: parent.width
+                text: qsTr("Hide with maximized windows")
+                hint: qsTr("It comes back at the edge of the screen")
+                on: !(root.esc.dock && root.esc.dock.yields === false)
+                onToggled: root.app.applyChange("desktop", "apply", { dock: { yields: !!(root.esc.dock && root.esc.dock.yields === false) } }, null, qsTr("Dock updated"))
             }
             Toggle {
                 width: parent.width

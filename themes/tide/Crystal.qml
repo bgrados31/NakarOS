@@ -12,7 +12,7 @@ Item {
     property color tint: Qt.alpha(nakar.theme.colors.surface, .46)
     readonly property bool flat: nakar.quality === "light"
 
-    function bbox(i) { const g = drops[i]; return g && g.visible ? Qt.vector4d(g.x, g.y, g.width, g.height) : Qt.vector4d(0, 0, 0, 0) }
+    function bbox(i) { const g = drops[i]; return g && g.visible && !g.bare ? Qt.vector4d(g.x, g.y, g.width, g.height) : Qt.vector4d(0, 0, 0, 0) }
     function radius(i) { return drops[i]?.radius ?? 0 }
 
     // Without acceleration: flat, opaque sheets. Same order and same size.
@@ -20,7 +20,7 @@ Item {
         model: root.flat ? root.drops : []
         Rectangle {
             required property var modelData
-            visible: modelData.visible
+            visible: modelData.visible && !modelData.bare
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
             radius: Math.min(modelData.radius, height / 2)
             color: root.nakar.theme.colors.surface; border { width: 1; color: Qt.alpha(root.nakar.theme.colors.text, .10) }

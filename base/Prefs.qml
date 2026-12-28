@@ -16,6 +16,7 @@ Scope {
         edge: "top",
         size: 50,
         autoHide: false,
+        blend: true,             // with a window that fills the screen, it takes its color
         zones: { left: "window", center: "today", right: "control" }
     })
     readonly property var defaultDock: ({
@@ -23,6 +24,7 @@ Scope {
         edge: "bottom",
         size: 78,
         autoHide: false,
+        yields: true,            // with a window that fills the screen, it leaves it all the room
         showRunning: true,
         magnify: false
     })
@@ -97,6 +99,7 @@ Scope {
             edge: ["top", "bottom"].includes(b.edge) ? b.edge : defaultBar.edge,
             size: Math.round(clampNum(b.size, 34, 72, defaultBar.size)),
             autoHide: typeof b.autoHide === "boolean" ? b.autoHide : defaultBar.autoHide,
+            blend: b.blend !== false,
             zones: {
                 left: validZone(bz.left, defaultBar.zones.left),
                 center: validZone(bz.center, defaultBar.zones.center),
@@ -109,6 +112,7 @@ Scope {
             edge: ["bottom", "left", "right"].includes(d.edge) ? d.edge : defaultDock.edge,
             size: Math.round(clampNum(d.size, 48, 104, defaultDock.size)),
             autoHide: typeof d.autoHide === "boolean" ? d.autoHide : defaultDock.autoHide,
+            yields: d.yields !== false,
             showRunning: typeof d.showRunning === "boolean" ? d.showRunning : defaultDock.showRunning,
             magnify: typeof d.magnify === "boolean" ? d.magnify : defaultDock.magnify
         }

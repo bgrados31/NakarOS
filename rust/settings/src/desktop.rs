@@ -13,6 +13,7 @@ fn defaults() -> V {
             "edge": "top",
             "size": 50,
             "autoHide": false,
+            "blend": true,
             "zones": {
                 "left": "window",
                 "center": "today",
@@ -24,6 +25,7 @@ fn defaults() -> V {
             "edge": "bottom",
             "size": 78,
             "autoHide": false,
+            "yields": true,
             "showRunning": true,
             "magnify": false
         },
@@ -87,6 +89,9 @@ pub fn apply(opt: &V) -> Result<V> {
         if let Some(ah) = bar.get("autoHide").and_then(V::as_bool) {
             cur["bar"]["autoHide"] = json!(ah);
         }
+        if let Some(b) = bar.get("blend").and_then(V::as_bool) {
+            cur["bar"]["blend"] = json!(b);
+        }
         if let Some(zones) = bar.get("zones").and_then(V::as_object) {
             for z in ["left", "center", "right"] {
                 if let Some(act) = zones.get(z).and_then(V::as_str)
@@ -121,6 +126,9 @@ pub fn apply(opt: &V) -> Result<V> {
         }
         if let Some(ah) = dock.get("autoHide").and_then(V::as_bool) {
             cur["dock"]["autoHide"] = json!(ah);
+        }
+        if let Some(y) = dock.get("yields").and_then(V::as_bool) {
+            cur["dock"]["yields"] = json!(y);
         }
         if let Some(sr) = dock.get("showRunning").and_then(V::as_bool) {
             cur["dock"]["showRunning"] = json!(sr);

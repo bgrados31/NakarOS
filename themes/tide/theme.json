@@ -38,8 +38,8 @@
   "panels": ["letter", "nook", "project"],
   "moments": {"enter": "Moment.qml", "reload": "Moment.qml", "leave": "Moment.qml"},
   "supports": [
-    "bar.visible", "bar.edge", "bar.size", "bar.autoHide", "bar.zones",
-    "dock.visible", "dock.edge", "dock.size", "dock.autoHide", "dock.showRunning", "dock.magnify",
+    "bar.visible", "bar.edge", "bar.size", "bar.autoHide", "bar.blend", "bar.zones",
+    "dock.visible", "dock.edge", "dock.size", "dock.autoHide", "dock.yields", "dock.showRunning", "dock.magnify",
     "desktop.clickAction", "desktop.showIcons", "desktop.wheelSwitchDesktop",
     "appearance.fontScale", "appearance.transparency", "appearance.animations", "appearance.level", "appearance.rotate",
     "notifications"

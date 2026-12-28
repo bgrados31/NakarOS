@@ -1,5 +1,6 @@
 # NEEDS: SIZE=1600x1200
 # Clicking somewhere else closes what is open, also far from the bar, where its window does not reach
+mkdir -p "$HOME/.config/nakar"; echo '{"dock":{"yields":false}}' >"$HOME/.config/nakar/desktop.json"      # the dock stays, to press on it
 est() { ipc mascot status; }
 sleep 2; konsole --separate --nofork -e sleep 80 >/dev/null 2>&1 & check "a window underneath" '"windows":1' ipc apps dock; ipc windows arrange max; sleep 1
 for p in today control clipboard; do ipc panel open $p; check "opens $p" "\"panel\":\"$p\""; sleep .5; click 300 1000; check "a click far away closes $p" '"panel":""'; done

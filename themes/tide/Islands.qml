@@ -24,6 +24,10 @@ Item {
         else nakar.show(act)
     }
     readonly property string panel: nakar.panel
+    // With a window that fills the screen, the islands lose their glass and rest on a strip of its color, as if the bar were part of it
+    readonly property var slot: root.QsWindow.window
+    readonly property bool merged: slot?.blended === true
+    readonly property int lift: merged ? 6 : 0
     readonly property bool open: panel !== ""
     readonly property bool dueToRing: s.media.present && s.media.playing
     readonly property bool inCenter: open && panel !== "control" && panel !== "window"
@@ -70,6 +74,16 @@ Item {
     Region { id: islands; Region { item: left } Region { item: center } Region { item: right } Region { item: fallen } }
     MouseArea { anchors.fill: parent; enabled: root.open; onClicked: root.nakar.panel = "" }
 
+    Rectangle {
+        id: strip
+        property color ground: root.slot?.filling?.color ?? root.c.surface
+        property color last: ground
+        onGroundChanged: if (root.merged) last = ground
+        width: parent.width; height: root.slot?.slim ?? 40; color: last
+        opacity: root.merged ? 1 : 0; visible: opacity > 0
+        Behavior on opacity { enabled: root.animOn; NumberAnimation { duration: 160 } }
+        Behavior on color { enabled: root.animOn && strip.opacity === 1; ColorAnimation { duration: 160 } }
+    }
     Crystal {
         // the glass is only drawn as far as the open area reaches
         width: parent.width; height: root.open || fallen.height > 0 ? parent.height : Math.max(130, center.height + 50)
@@ -85,7 +99,7 @@ Item {
         nakar: root.nakar
         readonly property bool its: root.panel === "window"
         readonly property string title: root.nakar.windows.activeTitle
-        x: 14; y: 8
+        x: 14; y: 8 - root.lift; bare: root.merged && !its
         width: its ? 336 : !title ? 0 : Math.min(head.implicitWidth + 28, Math.max(120, root.width / 2 - center.width / 2 - 60)); height: its ? leftSheet.tall + 32 : 36
         radius: its ? 30 : 18
         visible: title !== "" || its || width > 1
@@ -105,13 +119,14 @@ Item {
     Droplet {
         id: loose      // detaches from the center while a signal lasts
         nakar: root.nakar
+        bare: root.merged
         // One movement for everything: it comes out sideways, always at the height of the bar, and never away from the edge it hangs from
         glides: false; slides: false
         property real out: root.occurrence !== null && !root.open ? 1 : 0
         Behavior on out { enabled: !loose.still; SpringAnimation { spring: 4.2; damping: .42; epsilon: .004 } }
         width: 40 * Math.max(0, out); height: width
         x: center.x + center.width / 2 + (center.width / 2 + 7) * out
-        anchors { verticalCenter: parent.top; verticalCenterOffset: 26; alignWhenCentered: false }
+        anchors { verticalCenter: parent.top; verticalCenterOffset: 26 - root.lift; alignWhenCentered: false }
         VIcon { anchors.centerIn: parent; size: 20; name: root.told?.icon ?? "info"; color: root.signals[root.told?.family] ?? root.c.text; opacity: Math.max(0, Math.min(1, loose.out * 2 - 1)) }
     }
 
@@ -122,7 +137,8 @@ Item {
         readonly property real measure: root.panel === "today" ? Math.min(760, root.wide - 40) : root.panel === "background" ? Math.min(720, root.wide - 40) : root.panel === "clipboard" || root.panel === "emojis" ? 480 : root.panel === "letter" || root.panel === "project" ? Math.min(600, root.wide - 40) : root.panel === "nook" ? Math.min(640, root.wide - 40) : root.panel === "session" ? Math.min(560, root.wide - 40) : 420
         anchors.horizontalCenter: parent.horizontalCenter
         visible: !right.its || root.width / 2 > 400 + 14 + rest.implicitWidth / 2 + 30
-        y: 6
+        y: 6 - root.lift
+        bare: root.merged && !root.inCenter && !nako.open
         width: root.inCenter ? measure : nako.open ? Math.min(nako.wide, root.wide - 40) : root.occurrence ? Math.max(220, Math.min(notice.implicitWidth + 44, 380)) : rest.implicitWidth + 36
         height: root.inCenter ? Math.min(centerSheet.tall + 40, root.height - 90) : nako.open ? nako.high : 40
         radius: root.inCenter ? 34 : nako.open ? 30 : 20
@@ -210,7 +226,8 @@ Item {
         readonly property bool its: root.panel === "control"
         visible: !root.inCenter || root.width / 2 - center.measure / 2 > rightRow.implicitWidth + 60       // what is open in the center does not overlap it
         anchors { right: parent.right; rightMargin: 14 }
-        y: 8; height: its ? Math.min(rightSheet.tall + 32, root.height - 90) : 36; width: its ? 400 : rightRow.implicitWidth + 28
+        bare: root.merged && !its
+        y: 8 - root.lift; height: its ? Math.min(rightSheet.tall + 32, root.height - 90) : 36; width: its ? 400 : rightRow.implicitWidth + 28
         radius: its ? 34 : 18
         Behavior on radius { NumberAnimation { duration: 200 } }
         MouseArea { anchors.fill: parent; enabled: !right.its && root.zones.right !== "nothing"; cursorShape: Qt.PointingHandCursor; onClicked: root.runZone(root.zones.right); onWheel: w => root.s.sound.setVolume(root.s.sound.volume + Math.sign(w.angleDelta.y) * .05) }

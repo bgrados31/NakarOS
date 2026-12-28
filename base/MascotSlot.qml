@@ -80,7 +80,7 @@ PanelWindow {
     function treasure(f) { burrow(somewhere(), () => { rig.sign("pearl"); rig.play("celebrate"); if (f) f() }) }
     // ── the wave: comes from behind, lifts it onto the board, and drops it on the other side ──
     // Distance from the screen edge to the floor it walks on: the dock, if at the bottom
-    readonly property int floorUp: { const d = nakar.tour.slots.dock; return d && d.visible && d.effectiveEdge === "bottom" && !d.autoHide ? d.effectiveSize : 0 }
+    readonly property int floorUp: { const d = nakar.tour.slots.dock; return d && d.visible && d.effectiveEdge === "bottom" && !d.hides ? d.effectiveSize : 0 }
     property real shore: 0
     function awaitWave(dir, f) { back(); rig.free(); rig.pace = 0; holding = ""; done = f ?? null; shore = dir > 0 ? width - Math.max(size * 3.4, width * .15) : Math.max(size * 3.4, width * .15); rig.facing = dir; mode = "surf" }
     // ── behind a window: the top edge hides its body ──

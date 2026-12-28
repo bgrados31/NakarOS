@@ -6,6 +6,7 @@ Item {
     required property var nakar
     property real radius: height / 2
     default property alias content: inside.data
+    property bool bare: false                // without glass: it rests on something else
     property bool glides: true               // its size changes with a bounce
     property bool slides: true               // and so does its place
     readonly property bool still: nakar.quality === "light"

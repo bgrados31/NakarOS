@@ -20,5 +20,9 @@ Scope {
     function hidden(screen) {
         return windows.list.some(w => (w.fullscreen || w.maximized) && here(w) && (!screen || !w.screenGeometry || w.screenGeometry.x === screen.x && w.screenGeometry.y === screen.y))
     }
+    // The one that takes up all of this screen, if there is one: the last one used of them
+    function filler(screen) {
+        return windows.mru.find(w => w.maximized && !w.fullscreen && here(w) && (!screen || !w.screenGeometry || w.screenGeometry.x === screen.x && w.screenGeometry.y === screen.y)) ?? null
+    }
     function snapshot() { return {resting: resting, saving: saving, away: away, covered: covered} }
 }

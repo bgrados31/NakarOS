@@ -43,6 +43,7 @@ ShellRoot {
         readonly property var versions: mascot.versions     // NakarOS itself: current, now (what there is to install)
         readonly property alias captureApi: captureCtrl     // screenshots, recording, and corner thumbnail
         property bool panelOpen: false                      // a panel is open
+        property var fillings: ({})                          // by screen: the window that fills it and the color of its upper edge, {uuid, color}, or null
         property string panel: ""                           // which one: "control", "today", "window", "clipboard", "emojis", "capture", "session", "background", "letter", "nook", "project", "terminal"
         onPanelChanged: panelOpen = panel !== ""
         onPanelOpenChanged: if (!panelOpen) panel = ""; else if (!panel) panel = "control"
@@ -265,8 +266,9 @@ ShellRoot {
             Wallpaper { nakar: root.nakar; screen: display.modelData; onMenu: (x, y) => desktopMenu.openAt(x, y) }
             DesktopMenu { id: desktopMenu; nakar: root.nakar; screen: display.modelData }
             // space left free for widgets
-            function taken(edge) { return [bar, dock].reduce((n, s) => n + (s.visible && s.effectiveEdge === edge ? s.exclusiveZone : 0), 0) }
+            function taken(edge) { return [bar, dock].reduce((n, s) => n + (s.visible && s.effectiveEdge === edge ? s.room : 0), 0) }
             readonly property rect free: Qt.rect(taken("left"), taken("top"), modelData.width - taken("left") - taken("right"), modelData.height - taken("top") - taken("bottom"))
+            Blend { nakar: root.nakar; screen: display.modelData; onFillingChanged: root.nakar.fillings = Object.assign({}, root.nakar.fillings, {[display.modelData.name]: filling}) }
             WidgetEditor { nakar: root.nakar; screen: display.modelData; free: display.free }
             Outside { nakar: root.nakar; screen: display.modelData; bar: bar; dock: dock }
             Slot { id: bar; name: "bar"; nakar: root.nakar; screen: display.modelData }
