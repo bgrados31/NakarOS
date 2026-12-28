@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "Загрузок готово: %1. Последняя — «%2»",
  "Open the latest": "Открыть последнюю",
- "Could not move to Trash · {bad}": "Не удалось переместить в Корзину · {bad}"
+ "Could not move to Trash · {bad}": "Не удалось переместить в Корзину · {bad}",
+ "Allow": "Разрешить",
+ "Confirm that it’s you": "Подтверди, что это ты",
+ "That is not the password. Try again": "Неверный пароль. Попробуй ещё раз",
+ "With the password of %1": "С паролем пользователя %1"
 }

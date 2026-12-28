@@ -195,6 +195,8 @@ in {
 
   systemd.user.services = {
     plasma-plasmashell = { overrideStrategy = "asDropin"; unitConfig.ConditionEnvironment = "!NAKAR_SESSION=1"; };
+    # The password for what needs permission is asked by our own window (base/PasswordSlot.qml): there can only be one
+    plasma-polkit-agent = { overrideStrategy = "asDropin"; unitConfig.ConditionEnvironment = "!NAKAR_SESSION=1"; };
     plasma-ksplash = { overrideStrategy = "asDropin"; unitConfig.ConditionEnvironment = "!NAKAR_SESSION=1"; };
     kunifiedpush-distributor = { overrideStrategy = "asDropin"; unitConfig.ConditionEnvironment = "!NAKAR_SESSION=1"; };
     nakar-desktop = {
@@ -234,6 +236,14 @@ in {
       partOf = [ "graphical-session.target" ];
       path = lib.mkForce [ ];
       serviceConfig = { Environment = "PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop"; ExecStart = "${kde.plasma-workspace}/bin/plasmashell --no-respawn"; Slice = "session.slice"; };
+    };
+    # and with it, KDE's window for the password: ours went away with the desktop
+    nakar-aid-password = {
+      description = "The password window of the emergency desktop";
+      wantedBy = [ "nakar-aid.service" ];
+      partOf = [ "nakar-aid.service" ];
+      path = lib.mkForce [ ];
+      serviceConfig = { ExecStart = "${kde.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1"; Slice = "session.slice"; };
     };
   };
 

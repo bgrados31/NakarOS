@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "%1 téléchargements terminés. Le dernier : « %2 »",
  "Open the latest": "Ouvrir le dernier",
- "Could not move to Trash · {bad}": "Impossible de mettre à la corbeille · {bad}"
+ "Could not move to Trash · {bad}": "Impossible de mettre à la corbeille · {bad}",
+ "Allow": "Autoriser",
+ "Confirm that it’s you": "Confirme que c’est bien toi",
+ "That is not the password. Try again": "Ce n’est pas le bon mot de passe. Réessaie",
+ "With the password of %1": "Avec le mot de passe de %1"
 }

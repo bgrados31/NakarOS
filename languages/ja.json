@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "%1件のダウンロードが完了しました。最新は「%2」",
  "Open the latest": "最新を開く",
- "Could not move to Trash · {bad}": "ゴミ箱に入れられませんでした · {bad}"
+ "Could not move to Trash · {bad}": "ゴミ箱に入れられませんでした · {bad}",
+ "Allow": "許可",
+ "Confirm that it’s you": "本人確認",
+ "That is not the password. Try again": "パスワードが違います。もう一度お試しください",
+ "With the password of %1": "%1 のパスワードを使います"
 }

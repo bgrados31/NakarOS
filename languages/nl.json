@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "%1 downloads klaar. De laatste: “%2”",
  "Open the latest": "Laatste openen",
- "Could not move to Trash · {bad}": "Kon niet naar de prullenmand verplaatsen · {bad}"
+ "Could not move to Trash · {bad}": "Kon niet naar de prullenmand verplaatsen · {bad}",
+ "Allow": "Toestaan",
+ "Confirm that it’s you": "Bevestig dat jij het bent",
+ "That is not the password. Try again": "Dat is niet het juiste wachtwoord. Probeer het opnieuw",
+ "With the password of %1": "Met het wachtwoord van %1"
 }

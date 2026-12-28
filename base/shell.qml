@@ -293,6 +293,7 @@ ShellRoot {
     OverviewSlot { id: overviewSlot; nakar: root.nakar }
     SnapAssistSlot { id: snapAssistSlot; nakar: root.nakar }
     CaptureSlot { id: captureSlot; nakar: root.nakar }
+    PasswordSlot { nakar: root.nakar }
 
     IpcHandler {
         target: "prefs"

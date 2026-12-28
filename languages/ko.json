@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "다운로드 %1개가 끝났어요. 마지막은 “%2”",
  "Open the latest": "마지막 것 열기",
- "Could not move to Trash · {bad}": "휴지통으로 옮기지 못했어요 · {bad}"
+ "Could not move to Trash · {bad}": "휴지통으로 옮기지 못했어요 · {bad}",
+ "Allow": "허용",
+ "Confirm that it’s you": "본인 확인",
+ "That is not the password. Try again": "비밀번호가 맞지 않습니다. 다시 시도하세요",
+ "With the password of %1": "%1의 비밀번호로 확인합니다"
 }

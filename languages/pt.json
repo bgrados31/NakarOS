@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "%1 downloads prontos. O último: “%2”",
  "Open the latest": "Abrir o último",
- "Could not move to Trash · {bad}": "Não foi possível mover para a lixeira · {bad}"
+ "Could not move to Trash · {bad}": "Não foi possível mover para a lixeira · {bad}",
+ "Allow": "Permitir",
+ "Confirm that it’s you": "Confirme que é você",
+ "That is not the password. Try again": "Essa não é a senha. Tente de novo",
+ "With the password of %1": "Com a senha de %1"
 }

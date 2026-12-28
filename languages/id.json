@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "%1 unduhan selesai. Yang terbaru, “%2”",
  "Open the latest": "Buka yang terbaru",
- "Could not move to Trash · {bad}": "Tidak bisa dipindahkan ke Sampah · {bad}"
+ "Could not move to Trash · {bad}": "Tidak bisa dipindahkan ke Sampah · {bad}",
+ "Allow": "Izinkan",
+ "Confirm that it’s you": "Pastikan ini kamu",
+ "That is not the password. Try again": "Kata sandinya salah. Coba lagi",
+ "With the password of %1": "Dengan kata sandi %1"
 }

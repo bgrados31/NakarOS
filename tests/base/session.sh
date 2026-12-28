@@ -26,6 +26,7 @@ cp "$repo/base/nakar-shortcuts.desktop" "$W/.local/share/kglobalaccel/"
 python3 "$repo/scripts/desktop-texts.py" "$repo/languages" "$W"/.local/share/{applications/org.nakar.*,kglobalaccel/nakar-shortcuts}.desktop
 data=$W/.data; mkdir "$data"; cp -r "$repo"/{base,components,themes,apps,lock} "$data/"
 [[ -n ${REAL:-} ]] || cp "$repo/tests/base/rehearsal/System.qml" "$data/base/System.qml"
+[[ -n ${REAL:-} ]] || cp "$repo/tests/base/rehearsal/Keeper.qml" "$data/base/Keeper.qml"
 if [[ -n ${MEDIA:-} ]]; then
     chunk() { awk '/readonly property QtObject media:/ {d=1} d {print} d && /^    }$/ {exit}' "$1"; }
     chunk "$repo/base/System.qml" >"$W/media"

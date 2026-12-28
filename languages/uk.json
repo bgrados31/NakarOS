@@ -6747,5 +6747,9 @@
  "Minecraft": "Minecraft",
  "%1 downloads are ready. The latest, “%2”": "Завантажень готово: %1. Останнє — «%2»",
  "Open the latest": "Відкрити останнє",
- "Could not move to Trash · {bad}": "Не вдалося перемістити в Кошик · {bad}"
+ "Could not move to Trash · {bad}": "Не вдалося перемістити в Кошик · {bad}",
+ "Allow": "Дозволити",
+ "Confirm that it’s you": "Підтвердь, що це ти",
+ "That is not the password. Try again": "Неправильний пароль. Спробуй ще раз",
+ "With the password of %1": "З паролем користувача %1"
 }
