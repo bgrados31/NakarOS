@@ -67,7 +67,7 @@ in {
     appendToMenuLabel = "";
   };
   # What the installer puts on the computer that the disc does not use: so it can also install offline
-  system.extraDependencies = [ menu ] ++ menus ++ (import ../installer/model.nix { inherit pkgs lib sources; }).parts;
+  system.extraDependencies = [ menu (pkgs.callPackage ./opening.nix { }) ] ++ menus ++ (import ../installer/model.nix { inherit pkgs lib sources; }).parts;
   # Here there is never room to spare, and what looks unused is what the installation is about to copy: nothing is cleaned (nix/update.nix)
   nix.settings = { min-free = lib.mkForce 0; max-free = lib.mkForce 0; };
   i18n.defaultLocale = "en_US.UTF-8";

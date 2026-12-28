@@ -193,6 +193,9 @@ in {
   programs.kde-pim.enable = false;
   systemd.services."drkonqi-coredump-processor@".wantedBy = lib.mkForce [ ];
 
+  # What a permission is asked for is said by polkit, which only looks for translations inside glibc's own folder, where there are none
+  systemd.services.polkit.serviceConfig.BindReadOnlyPaths = [ "-/run/current-system/sw/share/locale:${pkgs.glibc}/share/locale" ];
+
   systemd.user.services = {
     plasma-plasmashell = { overrideStrategy = "asDropin"; unitConfig.ConditionEnvironment = "!NAKAR_SESSION=1"; };
     # The password for what needs permission is asked by our own window (base/PasswordSlot.qml): there can only be one

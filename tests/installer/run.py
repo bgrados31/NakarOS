@@ -152,6 +152,18 @@ def beside():
         pc.write(ANA["password"] + "\n"); pc.until("pgrep -u ana quickshell", 60); check("she logs in on the screen", True); time.sleep(6); pc.photo("desktop")
 
 
+def permission(pc):
+    """What needs an administrator is asked in our own window, and only the password opens it."""
+    ana = "su ana -s /bin/sh -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) {}'"
+    check("KDE's window for the password stays out", pc.tries("pgrep -u ana -f polkit-kde")[0] != 0)
+    pc.key("esc"); pc.says("systemctl stop systemd-timesyncd"); pc.says(ana.format("systemd-run --user --quiet --unit=asks -p RemainAfterExit=yes systemctl start systemd-timesyncd")); time.sleep(4); pc.photo("asks")
+    pc.write("nope\n"); time.sleep(4); pc.photo("asks-wrong"); check("a wrong password does nothing", pc.tries("systemctl is-active systemd-timesyncd")[0] != 0)
+    pc.write(ANA["password"] + "\n"); time.sleep(.35); pc.photo("asks-opens")
+    try: pc.until("systemctl is-active systemd-timesyncd", 10); done = True
+    except RuntimeError: done = False
+    time.sleep(1); pc.photo("asks-after"); check("the right one does what was asked", done, pc.tries(ana.format("systemctl --user status asks"))[1])
+
+
 def erase():
     d = f"{output}/erase.qcow2"; blank(d, 60)
     with Computer(d, f"{output}/erase", live) as pc:
@@ -161,7 +173,9 @@ def erase():
         check("nothing readable outside", "crypto_LUKS" in pc.says("blkid /dev/vdb3")); check("nothing left open", pc.tries("test -e /dev/mapper/nakaros")[0] != 0)
     with Computer(d, f"{output}/erase") as pc:
         time.sleep(22); pc.photo("password"); pc.write(ANA["password"] + "\n"); started(pc, "erase", host="perla", color="lilac"); check("it opened with her password", "/dev/mapper/nakaros" in pc.says("findmnt -no SOURCE /"))
-        pc.until("pgrep -u ana quickshell", 60); check("straight to the desktop", True); time.sleep(5); pc.photo("desktop")
+        pc.until("pgrep -u ana quickshell", 60); check("straight to the desktop", True); time.sleep(5); pc.photo("desktop"); permission(pc)
+        # the header of a PNG: its width and its height. The screen of these machines is 1280x800
+        check("what is seen while it opens has the shape of the screen", pc.says("od -An -tu1 -j16 -N8 /boot/background.png").split() == ["0", "0", "7", "128", "0", "0", "4", "176"], pc.says("od -An -tu1 -j16 -N8 /boot/background.png; cat /sys/class/drm/card*-*/modes | head -3"))
         check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"))
 
 

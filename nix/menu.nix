@@ -1,5 +1,5 @@
 # Boot menu artwork (GRUB): background, symbol, icons, fonts, and what is seen while the choice opens. Used by both the installed system and the installation disc.
-{ runCommand, lib, librsvg, imagemagick, grub2
+{ runCommand, callPackage, lib, librsvg, imagemagick, grub2
 , account ? "Opening your choice in %d s", help ? "Arrows to choose · Enter to open" }:
 runCommand "nakaros-menu" { nativeBuildInputs = [ librsvg imagemagick grub2 ]; } ''
   mkdir -p $out/icons; cd $out
@@ -7,9 +7,7 @@ runCommand "nakaros-menu" { nativeBuildInputs = [ librsvg imagemagick grub2 ]; }
   # GRUB only supports non-interlaced 8-bit PNGs
   magick ${../themes/tide/wallpapers/abyss.jpg} -resize 1920x1200^ -gravity center -extent 1920x1200 -fill black -colorize 38 -strip -interlace none -depth 8 PNG24:background.png
   rsvg-convert -w 112 ${../brand/symbol-nacre.svg} -o symbol.png
-  # From choosing until the start-up screen (brand/boot/nakaros.script) takes over: its same colors and nothing else. GRUB stretches this picture to the
-  # shape of each screen, and anything drawn on it would come out flattened; the symbol appears right after, where the size is known
-  magick -size 1920x1200 -depth 16 gradient:'#07262f-#04171d' -strip -interlace none -depth 8 PNG24:opening.png
+  cp ${callPackage ./opening.nix { }}/opening.png .
   piece() { # name, fill, border, radius: a 9-slice box
     echo "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect x='.5' y='.5' width='95' height='95' rx='$4' fill='$2' stroke='$3'/></svg>" | rsvg-convert -o c.png
     local n=$1 l=$4 m; m=$((96 - 2 * l))

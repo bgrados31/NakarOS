@@ -9,6 +9,7 @@ let
   previous = t "Earlier versions of NakarOS";
   plate = t "Firmware settings (UEFI)";
   theme = pkgs.callPackage ./menu.nix { inherit account help; };
+  opening = pkgs.callPackage ./opening.nix { };
 in {
   boot.loader = {
     timeout = lib.mkDefault 8;
@@ -29,6 +30,11 @@ in {
       extraInstallCommands = ''
         ${pkgs.gawk}/bin/awk -f ${../brand/menu/sort.awk} -v previous=${lib.escapeShellArg previous} -v delay=${toString config.boot.loader.timeout} /boot/grub/grub.cfg >/boot/grub/grub.cfg.fresh &&
           ${pkgs.grub2}/bin/grub-script-check /boot/grub/grub.cfg.fresh && mv /boot/grub/grub.cfg.fresh /boot/grub/grub.cfg
+        # and that picture with the shape of the screen: the computer's own, or else the first one connected
+        shape=$(for s in /sys/class/drm/card*-eDP-* /sys/class/drm/card*-*; do
+          [ "$(cat "$s/status" 2>/dev/null)" = connected ] && head -n 1 "$s/modes" && break
+        done | ${pkgs.gawk}/bin/awk -F '[xi]' '$2 > 0 { was = 9; n = split("125 133 150 160 178 237 356", all, " "); for (i = 1; i <= n; i++) { d = log($1 / $2 * 100 / all[i]); d = d < 0 ? -d : d; if (d < was) { was = d; best = all[i] } } print best }') || true
+        if [ -n "$shape" ] && [ -e /boot/background.png ]; then cp "${opening}/$shape.png" /boot/background.png || true; fi
       '';
     };
   };
