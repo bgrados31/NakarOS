@@ -26,3 +26,11 @@ echo NoDisplay=true >>"$HOME/.local/share/applications/org.twin.Twin.desktop"; e
 printf '//@ pragma AppId org.twin.Twin\nimport Quickshell\nFloatingWindow { title: "Twin" }\n' >"$HOME/twin.qml"; quickshell -p "$HOME/twin.qml" >/dev/null 2>&1 &
 check "a window of the hidden entry goes with the visible one" '"id":"twin","name":"Twin","pinned":true,"windows":1' ipc apps dock
 no "and not apart" 'org.twin.Twin' ipc apps dock
+
+# An app that takes its time: the bar says that it is opening, until there is a window
+pkill -f "$HOME/twin.qml"; no "its window closes" '"windows":1' ipc apps dock
+printf '#!/bin/sh\nsleep 3; for v in $(env | sed -n "s/^\\(__QUICKSHELL[^=]*\\)=.*/\\1/p"); do unset $v; done; exec quickshell -p %s/twin.qml\n' "$HOME" >"$HOME/slow"; chmod +x "$HOME/slow"
+sed -i "s|^Exec=.*|Exec=$HOME/slow|" "$HOME/.local/share/applications/twin.desktop"; ipc theme set tide >/dev/null; sleep 9
+no "what never had a window is forgotten" '"opening":true' ipc apps dock
+click 700 818; check "it says that it is opening" '"id":"twin","name":"Twin","pinned":true,"windows":0,"active":false,"opening":true' ipc apps dock; photo opening
+check "and no longer when its window comes" '"id":"twin","name":"Twin","pinned":true,"windows":1,"active":[a-z]*,"opening":false' ipc apps dock

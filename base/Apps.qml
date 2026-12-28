@@ -84,7 +84,25 @@ Item {
     function launch(app, strong) {
         execute(app, strong)
         used(app.id)
+        opens(app.id)
     }
+    // The ones that were asked for and have not shown a window yet: {id: [when, windows it had]}. The bar says so, because some take seconds
+    property var opening: ({})
+    function opens(id) {
+        const k = key(id), o = Object.assign({}, opening)
+        o[k] = [Date.now(), (groups[k] ?? []).length]
+        opening = o
+    }
+    function settles() {      // it has one more, it came to the front, or it was not going to: one that was open may only have listened
+        const now = Date.now(), rest = {}
+        for (const k in opening) {
+            const [at, had] = opening[k], w = groups[k] ?? []
+            if (w.length <= had && !(had && now - at > 150 && w.some(x => x.active)) && now - at < (had ? 2500 : 9000)) rest[k] = opening[k]
+        }
+        if (Object.keys(rest).length !== Object.keys(opening).length) opening = rest
+    }
+    onGroupsChanged: settles()
+    Timer { running: Object.keys(root.opening).length > 0; interval: 500; repeat: true; onTriggered: root.settles() }
     function used(id) {        // for `frequent`, when it was opened in another way: one of its actions
         const u = Object.assign({}, usage); u[id] = [(u[id]?.[0] ?? 0) + 1, Date.now()]
         usage = u; uses.setText(JSON.stringify(u))
@@ -132,11 +150,14 @@ Item {
         for (const w of windows?.list ?? []) { const k = key(w.app); (g[k] = g[k] || []).push(w) }
         return g
     }
-    readonly property var dock: { const p = pinned.map(a => a.id); return showRunning ? p.concat(Object.keys(groups).filter(k => !p.includes(k))) : p }
+    readonly property var dock: {
+        const p = pinned.map(a => a.id)
+        return showRunning ? p.concat(Object.keys(groups).filter(k => !p.includes(k)), Object.keys(opening).filter(k => !p.includes(k) && !groups[k] && entry(k))) : p
+    }
     // Reading the list again replaces an app that the person changed, and the one it had before is left with what the system says: `all`
     // makes whoever asks here look it up again
     function info(id) {
         const a = all && DesktopEntries.byId(id), w = groups[id] ?? []
-        return {id: id, app: a, name: a?.name ?? w[0]?.title ?? id, icon: a?.icon || w[0]?.icon || "application-x-executable", pinned: isPinned(id), windows: w, active: w.some(x => x.active), waiting: w.some(x => x.waiting)}
+        return {id: id, app: a, name: a?.name ?? w[0]?.title ?? id, icon: a?.icon || w[0]?.icon || "application-x-executable", pinned: isPinned(id), windows: w, active: w.some(x => x.active), waiting: w.some(x => x.waiting), opening: !!opening[id]}
     }
 }

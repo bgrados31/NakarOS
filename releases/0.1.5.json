@@ -23,7 +23,8 @@
     "The icon next to the volume and battery notices wandered down before settling",
     "The tour offered the same orange twice",
     "In the tour, the light arrived after the menu had already opened. Now it goes with it",
-    "Switching between light and dark froze the screen for about half a second. Now it changes right away"
+    "Switching between light and dark froze the screen for about half a second. Now it changes right away",
+    "Apps could open with other colors, or white, before taking those of the theme. Now they come out complete from the first moment"
    ],
    "better": [
     "If the Trash can’t be used, a theme is updated all the same and the version you had is kept aside",
@@ -34,7 +35,9 @@
     "The mark that shows where you are, in Files and in the tabs, slides in one piece instead of stretching over everything in between",
     "Going back in the installer no longer erases what you had already answered",
     "The screenshot editor has the same bar as every window, so it can be moved, enlarged and closed; its tools are now below",
-    "Text fields take the shape of the buttons and the color of the theme, with a crisp border while you type; long text no longer goes under the eye of the password"
+    "Text fields take the shape of the buttons and the color of the theme, with a crisp border while you type; long text no longer goes under the eye of the password",
+    "An app that takes its time hops on the bar until its window appears, also when it is opened from Start",
+    "The home of Music no longer waits for the internet to show what is yours"
    ]
   },
   "es": {
@@ -57,7 +60,8 @@
     "El icono de los avisos de volumen y batería se iba hacia abajo antes de colocarse",
     "El recorrido ofrecía dos veces el mismo naranja",
     "En el recorrido, la luz llegaba cuando el menú ya estaba abierto. Ahora lo acompaña",
-    "Cambiar entre claro y oscuro congelaba la pantalla cerca de medio segundo. Ahora cambia al momento"
+    "Cambiar entre claro y oscuro congelaba la pantalla cerca de medio segundo. Ahora cambia al momento",
+    "Las apps podían abrirse con otros colores, o en blanco, antes de tomar los del tema. Ahora salen completas desde el primer momento"
    ],
    "better": [
     "Si la papelera no se puede usar, el tema se actualiza igual y la versión que tenías se guarda aparte",
@@ -68,7 +72,9 @@
     "La marca de dónde estás, en Archivos y en las pestañas, se desliza de una pieza en vez de estirarse sobre todo lo que hay en medio",
     "Volver atrás en el instalador ya no borra lo que habías contestado",
     "El editor de capturas tiene la misma barra que las demás ventanas, para moverlo, agrandarlo y cerrarlo; sus herramientas quedan abajo",
-    "Los campos de texto toman la forma de los botones y el color del tema, con un borde nítido mientras escribes; el texto largo ya no se mete debajo del ojo de la contraseña"
+    "Los campos de texto toman la forma de los botones y el color del tema, con un borde nítido mientras escribes; el texto largo ya no se mete debajo del ojo de la contraseña",
+    "Una app que tarda salta en la barra hasta que aparece su ventana, también si se abre desde Inicio",
+    "El inicio de Música ya no espera a internet para mostrar lo tuyo"
    ]
   }
  }

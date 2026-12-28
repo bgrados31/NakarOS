@@ -96,7 +96,10 @@ Singleton {
         return val.includes("/") ? val : builtinDir + "/" + val
     }
     readonly property string override: Quickshell.env("NAKAR_THEME") ?? ""
+    // Asked for right away: with `blockLoading` alone it comes a moment later, and a window that draws before that starts with the wrong colors
+    Component.onCompleted: { for (const f of [chosen, facts, daytime, power]) if (f.path) f.text() }
     FileView {
+        id: chosen
         path: root.override ? "" : (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar/theme"
         printErrors: false; watchChanges: true; blockLoading: true
         onFileChanged: reload()
@@ -104,6 +107,7 @@ Singleton {
         onLoadFailed: root.folder = root.factory
     }
     FileView {
+        id: facts
         path: { const f = root.override || root.folder; return f ? f + "/theme.json" : "" }
         printErrors: false; watchChanges: true; blockLoading: true
         onFileChanged: reload()
@@ -115,12 +119,14 @@ Singleton {
     }
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/nakar"
     FileView {
+        id: daytime
         path: Quickshell.env("NAKAR_MODE") ? "" : root.stateDir + "/mode-now"
         printErrors: false; watchChanges: true; blockLoading: true
         onFileChanged: reload()
         onLoaded: root.mode = text().trim() === "dark" ? "dark" : "light"
     }
     FileView {
+        id: power
         path: Quickshell.env("NAKAR_LEVEL") ? "" : root.stateDir + "/level-now"
         printErrors: false; watchChanges: true; blockLoading: true
         onFileChanged: reload()

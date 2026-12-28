@@ -127,7 +127,7 @@ ShellRoot {
             inserting = true; typist.command = order; typist.running = true
         }
         // one of our apps, and where: launch("settings", "appearance")
-        function launch(app, where) { launcherOpen = false; panel = ""; Quickshell.execDetached([bin, "app", app].concat(where ? [where] : [])) }
+        function launch(app, where) { launcherOpen = false; panel = ""; apps.opens("org.nakar." + app); Quickshell.execDetached([bin, "app", app].concat(where ? [where] : [])) }
         readonly property string bin: Quickshell.env("NAKAR_BIN") || "nakar"
     }
 
@@ -412,7 +412,7 @@ ShellRoot {
         function pin(id: string): void { apps.pin(id) }
         function unpin(id: string): void { apps.unpin(id) }
         function move(id: string, to: int): void { apps.movePin(id, to) }
-        function dock(): string { return JSON.stringify(apps.dock.map(id => { const i = apps.info(id); return {id: id, name: i.name, pinned: i.pinned, windows: i.windows.length, active: i.active} })) }
+        function dock(): string { return JSON.stringify(apps.dock.map(id => { const i = apps.info(id); return {id: id, name: i.name, pinned: i.pinned, windows: i.windows.length, active: i.active, opening: i.opening} })) }
     }
     IpcHandler {
         target: "widgets"

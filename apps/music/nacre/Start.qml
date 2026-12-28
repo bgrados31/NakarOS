@@ -38,7 +38,7 @@ Page {
         if (ci < 0 || ci + 1 >= items.length) return [];
         return items.slice(ci + 1, ci + 4);
     }
-    readonly property bool completelyEmpty: app.homeLoaded && !cur && !mixes.length && !continuePods.length && !newEps.length && !radios.length && !forgotten.length && !recent.length && !recentlyAdded.length && !homeArtists.length
+    readonly property bool completelyEmpty: app.homeLoaded && !app.homeSearching && !cur && !mixes.length && !continuePods.length && !newEps.length && !radios.length && !forgotten.length && !recent.length && !recentlyAdded.length && !homeArtists.length
 
     // ── subtle notice when offline or a source fails ──
     Notice {
@@ -349,7 +349,7 @@ Page {
 
     // ── radios ──
     Column {
-        visible: page.radios.length > 0
+        visible: page.radios.length > 0 || page.app.homeSearching
         width: parent.width
         spacing: 12
         SectionHead {
@@ -367,6 +367,14 @@ Page {
             want: 176
             onPicked: item => page.app.playTrack(item, item.title, item.id)
             onPlayPicked: item => page.app.playTrack(item, item.title, item.id)
+        }
+        // their place, while they arrive
+        Item {
+            id: places
+            visible: !page.radios.length
+            width: parent.width; height: cols.tall(8, cols.w + 42)
+            Columns { id: cols; width: places.width; want: 176; least: 2 }
+            Repeater { model: places.visible ? 8 : 0; Slab { required property int index; x: cols.cellX(index); y: cols.cellY(index, cols.w + 42); width: cols.w; height: cols.w + 42; radius: Theme.r(20) } }
         }
     }
 

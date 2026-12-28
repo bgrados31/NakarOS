@@ -74,6 +74,7 @@ AppWindow {
     property var homeData: ({ continuePodcasts: [], mixes: [], newEpisodes: [], radios: [], forgotten: [], recent: [], followedArtists: [], offline: false, sources: [], localCount: 0 })
     property bool homeLoading: false
     property bool homeLoaded: false
+    property bool homeSearching: false     // popular stations, which come from the internet
 
     // ── progressive search ──────────────────────────────────────────────────
     property string searchFilter: "all"    // all | local | linea | radio | podcast
@@ -292,6 +293,19 @@ AppWindow {
             win.homeData = r;
             if (r.sources) win.sources = r.sources;
             win.offline = !!r.offline;
+            if (!(r.radios || []).length && !r.offline) loadPopular();
+        });
+    }
+    // Stations for whoever has none saved. The rest of the home does not wait for them
+    property var popular: []
+    function loadPopular() {
+        if (popular.length) { homeData = Object.assign({}, homeData, { radios: popular }); return; }
+        homeSearching = true;
+        talk.ask("radio_browse", { q: "", country: "", language: "", tag: "", order: "clickcount", limit: 8 }, r => {
+            win.homeSearching = false;
+            if (!r.ok || (win.homeData.radios || []).length) return;
+            win.popular = r.stations || r.items || [];
+            win.homeData = Object.assign({}, win.homeData, { radios: win.popular });
         });
     }
 

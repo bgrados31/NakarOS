@@ -100,7 +100,7 @@ Flickable {
             OfferRow { id: line; required property var modelData; width: col.width; app: page.app; title: modelData.title; items: modelData.items; action: modelData.action || ""; onPicked: (it, i) => page.pick(modelData, it, i, false); onPlayPicked: (it, i) => page.pick(modelData, it, i, true); onActed: page.all(modelData) }
         }
         Item {
-            visible: page.app.homeLoaded && !page.star && !page.rows.length
+            visible: page.app.homeLoaded && !page.app.homeSearching && !page.star && !page.rows.length
             width: parent.width; height: 300
             Blank { icon: "music"; title: qsTr("Your music starts here"); text: qsTr("Search for a song, tune into a radio station, or open files from your device."); action: qsTr("Open audio file"); onClicked: page.app.chooseFiles() }
         }

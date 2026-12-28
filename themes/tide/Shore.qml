@@ -155,13 +155,15 @@ Item {
                         return index > de && index <= root.gap ? index - 1 : index < de && index >= root.gap ? index + 1 : index
                     }
                     onChosenChanged: mark()
-                    Component.onCompleted: mark()
+                    readonly property bool opening: i.opening
+                    onOpeningChanged: if (opening && !Theme.plain && !jump.running) jump.start()
+                    Component.onCompleted: { mark(); if (opening && !Theme.plain) jump.start() }
                     Component.onDestruction: if (root.chosen === app) root.chosen = null
                     function mark() { if (chosen) root.chosen = app; else if (root.chosen === app) root.chosen = null }
                     function presses() {
                         const w = i.windows
                         root.hushes()
-                        if (!w.length) { root.nakar.apps.launch(i.app); jump.restart() }
+                        if (!w.length) root.nakar.apps.launch(i.app)
                         else if (w.length === 1) root.nakar.windows.toggle(w[0].row)
                         else { const a = w.findIndex(x => x.active); root.nakar.windows.activate(w[(a + 1) % w.length].row) }      // with several, it cycles
                     }
@@ -177,7 +179,16 @@ Item {
                         Behavior on scale { enabled: root.animOn; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                         Behavior on y { enabled: root.animOn && !Theme.plain; NumberAnimation { duration: 160 } }
                         transform: Translate { id: boot }
-                        SequentialAnimation { id: jump; loops: 2; running: false; NumberAnimation { target: boot; property: "y"; to: Theme.plain ? 0 : -9; duration: 170; easing.type: Easing.OutQuad } NumberAnimation { target: boot; property: "y"; to: 0; duration: 200; easing.type: Easing.InQuad } }
+                        // it hops while it opens: whole hops, so that it never stops halfway
+                        SequentialAnimation {
+                            id: jump
+                            running: false
+                            NumberAnimation { target: boot; property: "y"; to: Theme.plain ? 0 : -9; duration: 170; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: boot; property: "y"; to: 0; duration: 200; easing.type: Easing.InQuad }
+                            PauseAnimation { duration: 90 }
+                            onFinished: if (app.i.opening) start()
+                        }
+                        opacity: app.i.opening && Theme.plain ? .5 : 1
                     }
                     Row {       // a dot per window, elongated on the active one
                         anchors.horizontalCenter: parent.horizontalCenter; y: 40; spacing: 3

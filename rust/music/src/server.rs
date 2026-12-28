@@ -811,24 +811,7 @@ fn dispatch(
                 .map(|(ep, pr)| json!({"track": ep, "progress": pr}))
                 .collect();
             let news = ctx.bib.recent_episodes(12);
-            let radios_saved = ctx.bib.radios_saved();
-            let radios_dest = if !radios_saved.is_empty() {
-                radios_saved
-            } else if !ctx.net.is_offline() {
-                ctx.sources
-                    .radio
-                    .explore(
-                        &radio::FilterRadio {
-                            order: "clickcount",
-                            limit: 8,
-                            ..Default::default()
-                        },
-                        cancel_ref,
-                    )
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            };
+            // Only what is on the computer, so that it appears at once: whoever has no stations saved is offered some by `popular`
             let recent: Vec<Track> = ctx
                 .bib
                 .recent_history(12)
@@ -841,7 +824,7 @@ fn dispatch(
                 "continuePodcasts": ongoing,
                 "mixes": mixes_tar,
                 "newEpisodes": news,
-                "radios": radios_dest,
+                "radios": ctx.bib.radios_saved(),
                 "forgotten": forgotten,
                 "recent": recent,
                 "recentlyAdded": added,
