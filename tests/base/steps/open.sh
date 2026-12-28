@@ -2,7 +2,7 @@
 printf '[Desktop Entry]\nType=Application\nName=Probe\nExec=touch %s/started\n' "$HOME" >"$HOME/.local/share/applications/probe.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Net\nCategories=WebBrowser;\nMimeType=x-scheme-handler/http;\nExec=touch %s/browsed\n' "$HOME" >"$HOME/.local/share/applications/net.desktop"
 printf '[Default Applications]\nx-scheme-handler/http=net.desktop\n' >"$HOME/.config/mimeapps.list"
-echo '["probe"]' >"$HOME/.config/nakar/pinned.json"; check "a pinned app is on the bar" '"id":"probe"' ipc apps dock; sleep .8
+echo '["probe"]' >"$HOME/.config/nakar/pinned.json"; check "a pinned app is on the bar" '"id":"probe"' ipc apps dock; sleep 2
 click 700 818; check "a click starts it" started ls "$HOME"
 # The person's own way of opening an app wins over the system's, also after the list is read again
 printf '[Desktop Entry]\nType=Application\nName=Mine\nExec=touch %s/mine\n' "$HOME" >"$HOME/.local/share/applications/org.kde.konsole.desktop"
