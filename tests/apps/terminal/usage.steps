@@ -12,7 +12,9 @@ w "clear"; sleep .4; ipc write "echo " >/dev/null; wl-copy pasted; sleep .3; key
 key 29+27; check "larger letters" '"letter":13'; key 29+53; check "and back" '"letter":12'
 key 29+42+30; key 29+46; w "clear"; w "seq 1 3000"; check "a lot of text" '2999'; key 29+42+33; check "opens the search" '"searching":true'; key 2 6 11 11; sleep .8; photo search; equal "finds it" true probe make 'win.here.marked && win.here.found !== null'; key 1; check "and closes it" '"searching":false'
 key 29+42+20; check "a second tab, in the same folder" '"tabs":2,"tab":1,"panes":1.*"label":"project"'
-key 29+42+32; check "splits it" '"panes":2,"upright":false,"at":1'; w "sleep 30"; check "something is running" '"running":true'; photo split
+key 29+42+32; check "splits it" '"panes":2,"at":1'; w "sleep 30"; check "something is running" '"running":true'; photo split
+key 29+42+18; check "and that one, downward" '"panes":3,"at":2'; photo three; equal "each in its place" "[[0,0,0.5,1],[0.5,0,0.5,0.5],[0.5,0.5,0.5,0.5]]" probe make 'JSON.stringify(win.seen.map(k => win.plan.panes[k]))'
+drag 700 400 500 400; equal "the line between them can be moved" true probe make 'Math.abs(win.plan.panes[win.seen[0]][2] - .35) < .03'; w exit; check "one less" '"panes":2,"at":1'
 key 29+42+105; check "goes to the pane beside" '"at":0'; key 29+42+106; check "and back" '"at":1'
 key 29+42+17; check "asks before stopping it" '"asking":true'; photo asks; key 1; check "Esc leaves it" '"panes":2.*"asking":false'
 key 29+42+17; sleep .4; key 28; check "Enter closes it" '"panes":1'

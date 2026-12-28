@@ -57,36 +57,33 @@ Item {
                 Pane {
                     id: one
                     app: face.app
-                    readonly property var span: face.app.places[key] ?? [0, 1]
-                    readonly property bool up: face.app.upright
+                    readonly property var spot: face.app.plan.panes[key] ?? [0, 0, 1, 1]
                     visible: tab === face.app.tab
-                    x: up ? 0 : Math.round(span[0] * paper.width); y: up ? Math.round(span[0] * paper.height) : 0
-                    width: up ? paper.width : Math.round(span[1] * paper.width) - x; height: up ? Math.round(span[1] * paper.height) - y : paper.height
+                    x: Math.round(spot[0] * paper.width); y: Math.round(spot[1] * paper.height)
+                    width: Math.round((spot[0] + spot[2]) * paper.width) - x; height: Math.round((spot[1] + spot[3]) * paper.height) - y
                     onContext: (x, y, link) => face.context(one, x, y, link)
                 }
             }
             // the lines between the panes, that can be moved
             Repeater {
-                model: Math.max(0, face.app.seen.length - 1)
+                model: face.app.plan.lines.length
                 Item {
                     id: line
                     required property int index
-                    readonly property bool up: face.app.upright
-                    readonly property int a: face.app.seen[index] ?? -1
-                    readonly property int b: face.app.seen[index + 1] ?? -1
-                    readonly property real at: (face.app.places[a] ?? [0, 0])[1]
-                    x: up ? 16 : Math.round(at * paper.width) - 6; y: up ? Math.round(at * paper.height) - 6 : 16
-                    width: up ? paper.width - 32 : 12; height: up ? 12 : paper.height - 32
+                    readonly property var it: face.app.plan.lines[index] ?? ({x: 0, y: 0, long: 0, up: false})
+                    readonly property bool up: it.up
+                    x: Math.round(it.x * paper.width) + (up ? 16 : -6); y: Math.round(it.y * paper.height) + (up ? -6 : 16)
+                    width: up ? it.long * paper.width - 32 : 12; height: up ? 12 : it.long * paper.height - 32
                     Rectangle { anchors.centerIn: parent; width: line.up ? parent.width : grip.containsMouse || grip.pressed ? 3 : 1; height: line.up ? (grip.containsMouse || grip.pressed ? 3 : 1) : parent.height; radius: 1.5; color: Theme.fade(face.app.paper.text, grip.containsMouse || grip.pressed ? .4 : .14) }
                     MouseArea {
                         id: grip
                         anchors.fill: parent; hoverEnabled: true; preventStealing: true; cursorShape: line.up ? Qt.SplitVCursor : Qt.SplitHCursor
                         onPositionChanged: ev => {
                             if (!pressed) return
-                            const p = mapToItem(paper, ev.x, ev.y), from = face.app.places[line.a][0], to = face.app.places[line.b][1]
-                            face.app.resize(line.a, line.b, Math.max(.15, Math.min(.85, ((line.up ? p.y / paper.height : p.x / paper.width) - from) / (to - from))))
+                            const p = mapToItem(paper, ev.x, ev.y), it = line.it
+                            face.app.resize(it, Math.max(.15, Math.min(.85, ((line.up ? p.y / paper.height : p.x / paper.width) - it.from) / (it.to - it.from))))
                         }
-                        onDoubleClicked: face.app.resize(line.a, line.b, .5)
+                        onDoubleClicked: face.app.resize(line.it, .5)
                         onReleased: face.app.here?.take()
                     }
                 }

@@ -17,7 +17,7 @@ AppWindow {
 
     // ── tabs and panes ──
     // A pane says which tab it belongs to: that way it stays alive whatever moves around it
-    ListModel { id: tabs }                 // {key, upright}
+    ListModel { id: tabs }                 // {key}
     ListModel { id: panes }                // {key, tab, folder_, order}
     readonly property alias tabs: tabs
     readonly property alias panes: panes
@@ -26,42 +26,67 @@ AppWindow {
     property int pane: -1                  // key of the one that has the keyboard
     property var last: ({})                // {tab: pane}, to come back to where one was
     property var live: ({})                // {pane: Pane}
-    property var shares: ({})              // {pane: how much of the tab it takes}
+    // How each tab is divided: a pane, or {up, list, parts}, several side by side (or one above another) and how much each one takes
+    property var trees: ({})
     readonly property var here: live[pane] ?? null
     readonly property int index: { let r = 0; for (let i = 0; i < tabs.count; i++) if (tabs.get(i).key === tab) r = i; return r }
-    readonly property bool upright: { tabs.count; bent; return tabs.count > 0 && index < tabs.count ? tabs.get(index).upright : false }
-    property int bent: 0
 
-    function of(key) { const l = []; for (let i = 0; i < panes.count; i++) if (panes.get(i).tab === key) l.push(panes.get(i).key); return l }
-    readonly property var seen: { panes.count; return of(tab) }
-    // Where each one starts and ends, from 0 to 1
-    readonly property var places: {
-        const l = seen, all = l.reduce((n, k) => n + (shares[k] ?? 1), 0), o = {}; let at = 0
-        for (const k of l) { const s = (shares[k] ?? 1) / all; o[k] = [at, at + s]; at += s }
+    function keys(node) { return node === undefined ? [] : typeof node === "number" ? [node] : node.list.flatMap ? node.list.flatMap(n => keys(n)) : node.list.reduce((l, n) => l.concat(keys(n)), []) }
+    function of(key) { return keys(trees[key]) }
+    readonly property var seen: keys(trees[tab])
+    // Where each pane is, from 0 to 1, and the lines between them: {path, i, up, at, from, to, x, y, width, height}
+    readonly property var plan: {
+        const o = {panes: {}, lines: []}
+        const go = (n, x, y, w, h, path) => {
+            if (n === undefined) return
+            if (typeof n === "number") { o.panes[n] = [x, y, w, h]; return }
+            const all = n.parts.reduce((a, b) => a + b, 0)
+            let at = 0
+            n.list.forEach((k, i) => {
+                const s = n.parts[i] / all
+                go(k, n.up ? x : x + at * w, n.up ? y + at * h : y, n.up ? w : s * w, n.up ? s * h : h, path.concat([i]))
+                if (i) o.lines.push({path: path, i: i, up: n.up, x: n.up ? x : x + at * w, y: n.up ? y + at * h : y, long: n.up ? w : h, from: (n.up ? y : x) + (at - n.parts[i - 1] / all) * (n.up ? h : w), to: (n.up ? y : x) + (at + s) * (n.up ? h : w)})
+                at += s
+            })
+        }
+        go(trees[tab], 0, 0, 1, 1, [])
         return o
     }
+    function shape(t, node) { const o = Object.assign({}, trees); if (node === undefined) delete o[t]; else o[t] = node; trees = o }
     function open(folder, order) {
         const t = ++made, p = ++made
-        tabs.append({key: t, upright: false})
+        shape(t, p)
+        tabs.append({key: t})
         panes.append({key: p, tab: t, folder_: folder || homeDir, order: order ? JSON.stringify(order) : ""})
         go(t, p)
     }
     function split(up) {
-        if (seen.length > 3) return say(qsTr("There is no room for more"), true)
-        const p = ++made
-        if (seen.length === 1) { tabs.setProperty(index, "upright", !!up); bent++ }
-        const after = Array.from({length: panes.count}, (_, i) => panes.get(i).key).indexOf(pane)
-        panes.insert(after + 1, {key: p, tab: tab, folder_: here?.folder || homeDir, order: ""})
-        shares = Object.assign({}, shares, {[p]: shares[pane] ?? 1})
+        up = !!up
+        if (seen.length > 5) return say(qsTr("There is no room for more"), true)
+        const p = ++made, was = pane
+        const add = n => {
+            if (n === was) return {up: up, list: [was, p], parts: [1, 1]}
+            if (typeof n === "number") return n
+            const i = n.list.indexOf(was)
+            if (i < 0 || n.up !== up) return {up: n.up, list: n.list.map(add), parts: n.parts}
+            const half = n.parts[i] / 2                    // half of what it had, and the others stay as they were
+            return {up: up, list: n.list.slice(0, i + 1).concat([p], n.list.slice(i + 1)), parts: n.parts.slice(0, i).concat([half, half], n.parts.slice(i + 1))}
+        }
+        shape(tab, add(trees[tab]))
+        panes.append({key: p, tab: tab, folder_: here?.folder || homeDir, order: ""})
         go(tab, p)
     }
     function go(t, p) { tab = t; pane = p ?? last[t] ?? of(t)[0]; last[t] = pane; Qt.callLater(focuses) }
     function focuses() { if (!face.choosing && !ask.shown) here?.take() }
     function goTo(i) { if (tabs.count) go(tabs.get((i + tabs.count) % tabs.count).key) }
     function beside(d) { const l = seen; go(tab, l[(l.indexOf(pane) + d + l.length) % l.length]) }
-    function resize(a, b, part) {          // the line between two panes, taken to `part` of both
-        const s = (shares[a] ?? 1) + (shares[b] ?? 1)
-        shares = Object.assign({}, shares, {[a]: s * part, [b]: s * (1 - part)})
+    function resize(line, part) {          // the line between two panes, taken to `part` of both
+        const set = (n, path) => {
+            if (path.length) return {up: n.up, list: n.list.map((k, i) => i === path[0] ? set(k, path.slice(1)) : k), parts: n.parts}
+            const both = n.parts[line.i - 1] + n.parts[line.i]
+            return {up: n.up, list: n.list, parts: n.parts.map((v, i) => i === line.i - 1 ? both * part : i === line.i ? both * (1 - part) : v)}
+        }
+        shape(tab, set(trees[tab], line.path))
     }
     // Without asking: its program ended, or the person already said yes
     function drop(key) {
@@ -69,8 +94,17 @@ AppWindow {
         for (let i = 0; i < panes.count; i++) if (panes.get(i).key === key) { t = panes.get(i).tab; panes.remove(i); break }
         if (t < 0) return
         const l = Object.assign({}, live); delete l[key]; live = l
+        const before = of(t).indexOf(key)
+        const cut = n => {
+            if (n === key) return undefined
+            if (typeof n === "number") return n
+            const list = [], parts = []
+            n.list.forEach((k, i) => { const c = cut(k); if (c !== undefined) { list.push(c); parts.push(n.parts[i]) } })
+            return list.length > 1 ? {up: n.up, list: list, parts: parts} : list[0]
+        }
+        shape(t, cut(trees[t]))
         const rest = of(t)
-        if (rest.length) { if (t === tab && pane === key) go(t, rest[Math.max(0, rest.length - 1)]); else if (last[t] === key) last[t] = rest[0]; return }
+        if (rest.length) { if (t === tab && pane === key) go(t, rest[Math.max(0, before - 1)]); else if (last[t] === key) last[t] = rest[0]; return }
         if (tabs.count === 1) { done = true; return quit() }
         const was = index
         for (let i = 0; i < tabs.count; i++) if (tabs.get(i).key === t) { tabs.remove(i); break }
@@ -95,7 +129,7 @@ AppWindow {
     readonly property var tabItems: {
         const l = []
         for (let i = 0; i < tabs.count; i++) {
-            const k = tabs.get(i).key; panes.count
+            const k = tabs.get(i).key
             const p = live[last[k]] ?? live[of(k)[0]], some = of(k).map(x => live[x]).filter(x => x)
             const news = some.find(x => x.news !== "")?.news ?? ""
             l.push({label: p?.label ?? word, icon: some.some(x => x.running) ? "play" : "terminal", dot: news === "bad" ? Theme.danger : news === "good" ? Theme.teal : ""})
@@ -161,7 +195,7 @@ AppWindow {
         id: ipcTerminal
         function status(): string {
             const p = win.here
-            return JSON.stringify({tabs: tabs.count, tab: win.index, panes: win.seen.length, upright: win.upright, at: win.seen.indexOf(win.pane), label: p?.label, folder: p?.folder, running: p?.running, command: p?.command, code: p?.code, size: [p?.columns, p?.lines], letter: prefs.size, marked: p?.marked,
+            return JSON.stringify({tabs: tabs.count, tab: win.index, panes: win.seen.length, at: win.seen.indexOf(win.pane), label: p?.label, folder: p?.folder, running: p?.running, command: p?.command, code: p?.code, size: [p?.columns, p?.lines], letter: prefs.size, marked: p?.marked,
                 paper: prefs.paper, searching: face.searching, asking: ask.shown})
         }
         function text(): string { return win.here?.text() ?? "" }

@@ -111,7 +111,7 @@ if PART == "keys":
         key("ret"); photo("06-collection", 4)
         # One window of each kind: ours, one with the system bar, and one that brings its own
         ana("systemd-run --user -q firefox"); photo("07-firefox", 9)
-        ana("systemd-run --user -q konsole"); photo("08-console", 4)
+        ana("systemd-run --user -q nakar terminal"); photo("08-console", 7)
         key("meta_l-left"); photo("09-half", 2); key("esc")
         key("meta_l-up"); photo("10-full", 2); key("meta_l-up")
         ana("nakar mode dark"); photo("10b-dark", 4); assert "NakarDark" in ana("grep ColorScheme= ~/.config/kdeglobals"), "KDE apps do not pick up dark mode"; ana("nakar mode light"); time.sleep(2)
