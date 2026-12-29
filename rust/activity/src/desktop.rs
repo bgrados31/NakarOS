@@ -10,6 +10,8 @@ pub struct AppInfo {
     pub id: String,
     pub name: String,
     pub icon: String,
+    /// What starts it, without the places for files.
+    pub exec: String,
     /// Hidden from the menu: it is a system component, not something the user opens.
     pub hidden: bool,
 }
@@ -93,11 +95,17 @@ fn read_desktop(path: &Path) -> Option<(AppInfo, Option<String>, Option<String>)
         return None;
     }
     let exec_key = extract_binary_exec(&exec);
+    let exec = exec
+        .split_whitespace()
+        .filter(|w| !(w.len() == 2 && w.starts_with('%')))
+        .collect::<Vec<_>>()
+        .join(" ");
     let wm_key = if wm.is_empty() { None } else { Some(wm) };
     let info = AppInfo {
         name: name.unwrap_or_else(|| stem.clone()),
         id: stem,
         icon,
+        exec,
         hidden,
     };
     Some((info, exec_key, wm_key))
@@ -144,6 +152,16 @@ fn put(map: &mut HashMap<String, AppInfo>, key: String, info: &AppInfo) {
 }
 
 impl AppIndex {
+    /// A program of the menu by the name it has there: who it is, and what starts it.
+    pub fn by_name(&self, name: &str) -> Option<(String, String)> {
+        let name = name.to_lowercase();
+        self.by_id
+            .values()
+            .filter(|i| !i.hidden && !i.exec.is_empty())
+            .find(|i| i.name.to_lowercase() == name || i.id.to_lowercase() == name)
+            .map(|i| (i.id.clone(), i.exec.clone()))
+    }
+
     pub fn load() -> Self {
         Self::from(&folders_desktop())
     }
@@ -190,6 +208,7 @@ impl AppIndex {
                     return Some(AppInfo {
                         id: id.clone(),
                         name: capitalize(name_app),
+                        exec: String::new(),
                         icon: id,
                         hidden: false,
                     });

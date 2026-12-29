@@ -21,6 +21,8 @@ pub struct MachineState {
 #[derive(Debug, Clone, Serialize)]
 pub struct InfoCpu {
     pub usage: f64,
+    /// The same, one by one.
+    pub each: Vec<f64>,
     pub model: String,
     pub cores: usize,
     pub frequency_mhz: u64,
@@ -94,6 +96,7 @@ pub struct MonitorMachine {
     cores: usize,
     ant_cpu_total: u64,
     ant_cpu_idle: u64,
+    ant_each: Vec<(u64, u64)>,
     ant_disk_lec: u64,
     ant_disk_esc: u64,
     ant_network_rx: u64,
@@ -133,8 +136,28 @@ impl MonitorMachine {
         self.ant_cpu_total = total_jiffies;
         self.ant_cpu_idle = idle_jiffies;
 
+        let now_each = read_stat_each(root);
+        let each = if self.ant_each.len() == now_each.len() {
+            now_each
+                .iter()
+                .zip(&self.ant_each)
+                .map(|(n, a)| {
+                    let (all, idle) = (n.0.saturating_sub(a.0), n.1.saturating_sub(a.1));
+                    if all == 0 {
+                        0.0
+                    } else {
+                        round_1(all.saturating_sub(idle) as f64 / all as f64 * 100.0)
+                    }
+                })
+                .collect()
+        } else {
+            vec![0.0; now_each.len()]
+        };
+        self.ant_each = now_each;
+
         let cpu = InfoCpu {
             usage: round_1(cpu_usage),
+            each,
             model: self.model_cpu.clone().unwrap_or_default(),
             cores: self.cores,
             frequency_mhz: read_frequency_mhz(root),
@@ -217,6 +240,18 @@ impl MonitorMachine {
     }
 }
 
+impl MonitorMachine {
+    /// The last point of the graphics card, when who knows it are the programs.
+    pub fn told_graphics(&mut self, usage: f64) {
+        if let Some(last) = self.hist_gpu.back_mut() {
+            *last = round_1(usage);
+        }
+    }
+    pub fn graphics_until_now(&self) -> Vec<f64> {
+        self.hist_gpu.iter().copied().collect()
+    }
+}
+
 fn push<T>(queue: &mut VecDeque<T>, val: T) {
     if queue.len() >= MAX_HISTORY {
         queue.pop_front();
@@ -235,6 +270,11 @@ pub fn read_stat_cpu(root: &Path) -> (u64, u64) {
     let Some(line) = txt.lines().find(|l| l.starts_with("cpu ")) else {
         return (0, 0);
     };
+    of_line(line)
+}
+
+/// Everything and what it rested, of a line of `/proc/stat`.
+fn of_line(line: &str) -> (u64, u64) {
     let nums: Vec<u64> = line
         .split_whitespace()
         .skip(1)
@@ -246,6 +286,15 @@ pub fn read_stat_cpu(root: &Path) -> (u64, u64) {
     let total: u64 = nums.iter().sum();
     let idle = nums[3].saturating_add(*nums.get(4).unwrap_or(&0));
     (total, idle)
+}
+
+fn read_stat_each(root: &Path) -> Vec<(u64, u64)> {
+    fs::read_to_string(root.join("proc/stat"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|l| l.starts_with("cpu") && !l.starts_with("cpu "))
+        .map(of_line)
+        .collect()
 }
 
 fn read_cpuinfo(root: &Path) -> (String, usize) {
