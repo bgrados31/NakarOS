@@ -1,9 +1,10 @@
 //! The pieces every page is made of. Sizes and margins as docs/design-rules.md: one margin, everything lined up.
-use crate::{Kit, Own, icons::strokes, theme::Theme, words::{fill, fold, percent, say}};
+use crate::{Kit, Own, icons::strokes, pictures::film, theme::Theme, words::{fill, fold, percent, say}};
 use rune::{
-    Align, Color, Cursor, El, LineCap, Phase, ScrollSpec, Shape, TextEdit, Transition, Tx, col, edit_access, el, row, text, text_input,
+    Align, Color, Cursor, El, LineCap, Phase, ScrollSpec, Shape, SurfaceFit, TextEdit, Transition, Tx, col, edit_access, el, row, text, text_input,
     tok::{Family, TextStyle, motion},
 };
+use serde_json::Value;
 
 pub const RIM: f32 = 16.0;
 pub const GUTTER: f32 = 12.0;
@@ -41,7 +42,7 @@ impl Button {
             .h(self.size).center().gap(6.0).radius(self.size / 2.0).fill(fill)
             .focus_ring(2.0, 2.0, t.accent).cursor(Cursor::Pointer).press_scale(0.96).on_press(act);
         b = if self.filled { b.hover_brightness(1.06) } else { b.hover(t.ink(0.1)) };
-        if !self.sign.is_empty() { b = b.child(icon(self.sign, if self.size < 32.0 { 15.0 } else { 17.0 }, ink)); }
+        if !self.sign.is_empty() { b = b.child(icon(self.sign, if self.size < 32.0 { 15.0 } else if self.size < 44.0 { 17.0 } else { 22.0 }, ink)); }
         if self.word.is_empty() { b.w(self.size).help(self.name) }
         else { b.px(if self.size < 32.0 { 13.0 } else { 16.0 }).child(text(self.word).font(font(13.0, 620.0)).color(ink).a11y_hidden()) }
     }
@@ -52,9 +53,13 @@ pub fn switch<S: Own>(s: &S, key: &str, name: &str, hint: &str, on: bool, act: i
     // The whole row turns it on and off
     field(s, name, hint).key(key.to_owned()).role("switch").label(name.to_owned()).checked(on).focusable(true).cursor(Cursor::Pointer)
         .fill(t.ink(0.0)).hover(t.ink(0.04)).focus_ring(2.0, 0.0, t.accent).on_press(act)
-        .child(el().key("rail").size(38.0, 22.0).radius(11.0).fill(if on { t.accent } else { t.ink(0.16) }).motion(motion::SNAPPY)
-            .child(el().key("knob").size(18.0, 18.0).radius(9.0).fill(if on { t.on_accent } else { Color::WHITE }).shadow(1.0, 3.0, Color::BLACK.alpha(0.2))
-                .absolute(if on { 18.0 } else { 2.0 }, 2.0)))
+        .child(rail(t, on))
+}
+/// Only the switch, without its row.
+pub fn rail(t: &Theme, on: bool) -> El {
+    el().key("rail").size(38.0, 22.0).radius(11.0).fill(if on { t.accent } else { t.ink(0.16) }).motion(motion::SNAPPY)
+        .child(el().key("knob").size(18.0, 18.0).radius(9.0).fill(if on { t.on_accent } else { Color::WHITE }).shadow(1.0, 3.0, Color::BLACK.alpha(0.2))
+            .absolute(if on { 18.0 } else { 2.0 }, 2.0))
 }
 
 /// A slider. While it is held it shows what the hand says; `done` hears it when it is let go, and `live` all along.
@@ -105,16 +110,21 @@ impl<S: Own> Slider<S> {
 
 /// One of a few, all in sight.
 pub fn segments<S: Own>(s: &S, key: &str, now: &str, all: Vec<(String, String)>, act: impl Fn(&mut S, &str) + Clone + 'static) -> El {
+    signs(s, key, now, all.into_iter().map(|(id, w)| (id, "", w)).collect(), act)
+}
+/// The same, where one that has a drawing shows it in place of its word.
+pub fn signs<S: Own>(s: &S, key: &str, now: &str, all: Vec<(String, &'static str, String)>, act: impl Fn(&mut S, &str) + Clone + 'static) -> El {
     let t = &s.theme;
     let mut r = row().key(key.to_owned()).role("radiogroup").gap(2.0).padding(3.0).radius(17.0).fill(t.ink(0.06)).focus_group();
-    for (id, word) in all {
+    for (id, sign, word) in all {
         let on = id == now;
         let act = act.clone();
-        r = r.child(row().key(id.clone()).role("radio").label(word.clone()).checked(on).focusable(true).h(28.0).px(12.0).center().radius(14.0)
+        let ink = if on { t.accent_text } else { t.text };
+        let one = row().key(id.clone()).role("radio").label(word.clone()).checked(on).focusable(true).h(28.0).px(12.0).center().radius(14.0)
             .fill(if !on { t.ink(0.0) } else if t.dark { t.ink(0.2) } else { t.panel }).hover(t.ink(0.06)).cursor(Cursor::Pointer).focus_ring(2.0, 1.0, t.accent)
             .shadow(1.0, 4.0, Color::BLACK.alpha(if on { 0.12 } else { 0.0 }))
-            .on_press(move |s: &mut S| act(s, &id))
-            .child(text(word).font(font(12.5, if on { 660.0 } else { 540.0 })).color(if on { t.accent_text } else { t.text }).a11y_hidden()));
+            .on_press(move |s: &mut S| act(s, &id));
+        r = r.child(if sign.is_empty() { one.child(text(word).font(font(12.5, if on { 660.0 } else { 540.0 })).color(ink).a11y_hidden()) } else { one.child(icon(sign, 17.0, ink)).help(word) });
     }
     r
 }
@@ -232,7 +242,7 @@ pub fn badge<S: Own>(s: &S, sign: &str, name: &str) -> El {
     let t = &s.theme;
     let b = el().size(28.0, 28.0).center().radius(9.0).fill(t.ink(0.07)).a11y_hidden();
     match s.pictures.sign(sign) {
-        Some(p) => b.child(el().size(22.0, 22.0).pixels_fit(&p, rune::SurfaceFit::Fit)),
+        Some(p) => b.child(el().size(22.0, 22.0).pixels_fit(&p, SurfaceFit::Fit)),
         None => b.child(text(name.chars().next().unwrap_or(' ').to_uppercase().to_string()).font(font(12.5, 660.0)).color(t.muted)),
     }
 }
@@ -249,3 +259,65 @@ pub fn pair(room: f32, a: El, b: El) -> El {
 }
 /// `section` shares a row with another; alone in a column it takes the width and its own height.
 pub fn whole(e: El) -> El { col().w_full().child(row().w_full().child(e)) }
+
+/// The slab under each part of a window.
+pub fn slab<S: 'static>(s: &Kit<S>) -> El { el().radius(26.0).fill(s.theme.glass()).border(1.0, s.theme.ink(0.07)) }
+/// How many go side by side when each one wants `want`, and how wide they are.
+pub fn columns(room: f32, want: f32, least: f32) -> (usize, f32) {
+    let n = ((room + GUTTER) / (want + GUTTER)).floor().max(least);
+    (n as usize, ((room - GUTTER * (n - 1.0)) / n).floor())
+}
+/// The title of a part of a page.
+pub fn title<S: 'static>(s: &Kit<S>, what: String) -> El { row().w_full().h(28.0).center_y().child(text(what).role("heading").font(title_font(s, 15.0)).color(s.theme.text).truncate()) }
+
+/// What is asked over the window. `close` hears Escape and a press outside.
+pub fn dialog<S: Own>(s: &S, key: &str, name: String, wide: f32, close: impl Fn(&mut S) + 'static, body: El) -> El {
+    el().key(format!("{key}-back")).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).center().padding(RIM).fill(Color::BLACK.alpha(0.32)).transition(Transition::opacity())
+        .child(glass(&s.theme, 24.0, 0.97).key(key.to_owned()).role("dialog").label(name).w_full().max_w(wide).padding(24.0).modal(true, close).child(body))
+}
+
+/// Part of a circle, from the top and clockwise.
+pub fn ring(size: f32, thick: f32, level: f32, back: Color, ink: Color) -> El {
+    let (c, r, v) = (size / 2.0, (size - thick) / 2.0, level.clamp(0.0, 1.0));
+    let whole = format!("M{c} {:.2} a{r:.2} {r:.2} 0 1 1 0 {:.2} a{r:.2} {r:.2} 0 1 1 0 {:.2}", c - r, 2.0 * r, -2.0 * r);
+    let mut d = Shape::new().stroke_svg(&whole, thick, LineCap::Round, back);
+    if v > 0.999 { d = d.stroke_svg(&whole, thick, LineCap::Round, ink); }
+    else if v > 0.0 {
+        let (sin, cos) = (v * std::f32::consts::TAU).sin_cos();
+        d = d.stroke_svg(&format!("M{c} {:.2} A{r:.2} {r:.2} 0 {} 1 {:.2} {:.2}", c - r, i32::from(v > 0.5), c + r * sin, c - r * cos), thick, LineCap::Round, ink);
+    }
+    el().size(size, size).a11y_hidden().shape(d.view_box(size, size))
+}
+
+/// Keys as they are on the keyboard.
+pub fn caps(t: &Theme, all: &[String]) -> El {
+    row().gap(4.0).role("text").label(all.join(" + ")).children(all.iter().map(|k| row().h(28.0).min_w(28.0).px(8.0).center().radius(9.0).fill(t.ink(0.07)).border(1.0, t.ink(0.14))
+        .child(text(k.clone()).font(font(12.5, 640.0)).color(t.text).a11y_hidden())))
+}
+
+/// A picture to choose: what it is, its name, its file and, if it is another one at night, that one.
+pub type Shot = (Value, String, String, String);
+/// Pictures to choose one, as many as fit side by side.
+pub fn gallery<S: Own>(s: &S, key: &str, wide: f32, want: f32, ratio: f32, all: Vec<Shot>, now: &Value, act: impl Fn(&mut S, Value) + Clone + 'static) -> El {
+    let t = &s.theme;
+    let (_, w) = columns(wide, want, 2.0);
+    let h = (w * ratio).round();
+    let mut r = row().key(key.to_owned()).role("radiogroup").w_full().flex_wrap().gap(GUTTER).focus_group();
+    for (i, (id, name, file, night)) in all.into_iter().enumerate() {
+        let on = id == *now;
+        let act = act.clone();
+        let mut shot = el().w_full().h(h).radius(14.0).fill(t.ink(0.07));
+        if let Some(px) = s.pictures.file(&file, w, h) { shot = shot.pixels_fit(&px, SurfaceFit::Fill); }
+        if film(&file) { shot = shot.child(row().absolute(8.0, 8.0).size(26.0, 26.0).center().radius(13.0).fill(Color::BLACK.alpha(0.45)).child(icon("play", 13.0, Color::WHITE))); }
+        if !night.is_empty() && let Some(px) = s.pictures.file(&night, 36.0, 36.0) {
+            shot = shot.child(el().pin(None, None, Some(8.0), Some(8.0)).size(36.0, 36.0).radius(18.0).pixels_fit(&px, SurfaceFit::Fill).border(2.0, Color::WHITE.alpha(0.8)));
+        }
+        r = r.child(col().key(format!("{key}-{i}")).role("radio").label(name.clone()).checked(on).focusable(true).w(w).gap(6.0).radius(14.0).cursor(Cursor::Pointer)
+            .focus_ring(2.0, 2.0, t.accent).on_press(move |s: &mut S| act(s, id.clone()))
+            // The frame goes over the picture
+            .child(shot.child(el().absolute(0.0, 0.0).size(w, h).radius(14.0).border(if on { 3.0 } else { 1.0 }, if on { t.accent } else { t.ink(0.1) }))
+                .children(on.then(|| row().absolute(w - 34.0, 8.0).size(26.0, 26.0).center().radius(13.0).fill(t.accent).child(icon("check", 15.0, t.on_accent)))))
+            .child(text(name).font(font(12.5, if on { 660.0 } else { 540.0 })).color(if on { t.accent_text } else { t.text }).truncate().a11y_hidden()));
+    }
+    r
+}

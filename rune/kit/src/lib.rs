@@ -7,6 +7,7 @@ pub mod icons;
 pub mod nako;
 pub mod parts;
 pub mod pictures;
+pub mod place;
 pub mod state;
 pub mod theme;
 pub mod window;

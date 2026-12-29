@@ -11,6 +11,13 @@ unsafe extern "C" {
     fn nakar_pad_press(d: *mut u8, d_n: usize, spot: *mut u64, spot_n: usize, key: *const u8, key_n: usize, fresh: u8);
     fn nakar_pad_tidy(d: *const u8, d_n: usize, comma: u8, out: *mut u8, out_n: usize) -> u64;
     fn nakar_pad_waits(d: *const u8, d_n: usize, at: u64) -> u8;
+    fn nakar_next_ring(at: *const i64, at_n: usize, today: u64, days: u8, set: i64, from: i64) -> i64;
+    fn nakar_count(c: *mut i64, c_n: usize, what: u8, now: i64);
+    fn nakar_span(ms: i64, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_exact(ms: i64, comma: u8, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_laps(marks: *const i64, marks_n: usize, took: *mut i64, took_n: usize, ends: *mut i64, ends_n: usize);
+    fn nakar_rank(by: *const f64, by_n: usize, then: *const f64, then_n: usize, up: u8, out: *mut u32, out_n: usize);
+    fn nakar_trace(points: *const f64, points_n: usize, top: f64, room: u64, out: *mut f32, out_n: usize);
     fn nakar_ini_get(d: *const u8, d_n: usize, header: *const u8, header_n: usize, key: *const u8, key_n: usize, out: *mut u8, out_n: usize) -> i64;
 }
 
@@ -84,6 +91,58 @@ pub fn pad_waits(text: &str, at: usize) -> bool {
     unsafe { nakar_pad_waits(text.as_ptr(), text.len(), at.min(text.len()) as u64) != 0 }
 }
 
+/// Next time an alarm rings after `from`, or 0. `at`: its hour today and the days that follow; `days`: those it repeats, one bit each (0, Sunday).
+pub fn next_ring(at: &[i64; 8], today: u32, days: u8, set: i64, from: i64) -> i64 {
+    // SAFETY: as above
+    unsafe { nakar_next_ring(at.as_ptr(), at.len(), today.into(), days, set, from) }
+}
+/// A timer (how long it is, when it ends, what was left when it was stopped) after `what`: 0 stop or go on, 1 one more minute, 2 again.
+pub fn count(mut c: [i64; 3], what: u8, now: i64) -> [i64; 3] {
+    // SAFETY: as above
+    unsafe { nakar_count(c.as_mut_ptr(), c.len(), what, now) };
+    c
+}
+/// 754000 is 12:34.
+pub fn span(ms: i64) -> String {
+    let mut out = vec![0u8; 32];
+    // SAFETY: as above
+    let n = unsafe { nakar_span(ms, out.as_mut_ptr(), out.len()) };
+    out.truncate(n as usize);
+    String::from_utf8_lossy(&out).into_owned()
+}
+/// With tenths: 1:02,3.
+pub fn exact(ms: i64, comma: bool) -> String {
+    let mut out = vec![0u8; 32];
+    // SAFETY: as above
+    let n = unsafe { nakar_exact(ms, comma.into(), out.as_mut_ptr(), out.len()) };
+    out.truncate(n as usize);
+    String::from_utf8_lossy(&out).into_owned()
+}
+/// How long each lap took, and which was the fastest and the slowest (-1 when there are few).
+pub fn laps(marks: &[i64]) -> (Vec<i64>, [i64; 2]) {
+    let (mut took, mut ends) = (vec![0; marks.len()], [-1; 2]);
+    // SAFETY: as above
+    unsafe { nakar_laps(marks.as_ptr(), marks.len(), took.as_mut_ptr(), took.len(), ends.as_mut_ptr(), ends.len()) };
+    (took, ends)
+}
+/// The order of a list by `by`, and by `then` those that are the same.
+pub fn rank(by: &[f64], then: &[f64], up: bool) -> Vec<usize> {
+    assert_eq!(by.len(), then.len());
+    let mut out = vec![0u32; by.len()];
+    // SAFETY: as above
+    unsafe { nakar_rank(by.as_ptr(), by.len(), then.as_ptr(), then.len(), up.into(), out.as_mut_ptr(), out.len()) };
+    out.into_iter().map(|i| i as usize).collect()
+}
+/// The last points of a line, from 0 to 1, against the right edge of one of `room` points. With `top` 0, the highest there is.
+pub fn trace(points: &[f64], top: f64, room: u64) -> Vec<[f32; 2]> {
+    let points = &points[points.len().saturating_sub(room as usize)..];
+    let mut out = vec![[0f32; 2]; points.len()];
+    let o = out.as_flattened_mut();
+    // SAFETY: as above
+    unsafe { nakar_trace(points.as_ptr(), points.len(), top, room, o.as_mut_ptr(), o.len()) };
+    out
+}
+
 /// A value of a settings file (`[Section]`, `key=value`).
 pub fn ini(d: &[u8], section: &str, key: &str) -> Option<String> {
     let header = format!("[{section}]");
@@ -106,6 +165,12 @@ mod tests {
         assert_eq!(super::pad_press("12+3", 2, "×", false), ("12×+3".into(), 4));
         assert_eq!(super::pad_press("25", 2, "7", true), ("7".into(), 1));
         assert!(super::pad_tidy("3*1.5", true) == "3×1,5" && super::pad_waits("8×", 3) && !super::pad_waits("8", 1));
+        assert_eq!((super::span(754_000), super::exact(62_345, true)), ("12:34".into(), "1:02,3".into()));
+        assert_eq!(super::count([10_000, 15_000, 0], 0, 9_000), [10_000, 0, 6_000]);
+        assert_eq!(super::laps(&[30, 50, 90]), (vec![30, 20, 40], [20, 40]));
+        assert_eq!(super::rank(&[1.0, 9.0, 1.0], &[5.0, 0.0, 7.0], false), [1, 2, 0]);
+        assert_eq!(super::trace(&[0.0, 50.0], 100.0, 3), [[0.5, 1.0], [1.0, 0.5]]);
+        assert_eq!(super::next_ring(&[5, 15, 25, 35, 45, 55, 65, 75], 0, 0, 9, 9), 15);
         assert_eq!(super::nacre([[9, 8, 7]; 4], 0.5, 2, 2)[..4], [9, 8, 7, 255]);
     }
 }

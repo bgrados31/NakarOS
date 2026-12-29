@@ -1,40 +1,20 @@
 //! Appearance, Desktop and bar, Windows, Notifications.
-use crate::{App, parts::*, pictures::{FILMS, film}, rows::*, words::{fill, percent, said, say}};
-use rune::{El, FileDialogOptions, SurfaceFit, col, el, row, text};
+use crate::{App, parts::*, pictures::FILMS, rows::*, words::{fill, percent, said, say}};
+use rune::{El, FileDialogOptions, el, row};
 use serde_json::{Value, json};
 
 fn nums(all: &[i64], word: impl Fn(i64) -> String) -> Choices { all.iter().map(|n| (json!(n), word(*n))).collect() }
-
-/// Pictures to choose one, as many as fit side by side.
-pub fn gallery(s: &App, key: &str, wide: f32, want: f32, ratio: f32, all: Vec<(Value, String, String)>, now: &Value, act: impl Fn(&mut App, Value) + Clone + 'static) -> El {
-    let t = &s.theme;
-    let n = ((wide + GUTTER) / (want + GUTTER)).floor().max(2.0);
-    let w = ((wide - GUTTER * (n - 1.0)) / n).floor();
-    let h = (w * ratio).round();
-    let mut r = row().key(key.to_owned()).role("radiogroup").w_full().flex_wrap().gap(GUTTER).focus_group();
-    for (i, (id, name, file)) in all.into_iter().enumerate() {
-        let on = id == *now;
-        let act = act.clone();
-        let mut shot = el().w_full().h(h).radius(14.0).fill(t.ink(0.07));
-        if let Some(px) = s.pictures.file(&file, w, h) { shot = shot.pixels_fit(&px, SurfaceFit::Fill); }
-        r = r.child(col().key(format!("{key}-{i}")).role("radio").label(name.clone()).checked(on).focusable(true).w(w).gap(6.0).radius(14.0).cursor(rune::Cursor::Pointer)
-            .focus_ring(2.0, 2.0, t.accent).on_press(move |s: &mut App| act(s, id.clone()))
-            .child(shot.children(film(&file).then(|| rune::row().absolute(8.0, 8.0).size(26.0, 26.0).center().radius(13.0).fill(rune::Color::BLACK.alpha(0.45)).child(icon("play", 13.0, rune::Color::WHITE)))).border(if on { 3.0 } else { 1.0 }, if on { t.accent } else { t.ink(0.1) }))
-            .child(text(name).font(font(12.5, if on { 660.0 } else { 540.0 })).color(if on { t.accent_text } else { t.text }).truncate().a11y_hidden()));
-    }
-    r
-}
 
 pub fn appearance(s: &App, room: f32) -> Vec<El> {
     let p = Page { s, area: "appearance", room };
     if p.all().is_null() { return vec![]; }
     let theme = p.list("/themes").iter().find(|t| t["path"] == *p.at("/activeTheme"));
     let now = p.text("/wallpaper").to_owned();
-    let mut walls: Vec<(Value, String, String)> = theme.and_then(|t| t["wallpapers"].as_array()).into_iter().flatten().map(|w| {
+    let mut walls: Vec<Shot> = theme.and_then(|t| t["wallpapers"].as_array()).into_iter().flatten().map(|w| {
         let file = if s.theme.dark { w["night"].as_str().filter(|n| !n.is_empty()).or(w["day"].as_str()) } else { w["day"].as_str() };
-        (json!(format!("theme:{}", w["id"].as_str().unwrap_or(""))), w["name"].as_str().unwrap_or("").to_owned(), file.unwrap_or("").to_owned())
+        (json!(format!("theme:{}", w["id"].as_str().unwrap_or(""))), w["name"].as_str().unwrap_or("").to_owned(), file.unwrap_or("").to_owned(), String::new())
     }).collect();
-    if now.starts_with('/') { walls.push((json!(now), now.rsplit('/').next().unwrap_or("").to_owned(), now.clone())); }
+    if now.starts_with('/') { walls.push((json!(now), now.rsplit('/').next().unwrap_or("").to_owned(), now.clone(), String::new())); }
     let is = if now.is_empty() { walls.first().map_or(Value::Null, |w| w.0.clone()) } else { json!(now) };
     let mut all = vec![whole(p.sec_with("background", "Wallpaper", "", vec![p.tool("own-wall", "image", "Choose image", |_, tx| {
         let kinds = vec![(say("Images"), ["png", "jpg", "jpeg", "webp", "avif"].iter().chain(FILMS).map(|e| (*e).to_owned()).collect())];
@@ -85,7 +65,7 @@ pub fn appearance(s: &App, room: f32) -> Vec<El> {
         let on = saver["on"] == true;
         rows.push(switch(s, "saver-on", &say("Screensaver"), &say("What the theme shows while nobody is there"), on, move |s, _| set(s, "on", json!(!on))));
         if on {
-            let all: Vec<_> = saver["choices"].as_array().into_iter().flatten().map(|c| (c["id"].clone(), c["name"].as_str().unwrap_or("").to_owned(), c["picture"].as_str().unwrap_or("").to_owned())).collect();
+            let all: Vec<_> = saver["choices"].as_array().into_iter().flatten().map(|c| (c["id"].clone(), c["name"].as_str().unwrap_or("").to_owned(), c["picture"].as_str().unwrap_or("").to_owned(), String::new())).collect();
             if !all.is_empty() {
                 rows.push(wide(gallery(s, "savers", room - 34.0, 150.0, 0.56, all, &saver["choice"], |s, v| {
                     let id = v.as_str().unwrap_or("").to_owned();

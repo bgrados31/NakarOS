@@ -1,6 +1,6 @@
 //! What opens over the window to ask something: to confirm, or with fields to fill in.
 use crate::{App, parts::*, words::say};
-use rune::{Color, El, TextEdit, Transition, Tx, col, edit_access_opt, el, row, text};
+use rune::{Color, El, TextEdit, Tx, col, edit_access_opt, el, row, text};
 
 pub struct Entry { pub name: String, pub edit: TextEdit, pub secret: bool }
 type Act = Box<dyn Fn(&mut App, &mut Tx)>;
@@ -92,6 +92,5 @@ pub fn view(s: &App) -> Option<El> {
     if !ok { go = go.opacity(0.45); }
     body = body.child(end.child(go));
     let wide = if f.code.is_some() { 340.0 } else { 420.0 };
-    Some(el().key("form-back").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).center().padding(RIM).fill(Color::BLACK.alpha(0.32)).transition(Transition::opacity())
-        .child(glass(t, 24.0, 0.97).key("form").role("dialog").label(f.title.clone()).w_full().max_w(wide).padding(24.0).modal(true, close).child(body)))
+    Some(dialog(s, "form", f.title.clone(), wide, close, body))
 }

@@ -22,6 +22,8 @@ pub fn here() -> &'static Place {
     HERE.get_or_init(|| of(&["LC_ALL", "LC_TIME", "LANG"].into_iter().find_map(|v| env::var(v).ok().filter(|v| !v.is_empty())).unwrap_or_default()))
 }
 impl Place {
+    /// What goes between a number and its decimals.
+    pub fn point(&self) -> &str { self.point }
     pub fn date(&self, d: NaiveDate) -> String { d.format_localized(self.long, Locale::try_from(self.code).unwrap_or(Locale::en_US)).to_string() }
     pub fn today(&self) -> String { self.date(Local::now().date_naive()) }
 }
@@ -44,14 +46,43 @@ pub fn moment(seconds: i64) -> String {
     }
 }
 /// 12 or 24 hours: what the person chose or, without that, what their language does.
-fn twelve() -> bool {
+pub fn twelve() -> bool {
     static CHOSEN: OnceLock<Option<bool>> = OnceLock::new();
     CHOSEN.get_or_init(|| {
         let folder = env::var_os("XDG_CONFIG_HOME").map_or_else(|| std::path::Path::new(&env::var_os("HOME").unwrap_or_default()).join(".config"), Into::into);
         crate::blood::ini(&std::fs::read(folder.join("plasma-localerc")).ok()?, "Formats", "use24h").map(|v| v == "false") // untranslated
     }).unwrap_or(here().twelve)
 }
-fn clock(h: u32, m: u32) -> String { if twelve() { format!("{}:{m:02} {}", (h + 11) % 12 + 1, if h < 12 { "a. m." } else { "p. m." }) } else { format!("{h}:{m:02}") } }
+pub fn clock(h: u32, m: u32) -> String {
+    if !twelve() { return format!("{h}:{m:02}"); }
+    let half = match (here().code.starts_with("en"), h < 12) { (true, true) => "AM", (true, false) => "PM", (_, true) => "a. m.", _ => "p. m." };
+    format!("{}:{m:02} {half}", (h + 11) % 12 + 1)
+}
+/// The hour of a moment, in milliseconds.
+pub fn time(ms: i64) -> String { DateTime::from_timestamp_millis(ms).map_or(String::new(), |d| { let d = d.with_timezone(&Local); clock(d.hour(), d.minute()) }) }
+pub fn hour_of(ms: i64) -> u32 { DateTime::from_timestamp_millis(ms).map_or(0, |d| d.with_timezone(&Local).hour()) }
+/// The same hour in the day of a moment and in the seven that follow, in milliseconds, and which day of the week it is (0, Sunday).
+pub fn days_at(ms: i64, hour: u32, minute: u32) -> ([i64; 8], u32) {
+    use chrono::Datelike;
+    let day = DateTime::from_timestamp_millis(ms).unwrap_or_default().with_timezone(&Local).date_naive();
+    let at = std::array::from_fn(|i| {
+        let t = (day + chrono::Days::new(i as u64)).and_hms_opt(hour, minute, 0).unwrap_or_default();
+        // An hour that a change of clocks jumps over is one hour later
+        t.and_local_timezone(Local).earliest().or_else(|| (t + chrono::TimeDelta::hours(1)).and_local_timezone(Local).earliest()).map_or(0, |d| d.timestamp_millis())
+    });
+    (at, day.weekday().num_days_from_sunday())
+}
+/// A day of the week (0, Sunday): "Monday", or "Mon".
+pub fn weekday(day: i64, whole: bool) -> String {
+    // The first day of 2023 was a Sunday
+    let d = NaiveDate::from_ymd_opt(2023, 1, 1).unwrap() + chrono::Days::new(day.rem_euclid(7) as u64);
+    d.format_localized(if whole { "%A" } else { "%a" }, Locale::try_from(here().code).unwrap_or(Locale::en_US)).to_string().trim_end_matches('.').to_owned()
+}
+/// Only its letter. In Spanish, Wednesday is X so as not to be another Tuesday.
+pub fn initial(day: i64) -> String {
+    if day == 3 && here().code.starts_with("es") { return "X".into(); }
+    weekday(day, false).chars().next().unwrap_or(' ').to_uppercase().to_string()
+}
 /// How long ago: "checked 5 min ago".
 pub fn ago(seconds: i64) -> String {
     if seconds <= 0 { return String::new(); }

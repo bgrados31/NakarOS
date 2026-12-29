@@ -74,3 +74,27 @@ impl Drop for Inner {
         let _ = c.wait();
     }
 }
+
+type Then<S> = Box<dyn FnOnce(&mut S, &Value)>;
+/// An engine and who waits for each of its answers. `heard` gives it what it hears; the answer comes with what it says, and `ok` and `error` beside it.
+pub struct Asks<S> { engine: Option<Engine>, waits: HashMap<u64, Then<S>> }
+impl<S> Default for Asks<S> { fn default() -> Self { Asks { engine: None, waits: HashMap::new() } } }
+impl<S: 'static> Asks<S> {
+    /// `at` says where it is kept in the window.
+    pub fn start(&mut self, what: &[&str], window: rune::AppHandle<S>, at: fn(&mut S) -> &mut Asks<S>) -> std::io::Result<()> {
+        self.engine = Some(Engine::start(what, move |told| window.update(move |s: &mut S, _| {
+            let Told::Answer(id, _, v) = told else { return };
+            let Some(then) = at(s).waits.remove(&id) else { return };
+            let mut r = v["data"].clone();
+            if !r.is_object() { r = json!({}); }
+            (r["ok"], r["error"]) = (v["ok"].clone(), v["error"].clone());
+            then(s, &r);
+        }))?);
+        Ok(())
+    }
+    pub fn ask(&mut self, what: &str, with: Value, then: impl FnOnce(&mut S, &Value) + 'static) {
+        let Some(e) = &self.engine else { return };
+        let id = e.ask(what, with);
+        self.waits.insert(id, Box::new(then));
+    }
+}

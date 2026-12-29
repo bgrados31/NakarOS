@@ -34,6 +34,8 @@ fn cents(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     let t = &s.theme;
     let (w, h) = cx.window_size();
+    // The mouse does not leave the keyboard on what it presses
+    cx.keyboard_focus_only();
     let wide = w >= 820.0;
     let room = w - 2.0 * RIM - if wide { SIDE + RIM } else { 0.0 };
     let page = match s.page {
@@ -172,7 +174,7 @@ fn top(s: &App, max: bool, wide: bool) -> El {
     if changed && !KEPT.contains(&s.page) {
         r = r.child(Button { sign: "refresh", ..Button::word(said("Restore", "defaults")) }.size(36.0).go(s, "restore", |s, _| s.restore()));
     }
-    r.child(window::buttons(s, max, |s, tx| if s.leave() { tx.quit() }))
+    r.child(window::buttons(s, false, max, |s, tx| if s.leave() { tx.quit() }))
 }
 
 // ---- Home ----

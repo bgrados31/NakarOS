@@ -178,6 +178,8 @@ fn put(e: &mut TextEdit, what: String, caret: usize) {
 
 fn view(s: &App, cx: &mut Cx<App>) -> El {
     let (w, h) = cx.window_size();
+    // The mouse does not leave the keyboard on what it presses
+    cx.keyboard_focus_only();
     let t = &s.theme;
     let wide = w >= 720.0;
     let mut top = row().key("top").absolute(RIM, 0.0).w(w - 2.0 * RIM).h(44.0 + 2.0 * RIM).gap(4.0).center_y().window_drag();
@@ -189,7 +191,7 @@ fn view(s: &App, cx: &mut Cx<App>) -> El {
         if let Some(h) = s.handle.clone() { h.update(move |s: &mut App, tx| s.turn(to, tx)); }
     })).child(el().grow(1.0));
     if !wide && s.page == Page::Sums { top = top.child(Button::sign("clock", say("Past calculations")).on(s.listing).go(s, "past-open", |s, _| s.listing = !s.listing)); }
-    top = top.child(window::buttons(s, cx.is_maximized(), |_, tx| tx.quit()));
+    top = top.child(window::buttons(s, false, cx.is_maximized(), |_, tx| tx.quit()));
     let under = 44.0 + 2.0 * RIM;
     let (room, tall) = (w - 2.0 * RIM, h - under - RIM);
     let page = if s.page == Page::Sums { sums::view(s, room, tall, wide) } else { measures::view(s, room, tall, wide) };

@@ -67,3 +67,19 @@ impl<S: Own> Kit<S> {
         tx.set_font_families(self.theme.family(), "ui-monospace");
     }
 }
+
+/// Writes a file whole or not at all.
+pub fn write(at: &std::path::Path, what: &str) -> std::io::Result<()> {
+    if let Some(folder) = at.parent() { std::fs::create_dir_all(folder)?; }
+    let half = at.with_extension("half");
+    std::fs::write(&half, what)?;
+    std::fs::rename(&half, at)
+}
+pub fn config() -> std::path::PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default()).join(".config"), Into::into).join("nakar")
+}
+/// `nakar …`, without waiting for it.
+pub fn nakar(args: &[&str]) {
+    let Ok(mut child) = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args).spawn() else { return };
+    std::thread::spawn(move || child.wait());
+}

@@ -1,0 +1,38 @@
+//! What Activity counts: in which order the programs go, and the line of what each part has done.
+namespace nakar
+
+/// The order of a list by `by`, from most to least or the other way around. Those that are the same go by `then`, from most to least,
+/// and then as they came. With names, `by` is the place of each one in the alphabet.
+pub fn rank(by: [f64], then: [f64], up: bool, mut out: [u32]) {
+    for i in 0..by.len() {
+        let p = i
+        while p > 0 {
+            let o = out[p - 1].to_u64()
+            let first = if by[i] == by[o] { then[i] > then[o] } else { (by[i] < by[o]) == up }
+            if !first { break }
+            out[p] = out[p - 1]
+            p -= 1
+        }
+        out[p] = i.to_u32()
+    }
+}
+
+/// The last points as x and y, from 0 to 1 and with y downwards, against the right edge of a line of `room`. `top` is the highest there can be; with 0, the highest there is.
+pub fn trace(points: [f64], top: f64, room: u64, mut out: [f32]) {
+    let high = top
+    if high <= 0.0 {
+        high = 1.0
+        for i in 0..points.len() { high = std.num.max(high, points[i]) }
+        high *= 1.15
+    }
+    let empty = room - std.num.min(room, points.len())
+    for i in 0..points.len() {
+        out[i * 2] = ((empty + i).to_f64() / (room - 1).to_f64()).to_f32()
+        out[i * 2 + 1] = (1.0 - std.num.clamp(points[i] / high, 0.0, 1.0)).to_f32()
+    }
+}
+
+@export("nakar_rank")
+pub fn c_rank(by: [f64], then: [f64], up: u8, mut out: [u32]) { rank(by, then, up != 0, mut out) }
+@export("nakar_trace")
+pub fn c_trace(points: [f64], top: f64, room: u64, mut out: [f32]) { trace(points, top, room, mut out) }

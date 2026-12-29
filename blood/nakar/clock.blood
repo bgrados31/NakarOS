@@ -1,0 +1,101 @@
+//! What Clock counts: when an alarm rings, what each button does to a timer, and times as they are read. All in milliseconds.
+//! The days are given from outside, already in the hour of the place: only the system knows when the clocks change.
+namespace nakar
+
+const MINUTE: i64 = 60000
+
+/// Next time an alarm rings after `from`, or 0. `at` is its hour today and in the days that follow, `today` the day of the week (0, Sunday)
+/// and `days` those it repeats, one bit each. Without days it rings once: the first time after `set`, and then it is over.
+pub fn next_ring(at: [i64], today: u64, days: u8, set: i64, from: i64) -> i64 {
+    let once = days == 0
+    let start = if once && set > 0 { set } else { from }
+    for i in 0..at.len() {
+        let on = once || (days >> ((today + i) % 7).to_u8()) & 1 == 1
+        if on && at[i] > start { return if at[i] > from { at[i] } else { 0 } }
+    }
+    0
+}
+
+/// A timer: how long it is, when it ends (0 when it is stopped) and what was left when it was stopped.
+@derive(Copy)
+pub struct Count { pub total: i64, pub end: i64, pub left: i64 }
+
+pub fn left_of(c: Count, now: i64) -> i64 { if c.end != 0 { std.num.max(0, c.end - now) } else { c.left } }
+
+/// Stops it, or goes on with it.
+pub fn turn(c: Count, now: i64) -> Count {
+    if c.end > now { return Count { total: c.total, end: 0, left: c.end - now } }
+    Count { total: c.total, end: now + (if c.left > 0 { c.left } else { c.total }), left: 0 }
+}
+/// One more minute. One that is over starts again with it.
+pub fn more(c: Count, now: i64) -> Count {
+    let left = left_of(c, now) + MINUTE
+    let total = std.num.max(c.total, left)
+    if c.end != 0 { Count { total: total, end: now + left, left: 0 } } else { Count { total: total, end: 0, left: left } }
+}
+pub fn again(c: Count, now: i64) -> Count { Count { total: c.total, end: now + c.total, left: 0 } }
+
+fn two_places(mut out: [u8], mut n: u64, v: i64) {
+    if v < 10 { put(mut out, mut n, "0") }
+    put(mut out, mut n, "$v")
+}
+/// 754000 is 12:34, and with hours 1:02:03. What is left of a second still counts.
+pub fn span(ms: i64, mut out: [u8]) -> u64 {
+    let s = (std.num.max(0, ms) + 999) / 1000
+    let n: u64 = 0
+    minutes(mut out, mut n, s)
+    n
+}
+fn minutes(mut out: [u8], mut n: u64, s: i64) {
+    let h = s / 3600
+    let m = s / 60 % 60
+    if h > 0 {
+        put(mut out, mut n, "$h")
+        put(mut out, mut n, ":")
+        two_places(mut out, mut n, m)
+    } else { put(mut out, mut n, "$m") }
+    put(mut out, mut n, ":")
+    two_places(mut out, mut n, s % 60)
+}
+/// With tenths, for the stopwatch: 1:02,3.
+pub fn exact(ms: i64, comma: bool, mut out: [u8]) -> u64 {
+    let t = std.num.max(0, ms) / 100
+    let n: u64 = 0
+    minutes(mut out, mut n, t / 10)
+    put(mut out, mut n, if comma { "," } else { "." })
+    let d = t % 10
+    put(mut out, mut n, "$d")
+    n
+}
+
+/// How long each lap took, from the moments they were marked. Gives which was the fastest and the slowest in `ends`, when there are enough to compare.
+pub fn laps(marks: [i64], mut took: [i64], mut ends: [i64]) {
+    ends[0] = -1
+    ends[1] = -1
+    for i in 0..marks.len() { took[i] = marks[i] - (if i > 0 { marks[i - 1] } else { 0 }) }
+    if marks.len() < 3 { return }
+    ends[0] = took[0]
+    ends[1] = took[0]
+    for i in 1..marks.len() {
+        ends[0] = std.num.min(ends[0], took[i])
+        ends[1] = std.num.max(ends[1], took[i])
+    }
+}
+
+@export("nakar_next_ring")
+pub fn c_next_ring(at: [i64], today: u64, days: u8, set: i64, from: i64) -> i64 { next_ring(at, today, days, set, from) }
+/// `what`: 0 stop or go on, 1 one more minute, 2 again. `c` is the timer, and comes back changed.
+@export("nakar_count")
+pub fn c_count(mut c: [i64], what: u8, now: i64) {
+    let is = Count { total: c[0], end: c[1], left: c[2] }
+    let to = if what == 0 { turn(is, now) } else if what == 1 { more(is, now) } else { again(is, now) }
+    c[0] = to.total
+    c[1] = to.end
+    c[2] = to.left
+}
+@export("nakar_span")
+pub fn c_span(ms: i64, mut out: [u8]) -> u64 { span(ms, mut out) }
+@export("nakar_exact")
+pub fn c_exact(ms: i64, comma: u8, mut out: [u8]) -> u64 { exact(ms, comma != 0, mut out) }
+@export("nakar_laps")
+pub fn c_laps(marks: [i64], mut took: [i64], mut ends: [i64]) { laps(marks, mut took, mut ends) }

@@ -35,9 +35,6 @@ pub fn view(s: &App, w: f32, h: f32, wide: bool) -> El {
     all
 }
 
-/// The slab under each part.
-pub fn slab(s: &App) -> El { el().radius(26.0).fill(s.theme.glass()).border(1.0, s.theme.ink(0.07)) }
-
 fn screen(s: &App, w: f32, h: f32) -> El {
     let t = &s.theme;
     let inner = w - 40.0;

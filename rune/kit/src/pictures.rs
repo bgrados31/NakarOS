@@ -14,7 +14,7 @@ impl Pictures {
         let from = self.from.as_ref()?;
         let mut all = self.all.borrow_mut();
         let i = all.entry(key).or_insert_with(|| load(from));
-        i.is_ready().then(|| i.pixels().clone())
+        (i.is_ready() && i.error().is_none()).then(|| i.pixels().clone())
     }
     pub fn sign(&self, name: &str) -> Option<Pixels> {
         if name.is_empty() { return None; }

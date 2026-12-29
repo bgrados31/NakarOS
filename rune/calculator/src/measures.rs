@@ -1,5 +1,5 @@
 //! Units: an amount is written and it is seen in every unit of its kind at once.
-use crate::{sums::slab, *};
+use crate::*;
 use rune::{Cursor, ScrollSpec, text_input, tok::TextStyle};
 
 fn sign(kind: &str) -> &'static str {

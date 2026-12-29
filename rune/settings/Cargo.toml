@@ -8,8 +8,6 @@ license.workspace = true
 nakar-kit.workspace = true
 rune.workspace = true
 serde_json.workspace = true
-# The clock of the place, and the names of days and months in its language
-chrono = { version = "0.4", default-features = false, features = ["clock", "unstable-locales"] }
 
 [features]
 tests = ["nakar-kit/tests"]
