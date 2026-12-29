@@ -106,6 +106,13 @@ unsafe extern "C" {
     fn nakar_pkgs_ratio_bps(uncompressed: u64, packed: u64) -> i32;
     fn nakar_pkgs_format_caps(fmt: *const u8, fmt_n: usize) -> i32;
     fn nakar_pkgs_jar_hue(seed: *const u8, seed_n: usize) -> i32;
+    fn nakar_store_short_num(n: u64, use_comma: i32, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_store_short_license(lic: *const u8, lic_n: usize, out: *mut u8, out_n: usize, out_len: *mut i32, out_len_n: usize) -> i32;
+    fn nakar_store_grid_cols(room: f64, want: f64, least: i32, gutter: f64, out: *mut f64, out_n: usize);
+    fn nakar_store_shot_layout(room: f64, count: i32, gutter: f64, out: *mut f64, out_n: usize);
+    fn nakar_store_eta_parts(secs: i64, out: *mut i32, out_n: usize);
+    fn nakar_store_usage_band(last_usage: i64, days_unused: i32, unused_flag: i32, installed_in: i64) -> i32;
+    fn nakar_store_icon_hue(seed: *const u8, seed_n: usize) -> i32;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -1180,6 +1187,58 @@ pub fn pkgs_jar_hue(seed: &str) -> usize {
     unsafe { nakar_pkgs_jar_hue(seed.as_ptr(), seed.len()) }.clamp(0, 5) as usize
 }
 
+// ---- Store pure logic (blood/nakar/store.blood) ----
+
+pub fn store_short_num(n: u64, use_comma: bool) -> String {
+    let mut buf = [0u8; 32];
+    // SAFETY: fixed-size output buffer paired with its exact length
+    let len = unsafe { nakar_store_short_num(n, i32::from(use_comma), buf.as_mut_ptr(), buf.len()) }.max(0) as usize;
+    String::from_utf8_lossy(&buf[..len.min(buf.len())]).into_owned()
+}
+
+/// Returns `(kind, primary)`: `0` = simple, `1` = compound (`"%1 and others"`), `2` = proprietary.
+pub fn store_short_license(lic: &str) -> (i32, String) {
+    let mut buf = vec![0u8; lic.len().max(1)];
+    let mut olen = [0i32; 1];
+    // SAFETY: slices paired with their exact lengths
+    let kind = unsafe {
+        nakar_store_short_license(lic.as_ptr(), lic.len(), buf.as_mut_ptr(), buf.len(), olen.as_mut_ptr(), olen.len())
+    };
+    let n = (olen[0].max(0) as usize).min(buf.len());
+    (kind, String::from_utf8_lossy(&buf[..n]).into_owned())
+}
+
+pub fn store_grid_cols(room: f64, want: f64, least: usize, gutter: f64) -> (usize, f32) {
+    let mut out = [1.0f64; 2];
+    // SAFETY: fixed-size output array paired with its exact length
+    unsafe { nakar_store_grid_cols(room, want, least as i32, gutter, out.as_mut_ptr(), out.len()) };
+    (out[0].max(1.0) as usize, out[1] as f32)
+}
+
+pub fn store_shot_layout(room: f64, count: usize, gutter: f64) -> (usize, f32, f32) {
+    let mut out = [0.0f64; 3];
+    // SAFETY: fixed-size output array paired with its exact length
+    unsafe { nakar_store_shot_layout(room, count as i32, gutter, out.as_mut_ptr(), out.len()) };
+    (out[0].max(0.0) as usize, out[1] as f32, out[2] as f32)
+}
+
+pub fn store_eta_parts(secs: i64) -> (i32, i32, i32) {
+    let mut out = [0i32; 3];
+    // SAFETY: fixed-size output array paired with its exact length
+    unsafe { nakar_store_eta_parts(secs, out.as_mut_ptr(), out.len()) };
+    (out[0], out[1], out[2])
+}
+
+pub fn store_usage_band(last_usage: i64, days_unused: Option<i32>, unused_flag: bool, installed_in: i64) -> i32 {
+    // SAFETY: pure numeric arguments
+    unsafe { nakar_store_usage_band(last_usage, days_unused.unwrap_or(-1), i32::from(unused_flag), installed_in) }
+}
+
+pub fn store_icon_hue(seed: &str) -> usize {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_store_icon_hue(seed.as_ptr(), seed.len()) }.clamp(0, 5) as usize
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1395,5 +1454,21 @@ mod tests {
         let tar = super::pkgs_format_caps("tar");
         assert!(!tar.can_password && !tar.can_level && tar.is_tar);
         assert!(super::pkgs_jar_hue("viaje") < 6);
+    }
+
+    #[test]
+    fn blood_store_round_trips() {
+        assert_eq!(super::store_short_num(1_540_000, false), "1.5M");
+        assert_eq!(super::store_short_num(1_540_000, true), "1,5M");
+        assert_eq!(super::store_short_num(12_400, false), "12K");
+        assert_eq!(super::store_short_license("LicenseRef-proprietary").0, 2);
+        assert_eq!(super::store_short_license("(GPL-3.0+) AND MIT"), (1, "GPL-3.0+".into()));
+        assert_eq!(super::store_grid_cols(1020.0, 330.0, 1, 12.0), (3, 332.0));
+        let (fit, tw, th) = super::store_shot_layout(980.0, 2, 12.0);
+        assert!(fit == 2 && tw > 480.0 && th > 270.0);
+        assert_eq!(super::store_eta_parts(135), (3, 2, 15));
+        assert_eq!(super::store_usage_band(100, Some(0), false, 50), 0);
+        assert_eq!(super::store_usage_band(0, Some(40), true, 50), 4);
+        assert!(super::store_icon_hue("org.gimp.GIMP") < 6);
     }
 }

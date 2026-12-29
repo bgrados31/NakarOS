@@ -217,6 +217,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-documents-window"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nakar-kit",
+ "rune",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-files-window"
 version = "0.1.0"
 dependencies = [
@@ -260,6 +271,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-packages-window"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nakar-kit",
+ "rune",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-player-window"
 version = "0.1.0"
 dependencies = [
@@ -273,6 +295,16 @@ dependencies = [
 name = "nakar-settings-window"
 version = "0.1.0"
 dependencies = [
+ "nakar-kit",
+ "rune",
+ "serde_json",
+]
+
+[[package]]
+name = "nakar-store-window"
+version = "0.1.0"
+dependencies = [
+ "chrono",
  "nakar-kit",
  "rune",
  "serde_json",

@@ -1,0 +1,55 @@
+//! Unit tests for pure Store logic.
+namespace nakar
+
+test "store compact numbers and license shortening" {
+    let out: [u8; 64] = [0; 64]
+    let n1 = store_short_num(1_540_000, 0, mut out)
+    assert(n1 == 4 && out[0..4] == std.bytes.of_str("1.5M"))
+    let n2 = store_short_num(1_540_000, 1, mut out)
+    assert(n2 == 4 && out[0..4] == std.bytes.of_str("1,5M"))
+    let n3 = store_short_num(12_400, 0, mut out)
+    assert(n3 == 3 && out[0..3] == std.bytes.of_str("12K"))
+    let n4 = store_short_num(4_250, 0, mut out)
+    assert(n4 == 4 && out[0..4] == std.bytes.of_str("4.3K"))
+    let n5 = store_short_num(950, 0, mut out)
+    assert(n5 == 3 && out[0..3] == std.bytes.of_str("950"))
+
+    let olen: [i32; 1] = [0; 1]
+    assert(store_short_license(std.bytes.of_str("LicenseRef-proprietary").view_of(), mut out, mut olen) == 2)
+    assert(store_short_license(std.bytes.of_str("unfree").view_of(), mut out, mut olen) == 2)
+    let k1 = store_short_license(std.bytes.of_str("(GPL-3.0+) AND LGPL-3.0+").view_of(), mut out, mut olen)
+    assert(k1 == 1 && olen[0] == 8 && out[0..8] == std.bytes.of_str("GPL-3.0+"))
+    let k2 = store_short_license(std.bytes.of_str("MIT").view_of(), mut out, mut olen)
+    assert(k2 == 0 && olen[0] == 3 && out[0..3] == std.bytes.of_str("MIT"))
+}
+
+test "store layout math, eta parts, usage bands, and hue" {
+    let g: [f64; 2] = [0.0; 2]
+    store_grid_cols(1020.0, 330.0, 1, 12.0, mut g)
+    assert(g[0] == 3.0 && g[1] == 332.0)
+
+    let s: [f64; 3] = [0.0; 3]
+    store_shot_layout(980.0, 2, 12.0, mut s)
+    assert(s[0] == 2.0 && s[1] > 480.0 && s[2] > 270.0)
+
+    let eta: [i32; 3] = [0; 3]
+    store_eta_parts(42, mut eta)
+    assert(eta[0] == 1 && eta[1] == 42)
+    store_eta_parts(125, mut eta)
+    assert(eta[0] == 2 && eta[1] == 2)
+    store_eta_parts(135, mut eta)
+    assert(eta[0] == 3 && eta[1] == 2 && eta[2] == 15)
+    store_eta_parts(3720, mut eta)
+    assert(eta[0] == 4 && eta[1] == 1 && eta[2] == 2)
+
+    assert(store_usage_band(100, 0, 0, 50) == 0)
+    assert(store_usage_band(100, 1, 0, 50) == 1)
+    assert(store_usage_band(100, 12, 0, 50) == 2)
+    assert(store_usage_band(100, 45, 1, 50) == 3)
+    assert(store_usage_band(0, 45, 1, 50) == 4)
+    assert(store_usage_band(0, -1, 0, 50) == 5)
+    assert(store_usage_band(0, -1, 0, 0) == 6)
+
+    let h = store_icon_hue(std.bytes.of_str("org.gimp.GIMP").view_of())
+    assert(h >= 0 && h < 6)
+}

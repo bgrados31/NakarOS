@@ -1,0 +1,272 @@
+//! Pure Store logic: compact popularity number formatting, SPDX compound license shortening,
+//! responsive grid/hero/screenshot layout math, ETA decomposition, usage band classification,
+//! and deterministic app-icon fallback hue seeding.
+namespace nakar
+
+priv fn store_lower(b: u8) -> u8 {
+    if b >= 'A' && b <= 'Z' {
+        return b + 32
+    }
+    return b
+}
+
+priv fn store_eq_ci(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for i in 0..a.len() {
+        if store_lower(a[i]) != store_lower(b[i]) {
+            return false
+        }
+    }
+    return true
+}
+
+priv fn store_starts_ci(s: [u8], pref: str) -> bool {
+    let raw = std.bytes.of_str(pref)
+    let pv = raw.view_of()
+    if pv.len() > s.len() {
+        return false
+    }
+    return store_eq_ci(s[0..pv.len()], pv)
+}
+
+/// Formats a positive count as compact string (`1.5M`, `12K`, `4.2K`, `950`) using `.` or `,`
+/// when `use_comma != 0`. Returns byte count written to `out`.
+pub fn store_short_num(n: u64, use_comma: i32, mut out: [u8]) -> i32 {
+    if n == 0 || out.is_empty() {
+        return 0
+    }
+    let sep: u8 = if use_comma != 0 { ',' } else { '.' }
+    let buf = std.bytes.Bytes.new()
+    if n >= 1_000_000 {
+        let tenths = (n * 10 + 500_000) / 1_000_000
+        buf.push_u64(tenths / 10)
+        buf.push_byte(sep)
+        buf.push_u64(tenths % 10)
+        buf.push_byte('M')
+    } else if n >= 10_000 {
+        let k = (n + 500) / 1_000
+        buf.push_u64(k)
+        buf.push_byte('K')
+    } else if n >= 1_000 {
+        let tenths = (n * 10 + 500) / 1_000
+        buf.push_u64(tenths / 10)
+        buf.push_byte(sep)
+        buf.push_u64(tenths % 10)
+        buf.push_byte('K')
+    } else {
+        buf.push_u64(n)
+    }
+    let bv = buf.view_of()
+    let len = std.num.min(bv.len(), out.len())
+    for i in 0..len {
+        out[i] = bv[i]
+    }
+    return len.to_i32()
+}
+
+/// Classifies an SPDX license string and extracts the primary token (without outer parens) into `out`.
+/// Returns:
+/// - `0`: simple license (written to `out`, length in `out_len[0]`)
+/// - `1`: compound license with ` AND ` or ` OR ` (first license written to `out`, caller formats `"%1 and others"`)
+/// - `2`: proprietary / unfree (`LicenseRef-proprietary*` or `unfree`)
+pub fn store_short_license(lic: [u8], mut out: [u8], mut out_len: [i32]) -> i32 {
+    if out_len.len() > 0 {
+        out_len[0] = 0
+    }
+    if lic.is_empty() {
+        return 0
+    }
+    let unfree_b = std.bytes.of_str("unfree")
+    if store_starts_ci(lic, "LicenseRef-proprietary") || store_eq_ci(lic, unfree_b.view_of()) {
+        return 2
+    }
+
+    // Find first " AND " or " OR "
+    let cut = lic.len()
+    let compound = false
+    let i: u64 = 0
+    while i + 4 <= lic.len() {
+        if lic[i] == ' ' {
+            if i + 5 <= lic.len() && lic[i + 1] == 'A' && lic[i + 2] == 'N' && lic[i + 3] == 'D' && lic[i + 4] == ' ' {
+                cut = i
+                compound = true
+                break
+            }
+            if lic[i + 1] == 'O' && lic[i + 2] == 'R' && lic[i + 3] == ' ' {
+                cut = i
+                compound = true
+                break
+            }
+        }
+        i += 1
+    }
+
+    let w: u64 = 0
+    for k in 0..cut {
+        if w >= out.len() {
+            break
+        }
+        let ch = lic[k]
+        if compound && (ch == '(' || ch == ')') {
+            continue
+        }
+        out[w] = ch
+        w += 1
+    }
+    if out_len.len() > 0 {
+        out_len[0] = w.to_i32()
+    }
+    return if compound { 1 } else { 0 }
+}
+
+/// Computes responsive grid column count and cell width matching Nacre `Columns`.
+/// Writes `[cols, cell_w]` to `out[0..2]`.
+pub fn store_grid_cols(room: f64, want: f64, least: i32, gutter: f64, mut out: [f64]) {
+    if out.len() < 2 {
+        return
+    }
+    let min_c = if least < 1 { 1 } else { least }
+    let w_want = if want < 40.0 { 40.0 } else { want }
+    let raw = std.f64.floor((room + gutter) / (w_want + gutter)).to_i32()
+    let cols = if raw < min_c { min_c } else { raw }
+    let cw = std.f64.floor((room - gutter * (cols - 1).to_f64()) / cols.to_f64())
+    out[0] = cols.to_f64()
+    out[1] = if cw < 40.0 { 40.0 } else { cw }
+}
+
+/// Computes how many 16:9 screenshot tiles fit side-by-side in `Entry.qml`, writing `[fit, tile_w, tile_h]` to `out`.
+pub fn store_shot_layout(room: f64, count: i32, gutter: f64, mut out: [f64]) {
+    if out.len() < 3 {
+        return
+    }
+    if count <= 0 || room <= 0.0 {
+        out[0] = 0.0
+        out[1] = 0.0
+        out[2] = 0.0
+        return
+    }
+    let raw = std.f64.floor((room + gutter) / (460.0 + gutter)).to_i32()
+    let fit_min = if raw < 1 { 1 } else { raw }
+    let fit = if fit_min > count { count } else { fit_min }
+    let tile_raw = (room - gutter * (fit - 1).to_f64()) / fit.to_f64()
+    let tile_w = if tile_raw > 750.0 { 750.0 } else if tile_raw < 120.0 { 120.0 } else { tile_raw }
+    let h_raw = std.f64.floor(tile_w * 9.0 / 16.0 + 0.5)
+    let tile_h = if h_raw > 420.0 { 420.0 } else { h_raw }
+    out[0] = fit.to_f64()
+    out[1] = tile_w
+    out[2] = tile_h
+}
+
+/// Decomposes ETA seconds into `(mode, a, b)` in `out[0..3]`:
+/// - `0`: none (`secs <= 0`)
+/// - `1`: `< 60s` (`a` = rounded seconds)
+/// - `2`: `< 60m`, `s < 10` (`a` = minutes)
+/// - `3`: `< 60m`, `s >= 10` (`a` = minutes, `b` = seconds)
+/// - `4`: `>= 60m` (`a` = hours, `b` = minutes)
+pub fn store_eta_parts(secs: i64, mut out: [i32]) {
+    if out.len() < 3 {
+        return
+    }
+    if secs <= 0 {
+        out[0] = 0
+        out[1] = 0
+        out[2] = 0
+        return
+    }
+    if secs < 60 {
+        out[0] = 1
+        out[1] = secs.to_i32()
+        out[2] = 0
+        return
+    }
+    let m = secs / 60
+    let s = secs % 60
+    if m < 60 {
+        if s >= 10 {
+            out[0] = 3
+            out[1] = m.to_i32()
+            out[2] = s.to_i32()
+        } else {
+            out[0] = 2
+            out[1] = m.to_i32()
+            out[2] = 0
+        }
+        return
+    }
+    out[0] = 4
+    out[1] = (m / 60).to_i32()
+    out[2] = (m % 60).to_i32()
+}
+
+/// Classifies installed app usage recency band matching `FormatStore.js::textUsage`:
+/// - `0`: Used today (`days == 0`)
+/// - `1`: Used yesterday (`days == 1`)
+/// - `2`: Used N days ago (`2..29`)
+/// - `3`: Unused for N days (`>= 30`)
+/// - `4`: No recorded use (N days) (`last_usage == 0 && unused_flag != 0 && days >= 0`)
+/// - `5`: Installed on date (`installed_in > 0`)
+/// - `6`: None
+pub fn store_usage_band(last_usage: i64, days_unused: i32, unused_flag: i32, installed_in: i64) -> i32 {
+    if last_usage > 0 {
+        if days_unused <= 0 { return 0 }
+        if days_unused == 1 { return 1 }
+        if days_unused < 30 { return 2 }
+        return 3
+    }
+    if unused_flag != 0 && days_unused >= 0 {
+        return 4
+    }
+    if installed_in > 0 {
+        return 5
+    }
+    return 6
+}
+
+/// Deterministic fallback icon hue (`0..5`) for apps without artwork.
+pub fn store_icon_hue(seed: [u8]) -> i32 {
+    let h: u64 = 2166136261
+    for i in 0..seed.len() {
+        h = (h ^ seed[i].to_u64()) * 16777619
+        h = h & 0xFFFFFFFF
+    }
+    return (h % 6).to_i32()
+}
+
+// ── C ABI exports ───────────────────────────────────────────────────────────
+
+@export("nakar_store_short_num")
+pub fn c_store_short_num(n: u64, use_comma: i32, mut out: [u8]) -> i32 {
+    return store_short_num(n, use_comma, mut out)
+}
+
+@export("nakar_store_short_license")
+pub fn c_store_short_license(lic: [u8], mut out: [u8], mut out_len: [i32]) -> i32 {
+    return store_short_license(lic, mut out, mut out_len)
+}
+
+@export("nakar_store_grid_cols")
+pub fn c_store_grid_cols(room: f64, want: f64, least: i32, gutter: f64, mut out: [f64]) {
+    store_grid_cols(room, want, least, gutter, mut out)
+}
+
+@export("nakar_store_shot_layout")
+pub fn c_store_shot_layout(room: f64, count: i32, gutter: f64, mut out: [f64]) {
+    store_shot_layout(room, count, gutter, mut out)
+}
+
+@export("nakar_store_eta_parts")
+pub fn c_store_eta_parts(secs: i64, mut out: [i32]) {
+    store_eta_parts(secs, mut out)
+}
+
+@export("nakar_store_usage_band")
+pub fn c_store_usage_band(last_usage: i64, days_unused: i32, unused_flag: i32, installed_in: i64) -> i32 {
+    return store_usage_band(last_usage, days_unused, unused_flag, installed_in)
+}
+
+@export("nakar_store_icon_hue")
+pub fn c_store_icon_hue(seed: [u8]) -> i32 {
+    return store_icon_hue(seed)
+}
