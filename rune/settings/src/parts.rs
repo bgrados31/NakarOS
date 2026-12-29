@@ -187,7 +187,7 @@ pub fn choices(s: &App) -> Option<El> {
                 if let Some(p) = s.pick.take() { s.typed.remove("choices"); (p.act)(s, i); }
             });
         list = list.w(300.0).child(col().w_full().gap(6.0).child(boxed(t, "search", look))
-            .child(if n == 0 { quiet(t, fill("No results for “%1”", &[s.typed("choices")])).wrap().padding(10.0) } else { el().key("choices-scroll").w_full().h((n as f32 * 36.0).min(320.0)).scroll(ScrollSpec::default()).child(inside.w_full()) }));
+            .child(if n == 0 { quiet(t, fill("No results for “%1”", &[s.typed("choices")])).wrap().padding(10.0) } else { col().key("choices-scroll").w_full().h((n as f32 * 36.0).min(320.0)).scroll(ScrollSpec::default()).child(inside.w_full().shrink_by(0.0)) }));
     } else { list = list.child(inside); }
     Some(list)
 }

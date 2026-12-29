@@ -83,6 +83,11 @@ impl Theme {
         self.raw["apps"]["fontTitle"].as_str().or(self.raw["font"].as_str()).unwrap_or("Inter").to_owned() // untranslated
     }
     /// Thin lines and quiet fills.
+    /// How Nako is with this theme: its look, and the color if it has one of its own.
+    pub fn mascot(&self) -> (&str, &str) {
+        let m = &self.raw["mascot"];
+        (if m["look"] == "pixel" { "pixel" } else { "soft" }, m["color"].as_str().unwrap_or(""))
+    }
     pub fn ink(&self, a: f32) -> Color { self.text.alpha(a) }
     pub fn soft(&self) -> Color { self.accent.alpha(if self.dark { 0.24 } else { 0.15 }) }
     pub fn glass(&self) -> Color { self.panel.alpha(0.62) }

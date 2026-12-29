@@ -59,12 +59,13 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
         "desktop" => crate::look::desktop(s, room),
         "windows" => crate::look::windows(s, room),
         "notifications" => crate::look::notifications(s, room),
-        other => elsewhere(s, other),
+        "mascot" => crate::mascot::view(s, room),
+        _ => vec![],
     };
     let bar = s.unsaved(s.page) > 0;
     let main = col().key("main").grow(1.0).min_w(0.0).h_full().child(top(s, cx.is_maximized(), wide)).child(
-        el().key("scroll").w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(
-            col().key(format!("page-{}", s.page)).w_full().gap(GUTTER).pb(if bar { 48.0 + 2.0 * RIM } else { RIM }).children(page)));
+        col().key("scroll").w_full().scroll_margin(RIM).grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(
+            col().key(format!("page-{}", s.page)).shrink_by(0.0).w_full().gap(GUTTER).pb(if bar { 48.0 + 2.0 * RIM } else { RIM }).children(page)));
     let mut body = row().key("body").w_full().h_full().px(RIM).gap(RIM);
     if wide { body = body.child(side(s, h)); }
     let mut root = el().key("window").w_full().h_full().fill(t.nav)
@@ -129,7 +130,7 @@ fn side(s: &App, h: f32) -> El {
                 }
                 true
             }));
-    let mut all = col().key("pages").w_full().pt(4.0);
+    let mut all = col().key("pages").w_full().shrink_by(0.0).pt(4.0);
     let line = |key: String, on: bool| row().key(key).w_full().h(30.0).px(12.0).gap(12.0).center_y().radius(12.0).focusable(true)
         .fill(if on { t.soft() } else { t.ink(0.0) }).hover(t.ink(0.06)).focus_ring(2.0, -2.0, t.accent);
     let said_in = |w: String, on: bool| text(w).font(font(13.0, if on { 660.0 } else { 520.0 })).color(if on { t.accent_text } else { t.text }).truncate().grow(1.0).min_w(0.0).shrink();
@@ -165,7 +166,7 @@ fn side(s: &App, h: f32) -> El {
     col().key("side-place").w(SIDE).h_full().py(RIM).child(
         glass(t, 26.0, 0.62).key("side").w_full().h(h - 2.0 * RIM).child(
             col().w_full().h_full().padding(8.0).child(field)
-                .child(el().key("side-scroll").w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(all))))
+                .child(col().key("side-scroll").w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(all))))
 }
 
 // ---- the bar on top ----
@@ -534,8 +535,3 @@ fn screens(s: &App, room: f32) -> Vec<El> {
 pub fn nakar(args: &[&str]) { let _ = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args).spawn(); }
 /// What is not here yet is opened in the usual Settings.
 pub fn usual(place: &str) { nakar(&["app", "settings", place]); }
-fn elsewhere(s: &App, page: &str) -> Vec<El> {
-    let id = page.to_owned();
-    let p = PAGES.iter().find(|p| p.id == page).unwrap();
-    vec![blank(s, p.icon, say(p.name), say("Nako on your desktop: look, color, alerts, and breaks."), Some(Button::word(say("Open")).filled().size(36.0).go(&s.theme, "elsewhere", move |_, _| usual(&id))))]
-}

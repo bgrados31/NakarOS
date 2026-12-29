@@ -1,0 +1,66 @@
+namespace nakar
+
+fn lives(mut s: [f32], ask: Ask, seconds: f32, mut out: [f32]) -> bool {
+    let busy = true
+    for i in 0..(seconds * 60.0).to_u64() {
+        busy = live(mut s, Ask { act: if i == 0 { ask.act } else { 0 }, asleep: ask.asleep, talking: ask.talking, still: ask.still, gx: ask.gx, gy: ask.gy }, 0.016667, mut out)
+        for n in 0..SAYS { assert(out[n] > -400.0 && out[n] < 400.0) }
+    }
+    busy
+}
+fn at_ease() -> Ask { Ask { act: 0, asleep: false, talking: false, still: true, gx: 0.0, gy: 0.0 } }
+
+test "it starts in its place, with its eyes open and its feet on the ground" {
+    let s: [f32; 64] = [0.0; 64]
+    let out: [f32; 48] = [0.0; 48]
+    live(mut s, at_ease(), 0.016667, mut out)
+    assert(out[4] == 0.0 && out[14] > 0.9 && out[16] == 0.0)
+    for n in 0..6u64 { assert(out[37 + n * 2] == 48.5) }
+}
+
+test "every gesture stays in sight, ends, and it comes back to its place" {
+    for act in 1..16u64 {
+        let s: [f32; 64] = [0.0; 64]
+        let out: [f32; 48] = [0.0; 48]
+        lives(mut s, Ask { act: act, asleep: false, talking: false, still: true, gx: 0.0, gy: 0.0 }, 7.0, mut out)
+        assert(s[0] == 0.0)
+        assert(out[4] < 1.0 && out[4] > -1.0 && out[5] < 1.0 && out[5] > -1.0)
+        assert(out[16] == 0.0)
+    }
+}
+
+test "it jumps when it skips" {
+    let s: [f32; 64] = [0.0; 64]
+    let out: [f32; 48] = [0.0; 48]
+    let high: f32 = 0.0
+    live(mut s, Ask { act: 2, asleep: false, talking: false, still: true, gx: 0.0, gy: 0.0 }, 0.016667, mut out)
+    for _ in 0..60u64 {
+        live(mut s, at_ease(), 0.016667, mut out)
+        high = std.num.min(high, out[5])
+    }
+    assert(high < -25.0)
+}
+
+test "asleep it shuts its eyes and does not look at anything" {
+    let s: [f32; 64] = [0.0; 64]
+    let out: [f32; 48] = [0.0; 48]
+    lives(mut s, Ask { act: 0, asleep: true, talking: false, still: true, gx: 1.0, gy: 1.0 }, 2.0, mut out)
+    assert(out[16] == 2.0 && out[12] < 0.1)
+}
+
+test "talking it moves its mouth, and then it is quiet" {
+    let s: [f32; 64] = [0.0; 64]
+    let out: [f32; 48] = [0.0; 48]
+    lives(mut s, Ask { act: 0, asleep: false, talking: true, still: true, gx: 0.0, gy: 0.0 }, 1.0, mut out)
+    assert(out[21] > 0.05)
+    lives(mut s, at_ease(), 1.0, mut out)
+    assert(out[21] < 0.05)
+}
+
+test "left alone it rests, so that it costs nothing" {
+    let s: [f32; 64] = [0.0; 64]
+    let out: [f32; 48] = [0.0; 48]
+    let quiet: u64 = 0
+    for _ in 0..600u64 { if !live(mut s, at_ease(), 0.016667, mut out) { quiet += 1 } }
+    assert(quiet > 300)
+}

@@ -7,6 +7,7 @@ unsafe extern "C" {
     fn nakar_land(d: *mut i32, d_n: usize, who: u64, pull: i64);
     fn nakar_settle(d: *mut i32, d_n: usize, first: u64);
     fn nakar_grown(d: *mut i32, d_n: usize, who: u64, w: i64, h: i64);
+    fn nakar_nako(s: *mut f32, s_n: usize, act: u32, how: u32, gx: f32, gy: f32, dt: f32, out: *mut f32, out_n: usize) -> u8;
     fn nakar_ini_get(d: *const u8, d_n: usize, header: *const u8, header_n: usize, key: *const u8, key_n: usize, out: *mut u8, out_n: usize) -> i64;
 }
 
@@ -49,6 +50,13 @@ pub fn grown(all: &mut [Spot], who: usize, w: i32, h: i32) {
     unsafe { nakar_grown(d.as_mut_ptr(), d.len(), who as u64, w.into(), h.into()) }
 }
 
+/// Nako, one step later: what it remembers, what it is asked, where it looks and how long has gone by. False when it is at rest.
+pub fn nako(s: &mut [f32; 64], act: u32, how: u32, look: [f32; 2], dt: f32, out: &mut [[f32; 4]; 12]) -> bool {
+    let out = out.as_flattened_mut();
+    // SAFETY: as above
+    unsafe { nakar_nako(s.as_mut_ptr(), s.len(), act, how, look[0], look[1], dt, out.as_mut_ptr(), out.len()) != 0 }
+}
+
 /// A value of a settings file (`[Section]`, `key=value`).
 pub fn ini(d: &[u8], section: &str, key: &str) -> Option<String> {
     let header = format!("[{section}]");
@@ -66,6 +74,8 @@ mod tests {
         assert_eq!(super::find("borrosa", "Luz\t\tnoche\nEscala\t\tpantalla borrosa\n", 4), [1]);
         assert_eq!(super::ini(b"[Formats]\nuse24h=false\n", "Formats", "use24h").as_deref(), Some("false"));
         assert_eq!(super::ini(b"[Formats]\n", "Formats", "use24h"), None);
+        let (mut keeps, mut out) = ([0.0; 64], [[0.0; 4]; 12]);
+        assert!(super::nako(&mut keeps, 2, 0, [0.0; 2], 0.016, &mut out) && out[2][0] < 0.0 && out[2][2] > 0.0);
         assert_eq!(super::nacre([[9, 8, 7]; 4], 0.5, 2, 2)[..4], [9, 8, 7, 255]);
     }
 }

@@ -1,0 +1,10 @@
+[package]
+name = "nako-shader"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+naga = { version = "27", features = ["glsl-in", "wgsl-out"] }
+
+[workspace]

@@ -1,0 +1,397 @@
+//! How Nako moves in the windows: each part goes after its place on a spring and overshoots a little, like something with weight.
+//! The same as components/Nakar/Nako/Nako.qml, with what it does in a window. What it draws is rune/nako/crab.wgsl.
+namespace nakar
+
+const PI: f32 = 3.14159265
+
+// The parts that move, in the order of `STIFF` and `DAMP`
+const X: u64 = 0
+const Y: u64 = 1
+const HOP: u64 = 2
+const LEAN: u64 = 3
+const SQ: u64 = 4
+const EYE_L: u64 = 5
+const EYE_R: u64 = 6
+const TILT_L: u64 = 7
+const TILT_R: u64 = 8
+const GX: u64 = 9
+const GY: u64 = 10
+const SMILE: u64 = 11
+const OPEN: u64 = 12
+const WIDE: u64 = 13
+const BLUSH: u64 = 14
+const EYE: u64 = 15
+const IX: u64 = 16
+const IY: u64 = 17
+const IA: u64 = 18
+const IO: u64 = 19
+const DX: u64 = 20
+const DY: u64 = 21
+const DA: u64 = 22
+const DO: u64 = 23
+const BUB: u64 = 24
+const HANG: u64 = 25
+const PARTS: u64 = 26
+const STIFF: [f32; 26] = [170.0, 210.0, 420.0, 120.0, 260.0, 150.0, 135.0, 105.0, 92.0, 300.0, 300.0, 260.0, 520.0, 260.0, 90.0, 300.0, 170.0, 170.0, 150.0, 420.0, 150.0, 150.0, 135.0, 420.0, 40.0, 60.0]
+const DAMP: [f32; 26] = [17.0, 17.0, 30.0, 12.0, 13.0, 11.0, 10.0, 9.0, 8.4, 28.0, 28.0, 24.0, 34.0, 24.0, 18.0, 24.0, 15.0, 15.0, 13.0, 24.0, 14.0, 14.0, 12.0, 24.0, 9.0, 7.0]
+
+// What it remembers from one step to the next: this, and then a place and a speed for each part
+const ACT: u64 = 0
+const TIME: u64 = 1
+const CLOCK: u64 = 2
+const PHASE: u64 = 3
+const BLINK: u64 = 4
+const SHAPE: u64 = 5
+const REST: u64 = 6
+const SEED: u64 = 7
+const SIDE: u64 = 8
+const HIGH: u64 = 9
+const CHATTER: u64 = 10
+const AWAKE: u64 = 11
+const HEAD: u64 = 12
+/// How many numbers it remembers, and how many it says.
+pub const KEEPS: u64 = 64
+pub const SAYS: u64 = 48
+
+// How long each thing it can do takes: nothing, greet, skip, dance, laugh, celebrate, nod, claw, deny, stretch,
+// and what it does on its own: look, antenna, breathe, curious, roam, scratch
+const LENGTHS: [f32; 16] = [0.0, 1.9, 0.95, 4.4, 1.5, 2.1, 0.85, 0.75, 1.05, 1.9, 1.8, 1.0, 2.6, 1.5, 1.3, 1.5]
+
+fn sin(x: f32) -> f32 { std.f32.sin(x) }
+fn cos(x: f32) -> f32 { std.f32.cos(x) }
+fn abs(x: f32) -> f32 { if x < 0.0 { 0.0 - x } else { x } }
+fn ease(x: f32) -> f32 { if x <= 0.0 { 0.0 } else if x >= 1.0 { 1.0 } else { x * x * (3.0 - 2.0 * x) } }
+/// Rises, stays and falls: 0, 1, 0 over the gesture.
+fn hold(t: f32, long: f32, up: f32, down: f32) -> f32 { ease(t / up) * ease((long - t) / down) }
+fn toward(mut g: [f32], i: u64, to: f32, h: f32) { g[i] += (to - g[i]) * h }
+fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+/// Between 0 and 1, never twice the same.
+fn chance(mut s: [f32]) -> f32 {
+    s[SEED] = fract(sin(s[SEED] * 91.7 + 1.37) * 4375.85)
+    s[SEED]
+}
+fn spot_of(s: [f32], part: u64) -> f32 { s[HEAD + part * 2] }
+fn speed(s: [f32], part: u64) -> f32 { s[HEAD + part * 2 + 1] }
+
+fn begin(mut s: [f32], act: u64) {
+    if act == 0 || act >= LENGTHS.len() { return }
+    s[ACT] = act.to_f32()
+    s[TIME] = 0.0
+    s[SIDE] = if chance(mut s) < 0.5 { -1.0 } else { 1.0 }
+    s[HIGH] = chance(mut s) * 1.4 - 0.8
+}
+
+/// Where each part wants to be because of what it is doing.
+fn gesture(mut s: [f32], mut g: [f32], act: u64, dt: f32) {
+    let t = s[TIME]
+    let long = LENGTHS[act]
+    let h = hold(t, long, 0.18, 0.26)
+    let side = s[SIDE]
+    if act == 1 {           // greet: a claw up, waving
+        let w = sin(t * 15.0)
+        toward(mut g, DX, 53.0 + 5.0 * w, h)
+        toward(mut g, DY, -31.0, h)
+        toward(mut g, DA, 0.15 + 0.52 * w, h)
+        toward(mut g, DO, 0.5 + 0.4 * w, h)
+        toward(mut g, IY, 20.0, h)
+        g[LEAN] += w * 1.6 * h - 5.0 * h
+        g[EYE_L] += 4.0 * h
+        g[EYE_R] += 6.0 * h
+    } else if act == 2 {    // skip: winds up, jumps and lands
+        let q = t / long
+        g[SQ] = if q < 0.2 { 0.20 } else if q < 0.58 { -0.13 } else if q < 0.74 { 0.17 } else { 0.0 }
+        g[HOP] = if q > 0.16 && q < 0.64 { sin((q - 0.16) / 0.48 * PI) * 52.0 } else { 0.0 }
+        g[HANG] = if q > 0.2 && q < 0.62 { 1.0 } else { 0.0 }
+        toward(mut g, IY, -12.0, h)
+        toward(mut g, DY, -12.0, h)
+        toward(mut g, IA, -0.2, h)
+        toward(mut g, DA, 0.2, h)
+        g[IO] = 0.8 * h
+        g[DO] = 0.8 * h
+    } else if act == 3 {    // dance: from side to side, one claw up and then the other
+        let b = t * 2.0 * PI * 1.95
+        let w = sin(b / 2.0)
+        let up = w > 0.0
+        let snap: f32 = if sin(b * 2.0) > 0.0 { 0.95 } else { 0.1 }
+        g[Y] -= 7.0 * abs(sin(b)) * h
+        g[SQ] += 0.07 * cos(b * 2.0) * h
+        g[LEAN] += w * 13.0 * h
+        g[X] += w * 9.0 * h
+        g[TILT_L] -= w * 12.0 * h
+        g[TILT_R] -= w * 12.0 * h
+        g[GX] += w * 0.8 * h
+        toward(mut g, IY, if up { -34.0 } else { 6.0 }, h)
+        toward(mut g, DY, if up { 6.0 } else { -34.0 }, h)
+        toward(mut g, IX, if up { -44.0 } else { -57.0 }, h)
+        toward(mut g, DX, if up { 57.0 } else { 44.0 }, h)
+        toward(mut g, IA, w * 0.7 - 0.2, h)
+        toward(mut g, DA, w * 0.7 + 0.2, h)
+        toward(mut g, IO, snap, h)
+        toward(mut g, DO, snap, h)
+        s[PHASE] += dt * 1.95 * h
+    } else if act == 4 {    // laugh: a claw to the mouth, shaking
+        let q = abs(sin(t * 15.0))
+        g[Y] -= 4.0 * q * h
+        g[SQ] += 0.06 * (q - 0.5) * h
+        g[LEAN] += sin(t * 7.0) * 3.0 * h - 4.0 * h
+        g[OPEN] = 0.4 + 0.55 * q
+        toward(mut g, IX, -19.0, h)
+        toward(mut g, IY, 24.0, h)
+        toward(mut g, IA, -1.45, h)
+        toward(mut g, IO, 0.1, h)
+        g[EYE_L] += 3.0 * q * h
+        g[EYE_R] += 4.0 * q * h
+    } else if act == 5 {    // celebrate: hops with both claws up
+        let q = abs(sin(t * 7.2))
+        let w = sin(t * 21.0)
+        g[HOP] = q * 26.0 * h
+        g[SQ] += (if q < 0.25 { 0.12 } else { -0.06 }) * h
+        toward(mut g, IX, -46.0, h)
+        toward(mut g, DX, 46.0, h)
+        toward(mut g, IY, -38.0 - 5.0 * w, h)
+        toward(mut g, DY, 5.0 * w - 38.0, h)
+        toward(mut g, IA, 0.2 + 0.35 * w, h)
+        toward(mut g, DA, 0.35 * w - 0.2, h)
+        g[IO] = (if w > 0.0 { 0.95 } else { 0.15 }) * h
+        g[DO] = g[IO]
+        g[HANG] = if q > 0.4 { h } else { 0.0 }
+    } else if act == 6 {    // nod
+        g[GY] = sin(t * 16.0) * 1.1 * h
+        g[Y] += sin(t * 16.0) * 4.0 * h
+        g[EYE_L] -= sin(t * 16.0 - 0.5) * 5.0 * h
+        g[EYE_R] -= sin(t * 16.0 - 0.7) * 5.0 * h
+    } else if act == 7 {    // claw: opens and shuts it, looking at it
+        g[DO] = if sin(t * 25.0) > 0.0 { 0.95 * h } else { 0.0 }
+        toward(mut g, DY, 3.0, h)
+        toward(mut g, DA, 0.2, h)
+        g[GX] += 0.6 * h
+        g[GY] += 0.1 * h
+        g[TILT_R] += 3.0 * h
+    } else if act == 8 {    // deny
+        g[GX] = sin(t * 19.0) * 1.1 * h
+        g[LEAN] += sin(t * 19.0) * 3.0 * h
+        g[TILT_L] += sin(t * 19.0 - 0.6) * 12.0 * h
+        g[TILT_R] += sin(t * 19.0 - 0.9) * 12.0 * h
+    } else if act == 9 {    // stretch
+        let q = sin(std.num.min(1.0, t / (long * 0.7)) * PI)
+        g[SQ] -= 0.15 * q
+        g[EYE_L] += 14.0 * q
+        g[EYE_R] += 14.0 * q
+        toward(mut g, IX, -50.0, h)
+        toward(mut g, DX, 50.0, h)
+        toward(mut g, IY, -34.0, h)
+        toward(mut g, DY, -34.0, h)
+        toward(mut g, IA, 0.12, h)
+        toward(mut g, DA, -0.12, h)
+        g[IO] = 0.8 * q
+        g[DO] = 0.8 * q
+        g[OPEN] = 0.5 * q
+        g[LEAN] += sin(t * 3.0) * 4.0 * h
+    } else if act == 10 {   // look around
+        g[GX] = side * h
+        g[GY] = s[HIGH] * h
+        g[TILT_L] += side * 5.0 * h
+        g[TILT_R] += side * 5.0 * h
+        g[LEAN] += side * 2.4 * h
+    } else if act == 11 {   // antenna: its eyes sway
+        g[TILT_L] += sin(t * 14.0) * 9.0 * h
+        g[TILT_R] += sin(t * 14.0 - 1.4) * 9.0 * h
+        g[EYE_L] += sin(t * 14.0 + 1.0) * 4.0 * h
+    } else if act == 12 {   // breathe, deeper when asleep
+        let q = sin(t / long * PI)
+        let deep = s[SHAPE] == 2.0
+        g[SQ] -= (if deep { 0.075 } else { 0.03 }) * q
+        g[EYE_L] += 2.0 * q
+        g[EYE_R] += 2.0 * q
+        g[BUB] = if deep { 0.25 + 0.75 * q } else { 0.0 }
+    } else if act == 13 {   // curious: tilts, with an eye higher than the other
+        g[LEAN] += side * 10.0 * h
+        g[GX] = side * 0.7 * h
+        g[EYE_L] += (if side > 0.0 { 9.0 } else { -4.0 }) * h
+        g[EYE_R] += (if side > 0.0 { -4.0 } else { 9.0 }) * h
+        g[WIDE] = 4.0
+    } else if act == 14 {   // roam: small steps where it is
+        let c = t * 2.0 * PI * 1.55
+        g[Y] -= 2.6 * abs(sin(c)) * h
+        g[LEAN] += sin(c) * 4.5 * h
+        g[X] += sin(c / 2.0) * 3.0 * h
+        g[IY] -= sin(c) * 5.0 * h
+        g[DY] += sin(c) * 5.0 * h
+        s[PHASE] += dt * 1.55 * h
+    } else if act == 15 {   // scratch its head
+        toward(mut g, IX, -47.0, h)
+        toward(mut g, IY, 3.0 * sin(t * 24.0) - 31.0, h)
+        toward(mut g, IA, 0.2 * sin(t * 24.0) - 1.25, h)
+        toward(mut g, IO, 0.1, h)
+        g[LEAN] += 5.0 * h
+        g[TILT_L] += 6.0 * h
+        g[GX] = -0.4 * h
+        g[GY] = -0.6 * h
+    }
+}
+
+/// The eyes it has now: 0 open, 1 laughing, 2 asleep, 4 shut tight.
+fn face(act: u64, asleep: bool) -> f32 {
+    if act == 1 || act == 3 || act == 4 || act == 5 { 1.0 } else if act == 9 { 4.0 } else if asleep { 2.0 } else { 0.0 }
+}
+
+/// Things that make it move: what it is asked to do (0, nothing), asleep, talking, without gestures of its own, and where it looks.
+@derive(Copy)
+pub struct Ask { pub act: u64, pub asleep: bool, pub talking: bool, pub still: bool, pub gx: f32, pub gy: f32 }
+
+/// One step of `dt` seconds. `s` is what it remembers (all zeros the first time) and `out`, what is drawn. False when it is at rest.
+pub fn live(mut s: [f32], ask: Ask, dt: f32, mut out: [f32]) -> bool {
+    if s.len() < KEEPS || out.len() < SAYS { return false }
+    let first = s[AWAKE] == 0.0
+    begin(mut s, ask.act)
+    let act = s[ACT].to_u64()
+    s[CLOCK] += dt
+    let clock = s[CLOCK]
+    let wants = face(act, ask.asleep)
+    // What it wants to be: at ease, or asleep
+    let merry = wants == 1.0
+    let g: [f32; 26] = [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ask.gx, ask.gy,
+        if merry { 0.5 } else { 0.55 }, if merry { 0.62 } else { 0.0 }, if merry { 7.5 } else { 6.5 }, if merry { 1.0 } else { 0.55 }, 1.0,
+        -52.0, 15.0, -0.42, 0.25, 52.0, 15.0, 0.42, 0.25, 0.0, 0.0,
+    ]
+    if ask.asleep {
+        g[EYE_L] = -13.0
+        g[EYE_R] = -13.0
+        g[TILT_L] = -3.0
+        g[TILT_R] = 5.0
+        g[SQ] = 0.10
+        g[IX] = -27.0
+        g[DX] = 27.0
+        g[IY] = 27.0
+        g[DY] = 27.0
+        g[IA] = -1.45
+        g[DA] = 1.45
+        g[IO] = 0.0
+        g[DO] = 0.0
+        g[LEAN] = 2.0
+        g[BUB] = 0.35
+        g[SMILE] = 0.1
+        g[OPEN] = 0.28
+        g[WIDE] = 2.6
+        g[BLUSH] = 0.8
+        g[GX] = 0.0
+        g[GY] = 0.0
+    } else if ask.talking {
+        // About ten mouths a second
+        if std.f32.floor(clock * 10.5) != std.f32.floor((clock - dt) * 10.5) { s[CHATTER] = 0.05 + 0.8 * chance(mut s) }
+        let o = s[CHATTER]
+        g[OPEN] = std.num.max(o, 0.06)
+        g[WIDE] = 6.6 - o * 1.2
+        g[SMILE] = 0.4
+        g[EYE_L] += o * 4.0
+        g[EYE_R] += o * 3.0
+        g[SQ] -= o * 0.025
+        g[LEAN] += sin(clock * 3.1) * 2.4
+        if act == 0 {
+            g[IX] += sin(clock * 4.3) * 3.0
+            g[IY] -= 7.0 + sin(clock * 5.1) * 5.0
+            g[DX] += sin(clock * 3.7) * 3.0
+            g[DY] -= 7.0 + cos(clock * 4.7) * 5.0
+        }
+    }
+    if act > 0 {
+        s[TIME] += dt
+        gesture(mut s, mut g, act, dt)
+        if s[TIME] >= LENGTHS[act] { s[ACT] = 0.0 }
+    }
+
+    // The eyes change with the lid shut, so that they do not jump
+    if first { s[SHAPE] = wants } else if s[SHAPE] != wants && s[BLINK] <= 0.0 { s[BLINK] = 0.225 }
+    let lid: f32 = 1.0
+    if s[BLINK] > 0.0 {
+        s[BLINK] -= dt
+        let q = 0.225 - s[BLINK]
+        if q > 0.07 { s[SHAPE] = wants }
+        lid = if q < 0.07 { 1.0 - q / 0.07 } else if q < 0.095 { 0.0 } else { ease((q - 0.095) / 0.13) }
+    }
+
+    // Each part, after its place
+    let busy = s[ACT] > 0.0 || ask.talking || s[BLINK] > 0.0
+    g[TILT_L] -= speed(s, LEAN) * 0.05 + speed(s, X) * 0.05
+    g[TILT_R] -= speed(s, LEAN) * 0.06 + speed(s, X) * 0.06
+    g[EYE_L] -= speed(s, HOP) * 0.014
+    g[EYE_R] -= speed(s, HOP) * 0.017
+    let small = dt / 3.0
+    for i in 0..PARTS {
+        let p = HEAD + i * 2
+        if first { s[p] = g[i] }
+        for _ in 0..3u64 {
+            s[p + 1] += ((g[i] - s[p]) * STIFF[i] - s[p + 1] * DAMP[i]) * small
+            s[p] += s[p + 1] * small
+        }
+        let fine: f32 = if i == SQ || i >= SMILE && i != WIDE && i != IX && i != IY && i != DX && i != DY || i == GX || i == GY { 0.004 } else { 0.06 }
+        if abs(g[i] - s[p]) > fine || abs(s[p + 1]) > fine * 9.0 { busy = true }
+    }
+    s[AWAKE] = 1.0
+
+    // At rest it does some small thing now and then
+    if !busy {
+        s[REST] -= dt
+        if s[REST] <= 0.0 {
+            s[REST] = 1.3 + 2.8 * chance(mut s)
+            let c = chance(mut s)
+            if ask.asleep { begin(mut s, 12) }
+            else if ask.still || c < 0.42 { s[BLINK] = 0.225 }
+            else { begin(mut s, 10 + (chance(mut s) * 5.99).to_u64()) }
+            busy = true
+        }
+    }
+    says(s, lid, mut out)
+    busy
+}
+
+fn four(mut out: [f32], i: u64, a: f32, b: f32, c: f32, d: f32) {
+    out[i] = a
+    out[i + 1] = b
+    out[i + 2] = c
+    out[i + 3] = d
+}
+
+/// The numbers of the drawing: bubble and clock, body, eyes, look, face, mouth, the two claws, what comes out, and the six feet.
+fn says(s: [f32], lid: f32, mut out: [f32]) {
+    let hop = std.num.max(0.0, spot_of(s, HOP))
+    let air = std.num.clamp(std.num.max(spot_of(s, HANG), hop / 14.0), 0.0, 1.0)
+    let x = spot_of(s, X)
+    let y = spot_of(s, Y) - hop
+    let turn = PI / 180.0
+    four(mut out, 0, if s[SHAPE] == 2.0 { std.num.max(0.0, spot_of(s, BUB)) } else { 0.0 }, s[CLOCK], 0.0, 0.0)
+    four(mut out, 4, x, y, spot_of(s, LEAN) * turn, std.num.clamp(spot_of(s, SQ), -0.3, 0.32))
+    let l = (spot_of(s, TILT_L) - 4.0) * turn
+    let r = (spot_of(s, TILT_R) + 4.0) * turn
+    let tall_l = 17.0 + spot_of(s, EYE_L)
+    let tall_r = 17.0 + spot_of(s, EYE_R)
+    four(mut out, 8, sin(l) * tall_l - 21.0, -12.0 - cos(l) * tall_l, sin(r) * tall_r + 21.0, -12.0 - cos(r) * tall_r)
+    four(mut out, 12, spot_of(s, GX), spot_of(s, GY), lid * spot_of(s, EYE), lid * spot_of(s, EYE))
+    four(mut out, 16, s[SHAPE], 0.0, spot_of(s, BLUSH), 0.0)
+    four(mut out, 20, spot_of(s, SMILE), std.num.max(0.0, spot_of(s, OPEN)), std.num.max(1.5, spot_of(s, WIDE)), -1.0)
+    four(mut out, 24, spot_of(s, IX), spot_of(s, IY), spot_of(s, IA), std.num.clamp(spot_of(s, IO), 0.0, 1.1))
+    four(mut out, 28, spot_of(s, DX), spot_of(s, DY), spot_of(s, DA), std.num.clamp(spot_of(s, DO), 0.0, 1.1))
+    four(mut out, 32, 1.0, 1.0, 1.0, 1.0)
+    let act = s[ACT].to_u64()
+    let steps: f32 = if act == 3 || act == 14 { 0.6 } else { 0.0 }
+    for n in 0..6u64 {
+        let side: f32 = if n < 3 { -1.0 } else { 1.0 }
+        let i = (n % 3).to_f32()
+        let c = fract(s[PHASE] + (if n % 3 == 1 { 0.5 } else { 0.0 }) + (if n >= 3 { 0.25 } else { 0.0 }))
+        let down = c < 0.5
+        let q = if down { c * 2.0 } else { c * 2.0 - 1.0 }
+        let sweep = if down { 1.0 - 2.0 * q } else { 2.0 * ease(q) - 1.0 }
+        let up = if down { 0.0 } else { sin(q * PI) }
+        let loose = sin(s[CLOCK] * 6.0 + i * 1.3 + side) * 2.6
+        out[36 + n * 2] = x * (1.0 - (1.0 - air) * 0.75) + side * (47.0 - i * 13.5) + sweep * 5.5 * steps - side * 5.0 * air + loose * air
+        out[37 + n * 2] = 48.5 - up * 6.5 * steps + (y + 3.0 + loose * 0.5) * air
+    }
+}
+
+/// `how`: 1 asleep, 2 talking, 4 without gestures of its own.
+@export("nakar_nako")
+pub fn c_nako(mut s: [f32], act: u32, how: u32, gx: f32, gy: f32, dt: f32, mut out: [f32]) -> u8 {
+    let ask = Ask { act: act.to_u64(), asleep: how & 1 != 0, talking: how & 2 != 0, still: how & 4 != 0, gx: gx, gy: gy }
+    if live(mut s, ask, dt, mut out) { 1 } else { 0 }
+}

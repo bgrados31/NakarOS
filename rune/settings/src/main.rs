@@ -13,6 +13,8 @@ mod guard;
 mod icons;
 mod look;
 mod machine;
+mod mascot;
+mod nako;
 mod pages;
 mod parts;
 mod pictures;
@@ -92,6 +94,7 @@ pub struct App {
     trouble: Value,
     /// The measuring of the disk, while it goes on.
     measuring: u64,
+    nako: nako::Nako,
 }
 
 fn prefs_file() -> std::path::PathBuf { theme::state().join("settings.json") }
@@ -119,7 +122,7 @@ impl App {
             title_font: theme.title_family(), theme, pictures: Default::default(), engine: None, handle: None, waits: HashMap::new(), page: "startup", past: vec![], ahead: vec![],
             real: HashMap::new(), shown: HashMap::new(), drafts: Drafts::default(), saving: None, undos: vec![], displays: None, monitor: String::new(), carried: None, guard: 0, round: 0, held: None, sent: None,
             query: TextEdit::new(""), hit: 0, found: String::new(), bring: false, pick: None, form: None, typed: HashMap::new(), nothing: TextEdit::new(""), toast: None, toasts: 0,
-            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0,
+            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0, nako: Default::default(),
         }
     }
     /// An area as it is shown: with what is not saved yet.
@@ -244,6 +247,9 @@ impl App {
         if self.bring && !self.area(match self.page { "storage" => "space", "about" => "diagnostic", "themes" => "widgets", p => p }).is_null() {
             self.bring = false;
             tx.scroll_into_view(format!("section-{}", self.found));
+            // The first time the page is not laid out yet: once more, when it is
+            let Some(h) = self.handle.clone() else { return };
+            std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(90)); h.update(|s: &mut App, tx| { if !s.found.is_empty() { tx.scroll_into_view(format!("section-{}", s.found)); } }); });
         }
     }
     /// Already measured: what is empty is because there is nothing.
@@ -255,6 +261,7 @@ impl App {
         self.typed.clear();
         self.catching = None;
         self.stop_measuring();
+        self.nako.leave();
         self.hush();
         if self.follow != 0 { if let Some(e) = &self.engine { e.cancel(self.follow); } self.follow = 0; }
         self.load();
@@ -267,6 +274,7 @@ impl App {
             "storage" => if self.area("space").is_null() { self.measure(); },
             "datetime" => for a in ["datetime.show", "language.show"] { self.ask(a, json!({})); },
             "themes" => { self.ask("appearance.show", json!({})); self.look_at("widgets"); }
+            "mascot" => { for a in ["mascot.show", "sound.show"] { self.ask(a, json!({})); } mascot::load(self); }
             "about" => { self.ask("diagnostic.show", json!({})); }
             p => { self.ask(&format!("{p}.show"), json!({})); }
         }

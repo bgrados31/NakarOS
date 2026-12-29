@@ -50,7 +50,12 @@ impl<'a> Page<'a> {
         })
     }
     /// A number between two, by steps. `read` says it with words.
-    pub fn sli(&self, at: &'static str, name: &str, (low, high, step): (f32, f32, f32), or: f32, center: bool, read: fn(f32) -> String) -> El {
+    pub fn sli(&self, at: &'static str, name: &str, along: (f32, f32, f32), or: f32, center: bool, read: fn(f32) -> String) -> El {
+        self.sli_then(at, name, along, or, center, read, |_| {})
+    }
+    /// The same, and something else happens when it is let go.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sli_then(&self, at: &'static str, name: &str, (low, high, step): (f32, f32, f32), or: f32, center: bool, read: fn(f32) -> String, then: fn(&mut App)) -> El {
         let area = self.area;
         let key = format!("{area}{at}");
         let to = move |v: f32| ((low + v * (high - low)) / step).round() * step;
@@ -59,7 +64,7 @@ impl<'a> Page<'a> {
         let mut bar = Slider::new(key.clone(), say(name), (now - low) / (high - low), if self.card() >= 420.0 { 160.0 } else { 100.0 });
         if center { bar = bar.center(); }
         field(self.s, &say(name), "").key(format!("{key}-row")).child(value(&self.s.theme, read(shown)))
-            .child(bar.go(self.s, move |s, v| { s.sent = None; s.stage(area, at, json!((to(v) as f64 * 1000.0).round() / 1000.0)); }))
+            .child(bar.go(self.s, move |s, v| { s.sent = None; s.stage(area, at, json!((to(v) as f64 * 1000.0).round() / 1000.0)); then(s); }))
     }
     /// From one hour to another.
     pub fn hours(&self, from: &'static str, to: &'static str) -> El {
