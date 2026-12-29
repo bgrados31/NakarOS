@@ -1,0 +1,44 @@
+//! Unit tests for pure Installer logic.
+namespace nakar
+
+test "login name folding, reserved suffixes, and host validation" {
+    let buf: [u8; 32] = [0; 32]
+    let n1 = installer_login_name(std.bytes.of_str("Ángel Ruiz").view_of(), mut buf)
+    assert(n1 == 5 && buf[0..5] == std.bytes.of_str("angel"))
+
+    let n2 = installer_login_name(std.bytes.of_str("root").view_of(), mut buf)
+    assert(n2 == 5 && buf[0..5] == std.bytes.of_str("root1"))
+
+    let n3 = installer_login_name(std.bytes.of_str("123Ana").view_of(), mut buf)
+    assert(n3 == 3 && buf[0..3] == std.bytes.of_str("ana"))
+
+    assert(installer_host_valid(std.bytes.of_str("nakaros").view_of()) == 1)
+    assert(installer_host_valid(std.bytes.of_str("my-pc-01").view_of()) == 1)
+    assert(installer_host_valid(std.bytes.of_str("-bad").view_of()) == 0)
+    assert(installer_host_valid(std.bytes.of_str("bad space").view_of()) == 0)
+}
+
+test "locale picking, partition sizing, strip widths, and eta" {
+    let buf: [u8; 32] = [0; 32]
+    let fmts = std.bytes.of_str("en_US,es_ES,es_PE,fr_FR,zh_CN").view_of()
+    let n1 = installer_locale_pick(std.bytes.of_str("es").view_of(), std.bytes.of_str("PE").view_of(), std.bytes.of_str("ES").view_of(), fmts, mut buf)
+    assert(n1 == 5 && buf[0..5] == std.bytes.of_str("es_PE"))
+
+    let n2 = installer_locale_pick(std.bytes.of_str("es").view_of(), std.bytes.of_str("ZZ").view_of(), std.bytes.of_str("ES").view_of(), fmts, mut buf)
+    assert(n2 == 5 && buf[0..5] == std.bytes.of_str("es_ES"))
+
+    assert(installer_share_least_mib(2) == 256)
+    assert(installer_share_least_mib(0) == 18432)
+    assert(installer_share_want_mib(2, 50000, 0) == 512)
+    assert(installer_share_want_mib(0, 10000, 0) == 0)
+    assert(installer_share_want_mib(0, 200000, 0) == 80000)
+    assert(installer_share_want_mib(0, 200000, 1) == 200000)
+
+    let sizes: [i64; 3] = [512, 100000, 100000]
+    let ws: [f64; 3] = [0.0; 3]
+    let cnt = installer_strip_widths(sizes[0..3], 800.0, 6.0, 58.0, mut ws)
+    assert(cnt == 3 && ws[0] == 58.0 && ws[1] > 350.0 && ws[2] > 350.0)
+
+    assert(installer_eta_minutes(0.10, 40.0, 1) == -1)
+    assert(installer_eta_minutes(0.50, 120.0, 1) == 2)
+}

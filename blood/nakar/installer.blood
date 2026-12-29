@@ -1,0 +1,367 @@
+//! Pure installer logic for NakarOS (usernames, hostnames, locale picking,
+//! manual disk partitioning math, strip layout, and ETA calculation).
+//! Security rule: passwords and passphrases are never processed in Blood.
+namespace nakar
+
+fn inst_is_alpha(b: u8) -> bool {
+    (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+fn inst_is_digit(b: u8) -> bool {
+    b >= 48 && b <= 57
+}
+
+fn inst_is_alnum(b: u8) -> bool {
+    inst_is_alpha(b) || inst_is_digit(b)
+}
+
+fn inst_to_lower(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+fn inst_fold_c3(b2: u8) -> u8 {
+    if (b2 >= 128 && b2 <= 133) || (b2 >= 160 && b2 <= 165) { return 97 }  // a
+    if b2 == 135 || b2 == 167 { return 99 }                                // c
+    if (b2 >= 136 && b2 <= 139) || (b2 >= 168 && b2 <= 171) { return 101 } // e
+    if (b2 >= 140 && b2 <= 143) || (b2 >= 172 && b2 <= 175) { return 105 } // i
+    if b2 == 145 || b2 == 177 { return 110 }                               // n
+    if (b2 >= 146 && b2 <= 150) || b2 == 152 || (b2 >= 178 && b2 <= 182) || b2 == 184 { return 111 } // o
+    if (b2 >= 153 && b2 <= 156) || (b2 >= 185 && b2 <= 188) { return 117 } // u
+    if b2 == 157 || b2 == 189 || b2 == 191 { return 121 }                  // y
+    0
+}
+
+fn inst_eq(a: [u8], a_len: u64, b: [u8]) -> bool {
+    if a_len != b.len() { return false }
+    let i: u64 = 0
+    while i < a_len {
+        if a[i] != b[i] { return false }
+        i = i + 1
+    }
+    true
+}
+
+fn inst_is_reserved(buf: [u8], n: u64) -> bool {
+    inst_eq(buf, n, std.bytes.of_str("root").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("nixos").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("nobody").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("wheel").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("users").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("audio").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("video").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("input").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("disk").view_of())
+        || inst_eq(buf, n, std.bytes.of_str("render").view_of())
+}
+
+/// Converts a person's display name (e.g. "Ángel Ruiz") into a Linux login ("angel"),
+/// avoiding system-reserved names by appending "1".
+@export("nakar_installer_login_name")
+pub fn installer_login_name(raw: [u8], mut out: [u8]) -> i32 {
+    let n = raw.len()
+    let start: u64 = 0
+    while start < n && (raw[start] == 32 || raw[start] == 9 || raw[start] == 10 || raw[start] == 13) {
+        start = start + 1
+    }
+    let end = start
+    while end < n && raw[end] != 32 && raw[end] != 9 && raw[end] != 10 && raw[end] != 13 {
+        end = end + 1
+    }
+    let tmp: [u8; 32] = [0; 32]
+    let len: u64 = 0
+    let i = start
+    while i < end && len < 30 {
+        let b = raw[i]
+        if inst_is_alnum(b) {
+            let low = inst_to_lower(b)
+            if len > 0 || !inst_is_digit(low) {
+                tmp[len] = low
+                len = len + 1
+            }
+            i = i + 1
+        } else if b == 195 && i + 1 < end {
+            let folded = inst_fold_c3(raw[i + 1])
+            if folded != 0 {
+                tmp[len] = folded
+                len = len + 1
+            }
+            i = i + 2
+        } else {
+            i = i + 1
+        }
+    }
+    if len == 0 {
+        return 0
+    }
+    if inst_is_reserved(tmp[0..32], len) && len < 31 {
+        tmp[len] = 49 // '1'
+        len = len + 1
+    }
+    let cap = if len < out.len() { len } else { out.len() }
+    let k: u64 = 0
+    while k < cap {
+        out[k] = tmp[k]
+        k = k + 1
+    }
+    cap.to_i32()
+}
+
+/// Validates a computer hostname (1..=63 chars, [A-Za-z0-9-], alphanumeric ends).
+@export("nakar_installer_host_valid")
+pub fn installer_host_valid(host: [u8]) -> i32 {
+    let n = host.len()
+    if n == 0 || n > 63 {
+        return 0
+    }
+    if !inst_is_alnum(host[0]) || !inst_is_alnum(host[n - 1]) {
+        return 0
+    }
+    let i: u64 = 0
+    while i < n {
+        let b = host[i]
+        if !inst_is_alnum(b) && b != 45 {
+            return 0
+        }
+        i = i + 1
+    }
+    1
+}
+
+fn inst_csv_has(csv: [u8], needle: [u8], nlen: u64) -> bool {
+    if nlen == 0 { return false }
+    let total = csv.len()
+    let start: u64 = 0
+    let i: u64 = 0
+    while i <= total {
+        if i == total || csv[i] == 44 {
+            let seg_len = i - start
+            if seg_len == nlen {
+                let ok = true
+                let k: u64 = 0
+                while k < nlen {
+                    if csv[start + k] != needle[k] {
+                        ok = false
+                        break
+                    }
+                    k = k + 1
+                }
+                if ok { return true }
+            }
+            start = i + 1
+        }
+        i = i + 1
+    }
+    false
+}
+
+fn inst_write_bytes(src: [u8], slen: u64, mut out: [u8]) -> i32 {
+    let cap = if slen < out.len() { slen } else { out.len() }
+    let i: u64 = 0
+    while i < cap {
+        out[i] = src[i]
+        i = i + 1
+    }
+    cap.to_i32()
+}
+
+/// Picks the best available system locale (e.g. "es" + "PE" -> "es_PE", fallback "es_ES" or "en_US").
+@export("nakar_installer_locale_pick")
+pub fn installer_locale_pick(
+    tongue: [u8],
+    country: [u8],
+    fallback_country: [u8],
+    formats_csv: [u8],
+    mut out: [u8],
+) -> i32 {
+    let dash = tongue.len()
+    let i: u64 = 0
+    while i < tongue.len() {
+        if tongue[i] == 45 {
+            dash = i
+            break
+        }
+        i = i + 1
+    }
+    let base_len = if dash < 12 { dash } else { 12 }
+    let cand: [u8; 32] = [0; 32]
+
+    // Candidate 1: base + "_" + (region or country)
+    let k: u64 = 0
+    while k < base_len {
+        cand[k] = tongue[k]
+        k = k + 1
+    }
+    cand[k] = 95 // '_'
+    k = k + 1
+    let r_start = if dash < tongue.len() { dash + 1 } else { tongue.len() }
+    if r_start < tongue.len() {
+        let r = r_start
+        while r < tongue.len() && k < 32 {
+            cand[k] = tongue[r]
+            k = k + 1
+            r = r + 1
+        }
+    } else {
+        let c: u64 = 0
+        while c < country.len() && k < 32 {
+            cand[k] = country[c]
+            k = k + 1
+            c = c + 1
+        }
+    }
+    if k > base_len + 1 && inst_csv_has(formats_csv, cand[0..32], k) {
+        return inst_write_bytes(cand[0..32], k, mut out)
+    }
+
+    // Candidate 2: base + "_" + fallback_country
+    k = base_len + 1
+    let fc: u64 = 0
+    while fc < fallback_country.len() && k < 32 {
+        cand[k] = fallback_country[fc]
+        k = k + 1
+        fc = fc + 1
+    }
+    if k > base_len + 1 && inst_csv_has(formats_csv, cand[0..32], k) {
+        return inst_write_bytes(cand[0..32], k, mut out)
+    }
+
+    // Candidate 3: first format starting with base + "_"
+    let total = formats_csv.len()
+    let start: u64 = 0
+    let j: u64 = 0
+    while j <= total {
+        if j == total || formats_csv[j] == 44 {
+            let seg_len = j - start
+            if seg_len > base_len + 1 && formats_csv[start + base_len] == 95 {
+                let ok = true
+                let m: u64 = 0
+                while m < base_len {
+                    if formats_csv[start + m] != tongue[m] {
+                        ok = false
+                        break
+                    }
+                    m = m + 1
+                }
+                if ok {
+                    let cap = if seg_len < out.len() { seg_len } else { out.len() }
+                    let p: u64 = 0
+                    while p < cap {
+                        out[p] = formats_csv[start + p]
+                        p = p + 1
+                    }
+                    return cap.to_i32()
+                }
+            }
+            start = j + 1
+        }
+        j = j + 1
+    }
+
+    inst_write_bytes(std.bytes.of_str("en_US").view_of(), 5, mut out)
+}
+
+/// Minimum MiB for each manual partition use: 0=root, 1=home, 2=efi, 3=boot, 4=swap, 5=data.
+@export("nakar_installer_share_least_mib")
+pub fn installer_share_least_mib(use_kind: i32) -> i64 {
+    if use_kind == 2 { return 256 }
+    if use_kind == 0 { return 18432 }
+    1024
+}
+
+/// Suggested MiB when adding a new manual partition in a free stretch of `free_mib`.
+/// Returns 0 if the stretch is smaller than the minimum for `use_kind`.
+@export("nakar_installer_share_want_mib")
+pub fn installer_share_want_mib(use_kind: i32, free_mib: i64, has_home: i32) -> i64 {
+    let least = installer_share_least_mib(use_kind)
+    if free_mib < least {
+        return 0
+    }
+    if use_kind == 2 {
+        return if free_mib < 512 { free_mib } else { 512 }
+    }
+    if use_kind == 4 {
+        return if free_mib < 16384 { free_mib } else { 16384 }
+    }
+    if use_kind == 0 {
+        if has_home != 0 || free_mib < 61440 {
+            return free_mib
+        }
+        let target = (free_mib * 40) / 100
+        if target < 40960 { target = 40960 }
+        if target > 153600 { target = 153600 }
+        return if target < free_mib { target } else { free_mib }
+    }
+    free_mib
+}
+
+/// Computes visual pixel widths for the manual-partitioning disk strip (`OwnDisk.qml`),
+/// keeping tiny partitions clickable (`min_w`) while sharing the rest proportionally.
+@export("nakar_installer_strip_widths")
+pub fn installer_strip_widths(
+    sizes_mib: [i64],
+    total_w: f64,
+    gap: f64,
+    min_w: f64,
+    mut out: [f64],
+) -> i32 {
+    let n = sizes_mib.len()
+    if n == 0 || out.len() == 0 {
+        return 0
+    }
+    let count = if n < out.len() { n } else { out.len() }
+    let gaps = if count > 1 { gap * (count - 1).to_f64() } else { 0.0 }
+    let room = if total_w > gaps { total_w - gaps } else { 1.0 }
+
+    let all_sum: f64 = 0.0
+    let i: u64 = 0
+    while i < count {
+        let s = if sizes_mib[i] > 0 { sizes_mib[i].to_f64() } else { 1.0 }
+        all_sum = all_sum + s
+        i = i + 1
+    }
+    if all_sum <= 0.0 { all_sum = 1.0 }
+
+    let small_cnt: u64 = 0
+    let big_sum: f64 = 0.0
+    i = 0
+    while i < count {
+        let s = if sizes_mib[i] > 0 { sizes_mib[i].to_f64() } else { 1.0 }
+        if (s / all_sum) * room < min_w {
+            small_cnt = small_cnt + 1
+            out[i] = -1.0
+        } else {
+            big_sum = big_sum + s
+            out[i] = s
+        }
+        i = i + 1
+    }
+
+    let taken = small_cnt.to_f64() * min_w
+    let rest = if room > taken { room - taken } else { 0.0 }
+    if big_sum <= 0.0 { big_sum = 1.0 }
+
+    i = 0
+    while i < count {
+        if out[i] < 0.0 {
+            out[i] = min_w
+        } else {
+            out[i] = (out[i] / big_sum) * rest
+        }
+        i = i + 1
+    }
+    count.to_i32()
+}
+
+/// Estimates remaining installation minutes once copy/programs has passed 15% and 18 seconds.
+/// Returns -1 when not yet estimable.
+@export("nakar_installer_eta_minutes")
+pub fn installer_eta_minutes(done: f64, spent_secs: f64, active_stage: i32) -> i32 {
+    if active_stage == 0 || done <= 0.15 || done >= 1.0 || spent_secs <= 18.0 {
+        return -1
+    }
+    let spent_min = spent_secs / 60.0
+    let rem = spent_min * (1.0 - done) / done
+    let whole = rem.to_i32()
+    let ceil_v = if rem > whole.to_f64() { whole + 1 } else { whole }
+    if ceil_v < 1 { 1 } else { ceil_v }
+}

@@ -113,6 +113,13 @@ unsafe extern "C" {
     fn nakar_store_eta_parts(secs: i64, out: *mut i32, out_n: usize);
     fn nakar_store_usage_band(last_usage: i64, days_unused: i32, unused_flag: i32, installed_in: i64) -> i32;
     fn nakar_store_icon_hue(seed: *const u8, seed_n: usize) -> i32;
+    fn nakar_installer_login_name(raw: *const u8, raw_n: usize, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_installer_host_valid(host: *const u8, host_n: usize) -> i32;
+    fn nakar_installer_locale_pick(tongue: *const u8, t_n: usize, country: *const u8, c_n: usize, fb: *const u8, fb_n: usize, csv: *const u8, csv_n: usize, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_installer_share_least_mib(use_kind: i32) -> i64;
+    fn nakar_installer_share_want_mib(use_kind: i32, free_mib: i64, has_home: i32) -> i64;
+    fn nakar_installer_strip_widths(sizes: *const i64, sizes_n: usize, total_w: f64, gap: f64, min_w: f64, out: *mut f64, out_n: usize) -> i32;
+    fn nakar_installer_eta_minutes(done: f64, spent_secs: f64, active_stage: i32) -> i32;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -1239,6 +1246,60 @@ pub fn store_icon_hue(seed: &str) -> usize {
     unsafe { nakar_store_icon_hue(seed.as_ptr(), seed.len()) }.clamp(0, 5) as usize
 }
 
+// ---- Installer pure logic (blood/nakar/installer.blood) ----
+
+pub fn installer_login_name(raw: &str) -> String {
+    let mut buf = [0u8; 32];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe { nakar_installer_login_name(raw.as_ptr(), raw.len(), buf.as_mut_ptr(), buf.len()) }.max(0) as usize;
+    String::from_utf8_lossy(&buf[..n.min(buf.len())]).into_owned()
+}
+
+pub fn installer_host_valid(host: &str) -> bool {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_installer_host_valid(host.as_ptr(), host.len()) != 0 }
+}
+
+pub fn installer_locale_pick(tongue: &str, country: &str, fallback_country: &str, formats_csv: &str) -> String {
+    let mut buf = [0u8; 32];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe {
+        nakar_installer_locale_pick(
+            tongue.as_ptr(), tongue.len(),
+            country.as_ptr(), country.len(),
+            fallback_country.as_ptr(), fallback_country.len(),
+            formats_csv.as_ptr(), formats_csv.len(),
+            buf.as_mut_ptr(), buf.len(),
+        )
+    }.max(0) as usize;
+    String::from_utf8_lossy(&buf[..n.min(buf.len())]).into_owned()
+}
+
+pub fn installer_share_least_mib(use_kind: i32) -> i64 {
+    // SAFETY: pure numeric argument
+    unsafe { nakar_installer_share_least_mib(use_kind) }
+}
+
+pub fn installer_share_want_mib(use_kind: i32, free_mib: i64, has_home: bool) -> i64 {
+    // SAFETY: pure numeric arguments
+    unsafe { nakar_installer_share_want_mib(use_kind, free_mib, i32::from(has_home)) }
+}
+
+pub fn installer_strip_widths(sizes_mib: &[i64], total_w: f64, gap: f64, min_w: f64) -> Vec<f32> {
+    if sizes_mib.is_empty() { return Vec::new(); }
+    let mut out = vec![0.0f64; sizes_mib.len()];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe {
+        nakar_installer_strip_widths(sizes_mib.as_ptr(), sizes_mib.len(), total_w, gap, min_w, out.as_mut_ptr(), out.len())
+    }.max(0) as usize;
+    out.into_iter().take(n).map(|v| v as f32).collect()
+}
+
+pub fn installer_eta_minutes(done: f64, spent_secs: f64, active_stage: bool) -> i32 {
+    // SAFETY: pure numeric arguments
+    unsafe { nakar_installer_eta_minutes(done, spent_secs, i32::from(active_stage)) }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1470,5 +1531,23 @@ mod tests {
         assert_eq!(super::store_usage_band(100, Some(0), false, 50), 0);
         assert_eq!(super::store_usage_band(0, Some(40), true, 50), 4);
         assert!(super::store_icon_hue("org.gimp.GIMP") < 6);
+    }
+
+    #[test]
+    fn blood_installer_round_trips() {
+        assert_eq!(super::installer_login_name("Ángel Ruiz"), "angel");
+        assert_eq!(super::installer_login_name("root"), "root1");
+        assert_eq!(super::installer_login_name("123Ana"), "ana");
+        assert!(super::installer_host_valid("nakaros"));
+        assert!(!super::installer_host_valid("-bad"));
+        assert_eq!(super::installer_locale_pick("es", "PE", "ES", "en_US,es_ES,es_PE,fr_FR"), "es_PE");
+        assert_eq!(super::installer_locale_pick("es", "ZZ", "ES", "en_US,es_ES,fr_FR"), "es_ES");
+        assert_eq!(super::installer_share_least_mib(2), 256);
+        assert_eq!(super::installer_share_want_mib(0, 200_000, false), 80_000);
+        let ws = super::installer_strip_widths(&[512, 100_000, 100_000], 800.0, 6.0, 58.0);
+        assert_eq!(ws.len(), 3);
+        assert!((ws[0] - 58.0).abs() < 0.01 && ws[1] > 350.0);
+        assert_eq!(super::installer_eta_minutes(0.5, 120.0, true), 2);
+        assert_eq!(super::installer_eta_minutes(0.1, 40.0, true), -1);
     }
 }

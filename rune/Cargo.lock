@@ -251,6 +251,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-installer-window"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nakar-kit",
+ "rune",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-kit"
 version = "0.1.0"
 dependencies = [

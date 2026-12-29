@@ -35,6 +35,12 @@ impl Pictures {
         if path.is_empty() { return None; }
         self.get(format!("fit {w:.0}x{h:.0} {path}"), |c| c.file_resized(path, [w, h], 2.0, SurfaceFit::Fit))
     }
+    /// Loads a picture at exact 1:1 logical pixels (e.g. lookup-table textures like world.png).
+    pub fn exact(&self, path: &str, w: f32, h: f32) -> Option<Pixels> {
+        let path = path.strip_prefix("file://").unwrap_or(path);
+        if path.is_empty() { return None; }
+        self.get(format!("exact {w:.0}x{h:.0} {path}"), |c| c.file_resized(path, [w, h], 1.0, SurfaceFit::Fill))
+    }
     /// Drops cached entries for `path` (e.g. after overwriting embedded cover art).
     pub fn forget(&self, path: &str) {
         let clean = path.strip_prefix("file://").unwrap_or(path);
