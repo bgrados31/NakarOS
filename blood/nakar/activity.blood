@@ -32,6 +32,44 @@ pub fn trace(points: [f64], top: f64, room: u64, mut out: [f32]) {
     }
 }
 
+/// The top of a line without one of its own: the first of 1, 2 or 5 of its size that leaves some air over `most`. Of bytes, in steps of 1024, and never under 100 KB:
+/// a quiet disk does not look like a busy one.
+pub fn ceiling(most: f64) -> f64 {
+    let unit = 1024.0
+    while most * 1.1 > unit * 1000.0 { unit *= 1024.0 }
+    let top = if unit == 1024.0 { 100.0 } else { 1.0 }
+    let turn: u64 = 0
+    while top * unit < most * 1.1 {
+        top *= if turn % 3 == 1 { 2.5 } else { 2.0 }
+        turn += 1
+    }
+    return top * unit
+}
+
+/// How much a number stands out, from 0 to 1: nothing under `least`, everything from `most` on, and in between by how many times it is bigger.
+pub fn heat(v: f64, least: f64, most: f64) -> f64 {
+    if v <= least { return 0.0 }
+    let steps: f64 = 0.0
+    let x = least
+    while x * 2.0 <= std.num.min(v, most) {
+        x *= 2.0
+        steps += 1.0
+    }
+    steps += std.num.min(v, most) / x - 1.0
+    let all: f64 = 0.0
+    x = least
+    while x * 2.0 <= most {
+        x *= 2.0
+        all += 1.0
+    }
+    all += most / x - 1.0
+    return std.num.clamp(steps / all, 0.0, 1.0)
+}
+
+@export("nakar_ceiling")
+pub fn c_ceiling(most: f64) -> f64 { return ceiling(most) }
+@export("nakar_heat")
+pub fn c_heat(v: f64, least: f64, most: f64) -> f64 { return heat(v, least, most) }
 @export("nakar_rank")
 pub fn c_rank(by: [f64], then: [f64], up: u8, mut out: [u32]) { rank(by, then, up != 0, mut out) }
 @export("nakar_trace")

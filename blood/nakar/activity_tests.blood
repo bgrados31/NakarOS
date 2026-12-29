@@ -22,3 +22,21 @@ test "without a top, the highest there is leaves some air" {
     trace([1000.0, 500.0], 0.0, 30, mut out)
     assert(out[1] > 0.1 && out[1] < 0.2)
 }
+test "the top of a line is a round number with some air" {
+    assert(ceiling(0.0) == 102400.0)
+    assert(ceiling(90000.0) == 102400.0)
+    assert(ceiling(100000.0) == 204800.0)
+    assert(ceiling(300000.0) == 512000.0)
+    assert(ceiling(3000000.0) == 5242880.0)
+    assert(ceiling(30000000.0) == 52428800.0)
+}
+test "what uses more stands out more, without jumps" {
+    assert(heat(0.0, 1.0, 64.0) == 0.0 && heat(1.0, 1.0, 64.0) == 0.0)
+    assert(heat(8.0, 1.0, 64.0) == 0.5 && heat(64.0, 1.0, 64.0) == 1.0 && heat(900.0, 1.0, 64.0) == 1.0)
+    let was = 0.0
+    for i in 1..70 {
+        let now = heat(i.to_f64(), 1.0, 64.0)
+        assert(now >= was)
+        was = now
+    }
+}

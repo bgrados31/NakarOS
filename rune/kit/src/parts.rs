@@ -22,21 +22,23 @@ pub fn icon(name: &str, size: f32, c: Color) -> El {
 pub fn quiet(t: &Theme, what: impl Into<String>) -> El { text(what.into()).font(font(12.0, 500.0)).color(t.muted) }
 
 /// Something that is pressed: with a word, with a drawing, or with both.
-pub struct Button { pub name: String, pub sign: &'static str, pub word: String, pub size: f32, pub filled: bool, pub soft: bool, pub on: bool, pub danger: bool }
+pub struct Button { pub name: String, pub sign: &'static str, pub word: String, pub size: f32, pub filled: bool, pub soft: bool, pub on: bool, pub danger: bool, pub faint: bool }
 impl Button {
-    pub fn word(w: String) -> Button { Button { name: w.clone(), sign: "", word: w, size: 30.0, filled: false, soft: true, on: false, danger: false } }
-    pub fn sign(sign: &'static str, name: String) -> Button { Button { name, sign, word: String::new(), size: 36.0, filled: false, soft: false, on: false, danger: false } }
+    pub fn word(w: String) -> Button { Button { name: w.clone(), sign: "", word: w, size: 30.0, filled: false, soft: true, on: false, danger: false, faint: false } }
+    pub fn sign(sign: &'static str, name: String) -> Button { Button { name, sign, word: String::new(), size: 36.0, filled: false, soft: false, on: false, danger: false, faint: false } }
     pub fn size(mut self, s: f32) -> Self { self.size = s; self }
     pub fn filled(mut self) -> Self { self.filled = true; self }
     pub fn plain(mut self) -> Self { self.soft = false; self }
     pub fn on(mut self, on: bool) -> Self { self.on = on; self }
     /// What cannot be undone: in red.
     pub fn danger(mut self) -> Self { self.danger = true; self }
+    /// One that is repeated in every row does not call.
+    pub fn faint(mut self) -> Self { self.faint = true; self }
     pub fn go<S: Own>(self, s: &S, key: impl Into<String>, act: impl Fn(&mut S, &mut Tx) + 'static) -> El {
         let t = &s.theme;
         // On red, the letter that reads best
         let on = if !self.danger { t.on_accent } else if t.danger.contrast(Color::WHITE) > 4.5 { Color::WHITE } else { Color::BLACK };
-        let ink = if self.filled { on } else if self.on { t.accent_text } else { t.text };
+        let ink = if self.filled { on } else if self.on { t.accent_text } else if self.faint { t.muted } else { t.text };
         let fill = if self.filled { if self.danger { t.danger } else { t.accent } } else if self.on { t.soft() } else if self.soft { t.ink(0.07) } else { t.ink(0.0) };
         let mut b = row().key(key.into()).role("button").label(self.name.clone()).focusable(true)
             .h(self.size).center().gap(6.0).radius(self.size / 2.0).fill(fill)

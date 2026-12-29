@@ -16,6 +16,8 @@ unsafe extern "C" {
     fn nakar_span(ms: i64, out: *mut u8, out_n: usize) -> u64;
     fn nakar_exact(ms: i64, comma: u8, out: *mut u8, out_n: usize) -> u64;
     fn nakar_laps(marks: *const i64, marks_n: usize, took: *mut i64, took_n: usize, ends: *mut i64, ends_n: usize);
+    fn nakar_ceiling(most: f64) -> f64;
+    fn nakar_heat(v: f64, least: f64, most: f64) -> f64;
     fn nakar_rank(by: *const f64, by_n: usize, then: *const f64, then_n: usize, up: u8, out: *mut u32, out_n: usize);
     fn nakar_trace(points: *const f64, points_n: usize, top: f64, room: u64, out: *mut f32, out_n: usize);
     fn nakar_ini_get(d: *const u8, d_n: usize, header: *const u8, header_n: usize, key: *const u8, key_n: usize, out: *mut u8, out_n: usize) -> i64;
@@ -143,6 +145,17 @@ pub fn trace(points: &[f64], top: f64, room: u64) -> Vec<[f32; 2]> {
     out
 }
 
+/// The top of a line that has none of its own, in bytes: a round number with some air.
+pub fn ceiling(most: f64) -> f64 {
+    // SAFETY: only numbers
+    unsafe { nakar_ceiling(most) }
+}
+/// How much a number stands out, from 0 to 1.
+pub fn heat(v: f64, least: f64, most: f64) -> f32 {
+    // SAFETY: only numbers
+    unsafe { nakar_heat(v, least, most) as f32 }
+}
+
 /// A value of a settings file (`[Section]`, `key=value`).
 pub fn ini(d: &[u8], section: &str, key: &str) -> Option<String> {
     let header = format!("[{section}]");
@@ -170,6 +183,7 @@ mod tests {
         assert_eq!(super::laps(&[30, 50, 90]), (vec![30, 20, 40], [20, 40]));
         assert_eq!(super::rank(&[1.0, 9.0, 1.0], &[5.0, 0.0, 7.0], false), [1, 2, 0]);
         assert_eq!(super::trace(&[0.0, 50.0], 100.0, 3), [[0.5, 1.0], [1.0, 0.5]]);
+        assert_eq!((super::ceiling(3e6), super::heat(8.0, 1.0, 64.0)), (5_242_880.0, 0.5));
         assert_eq!(super::next_ring(&[5, 15, 25, 35, 45, 55, 65, 75], 0, 0, 9, 9), 15);
         assert_eq!(super::nacre([[9, 8, 7]; 4], 0.5, 2, 2)[..4], [9, 8, 7, 255]);
     }
