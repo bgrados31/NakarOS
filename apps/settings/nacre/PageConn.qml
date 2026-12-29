@@ -66,7 +66,7 @@ Column {
                     required property var modelData
                     text: modelData.title || ""
                     hint: modelData.detail || ""
-                    VIcon { name: modelData.ok ? "check" : "close"; size: 16; color: modelData.ok ? Theme.accentText : Theme.danger }
+                    VIcon { readonly property string how: modelData.status || ""; name: how === "ok" ? "check" : how === "skip" ? "minus" : "close"; size: 16; color: how === "ok" ? Theme.accentText : how === "skip" ? Theme.muted : Theme.danger }
                 }
             }
         }
