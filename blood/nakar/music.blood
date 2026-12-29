@@ -1,0 +1,247 @@
+//! Pure logic for Music: clock formatting, synced lyrics & chapters lookup, EQ presets & drag math,
+//! responsive card grid geometry, deterministic cover seed gradients, repeat cycling, and rate stepping.
+namespace nakar
+
+priv fn music_put_byte(mut out: [u8], mut n: u64, b: u8) {
+    if n < out.len() {
+        out[n] = b
+        n += 1
+    }
+}
+
+priv fn music_put_uint(mut out: [u8], mut n: u64, v: i64) {
+    if v <= 0 {
+        music_put_byte(mut out, mut n, '0')
+        return
+    }
+    let digits: [u8; 20] = [0; 20]
+    let len: u64 = 0
+    let x = v
+    let zero: i64 = 48
+    while x > 0 && len < 20 {
+        digits[len] = (zero + (x % 10)).to_u8()
+        len += 1
+        x = x / 10
+    }
+    while len > 0 {
+        len -= 1
+        music_put_byte(mut out, mut n, digits[len])
+    }
+}
+
+priv fn music_put_two(mut out: [u8], mut n: u64, v: i64) {
+    let c = std.num.clamp(v, 0, 99)
+    let zero: i64 = 48
+    music_put_byte(mut out, mut n, (zero + c / 10).to_u8())
+    music_put_byte(mut out, mut n, (zero + c % 10).to_u8())
+}
+
+/// Formats milliseconds as `m:ss` (under 1 hour) or `h:mm:ss`, clamping negative values to `0:00`.
+pub fn music_clock(ms: i64, mut out: [u8]) -> u64 {
+    let secs = std.num.max(0, ms) / 1000
+    let h = secs / 3600
+    let m = (secs / 60) % 60
+    let s = secs % 60
+    let n: u64 = 0
+    if h > 0 {
+        music_put_uint(mut out, mut n, h)
+        music_put_byte(mut out, mut n, ':')
+        music_put_two(mut out, mut n, m)
+    } else {
+        music_put_uint(mut out, mut n, m)
+    }
+    music_put_byte(mut out, mut n, ':')
+    music_put_two(mut out, mut n, s)
+    return n
+}
+
+/// Binary search over sorted timestamps returning the highest index `i` with `times_ms[i] <= target`, or `-1`.
+priv fn music_upper_bound(times_ms: [i64], target: i64) -> i32 {
+    if times_ms.is_empty() || times_ms[0] > target {
+        return -1
+    }
+    let lo: u64 = 0
+    let hi: u64 = times_ms.len()
+    while lo + 1 < hi {
+        let mid = lo + (hi - lo) / 2
+        if times_ms[mid] <= target {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    return lo.to_i32()
+}
+
+pub fn music_active_lyric(times_ms: [i64], pos_ms: i64, lead_ms: i64) -> i32 {
+    return music_upper_bound(times_ms, pos_ms + lead_ms)
+}
+
+pub fn music_active_chapter(starts_ms: [i64], pos_ms: i64) -> i32 {
+    return music_upper_bound(starts_ms, pos_ms)
+}
+
+/// Writes the 10-band dB equalizer profile matching `rust/music/src/model.rs::equalizer_profile`.
+/// IDs: 0=flat, 1=rock, 2=pop, 3=jazz, 4=classical, 5=electronic, 6=voice, 7=bass, 8=soft.
+pub fn music_eq_preset(preset_id: u8, mut out: [f64]) -> bool {
+    if out.len() < 10 { return false }
+    if preset_id == 0 {
+        for i in 0..10 { out[i] = 0.0 }
+        return true
+    } else if preset_id == 1 {
+        out[0] = 4.5; out[1] = 3.0; out[2] = 1.5; out[3] = 0.0; out[4] = -1.0
+        out[5] = 0.5; out[6] = 2.5; out[7] = 3.5; out[8] = 4.0; out[9] = 4.0
+        return true
+    } else if preset_id == 2 {
+        out[0] = -1.0; out[1] = 1.5; out[2] = 3.5; out[3] = 4.0; out[4] = 2.5
+        out[5] = 0.0; out[6] = -1.0; out[7] = -1.0; out[8] = 1.0; out[9] = 2.0
+        return true
+    } else if preset_id == 3 {
+        out[0] = 3.0; out[1] = 2.0; out[2] = 1.0; out[3] = 1.5; out[4] = -1.0
+        out[5] = -1.0; out[6] = 0.0; out[7] = 1.5; out[8] = 2.5; out[9] = 3.0
+        return true
+    } else if preset_id == 4 {
+        out[0] = 3.5; out[1] = 2.5; out[2] = 1.5; out[3] = 0.5; out[4] = -0.5
+        out[5] = -0.5; out[6] = 0.5; out[7] = 2.0; out[8] = 3.0; out[9] = 3.5
+        return true
+    } else if preset_id == 5 {
+        out[0] = 5.0; out[1] = 4.0; out[2] = 1.5; out[3] = 0.0; out[4] = -1.5
+        out[5] = 1.5; out[6] = 0.5; out[7] = 2.0; out[8] = 4.0; out[9] = 4.5
+        return true
+    } else if preset_id == 6 {
+        out[0] = -2.5; out[1] = -1.5; out[2] = 0.5; out[3] = 3.0; out[4] = 4.5
+        out[5] = 4.0; out[6] = 2.5; out[7] = 0.5; out[8] = -1.0; out[9] = -2.0
+        return true
+    } else if preset_id == 7 {
+        out[0] = 6.0; out[1] = 5.0; out[2] = 3.5; out[3] = 1.5; out[4] = 0.0
+        out[5] = 0.0; out[6] = 0.0; out[7] = 0.0; out[8] = 0.0; out[9] = 0.0
+        return true
+    } else if preset_id == 8 {
+        out[0] = -2.0; out[1] = -1.0; out[2] = 0.5; out[3] = 1.5; out[4] = 1.0
+        out[5] = 0.5; out[6] = -0.5; out[7] = -1.5; out[8] = -2.5; out[9] = -3.5
+        return true
+    }
+    return false
+}
+
+priv fn music_round_signed(x: f64) -> f64 {
+    if x >= 0.0 {
+        return (x + 0.5).floor()
+    }
+    return -((-x + 0.5).floor())
+}
+
+/// Maps vertical pointer position `y` inside track height `height` to `[-12.0, 12.0]` dB snapped to `0.5` dB.
+pub fn music_eq_from_y(y: f64, height: f64) -> f64 {
+    if height <= 0.0 { return 0.0 }
+    let frac = 1.0 - std.num.clamp(y / height, 0.0, 1.0)
+    let raw = frac * 24.0 - 12.0
+    return std.num.clamp(music_round_signed(raw * 2.0) / 2.0, -12.0, 12.0)
+}
+
+/// Writes `[cols, card_w, card_h]` for a responsive square-cover card grid.
+pub fn music_grid(avail_w: f64, want: f64, least: u32, gap: f64, mut out: [f64]) {
+    if out.len() < 3 { return }
+    let safe_want = std.num.max(80.0, want)
+    let safe_gap = std.num.max(0.0, gap)
+    let raw_cols = ((avail_w + safe_gap) / (safe_want + safe_gap)).floor()
+    let cols = std.num.max(least.to_f64(), raw_cols)
+    let card_w = std.num.max(80.0, ((avail_w - safe_gap * (cols - 1.0)) / cols).floor())
+    let card_h = card_w + 46.0
+    out[0] = cols
+    out[1] = card_w
+    out[2] = card_h
+}
+
+/// Picks a harmonious RGB gradient pair `[r1, g1, b1, r2, g2, b2]` deterministically from `seed`.
+pub fn music_seed_rgb(seed: [u8], dark: bool, mut out: [u8]) {
+    if out.len() < 6 { return }
+    let h: u64 = 2166136261
+    for i in 0..seed.len() {
+        h = (h ^ seed[i].to_u64()) * 16777619
+        h = h & 0xFFFFFFFF
+    }
+    let idx = h % 8
+    // 8 balanced hues for cover-art placeholders
+    let r1: u8 = 0; let g1: u8 = 0; let b1: u8 = 0
+    let r2: u8 = 0; let g2: u8 = 0; let b2: u8 = 0
+    if dark {
+        if idx == 0 { r1 = 36; g1 = 78; b1 = 112; r2 = 18; g2 = 34; b2 = 54 }
+        else if idx == 1 { r1 = 110; g1 = 56; b1 = 74; r2 = 44; g2 = 24; b2 = 38 }
+        else if idx == 2 { r1 = 42; g1 = 96; b1 = 84; r2 = 20; g2 = 42; b2 = 40 }
+        else if idx == 3 { r1 = 116; g1 = 76; b1 = 40; r2 = 48; g2 = 32; b2 = 22 }
+        else if idx == 4 { r1 = 74; g1 = 62; b1 = 122; r2 = 34; g2 = 26; b2 = 62 }
+        else if idx == 5 { r1 = 34; g1 = 88; b1 = 104; r2 = 16; g2 = 40; b2 = 52 }
+        else if idx == 6 { r1 = 96; g1 = 82; b1 = 42; r2 = 44; g2 = 38; b2 = 22 }
+        else { r1 = 88; g1 = 58; b1 = 92; r2 = 38; g2 = 26; b2 = 46 }
+    } else {
+        if idx == 0 { r1 = 192; g1 = 220; b1 = 242; r2 = 148; g2 = 188; b2 = 222 }
+        else if idx == 1 { r1 = 242; g1 = 204; b1 = 216; r2 = 222; g2 = 166; b2 = 184 }
+        else if idx == 2 { r1 = 196; g1 = 232; b1 = 222; r2 = 152; g2 = 202; b2 = 190 }
+        else if idx == 3 { r1 = 244; g1 = 216; b1 = 186; r2 = 226; g2 = 182; b2 = 142 }
+        else if idx == 4 { r1 = 214; g1 = 206; b1 = 244; r2 = 182; g2 = 170; b2 = 226 }
+        else if idx == 5 { r1 = 188; g1 = 226; b1 = 236; r2 = 144; g2 = 196; b2 = 212 }
+        else if idx == 6 { r1 = 238; g1 = 228; b1 = 188; r2 = 214; g2 = 200; b2 = 148 }
+        else { r1 = 230; g1 = 208; b1 = 234; r2 = 200; g2 = 168; b2 = 208 }
+    }
+    out[0] = r1; out[1] = g1; out[2] = b1
+    out[3] = r2; out[4] = g2; out[5] = b2
+}
+
+/// Cycles repeat mode: 0 (off) -> 1 (all) -> 2 (one) -> 0 (off).
+pub fn music_next_repeat(cur: u8) -> u8 {
+    if cur == 0 { return 1 }
+    if cur == 1 { return 2 }
+    return 0
+}
+
+/// Steps playback rate by `delta`, clamps to `[0.5, 2.5]`, and snaps to nearest `0.05`.
+pub fn music_step_rate(cur: f64, delta: f64) -> f64 {
+    let clamped = std.num.clamp(cur + delta, 0.5, 2.5)
+    return std.num.clamp(music_round_signed(clamped * 20.0) / 20.0, 0.5, 2.5)
+}
+
+@export("nakar_music_clock")
+pub fn c_music_clock(ms: i64, mut out: [u8]) -> u64 {
+    return music_clock(ms, mut out)
+}
+
+@export("nakar_music_active_lyric")
+pub fn c_music_active_lyric(times_ms: [i64], pos_ms: i64, lead_ms: i64) -> i32 {
+    return music_active_lyric(times_ms, pos_ms, lead_ms)
+}
+
+@export("nakar_music_active_chapter")
+pub fn c_music_active_chapter(starts_ms: [i64], pos_ms: i64) -> i32 {
+    return music_active_chapter(starts_ms, pos_ms)
+}
+
+@export("nakar_music_eq_preset")
+pub fn c_music_eq_preset(preset_id: u8, mut out: [f64]) -> u8 {
+    return if music_eq_preset(preset_id, mut out) { 1 } else { 0 }
+}
+
+@export("nakar_music_eq_from_y")
+pub fn c_music_eq_from_y(y: f64, height: f64) -> f64 {
+    return music_eq_from_y(y, height)
+}
+
+@export("nakar_music_grid")
+pub fn c_music_grid(avail_w: f64, want: f64, least: u32, gap: f64, mut out: [f64]) {
+    music_grid(avail_w, want, least, gap, mut out)
+}
+
+@export("nakar_music_seed_rgb")
+pub fn c_music_seed_rgb(seed: [u8], dark: u8, mut out: [u8]) {
+    music_seed_rgb(seed, dark != 0, mut out)
+}
+
+@export("nakar_music_next_repeat")
+pub fn c_music_next_repeat(cur: u8) -> u8 {
+    return music_next_repeat(cur)
+}
+
+@export("nakar_music_step_rate")
+pub fn c_music_step_rate(cur: f64, delta: f64) -> f64 {
+    return music_step_rate(cur, delta)
+}

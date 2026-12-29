@@ -48,6 +48,15 @@ unsafe extern "C" {
     fn nakar_themes_lock_layout(w: f64, h: f64, place: u8, big: f64, stack: u8, out: *mut f64, out_n: usize);
     fn nakar_themes_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, out: *mut u32, out_n: usize) -> u64;
     fn nakar_themes_stem_name(path: *const u8, path_n: usize, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_music_clock(ms: i64, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_music_active_lyric(times_ms: *const i64, times_n: usize, pos_ms: i64, lead_ms: i64) -> i32;
+    fn nakar_music_active_chapter(starts_ms: *const i64, starts_n: usize, pos_ms: i64) -> i32;
+    fn nakar_music_eq_preset(preset_id: u8, out: *mut f64, out_n: usize) -> u8;
+    fn nakar_music_eq_from_y(y: f64, height: f64) -> f64;
+    fn nakar_music_grid(avail_w: f64, want: f64, least: u32, gap: f64, out: *mut f64, out_n: usize);
+    fn nakar_music_seed_rgb(seed: *const u8, seed_n: usize, dark: u8, out: *mut u8, out_n: usize);
+    fn nakar_music_next_repeat(cur: u8) -> u8;
+    fn nakar_music_step_rate(cur: f64, delta: f64) -> f64;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -586,6 +595,89 @@ pub fn themes_stem_name(path: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// Formats milliseconds as `m:ss` or `h:mm:ss`.
+pub fn music_clock(ms: i64) -> String {
+    let mut out = [0u8; 32];
+    // SAFETY: exclusive fixed-size output slice
+    let n = unsafe { nakar_music_clock(ms, out.as_mut_ptr(), out.len()) } as usize;
+    String::from_utf8_lossy(&out[..n.min(out.len())]).into_owned()
+}
+
+/// Finds the active synced lyric index for `pos_ms` with `lead_ms` anticipation.
+pub fn music_active_lyric(times_ms: &[i64], pos_ms: i64, lead_ms: i64) -> Option<usize> {
+    if times_ms.is_empty() { return None; }
+    // SAFETY: valid slice pointer and length
+    let idx = unsafe { nakar_music_active_lyric(times_ms.as_ptr(), times_ms.len(), pos_ms, lead_ms) };
+    (idx >= 0).then_some(idx as usize)
+}
+
+/// Finds the active chapter index for `pos_ms`.
+pub fn music_active_chapter(starts_ms: &[i64], pos_ms: i64) -> Option<usize> {
+    if starts_ms.is_empty() { return None; }
+    // SAFETY: valid slice pointer and length
+    let idx = unsafe { nakar_music_active_chapter(starts_ms.as_ptr(), starts_ms.len(), pos_ms) };
+    (idx >= 0).then_some(idx as usize)
+}
+
+/// Returns the 10-band dB equalizer profile for a built-in preset name.
+pub fn music_eq_preset(id: &str) -> Option<[f64; 10]> {
+    let pid = match id {
+        "flat" => 0,
+        "rock" => 1,
+        "pop" => 2,
+        "jazz" => 3,
+        "classical" => 4,
+        "electronic" => 5,
+        "voice" | "voices" | "podcast" => 6,
+        "bass" => 7,
+        "soft" | "night" => 8,
+        _ => return None,
+    };
+    let mut out = [0.0f64; 10];
+    // SAFETY: exclusive fixed-size output slice
+    let ok = unsafe { nakar_music_eq_preset(pid, out.as_mut_ptr(), out.len()) };
+    (ok != 0).then_some(out)
+}
+
+/// Maps vertical pointer position `y` inside track height `height` to `[-12.0, 12.0]` dB snapped to `0.5` dB.
+pub fn music_eq_from_y(y: f32, height: f32) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_music_eq_from_y(y as f64, height as f64) }
+}
+
+/// Computes `(cols, card_w, card_h)` for a responsive square-cover card grid.
+pub fn music_grid(avail_w: f32, want: f32, least: usize, gap: f32) -> (usize, f32, f32) {
+    let mut out = [0.0f64; 3];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_music_grid(avail_w as f64, want as f64, least as u32, gap as f64, out.as_mut_ptr(), out.len()) };
+    (out[0] as usize, out[1] as f32, out[2] as f32)
+}
+
+/// Picks a deterministic RGB gradient pair for a missing/loading cover art placeholder.
+pub fn music_seed_rgb(seed: &str, dark: bool) -> ([u8; 3], [u8; 3]) {
+    let mut out = [0u8; 6];
+    // SAFETY: valid input slice and exclusive fixed-size output slice
+    unsafe { nakar_music_seed_rgb(seed.as_ptr(), seed.len(), u8::from(dark), out.as_mut_ptr(), out.len()) };
+    ([out[0], out[1], out[2]], [out[3], out[4], out[5]])
+}
+
+/// Cycles repeat mode: `"off"` -> `"all"` -> `"one"` -> `"off"`.
+pub fn music_next_repeat(cur: &str) -> &'static str {
+    let c = match cur { "all" => 1, "one" => 2, _ => 0 };
+    // SAFETY: pure numeric call
+    match unsafe { nakar_music_next_repeat(c) } {
+        1 => "all",
+        2 => "one",
+        _ => "off",
+    }
+}
+
+/// Steps playback rate by `delta`, clamped to `[0.5, 2.5]` and snapped to `0.05`.
+pub fn music_step_rate(cur: f64, delta: f64) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_music_step_rate(cur, delta) }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -658,5 +750,25 @@ mod tests {
         let found = super::themes_search("nina", "Sol\tAna\tniña\t0\nNiña\tLuis\tOtro\t0\n", 8);
         assert_eq!(found, [1, 0]);
         assert_eq!(super::themes_stem_name("/a/b/my--cool_photo.png"), "my cool photo");
+    }
+
+    #[test]
+    fn blood_music_round_trips() {
+        assert_eq!(super::music_clock(-1), "0:00");
+        assert_eq!(super::music_clock(185_000), "3:05");
+        assert_eq!(super::music_clock(3_725_000), "1:02:05");
+        assert_eq!(super::music_active_lyric(&[0, 1200, 2400], 1020, 180), Some(1));
+        assert_eq!(super::music_active_chapter(&[60_000, 240_000], 10_000), None);
+        assert_eq!(super::music_eq_preset("rock").unwrap()[0], 4.5);
+        assert_eq!(super::music_eq_preset("missing"), None);
+        assert_eq!(super::music_eq_from_y(25.0, 100.0), 6.0);
+        assert_eq!(super::music_grid(1000.0, 186.0, 2, 12.0), (5, 190.0, 236.0));
+        let (a, b) = super::music_seed_rgb("Sol", true);
+        let (c, _) = super::music_seed_rgb("Sol", false);
+        assert!(a != b && a[0] < c[0]);
+        assert_eq!(super::music_next_repeat("off"), "all");
+        assert_eq!(super::music_next_repeat("all"), "one");
+        assert_eq!(super::music_next_repeat("one"), "off");
+        assert_eq!(super::music_step_rate(1.0, 0.25), 1.25);
     }
 }

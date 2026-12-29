@@ -1,0 +1,71 @@
+namespace nakar
+
+test "music clock formats seconds minutes and hours" {
+    let out: [u8; 32] = [0; 32]
+    let n0 = music_clock(-500, mut out)
+    assert(n0 == 4 && out[0] == '0' && out[1] == ':' && out[2] == '0' && out[3] == '0')
+    let n1 = music_clock(185000, mut out)
+    assert(n1 == 4 && out[0] == '3' && out[1] == ':' && out[2] == '0' && out[3] == '5')
+    let n2 = music_clock(754000, mut out)
+    assert(n2 == 5 && out[0] == '1' && out[1] == '2' && out[3] == '3' && out[4] == '4')
+    let n3 = music_clock(3725000, mut out)
+    assert(n3 == 7 && out[0] == '1' && out[1] == ':' && out[2] == '0' && out[3] == '2' && out[5] == '0' && out[6] == '5')
+}
+
+test "music active lyric and chapter binary search" {
+    let times: [i64; 5] = [0, 1200, 2400, 3600, 4800]
+    let empty: [i64; 0] = []
+    assert(music_active_lyric(empty, 1000, 180) == -1)
+    assert(music_active_lyric(times, 1019, 180) == 0)
+    assert(music_active_lyric(times, 1020, 180) == 1)
+    assert(music_active_lyric(times, 9999, 180) == 4)
+
+    let chaps: [i64; 2] = [60000, 240000]
+    assert(music_active_chapter(chaps, 0) == -1)
+    assert(music_active_chapter(chaps, 60000) == 0)
+    assert(music_active_chapter(chaps, 239999) == 0)
+    assert(music_active_chapter(chaps, 240000) == 1)
+}
+
+test "music eq presets and drag mapping" {
+    let bands: [f64; 10] = [0.0; 10]
+    assert(music_eq_preset(0, mut bands) && bands[0] == 0.0 && bands[9] == 0.0)
+    assert(music_eq_preset(1, mut bands) && bands[0] == 4.5 && bands[4] == -1.0)
+    assert(music_eq_preset(6, mut bands) && bands[4] == 4.5 && bands[9] == -2.0)
+    assert(music_eq_preset(7, mut bands) && bands[0] == 6.0 && bands[5] == 0.0)
+    assert(music_eq_preset(8, mut bands) && bands[0] == -2.0 && bands[9] == -3.5)
+    assert(!music_eq_preset(9, mut bands))
+
+    assert(music_eq_from_y(0.0, 100.0) == 12.0)
+    assert(music_eq_from_y(50.0, 100.0) == 0.0)
+    assert(music_eq_from_y(100.0, 100.0) == -12.0)
+    assert(music_eq_from_y(-10.0, 100.0) == 12.0)
+    assert(music_eq_from_y(150.0, 100.0) == -12.0)
+    assert(music_eq_from_y(25.0, 100.0) == 6.0)
+    assert(music_eq_from_y(50.0, 0.0) == 0.0)
+}
+
+test "music grid seed repeat and rate" {
+    let out: [f64; 3] = [0.0; 3]
+    music_grid(1000.0, 186.0, 2, 12.0, mut out)
+    assert(out[0] == 5.0 && out[1] == 190.0 && out[2] == 236.0)
+    music_grid(200.0, 186.0, 2, 12.0, mut out)
+    assert(out[0] == 2.0 && out[1] == 94.0 && out[2] == 140.0)
+
+    let c1: [u8; 6] = [0; 6]
+    let c2: [u8; 6] = [0; 6]
+    let s = std.bytes.of_str("Sol de Mañana")
+    music_seed_rgb(s.view_of(), true, mut c1)
+    music_seed_rgb(s.view_of(), false, mut c2)
+    assert(c1[0] < c2[0])
+
+    assert(music_next_repeat(0) == 1)
+    assert(music_next_repeat(1) == 2)
+    assert(music_next_repeat(2) == 0)
+    assert(music_next_repeat(9) == 0)
+
+    assert(music_step_rate(1.0, 0.25) == 1.25)
+    assert(music_step_rate(0.5, -0.25) == 0.5)
+    assert(music_step_rate(2.4, 0.25) == 2.5)
+    assert(music_step_rate(1.02, 0.0) == 1.0)
+}
