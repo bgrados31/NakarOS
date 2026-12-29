@@ -88,6 +88,16 @@ unsafe extern "C" {
     fn nakar_files_search_match(query: *const u8, query_n: usize, name: *const u8, name_n: usize) -> i32;
     fn nakar_files_date_band(mtime_ms: i64, day_start_ms: i64, year_start_ms: i64) -> i32;
     fn nakar_files_drop_valid(srcs_nul: *const u8, srcs_n: usize, dest: *const u8, dest_n: usize, is_recent: i32, is_starred: i32) -> i32;
+    fn nakar_docs_group_of(ext: *const u8, ext_n: usize) -> i32;
+    fn nakar_docs_date_band(when_ms: i64, day_start_ms: i64) -> i32;
+    fn nakar_docs_paper_format(w_pt: f64, h_pt: f64, out_mm: *mut i32, out_n: usize) -> i32;
+    fn nakar_docs_col_letter(col_idx: i32, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_docs_zoom_step(cur_percent: i32, dir: i32) -> i32;
+    fn nakar_docs_word_count(text: *const u8, text_n: usize) -> i32;
+    fn nakar_docs_line_col(text: *const u8, text_n: usize, byte_pos: i32, out: *mut i32, out_n: usize);
+    fn nakar_docs_smart_newline(line: *const u8, line_n: usize, prose: i32, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_docs_straight_point(ax: f64, ay: f64, qx: f64, qy: f64, is_line: i32, out: *mut f64, out_n: usize);
+    fn nakar_docs_find_folded(haystack: *const u8, hay_n: usize, needle: *const u8, ned_n: usize, start_byte: i32, out: *mut i32, out_n: usize) -> i32;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -1012,6 +1022,87 @@ pub fn files_drop_valid(srcs: &[&str], dest: &str, is_recent: bool, is_starred: 
     }
 }
 
+pub fn docs_group_of(ext: &str) -> &'static str {
+    // SAFETY: slice paired with its exact length
+    match unsafe { nakar_docs_group_of(ext.as_ptr(), ext.len()) } {
+        0 => "pdf",
+        2 => "sheet",
+        3 => "slides",
+        _ => "text",
+    }
+}
+
+pub fn docs_date_band(when_ms: i64, day_start_ms: i64) -> i32 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_docs_date_band(when_ms, day_start_ms) }
+}
+
+/// Returns `(format_code, mm_w, mm_h)` where `format_code`: 1=A4, 2=A5, 3=A3, 4=Letter, 5=Legal, 0=custom.
+pub fn docs_paper_format(w_pt: f64, h_pt: f64) -> (i32, i32, i32) {
+    let mut mm = [0i32; 2];
+    // SAFETY: fixed-size output slice paired with its length
+    let code = unsafe { nakar_docs_paper_format(w_pt, h_pt, mm.as_mut_ptr(), mm.len()) };
+    (code, mm[0], mm[1])
+}
+
+pub fn docs_col_letter(col_idx: usize) -> String {
+    let mut buf = [0u8; 16];
+    // SAFETY: fixed-size output slice paired with its length
+    let n = unsafe { nakar_docs_col_letter(col_idx as i32, buf.as_mut_ptr(), buf.len()) };
+    if n <= 0 { return String::new(); }
+    String::from_utf8_lossy(&buf[..(n as usize).min(buf.len())]).into_owned()
+}
+
+pub fn docs_zoom_step(cur_percent: i32, dir: i32) -> Option<i32> {
+    // SAFETY: pure numeric call
+    let v = unsafe { nakar_docs_zoom_step(cur_percent, dir) };
+    (v > 0).then_some(v)
+}
+
+pub fn docs_word_count(text: &str) -> usize {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_docs_word_count(text.as_ptr(), text.len()) }.max(0) as usize
+}
+
+pub fn docs_line_col(text: &str, byte_pos: usize) -> (usize, usize) {
+    let mut out = [1i32; 2];
+    // SAFETY: slices paired with their exact lengths
+    unsafe { nakar_docs_line_col(text.as_ptr(), text.len(), byte_pos as i32, out.as_mut_ptr(), out.len()) };
+    (out[0].max(1) as usize, out[1].max(1) as usize)
+}
+
+/// Returns `None` when Enter should remove an empty bullet line, or `Some(prefix)` to insert after `\n`.
+pub fn docs_smart_newline(line: &str, prose: bool) -> Option<String> {
+    let mut buf = vec![0u8; (line.len() + 32).max(64)];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe { nakar_docs_smart_newline(line.as_ptr(), line.len(), i32::from(prose), buf.as_mut_ptr(), buf.len()) };
+    if n < 0 { return None; }
+    buf.truncate((n as usize).min(buf.len()));
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
+pub fn docs_straight_point(ax: f64, ay: f64, qx: f64, qy: f64, is_line: bool) -> (f64, f64) {
+    let mut out = [0.0f64; 2];
+    // SAFETY: fixed-size output slice paired with its length
+    unsafe { nakar_docs_straight_point(ax, ay, qx, qy, i32::from(is_line), out.as_mut_ptr(), out.len()) };
+    (out[0], out[1])
+}
+
+/// Accent-folded case-insensitive substring search from `start_byte`; returns `Some((byte_start, byte_len))`.
+pub fn docs_find_folded(haystack: &str, needle: &str, start_byte: usize) -> Option<(usize, usize)> {
+    let mut out = [0i32; 2];
+    // SAFETY: slices paired with their exact lengths
+    let ok = unsafe {
+        nakar_docs_find_folded(
+            haystack.as_ptr(), haystack.len(),
+            needle.as_ptr(), needle.len(),
+            start_byte as i32,
+            out.as_mut_ptr(), out.len(),
+        )
+    };
+    (ok != 0).then_some((out[0].max(0) as usize, out[1].max(0) as usize))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1181,5 +1272,31 @@ mod tests {
         assert_eq!(super::files_date_band(day - 100, day, day - 100 * 86_400_000), 1);
         assert!(!super::files_drop_valid(&["/a/dir"], "/a/dir/sub", false, false));
         assert!(super::files_drop_valid(&["/a/f.txt"], "/b", false, false));
+    }
+
+    #[test]
+    fn blood_documents_round_trips() {
+        assert_eq!(super::docs_group_of("PDF"), "pdf");
+        assert_eq!(super::docs_group_of("xlsx"), "sheet");
+        assert_eq!(super::docs_group_of("pptx"), "slides");
+        assert_eq!(super::docs_group_of("md"), "text");
+        let day = 1_767_000_000_000i64;
+        assert_eq!(super::docs_date_band(day + 10, day), 0);
+        assert_eq!(super::docs_date_band(day - 10, day), 1);
+        assert_eq!(super::docs_paper_format(595.0, 842.0), (1, 210, 297));
+        assert_eq!(super::docs_col_letter(0), "A");
+        assert_eq!(super::docs_col_letter(26), "AA");
+        assert_eq!(super::docs_zoom_step(100, 1), Some(110));
+        assert_eq!(super::docs_zoom_step(600, 1), None);
+        assert_eq!(super::docs_word_count("Café molido\n- Pan\n- Tomates"), 4);
+        assert_eq!(super::docs_line_col("uno\ncafé\ndos", 9), (2, 5));
+        assert_eq!(super::docs_smart_newline("  - Pan", true).as_deref(), Some("  - "));
+        assert_eq!(super::docs_smart_newline("  - ", true), None);
+        assert_eq!(super::docs_smart_newline("2. Comprar", true).as_deref(), Some("3. "));
+        assert_eq!(super::docs_straight_point(10.0, 10.0, 50.0, 30.0, false), (50.0, 50.0));
+        let hay = "El café de la Bahía";
+        let hit = super::docs_find_folded(hay, "bahia", 0);
+        assert_eq!(hit, Some((15, 6)));
+        assert_eq!(&hay[15..21], "Bahía");
     }
 }

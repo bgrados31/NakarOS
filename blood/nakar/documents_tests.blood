@@ -1,0 +1,90 @@
+//! Unit tests for pure Documents logic.
+namespace nakar
+
+test "documents grouping, date bands, paper formats, and zoom steps" {
+    assert(docs_group_of(std.bytes.of_str("PDF").view_of()) == 0)
+    assert(docs_group_of(std.bytes.of_str("docx").view_of()) == 1)
+    assert(docs_group_of(std.bytes.of_str("md").view_of()) == 1)
+    assert(docs_group_of(std.bytes.of_str("xlsx").view_of()) == 2)
+    assert(docs_group_of(std.bytes.of_str("csv").view_of()) == 2)
+    assert(docs_group_of(std.bytes.of_str("pptx").view_of()) == 3)
+    assert(docs_group_of(std.bytes.of_str("odp").view_of()) == 3)
+
+    let day: i64 = 1_767_000_000_000
+    assert(docs_date_band(day + 50, day) == 0)
+    assert(docs_date_band(day - 50, day) == 1)
+    assert(docs_date_band(day - 4 * 86_400_000, day) == 2)
+    assert(docs_date_band(day - 20 * 86_400_000, day) == 3)
+    assert(docs_date_band(day - 45 * 86_400_000, day) == 4)
+
+    let mm: [i32; 2] = [0; 2]
+    assert(docs_paper_format(595.0, 842.0, mut mm) == 1 && mm[0] == 210 && mm[1] == 297)
+    assert(docs_paper_format(842.0, 595.0, mut mm) == 1)
+    assert(docs_paper_format(612.0, 792.0, mut mm) == 4)
+    assert(docs_paper_format(960.0, 540.0, mut mm) == 0 && mm[0] == 339 && mm[1] == 191)
+
+    assert(docs_zoom_step(100, 1) == 110)
+    assert(docs_zoom_step(100, -1) == 90)
+    assert(docs_zoom_step(600, 1) == 0)
+    assert(docs_zoom_step(25, -1) == 0)
+}
+
+test "documents spreadsheet column letters" {
+    let buf: [u8; 16] = [0; 16]
+    let n0 = docs_col_letter(0, mut buf)
+    assert(n0 == 1 && buf[0..1] == std.bytes.of_str("A"))
+    let n25 = docs_col_letter(25, mut buf)
+    assert(n25 == 1 && buf[0..1] == std.bytes.of_str("Z"))
+    let n26 = docs_col_letter(26, mut buf)
+    assert(n26 == 2 && buf[0..2] == std.bytes.of_str("AA"))
+    let n701 = docs_col_letter(701, mut buf)
+    assert(n701 == 2 && buf[0..2] == std.bytes.of_str("ZZ"))
+    let n702 = docs_col_letter(702, mut buf)
+    assert(n702 == 3 && buf[0..3] == std.bytes.of_str("AAA"))
+}
+
+test "documents word count, line/col, and smart newline" {
+    assert(docs_word_count(std.bytes.of_str("").view_of()) == 0)
+    assert(docs_word_count(std.bytes.of_str("Hola, ¿qué tal? 3.14 don't stop-now!").view_of()) == 6)
+    assert(docs_word_count(std.bytes.of_str("Café molido\n- Pan\n- Tomates").view_of()) == 4)
+
+    let lc: [i32; 2] = [0; 2]
+    let sample = std.bytes.of_str("uno\ncafé\ndos").view_of()
+    docs_line_col(sample, 0, mut lc)
+    assert(lc[0] == 1 && lc[1] == 1)
+    docs_line_col(sample, 9, mut lc)
+    assert(lc[0] == 2 && lc[1] == 5)
+    docs_line_col(sample, 10, mut lc)
+    assert(lc[0] == 3 && lc[1] == 1)
+
+    let out: [u8; 64] = [0; 64]
+    let k1 = docs_smart_newline(std.bytes.of_str("  - Pan").view_of(), 1, mut out)
+    assert(k1 == 4 && out[0..4] == std.bytes.of_str("  - "))
+    let k2 = docs_smart_newline(std.bytes.of_str("  - ").view_of(), 1, mut out)
+    assert(k2 == -1)
+    let k3 = docs_smart_newline(std.bytes.of_str("2. Comprar").view_of(), 1, mut out)
+    assert(k3 == 3 && out[0..3] == std.bytes.of_str("3. "))
+    let k4 = docs_smart_newline(std.bytes.of_str("- [x] Hecho").view_of(), 1, mut out)
+    assert(k4 == 6 && out[0..6] == std.bytes.of_str("- [ ] "))
+    let k5 = docs_smart_newline(std.bytes.of_str("    - code").view_of(), 0, mut out)
+    assert(k5 == 4 && out[0..4] == std.bytes.of_str("    "))
+}
+
+test "documents straight point and accent-folded search" {
+    let pt: [f64; 2] = [0.0; 2]
+    docs_straight_point(10.0, 10.0, 50.0, 12.0, 1, mut pt)
+    assert(pt[0] > 49.0 && pt[1] > 9.5 && pt[1] < 10.5)
+    docs_straight_point(10.0, 10.0, 50.0, 30.0, 0, mut pt)
+    assert(pt[0] == 50.0 && pt[1] == 50.0)
+
+    let hit: [i32; 2] = [0; 2]
+    let hay = std.bytes.of_str("El café está en la Bahía de café").view_of()
+    let r1 = docs_find_folded(hay, std.bytes.of_str("cafe").view_of(), 0, mut hit)
+    assert(r1 == 1 && hit[0] == 3 && hit[1] == 5)
+    let r2 = docs_find_folded(hay, std.bytes.of_str("bahia").view_of(), 0, mut hit)
+    assert(r2 == 1 && hit[0] == 21 && hit[1] == 6)
+    let r3 = docs_find_folded(hay, std.bytes.of_str("cafe").view_of(), hit[0] + hit[1], mut hit)
+    assert(r3 == 1 && hit[0] > 27 && hit[1] == 5)
+    let r4 = docs_find_folded(hay, std.bytes.of_str("inexistente").view_of(), 0, mut hit)
+    assert(r4 == 0)
+}

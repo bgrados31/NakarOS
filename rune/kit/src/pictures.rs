@@ -29,6 +29,12 @@ impl Pictures {
         let path = still.as_deref()?;
         self.get(format!("{w:.0}x{h:.0} {path}"), |c| c.file_resized(path, [w, h], 2.0, SurfaceFit::Fill))
     }
+    /// Fits the whole picture inside `[w, h]` without cropping.
+    pub fn contain(&self, path: &str, w: f32, h: f32) -> Option<Pixels> {
+        let path = path.strip_prefix("file://").unwrap_or(path);
+        if path.is_empty() { return None; }
+        self.get(format!("fit {w:.0}x{h:.0} {path}"), |c| c.file_resized(path, [w, h], 2.0, SurfaceFit::Fit))
+    }
     /// Drops cached entries for `path` (e.g. after overwriting embedded cover art).
     pub fn forget(&self, path: &str) {
         let clean = path.strip_prefix("file://").unwrap_or(path);

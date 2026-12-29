@@ -1,0 +1,480 @@
+//! Pure Documents logic: file grouping, date bands, paper format detection, spreadsheet column letters,
+//! zoom stepping, word counting, cursor line/column, smart list continuation, Shift-constrained drawing,
+//! and accent-folded UTF-8 substring search.
+namespace nakar
+
+priv fn docs_lower_ascii(b: u8) -> u8 {
+    if b >= 'A' && b <= 'Z' {
+        return b + 32
+    }
+    return b
+}
+
+priv fn docs_eq_ci(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for i in 0..a.len() {
+        if docs_lower_ascii(a[i]) != docs_lower_ascii(b[i]) {
+            return false
+        }
+    }
+    return true
+}
+
+priv fn docs_ext_in(ext: [u8], list: str) -> bool {
+    let raw = std.bytes.of_str(list)
+    let v = raw.view_of()
+    let i: u64 = 0
+    while i < v.len() {
+        let j = i
+        while j < v.len() && v[j] != ' ' {
+            j += 1
+        }
+        if j > i && docs_eq_ci(ext, v[i..j]) {
+            return true
+        }
+        i = j + 1
+    }
+    return false
+}
+
+/// Maps a document file extension to its Shelf category:
+/// `0` = pdf, `1` = text, `2` = sheet, `3` = slides.
+pub fn docs_group_of(ext: [u8]) -> i32 {
+    if ext.is_empty() {
+        return 1
+    }
+    if docs_ext_in(ext, "pdf") { return 0 }
+    if docs_ext_in(ext, "xlsx xlsm xls ods csv tsv") { return 2 }
+    if docs_ext_in(ext, "pptx ppt odp ppsx pps") { return 3 }
+    return 1
+}
+
+/// Maps a document timestamp (`when_ms`) to its Shelf date band:
+/// `0` = Today, `1` = Yesterday, `2` = This week, `3` = This month, `4` = Earlier.
+pub fn docs_date_band(when_ms: i64, day_start_ms: i64) -> i32 {
+    let day_ms: i64 = 86_400_000
+    if when_ms >= day_start_ms { return 0 }
+    if when_ms >= day_start_ms - day_ms { return 1 }
+    if when_ms >= day_start_ms - 6 * day_ms { return 2 }
+    if when_ms >= day_start_ms - 30 * day_ms { return 3 }
+    return 4
+}
+
+priv fn docs_round_mm(pt: f64) -> i32 {
+    let mm = pt / 72.0 * 25.4
+    if mm <= 0.0 {
+        return 0
+    }
+    return std.f64.floor(mm + 0.5).to_i32()
+}
+
+/// Converts PDF page points to rounded millimeters (`out_mm[0..2]`) and classifies standard formats:
+/// `1` = A4, `2` = A5, `3` = A3, `4` = Letter, `5` = Legal, `0` = custom.
+pub fn docs_paper_format(w_pt: f64, h_pt: f64, mut out_mm: [i32]) -> i32 {
+    let a = docs_round_mm(w_pt)
+    let b = docs_round_mm(h_pt)
+    if out_mm.len() >= 2 {
+        out_mm[0] = a
+        out_mm[1] = b
+    }
+    let lo = if a < b { a } else { b }
+    let hi = if a < b { b } else { a }
+    if lo == 210 && hi == 297 { return 1 }
+    if lo == 148 && hi == 210 { return 2 }
+    if lo == 297 && hi == 420 { return 3 }
+    if lo == 216 && hi == 279 { return 4 }
+    if lo == 216 && hi == 356 { return 5 }
+    return 0
+}
+
+/// Converts 0-based spreadsheet column index to Excel letters (`A`, `Z`, `AA`, `AZ`, `BA`, ...).
+pub fn docs_col_letter(col_idx: i32, mut out: [u8]) -> i32 {
+    if col_idx < 0 || out.is_empty() {
+        return 0
+    }
+    let tmp = std.bytes.Bytes.new()
+    let c = col_idx + 1
+    while c > 0 {
+        let rem = (c - 1) % 26
+        tmp.push_byte((65 + rem).to_u8())
+        c = (c - 1) / 26
+    }
+    let tv = tmp.view_of()
+    let n = std.num.min(tv.len(), out.len())
+    for i in 0..n {
+        out[i] = tv[tv.len() - 1 - i]
+    }
+    return n.to_i32()
+}
+
+/// Steps zoom percent through the standard table `[25, 33, 50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500, 600]`.
+/// Returns `0` when already at or beyond the bound in `dir`.
+pub fn docs_zoom_step(cur_percent: i32, dir: i32) -> i32 {
+    let steps: [i32; 17] = [25, 33, 50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500, 600]
+    if dir > 0 {
+        for i in 0..17 {
+            if steps[i] > cur_percent + 1 {
+                return steps[i]
+            }
+        }
+        return 0
+    }
+    if dir < 0 {
+        let i: i32 = 16
+        while i >= 0 {
+            if steps[i.to_u64()] < cur_percent - 1 {
+                return steps[i.to_u64()]
+            }
+            i -= 1
+        }
+        return 0
+    }
+    return cur_percent
+}
+
+priv fn docs_decode_utf8(s: [u8], pos: u64) -> (u32, u64) {
+    let b0 = s[pos]
+    if b0 < 0x80 {
+        return (b0.to_u32(), 1)
+    }
+    if (b0 & 0xE0) == 0xC0 && pos + 1 < s.len() {
+        let cp = ((b0 & 0x1F).to_u32() << 6) | (s[pos + 1] & 0x3F).to_u32()
+        return (cp, 2)
+    }
+    if (b0 & 0xF0) == 0xE0 && pos + 2 < s.len() {
+        let cp = ((b0 & 0x0F).to_u32() << 12)
+            | ((s[pos + 1] & 0x3F).to_u32() << 6)
+            | (s[pos + 2] & 0x3F).to_u32()
+        return (cp, 3)
+    }
+    if (b0 & 0xF8) == 0xF0 && pos + 3 < s.len() {
+        let cp = ((b0 & 0x07).to_u32() << 18)
+            | ((s[pos + 1] & 0x3F).to_u32() << 12)
+            | ((s[pos + 2] & 0x3F).to_u32() << 6)
+            | (s[pos + 3] & 0x3F).to_u32()
+        return (cp, 4)
+    }
+    return (b0.to_u32(), 1)
+}
+
+priv fn docs_is_word_joiner(cp: u32) -> bool {
+    return cp == 46 || cp == 44 || cp == 39 || cp == 45 || cp == 0x2019
+}
+
+priv fn docs_is_word_break(cp: u32) -> bool {
+    if cp <= 32 || cp == 127 || cp == 0x00A0 || cp == 0x2029 {
+        return true
+    }
+    // Matches Writer.qml wordly excluded punctuation
+    if cp == 46 || cp == 44 || cp == 59 || cp == 58 || cp == 33 || cp == 63
+        || cp == 40 || cp == 41 || cp == 91 || cp == 93 || cp == 123 || cp == 125
+        || cp == 34 || cp == 39 || cp == 42 || cp == 35 || cp == 60 || cp == 62
+        || cp == 95 || cp == 96 || cp == 126 || cp == 124 || cp == 61 || cp == 43
+        || cp == 47 || cp == 92 || cp == 45
+    {
+        return true
+    }
+    if cp == 0x00A1 || cp == 0x00BF || cp == 0x00AB || cp == 0x00BB
+        || cp == 0x201C || cp == 0x201D || cp == 0x2019 || cp == 0x2026
+    {
+        return true
+    }
+    return false
+}
+
+/// Counts words matching `Writer.qml` (`wordly`: non-whitespace/non-punct, bridging internal `. , ' ’ -`).
+pub fn docs_word_count(text: [u8]) -> i32 {
+    let count: i32 = 0
+    let in_word = false
+    let pos: u64 = 0
+    while pos < text.len() {
+        let (cp, step) = docs_decode_utf8(text, pos)
+        if !docs_is_word_break(cp) {
+            if !in_word {
+                count += 1
+                in_word = true
+            }
+        } else if in_word && docs_is_word_joiner(cp) && pos + step < text.len() {
+            let (next_cp, _) = docs_decode_utf8(text, pos + step)
+            if docs_is_word_break(next_cp) {
+                in_word = false
+            }
+        } else {
+            in_word = false
+        }
+        pos += step
+    }
+    return count
+}
+
+/// Computes 1-based `(row, col)` (in Unicode scalar values) at `byte_pos`.
+pub fn docs_line_col(text: [u8], byte_pos: i32, mut out: [i32]) {
+    if out.len() < 2 {
+        return
+    }
+    let lim: u64 = if byte_pos <= 0 {
+        0
+    } else {
+        std.num.min(byte_pos.to_u64(), text.len())
+    }
+    let row: i32 = 1
+    let col: i32 = 1
+    let pos: u64 = 0
+    while pos < lim {
+        let (cp, step) = docs_decode_utf8(text, pos)
+        if cp == 10 || cp == 0x2029 {
+            row += 1
+            col = 1
+        } else {
+            col += 1
+        }
+        pos += step
+    }
+    out[0] = row
+    out[1] = col
+}
+
+priv fn docs_copy_out(src: [u8], mut out: [u8]) -> i32 {
+    let n = std.num.min(src.len(), out.len())
+    for i in 0..n {
+        out[i] = src[i]
+    }
+    return n.to_i32()
+}
+
+/// Computes the smart continuation prefix for Enter in `Writer.qml`.
+/// Returns `-1` when `prose != 0` and the line is an empty bullet/numbered item (caller deletes the line).
+/// Otherwise writes the continuation prefix to `out` and returns its byte length.
+pub fn docs_smart_newline(line: [u8], prose: i32, mut out: [u8]) -> i32 {
+    let n = line.len()
+    let ind: u64 = 0
+    while ind < n && (line[ind] == ' ' || line[ind] == '\t') {
+        ind += 1
+    }
+    if prose == 0 {
+        return docs_copy_out(line[0..ind], mut out)
+    }
+
+    let p = ind
+    let has_bullet = false
+    let is_num = false
+    let num_val: i64 = 0
+    let num_sep: u8 = '.'
+    let bullet_bytes_start = p
+    let bullet_bytes_end = p
+
+    if p < n && (line[p] == '-' || line[p] == '*' || line[p] == '+') {
+        if p + 1 < n && (line[p + 1] == ' ' || line[p + 1] == '\t') {
+            has_bullet = true
+            bullet_bytes_end = p + 1
+        }
+    } else if p + 2 < n && line[p] == 0xE2 && line[p + 1] == 0x80 && line[p + 2] == 0xA2 {
+        // UTF-8 bullet '•'
+        if p + 3 < n && (line[p + 3] == ' ' || line[p + 3] == '\t') {
+            has_bullet = true
+            bullet_bytes_end = p + 3
+        }
+    } else if p < n && line[p] >= '0' && line[p] <= '9' {
+        let q = p
+        while q < n && line[q] >= '0' && line[q] <= '9' {
+            num_val = num_val * 10 + (line[q] - '0').to_i64()
+            q += 1
+        }
+        if q < n && (line[q] == '.' || line[q] == ')') && q + 1 < n && (line[q + 1] == ' ' || line[q + 1] == '\t') {
+            has_bullet = true
+            is_num = true
+            num_sep = line[q]
+            bullet_bytes_end = q + 1
+        }
+    }
+
+    if !has_bullet {
+        return docs_copy_out(line[0..ind], mut out)
+    }
+
+    let sp_end = bullet_bytes_end
+    while sp_end < n && (line[sp_end] == ' ' || line[sp_end] == '\t') {
+        sp_end += 1
+    }
+
+    let has_check = false
+    let after_check = sp_end
+    if sp_end + 3 < n
+        && line[sp_end] == '['
+        && (line[sp_end + 1] == ' ' || line[sp_end + 1] == 'x' || line[sp_end + 1] == 'X')
+        && line[sp_end + 2] == ']'
+        && (line[sp_end + 3] == ' ' || line[sp_end + 3] == '\t')
+    {
+        has_check = true
+        after_check = sp_end + 3
+        while after_check < n && (line[after_check] == ' ' || line[after_check] == '\t') {
+            after_check += 1
+        }
+    }
+
+    if after_check == n {
+        return -1
+    }
+
+    let buf = std.bytes.Bytes.new()
+    buf.push_bytes(line[0..ind])
+    if is_num {
+        buf.push_i64(num_val + 1)
+        buf.push_byte(num_sep)
+    } else {
+        buf.push_bytes(line[bullet_bytes_start..bullet_bytes_end])
+    }
+    buf.push_bytes(line[bullet_bytes_end..sp_end])
+    if has_check {
+        buf.push_str("[ ]")
+        buf.push_bytes(line[sp_end + 3..after_check])
+    }
+    return docs_copy_out(buf.view_of(), mut out)
+}
+
+/// Shift-constrained drawing helper matching `Paper.qml`'s `straight(a, q, t)`:
+/// `is_line != 0`: snaps line/arrow angle to nearest 15 deg (`PI/12`) preserving length;
+/// `is_line == 0`: snaps rectangle/ellipse to a square/circle preserving drag quadrant.
+pub fn docs_straight_point(ax: f64, ay: f64, qx: f64, qy: f64, is_line: i32, mut out: [f64]) {
+    if out.len() < 2 {
+        return
+    }
+    let dx = qx - ax
+    let dy = qy - ay
+    if is_line != 0 {
+        let len = std.f64.sqrt(dx * dx + dy * dy)
+        if len <= 0.000001 {
+            out[0] = ax
+            out[1] = ay
+            return
+        }
+        let pi: f64 = 3.141592653589793
+        let step = pi / 12.0
+        let ang = std.f64.atan2(dy, dx)
+        let k = std.f64.floor(ang / step + 0.5) * step
+        out[0] = ax + len * std.f64.cos(k)
+        out[1] = ay + len * std.f64.sin(k)
+        return
+    }
+    let adx = if dx < 0.0 { -dx } else { dx }
+    let ady = if dy < 0.0 { -dy } else { dy }
+    let side = if adx > ady { adx } else { ady }
+    let sx = if dx < 0.0 { -1.0 } else { 1.0 }
+    let sy = if dy < 0.0 { -1.0 } else { 1.0 }
+    out[0] = ax + side * sx
+    out[1] = ay + side * sy
+}
+
+priv fn docs_fold_cp(cp: u32) -> u32 {
+    if cp >= 65 && cp <= 90 { return cp + 32 }
+    if (cp >= 0xC0 && cp <= 0xC5) || (cp >= 0xE0 && cp <= 0xE5) { return 'a' }
+    if cp == 0xC7 || cp == 0xE7 { return 'c' }
+    if (cp >= 0xC8 && cp <= 0xCB) || (cp >= 0xE8 && cp <= 0xEB) { return 'e' }
+    if (cp >= 0xCC && cp <= 0xCF) || (cp >= 0xEC && cp <= 0xEF) { return 'i' }
+    if cp == 0xD1 || cp == 0xF1 { return 'n' }
+    if (cp >= 0xD2 && cp <= 0xD6) || (cp >= 0xF2 && cp <= 0xF6) || cp == 0xD8 || cp == 0xF8 { return 'o' }
+    if (cp >= 0xD9 && cp <= 0xDC) || (cp >= 0xF9 && cp <= 0xFC) { return 'u' }
+    if cp == 0xDD || cp == 0xFD || cp == 0xFF { return 'y' }
+    return cp
+}
+
+/// Accent-folded case-insensitive UTF-8 substring search starting at `start_byte`.
+/// Returns `1` and writes `[start_byte, match_len_bytes]` into `out` when found, else `0`.
+pub fn docs_find_folded(haystack: [u8], needle: [u8], start_byte: i32, mut out: [i32]) -> i32 {
+    if needle.is_empty() || haystack.is_empty() || out.len() < 2 {
+        return 0
+    }
+    let start: u64 = if start_byte <= 0 { 0 } else { start_byte.to_u64() }
+    if start >= haystack.len() {
+        return 0
+    }
+
+    // Collect folded needle codepoints
+    let n_cps: Vec<u32> = []
+    let np: u64 = 0
+    while np < needle.len() {
+        let (cp, step) = docs_decode_utf8(needle, np)
+        n_cps.push(docs_fold_cp(cp))
+        np += step
+    }
+    if n_cps.is_empty() {
+        return 0
+    }
+
+    let hp = start
+    while hp < haystack.len() {
+        let cur = hp
+        let matched = for k in 0..n_cps.len() {
+            if cur >= haystack.len() {
+                break false
+            }
+            let (hcp, hstep) = docs_decode_utf8(haystack, cur)
+            if docs_fold_cp(hcp) != n_cps[k] {
+                break false
+            }
+            cur += hstep
+        } else {
+            true
+        }
+        if matched {
+            out[0] = hp.to_i32()
+            out[1] = (cur - hp).to_i32()
+            return 1
+        }
+        let (_, adv) = docs_decode_utf8(haystack, hp)
+        hp += adv
+    }
+    return 0
+}
+
+@export("nakar_docs_group_of")
+pub fn c_docs_group_of(ext: [u8]) -> i32 {
+    return docs_group_of(ext)
+}
+
+@export("nakar_docs_date_band")
+pub fn c_docs_date_band(when_ms: i64, day_start_ms: i64) -> i32 {
+    return docs_date_band(when_ms, day_start_ms)
+}
+
+@export("nakar_docs_paper_format")
+pub fn c_docs_paper_format(w_pt: f64, h_pt: f64, mut out_mm: [i32]) -> i32 {
+    return docs_paper_format(w_pt, h_pt, mut out_mm)
+}
+
+@export("nakar_docs_col_letter")
+pub fn c_docs_col_letter(col_idx: i32, mut out: [u8]) -> i32 {
+    return docs_col_letter(col_idx, mut out)
+}
+
+@export("nakar_docs_zoom_step")
+pub fn c_docs_zoom_step(cur_percent: i32, dir: i32) -> i32 {
+    return docs_zoom_step(cur_percent, dir)
+}
+
+@export("nakar_docs_word_count")
+pub fn c_docs_word_count(text: [u8]) -> i32 {
+    return docs_word_count(text)
+}
+
+@export("nakar_docs_line_col")
+pub fn c_docs_line_col(text: [u8], byte_pos: i32, mut out: [i32]) {
+    docs_line_col(text, byte_pos, mut out)
+}
+
+@export("nakar_docs_smart_newline")
+pub fn c_docs_smart_newline(line: [u8], prose: i32, mut out: [u8]) -> i32 {
+    return docs_smart_newline(line, prose, mut out)
+}
+
+@export("nakar_docs_straight_point")
+pub fn c_docs_straight_point(ax: f64, ay: f64, qx: f64, qy: f64, is_line: i32, mut out: [f64]) {
+    docs_straight_point(ax, ay, qx, qy, is_line, mut out)
+}
+
+@export("nakar_docs_find_folded")
+pub fn c_docs_find_folded(haystack: [u8], needle: [u8], start_byte: i32, mut out: [i32]) -> i32 {
+    return docs_find_folded(haystack, needle, start_byte, mut out)
+}
