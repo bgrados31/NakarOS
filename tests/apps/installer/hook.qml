@@ -18,5 +18,15 @@
             };
             walk(win.contentItem, false); return bad.join(" | ");
         }
+        // Where something that can be pressed is, by the beginning of its name: "x y"
+        function where(name: string): string {
+            const find = it => {
+                if (!it.visible) return null;
+                if (typeof it.name === "string" && it.name.startsWith(name) && it.role !== undefined && it.enabled && it.width > 0) return it;
+                for (const c of it.children) { const f = find(c); if (f) return f; }
+                return null;
+            }, it = find(win.contentItem);
+            if (!it) return ""; const p = it.mapToItem(null, it.width / 2, it.height / 2); return Math.round(p.x) + " " + Math.round(p.y);
+        }
         function make(x: string): string { return String(new Function("win", "return " + x)(win)); }
     }

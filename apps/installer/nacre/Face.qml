@@ -38,7 +38,7 @@ Rectangle {
             cards: [qsTr("Which graphics card do you want to use?"), qsTr("Your computer has two")],
             programs: [qsTr("Choose your programs"), !n ? qsTr("NakarOS already brings the basics. Add whatever you like") : app.air.connected ? qsTr("%1 chosen, about %2 to download").arg(n).arg(weight(Shop.size(app.programs))) : qsTr("%1 chosen. They need internet: without it, you will find them in the Store").arg(n)],
             disk: !app.disks ? [qsTr("Where do we install it?"), app.blind ? qsTr("The disks could not be read") : qsTr("Looking at your disks…")] : !d ? [qsTr("There is no disk to install on"), qsTr("No disk was found besides the USB")]
-                : app.way === "piece" ? [qsTr("Which one is for NakarOS?"), qsTr("What is inside is erased; the others are not touched")] : [qsTr("Where do we install it?"), app.disks.length > 1 ? "" : qsTr("On your disk %1").arg(diskLine(d))],
+                : app.way === "own" ? [qsTr("Share out the disk"), app.problem || qsTr("Everything is in order")] : [qsTr("Where do we install it?"), app.disks.length > 1 ? "" : qsTr("On your disk %1").arg(diskLine(d))],
             you: [qsTr("Your account"), ""],
             summary: [first ? qsTr("All set, %1").arg(first) : qsTr("All set"), app.plugged ? qsTr("Nothing changes on your computer until you press Install") : qsTr("You are on battery: plug it in before installing")],
             install: [qsTr("Installing NakarOS"), doing[app.stage] || ""],
@@ -86,13 +86,13 @@ Rectangle {
         { id: "beside", name: app.windows ? qsTr("Next to Windows") : qsTr("In the unused space"), what: app.windows ? qsTr("You choose which one to open when you turn it on") : qsTr("Nothing you have is touched"), shown: !!app.room },
         ...(app.ways.replace || []).filter(keeps).map(r => ({ id: "replace", path: r.path, name: qsTr("Replace %1").arg(systemName(r.path)), what: qsTr("Your other partitions stay"), shown: true })),
         { id: "erase", name: qsTr("The whole disk"), what: app.disk.parts.length ? qsTr("What there is now is erased") : qsTr("It is empty: nothing gets lost"), shown: app.ways.erase },
-        { id: "piece", name: qsTr("My way"), what: qsTr("You choose the partition"), shown: app.byHand }
+        { id: "own", name: qsTr("My way"), what: qsTr("You share out the disk"), shown: app.byHand }
     ].filter(o => o.shown)
     // What gets lost, if anything: its name
-    readonly property string loses: !app.disk ? "" : app.way === "erase" ? app.disk.parts.length ? app.windows ? "Windows" : diskName(app.disk) : "" : app.way === "replace" ? old : app.way === "piece" && !app.piece.startsWith("free:") ? pieceName(app.pieces.find(p => p.id === app.piece) || { kind: "data", name: "" }) : ""      // untranslated: Windows
+    readonly property string loses: !app.disk ? "" : app.way === "erase" ? app.disk.parts.length ? app.windows ? "Windows" : diskName(app.disk) : "" : app.way === "replace" ? old : app.way === "own" ? app.disk.parts.filter(p => app.leave.includes(p.path) && ["windows", "linux", "data"].includes(p.kind)).map(pieceName).join(", ") : ""      // untranslated: Windows
     function pieceName(p) { return p.kind === "free" ? qsTr("Unused space") : p.kind === "efi" ? qsTr("Startup", "installer") : p.kind === "recovery" ? qsTr("Windows recovery") : p.kind === "reserved" ? qsTr("Reserved") : p.name || qsTr("Files"); }
     readonly property var trouble: {
-        if (!app.disk || app.room || !app.disk.parts.length || app.way === "piece") return null;
+        if (!app.disk || app.room || !app.disk.parts.length || app.way === "own") return null;
         return ({
             hibernated: { title: qsTr("Windows is only half turned off"), text: qsTr("To keep it, start Windows, choose Restart (not Shut down), and start again from the USB.") },
             dirty: { title: qsTr("Windows needs to check its disk"), text: qsTr("To keep it, start Windows once, let it finish, choose Restart, and come back.") },
@@ -130,7 +130,7 @@ Rectangle {
         const w = sheet.width, h = sheet.height, low = Math.max(h, w * 0.5) * 0.9, horizon = { cx: w / 2, cy: h * 0.83 + low, r: low, dim: 0.8 };
         return Object.assign({ dim: 0 }, ({
             language: { cx: w / 2 - 230, cy: h * 0.53, r: h * 0.25 }, place: { cx: w / 2, cy: h * 0.545, r: h * 0.3 * zoom }, keyboard: horizon, connection: { cx: w / 2, cy: h * 0.275, r: h * 0.062 }, computer: { cx: w / 2, cy: h * 0.42, r: h * 0.082 },
-            cards: { cx: w / 2, cy: h * 0.33, r: h * 0.05 }, programs: horizon, disk: app.way === "piece" ? horizon : { cx: w / 2, cy: stage.item?.middle ?? h * 0.42, r: stage.item?.radius ?? h * 0.17 }, you: { cx: w / 2 - 230, cy: h * 0.42, r: h * 0.135 },
+            cards: { cx: w / 2, cy: h * 0.33, r: h * 0.05 }, programs: horizon, disk: app.way === "own" ? horizon : { cx: w / 2, cy: stage.item?.middle ?? h * 0.42, r: stage.item?.radius ?? h * 0.17 }, you: { cx: w / 2 - 230, cy: h * 0.42, r: h * 0.135 },
             summary: { cx: w / 2, cy: h * 0.285, r: h * 0.062 }, install: { cx: w / 2, cy: h * 0.49, r: h * 0.25 }, done: { cx: w / 2, cy: h * 0.53, r: h * 0.19 }, failed: { cx: w / 2, cy: h * 0.33, r: h * 0.08 }
         })[page]);
     }

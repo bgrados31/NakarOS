@@ -3,6 +3,12 @@
 # Tried without a connection by tests/installer.
 { pkgs, lib, sources }:
 let
+  # The same computer with the disk shared out by hand, in the other formats: what they add is also on the disc
+  shared = computer.extendModules { modules = [ ({ lib, ... }: {
+    fileSystems = { "/" = lib.mkForce { device = "/dev/disk/by-uuid/0"; fsType = "btrfs"; }; "/home" = { device = "/dev/disk/by-uuid/3"; fsType = "xfs"; }; "/data" = { device = "/dev/disk/by-uuid/4"; fsType = "xfs"; neededForBoot = true; }; };
+    swapDevices = [ { device = "/dev/disk/by-uuid/5"; } ];
+  }) ]; };
+  own = shared.config.system.build;
   computer = import (pkgs.path + "/nixos/lib/eval-config.nix") {
     system = null;
     modules = [ "${sources}/nix/nakaros.nix" (pkgs.path + "/nixos/modules/installer/scan/not-detected.nix") ({ lib, ... }: {
@@ -33,12 +39,12 @@ let
     }) ];
   };
   inherit (computer.config.system) build;
-  start = computer.config.boot.initrd.systemd.contents;
+  start = lib.attrValues computer.config.boot.initrd.systemd.contents ++ lib.attrValues shared.config.boot.initrd.systemd.contents;
 in {
   inherit computer;
   # The pieces, not the whole: its last step depends on the person, and its boot image would take room for nothing
-  parts = [ build.etc computer.config.system.path (pkgs.writeText "nakaros-start" (lib.concatMapStringsSep "\n" (c: toString (c.source or "")) (lib.attrValues start))) ]
-    ++ map (d: d.inputDerivation) [ build.toplevel build.etc build.initialRamdisk computer.config.system.path ]
+  parts = [ build.etc computer.config.system.path shared.config.system.path (pkgs.writeText "nakaros-start" (lib.concatMapStringsSep "\n" (c: toString (c.source or "")) start)) ]
+    ++ map (d: d.inputDerivation) [ build.toplevel build.etc build.initialRamdisk computer.config.system.path own.toplevel own.etc own.initialRamdisk shared.config.system.path ]
     ++ (with pkgs; [
       kmod.dev libxslt.bin lndir nukeReferences getconf emptyDirectory      # tools for the last step
       microcode-intel microcode-amd

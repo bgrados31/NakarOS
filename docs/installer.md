@@ -35,9 +35,11 @@ The color is the person's own: their picture is the pearl with their letter unti
 | Next to Windows | Windows gives up room, or unused space is taken if there is enough. Its files and its start-up stay. The border is dragged on the pearl |
 | The whole disk | Everything on it |
 | Replace | NakarOS takes the place of one system: with several, each is offered by its name. If that system has a start-up partition or a swap nobody else uses, they leave with it. Offered when something else would stay |
-| My way | One partition or one unused space |
+| My way | The disk is shared out by hand on a strip: what is there can leave, and in the empty room go the system, the files, the start-up, the boot menu, the memory reserve and a folder for everybody (`/data`), each with its size and its format (ext4, Btrfs or XFS). What is not touched stays |
 
-Windows is left alone, saying why and what to do about it, when it is half turned off (hibernated or with fast start-up), locked with BitLocker, or in need of a check. **Protect the disk** encrypts the system (LUKS2) with the person's password.
+Windows is left alone, saying why and what to do about it, when it is half turned off (hibernated or with fast start-up), locked with BitLocker, or in need of a check. **Protect the disk** encrypts the system (LUKS2) with the person's password; it is not offered in **My way**, where it would only cover one of the spaces.
+
+The sums of **My way** are in `apps/installer/Share.js`, and `own` in `rust/installer/src/plan.rs` checks them all again before writing.
 
 ## The computer
 
@@ -67,4 +69,4 @@ tests/apps/run.sh installer themes/tide OUTPUT    # the screens, with made-up di
 tests/installer/run.sh OUTPUT                     # real installations in virtual machines, without a connection, and starting them afterwards
 ```
 
-The second one takes a few minutes and up to 9 GB for each case: `look`, `beside`, `erase`, `replace`, `other`, `tight`, `old`. `update` tries going to a newer version ([updates](updates.md)). Neither touches this computer.
+The second one takes a few minutes and up to 9 GB for each case: `look`, `beside`, `erase`, `replace`, `other`, `own`, `tight`, `old`. `update` tries going to a newer version ([updates](updates.md)). Neither touches this computer.

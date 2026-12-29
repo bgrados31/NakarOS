@@ -82,14 +82,38 @@ pub struct Ways {
     pub reason: &'static str,
 }
 
+/// How a space is written.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    #[default]
+    Ext4,
+    Btrfs,
+    Xfs,
+}
+
+/// One of the spaces somebody who shares out the disk by hand asks for.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Want {
+    #[serde(rename = "use")]
+    pub role: Role,
+    pub start: u64,
+    pub size: u64,
+    #[serde(default)]
+    pub format: Format,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Choice {
     pub disk: String,
-    /// beside · erase · replace · piece
+    /// beside · erase · replace · piece · own
     pub way: String,
     /// With "piece", a partition or "free:START". With "replace", the system that leaves.
     pub piece: String,
+    /// With "own", the spaces to make and the partitions that leave. Whatever is not in either stays as it is.
+    pub spaces: Vec<Want>,
+    pub leave: Vec<String>,
     /// With "beside", how much is for NakarOS.
     pub size: u64,
     pub encrypt: bool,
@@ -97,12 +121,29 @@ pub struct Choice {
     pub seal: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Role {
+    #[serde(skip)]
     Bios,
     Efi,
     Boot,
     Root,
+    Home,
+    Swap,
+    Data,
+}
+impl Role {
+    /// The least that makes sense for each one.
+    pub fn least(self) -> u64 {
+        match self {
+            Self::Bios => MIB,
+            Self::Efi => 256 * MIB,
+            Self::Boot => BOOT,
+            Self::Root => LEAST - 2 * GIB,
+            Self::Home | Self::Swap | Self::Data => GIB,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -110,6 +151,7 @@ pub struct Slot {
     pub role: Role,
     pub start: u64,
     pub size: u64,
+    pub format: Format,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -280,6 +322,7 @@ fn carve(
             role,
             start: at,
             size,
+            format: Format::Ext4,
         });
         at += size;
         at
@@ -333,6 +376,9 @@ pub fn plan(disks: &[Disk], efi: bool, c: &Choice) -> Result<Plan, &'static str>
         let role = if efi { Role::Efi } else { Role::Bios };
         plan.add = carve(MIB, down(disk.size) - 2 * MIB, Some(role), c.encrypt)?;
         return Ok(plan);
+    }
+    if c.way == "own" {
+        return own(disks, disk, efi, c);
     }
     if !efi || disk.table != "gpt" {
         return Err("old");
@@ -406,6 +452,112 @@ pub fn plan(disks: &[Disk], efi: bool, c: &Choice) -> Result<Plan, &'static str>
         plan.forget = part.kind == Kind::Windows && !plan.windows && plan.esp.is_some();
     }
     Ok(plan)
+}
+
+/// The disk as somebody shared it out by hand: every space has to fall on nothing, and the computer has to be able to start.
+fn own(disks: &[Disk], disk: &Disk, efi: bool, c: &Choice) -> Result<Plan, &'static str> {
+    if !efi {
+        return Err("old");
+    }
+    // Here the password would only protect one of the spaces: it is not offered
+    if c.encrypt {
+        return Err("vault");
+    }
+    if c.leave
+        .iter()
+        .any(|p| !disk.parts.iter().any(|x| x.path == *p))
+    {
+        return Err("gone");
+    }
+    let stays = |p: &&Part| !c.leave.contains(&p.path);
+    let wipe = disk.parts.iter().filter(stays).count() == 0;
+    // Another kind of table can only be left whole
+    if !wipe && disk.table != "gpt" {
+        return Err("old");
+    }
+    let mut rest = disk.clone();
+    rest.parts.retain(|p| !c.leave.contains(&p.path));
+    if wipe {
+        // The end is left alone: the copy of the table goes there
+        rest.first = MIB;
+        rest.last = down(disk.size) - MIB;
+    }
+    let gaps = rest.gaps();
+    let mut add: Vec<Slot> = c
+        .spaces
+        .iter()
+        .map(|w| Slot {
+            role: w.role,
+            start: w.start,
+            size: w.size,
+            format: w.format,
+        })
+        .collect();
+    add.sort_by_key(|s| s.start);
+    let mut last = 0;
+    for s in &add {
+        let end = s.start.checked_add(s.size).ok_or("changed")?;
+        let inside = gaps.iter().any(|g| g.0 <= s.start && end <= g.0 + g.1);
+        if s.start % MIB != 0 || s.size % MIB != 0 || s.start < last || !inside {
+            return Err("changed");
+        }
+        if s.size < s.role.least() {
+            return Err("small");
+        }
+        last = end;
+    }
+    let count = |r: Role| add.iter().filter(|s| s.role == r).count();
+    if [
+        Role::Efi,
+        Role::Boot,
+        Role::Root,
+        Role::Home,
+        Role::Swap,
+        Role::Data,
+    ]
+    .into_iter()
+    .any(|r| count(r) > 1)
+        || count(Role::Root) == 0
+        || count(Role::Bios) > 0
+    {
+        return Err("root");
+    }
+    let every = |d: &Disk, p: &Part| d.path != disk.path || !c.leave.contains(&p.path);
+    let esp = if count(Role::Efi) > 0 {
+        None
+    } else {
+        let near = rest.parts.iter();
+        let far = disks
+            .iter()
+            .filter(|d| d.path != disk.path && !d.external)
+            .flat_map(|d| &d.parts);
+        let it = near.chain(far).find(|p| p.kind == Kind::Efi);
+        Some(it.ok_or("start")?.path.clone())
+    };
+    let windows = disks.iter().any(|d| {
+        d.parts
+            .iter()
+            .any(|p| p.kind == Kind::Windows && every(d, p))
+    });
+    let had = disk
+        .parts
+        .iter()
+        .any(|p| p.kind == Kind::Windows && c.leave.contains(&p.path));
+    Ok(Plan {
+        disk: disk.path.clone(),
+        wipe,
+        remove: if wipe {
+            vec![]
+        } else {
+            let gone = disk.parts.iter().filter(|p| c.leave.contains(&p.path));
+            gone.map(|p| p.number).collect()
+        },
+        forget: had && !windows && (wipe || esp.is_some()),
+        add,
+        esp,
+        windows,
+        ..Plan::default()
+    })
 }
 
 #[cfg(test)]
@@ -484,7 +636,12 @@ mod tests {
                 );
             }
         }
-        assert_eq!(p.add.last().unwrap().role, Role::Root);
+        assert_eq!(p.add.iter().filter(|s| s.role == Role::Root).count(), 1);
+        // Only by hand does something else go after the system
+        let by_hand = |s: &Slot| matches!(s.role, Role::Home | Role::Swap | Role::Data);
+        if !p.add.iter().any(by_hand) {
+            assert_eq!(p.add.last().unwrap().role, Role::Root);
+        }
     }
 
     #[test]
@@ -612,6 +769,80 @@ mod tests {
         let p = plan(std::slice::from_ref(&d), true, &choose(&d, "replace", 0)).unwrap();
         sound(&d, &p);
         assert!(p.esp.is_none() && p.add[0].role == Role::Efi && !p.windows);
+    }
+
+    fn want(role: Role, start: u64, size: u64) -> Want {
+        Want {
+            role,
+            start,
+            size,
+            format: Format::Ext4,
+        }
+    }
+
+    #[test]
+    fn by_hand_the_whole_disk() {
+        let d = laptop();
+        let one = std::slice::from_ref(&d);
+        let mut c = choose(&d, "own", 0);
+        c.leave = d.parts.iter().map(|p| p.path.clone()).collect();
+        c.spaces = vec![
+            want(Role::Home, 101 * GIB, 300 * GIB),
+            want(Role::Efi, MIB, 512 * MIB),
+            want(Role::Root, GIB, 100 * GIB),
+            want(Role::Swap, 401 * GIB, 16 * GIB),
+        ];
+        let p = plan(one, true, &c).unwrap();
+        sound(&d, &p);
+        assert!(p.wipe && p.forget && !p.windows && p.esp.is_none() && p.remove.is_empty());
+        assert_eq!(p.add[0].role, Role::Efi, "in the order of the disk");
+        // Without something to start from, it does not go on
+        c.spaces.remove(1);
+        assert_eq!(plan(one, true, &c), Err("start"));
+        assert_eq!(plan(one, false, &c), Err("old"));
+    }
+
+    #[test]
+    fn by_hand_next_to_what_stays() {
+        let d = laptop();
+        let one = std::slice::from_ref(&d);
+        let mut c = choose(&d, "own", 0);
+        let at = up(d.parts[2].start);
+        c.leave = vec!["/dev/x3".into()];
+        c.spaces = vec![
+            want(Role::Root, at, 60 * GIB),
+            want(Role::Home, at + 60 * GIB, 100 * GIB),
+        ];
+        let p = plan(one, true, &c).unwrap();
+        sound(&d, &p);
+        assert_eq!(p.remove, [3]);
+        assert_eq!(
+            p.esp.as_deref(),
+            Some("/dev/x1"),
+            "it shares the one there is"
+        );
+        assert!(p.forget && !p.wipe);
+        let good = c.clone();
+        let mut fails = |says, with: &dyn Fn(&mut Choice)| {
+            let mut c = good.clone();
+            with(&mut c);
+            assert_eq!(plan(one, true, &c), Err(says));
+        };
+        fails("changed", &|c| c.leave.clear()); // on top of Windows
+        fails("changed", &|c| c.spaces[1].start -= GIB); // on top of each other
+        fails("changed", &|c| c.spaces[1].size = 500 * GIB); // out of the disk
+        fails("changed", &|c| c.spaces[1].size = u64::MAX - 5);
+        fails("changed", &|c| c.spaces[0].start += 512);
+        fails("small", &|c| c.spaces[0].size = 5 * GIB);
+        fails("root", &|c| c.spaces[0].role = Role::Data);
+        fails("root", &|c| c.spaces[1].role = Role::Root);
+        fails("gone", &|c| c.leave.push("/dev/sda9".into()));
+        fails("vault", &|c| c.encrypt = true);
+        fails("start", &|c| c.leave.push("/dev/x1".into()));
+        // An old table can only be left whole
+        let mut old = laptop();
+        old.table = "dos".into();
+        assert_eq!(plan(&[old], true, &good), Err("old"));
     }
 
     #[test]

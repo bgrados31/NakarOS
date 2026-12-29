@@ -96,7 +96,7 @@ in {
       "nakar/keyboards".source = keyboards;
       "nakar/locales".text = lib.concatStringsSep "\n" config.nakar.locales;
     };
-    systemPackages = [ launcher ] ++ (with pkgs; [ ntfs3g cryptsetup dosfstools e2fsprogs efibootmgr util-linux curl ]);
+    systemPackages = [ launcher ] ++ (with pkgs; [ ntfs3g cryptsetup dosfstools e2fsprogs btrfs-progs xfsprogs efibootmgr util-linux curl ]);
   };
   # To move partitions by hand before installing
   programs.partition-manager.enable = true;

@@ -9,8 +9,15 @@ fill; rm -f "$HOME/answers.json"; go summary; ipc next >/dev/null; sleep .6; pho
 export DISKS=none; begin; go disk; check "no disk" 'No hay ning'; fits "none"; photo none; close
 export DISKS=laptop BLIND=1; begin; go disk; check "it could not look" 'No se pudieron leer'; fits "blind"; photo blind; close; unset BLIND
 export SLOW=3; begin; ipc open disk >/dev/null; check "looking" '"disks":-1'; ipc next >/dev/null; check "nobody goes on meanwhile" '"page":"disk"'; check "until it knows" '"disks":1'; close; unset SLOW
-# By hand
-begin; go disk; make 'win.way = "piece"' >/dev/null; check "by hand, it waits for one to be chosen" '"problem":"[^"]'; sleep .8; fits "by hand"; photo piece; make 'win.piece = "/dev/nvme0n1p3"' >/dev/null; check "and goes on" '"problem":""'; close
+# My way: the whole disk shared out by hand, with the mouse
+begin; go disk; make 'win.way = "own"' >/dev/null; check "by hand, it says what is missing" '"problem":"[^"]'; sleep .8; fits "by hand"; photo own
+press "Windows"; photo own-windows; press "Quitar"; si "Windows leaves" test "$(make 'win.leave.join()')" = /dev/nvme0n1p3; press "Archivos aparte"; check "the system and the files apart, and nothing is missing" '"problem":""'
+si "each in its own space" test "$(make 'win.spaces.map(s => s.use).join()')" = root,home; sleep .4; fits "shared out"; photo own-apart
+press "Sistema"; press "Quitar"; check "without the system it does not go on" 'Falta el espacio del sistema'; press "Añadir"; check "and what is added is what was missing" '"problem":""'; sleep .4; photo own-chosen
+make 'win.spaces = [win.spaces.find(s => s.use === "root")]' >/dev/null; si "the border moves the size" eval 'a=$(make "win.spaces[0].size"); make "win.spaces = win.shared(0, 60)" >/dev/null; [ "$(make "win.spaces[0].size")" = 64424509440 ] && [ "$a" != 64424509440 ]'
+press "Empezar de nuevo"; si "and it can start over" test "$(make 'win.spaces.length + win.leave.length')" = 0
+press "Windows"; press "Quitar"; press "Archivos aparte"; fill; rm -f "$HOME/answers.json"; go summary; photo own-summary; ipc next >/dev/null; sleep .6; key 28; check "done by hand" '"page":"done"' 8
+si "what was shared out is what is done" eval 'answer "\"way\":\"own\"" && answer "\"leave\":\[\"/dev/nvme0n1p3\"\]" && answer "\"use\":\"root\"" && answer "\"use\":\"home\""'; close
 export FAILS=1; begin; fill; go summary; ipc next >/dev/null; check "it says so when it fails" '"page":"failed"' 8; check "and what it was" '"error":"copy"'; sleep .8; fits "failed"; photo failed
 unset FAILS; ipc next >/dev/null; check "trying again goes back to the disk, looking again" '"page":"disk"'; check "with the disks read" '"disks":1'
 close

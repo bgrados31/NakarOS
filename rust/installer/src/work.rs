@@ -5,7 +5,7 @@ use crate::{
     computer, disks,
     orders::{self, follow, log, run, said, typed},
     own,
-    plan::{self, Choice, Plan, Role},
+    plan::{self, Choice, Format, Plan, Role},
     programs,
     progress::{Nix, Progress},
     recipe::{self, Ground, Person},
@@ -23,10 +23,14 @@ const STORE: &str = "https://cache.nixos.org/nix-cache-info";
 /// The NakarOS sources on the disc: the same ones the installed system is built from.
 const SOURCES: &str = "/etc/nakar/sources";
 const LINUX: &str = "0FC63DAF-8483-4772-8E79-3D69D8477DE4";
+const SWAP: &str = "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F";
 const ESP: &str = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B";
 /// Without telling the disk to forget all it held: some take minutes over it, and the installed system does it by itself every week
 const FORMAT: &[&str] = &["-Fq", "-E", "nodiscard"];
 const BIOS: &str = "21686148-6449-6E6F-744E-656564454649";
+
+/// The label of the swap.
+const REST: &str = "nakaros-swap";
 
 /// Fails with a word the screen knows how to explain, and the detail for whoever looks at the log.
 #[derive(Debug)]
@@ -165,6 +169,11 @@ fn known(what: &'static str, e: anyhow::Error) -> anyhow::Error {
 
 /// Lets go of the target, whatever state it is in.
 fn leave() {
+    // Only ours: the disc may be using another one
+    let swap = Path::new("/dev/disk/by-label").join(REST);
+    if swap.exists() {
+        let _ = orders::try_said("swapoff", &[&swap.to_string_lossy()]);
+    }
     let _ = orders::try_said("umount", &["-R", TARGET]);
     if Path::new("/dev/mapper").join(VAULT).exists() {
         let _ = run("cryptsetup", &["close", VAULT]);
@@ -181,6 +190,14 @@ fn settle(disk: &str) {
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
     let _ = run("udevadm", &["settle", "--timeout=20"]);
+}
+
+fn format(how: Format, label: &str, path: &str) -> Result<()> {
+    match how {
+        Format::Ext4 => run("mkfs.ext4", &[FORMAT, &["-L", label, path]].concat()),
+        Format::Btrfs => run("mkfs.btrfs", &["-q", "-f", "-K", "-L", label, path]),
+        Format::Xfs => run("mkfs.xfs", &["-q", "-f", "-K", "-L", label, path]),
+    }
 }
 
 /// Prepares the disk and leaves it mounted.
@@ -240,6 +257,9 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
             Role::Efi => (ESP, "EFI system partition"),
             Role::Boot => (LINUX, "NakarOS boot"),
             Role::Root => (LINUX, "NakarOS"),
+            Role::Home => (LINUX, "NakarOS files"),
+            Role::Data => (LINUX, "Data"),
+            Role::Swap => (SWAP, "NakarOS swap"),
         };
         lines += &format!(
             "start={}, size={}, type={kind}, name=\"{name}\"\n",
@@ -262,6 +282,7 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
     settle(disk);
     p.go("disk", 0.06);
     let (mut boot, mut esp, mut root) = (None, plan.esp.clone(), String::new());
+    let (mut how, mut others) = (Format::Ext4, vec![]);
     for s in &plan.add {
         let path = disks::starting(disk, s.start)?;
         match s.role {
@@ -277,7 +298,20 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
                 )?;
                 boot = Some(path);
             }
-            Role::Root => root = path,
+            Role::Root => (root, how) = (path, s.format),
+            Role::Home | Role::Data => {
+                let (label, at) = if s.role == Role::Home {
+                    ("nakaros-home", "home")
+                } else {
+                    ("data", "data")
+                };
+                format(s.format, label, &path)?;
+                others.push((path, at));
+            }
+            Role::Swap => {
+                run("mkswap", &["-q", "-L", REST, &path])?;
+                run("swapon", &[&path])?;
+            }
         }
     }
     ensure!(!root.is_empty(), "there is no partition for the system");
@@ -306,7 +340,7 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
         )?;
         root = format!("/dev/mapper/{VAULT}");
     }
-    run("mkfs.ext4", &[FORMAT, &["-L", "nakaros", &root]].concat())?;
+    format(how, "nakaros", &root)?;
     let _ = run("udevadm", &["settle", "--timeout=20"]);
     fs::create_dir_all(TARGET)?;
     run("mount", &[&root, TARGET])?;
@@ -319,6 +353,15 @@ fn ground(plan: &Plan, person: &Person, p: &mut Progress) -> Result<Ground> {
     if let Some(e) = esp.filter(|_| efi()) {
         fs::create_dir_all(below("boot/efi"))?;
         run("mount", &["-o", "umask=0077", &e, &below("boot/efi")])?;
+    }
+    // Mounted here, the configuration of the computer finds them by itself
+    for (path, at) in &others {
+        fs::create_dir_all(below(at))?;
+        run("mount", &[path, &below(at)])?;
+        if *at == "data" {
+            // Like the folder for everybody's temporary files: whoever has an account can keep things in it
+            fs::set_permissions(below(at), fs::Permissions::from_mode(0o1777))?;
+        }
     }
     if plan.forget {
         forget();

@@ -9,7 +9,7 @@ Item {
     required property var app
     required property var face
     readonly property var pearl: face.pearl
-    readonly property bool hand: app.way === "piece"
+    readonly property bool hand: app.way === "own"
     // The room between the title and what is below: the pearl takes the middle of it
     readonly property real middle: (160 + under.y) / 2 + 26
     readonly property real radius: Math.max(50, Math.min(height * 0.18, (under.y - 160) / 2 - 34))
@@ -57,31 +57,7 @@ Item {
     Column {
         id: under
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 104 } width: Math.min(parent.width - 80, 900); spacing: 14
-        // By hand: which piece
-        Rectangle {
-            visible: step.hand; anchors.horizontalCenter: parent.horizontalCenter; width: 620; height: Math.min(pieces.contentHeight + 20, 236); radius: 28; color: Ink.fill; border { width: 1; color: Ink.line }
-            Roll {
-                id: pieces
-                anchors { fill: parent; margins: 10 } back: "#17404a"; spacing: 2
-                model: step.hand ? step.app.pieces.filter(p => p.size >= 1073741824 || p.kind !== "free") : []
-                delegate: Tap {
-                    id: piece
-                    required property var modelData
-                    width: ListView.view.width - 10; height: 50; radius: 18; bare: true; enabled: modelData.fits; opacity: enabled ? 1 : 0.4; name: step.face.pieceName(modelData); role: Accessible.RadioButton
-                    readonly property bool mine: step.app.piece === modelData.id
-                    color: mine ? "#33bee8e8" : hot ? "#21bee8e8" : "transparent"
-                    onClicked: step.app.piece = modelData.id
-                    Rectangle { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: piece.mine ? Ink.red : piece.modelData.kind === "windows" ? "#4ea6dc" : piece.modelData.kind === "free" ? "transparent" : "#8fb9be"; border { width: piece.modelData.kind === "free" ? 1.5 : 0; color: Ink.dim } }
-                    Line { x: 44; width: parent.width * 0.5; anchors.verticalCenter: parent.verticalCenter; strong: 620; text: piece.name }
-                    Line { anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } quiet: true; text: (piece.modelData.kind === "free" ? "" : piece.modelData.id.replace("/dev/", "") + " · ") + (piece.modelData.size < 1073741824 ? qsTr("%1 MB").arg(Math.round(piece.modelData.size / 1048576)) : qsTr("%1 GB").arg(step.face.gb(piece.modelData.size))) }
-                }
-            }
-        }
-        Row {
-            visible: step.hand; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-            Pill { tall: 42; icon: "sliders"; label: qsTr("Partition editor"); onClicked: { step.app.minimized = true; Quickshell.execDetached(["partitionmanager"]); } }
-            Pill { tall: 42; icon: "refresh"; label: qsTr("Look again"); onClicked: step.app.look() }
-        }
+        OwnDisk { visible: step.hand && !!step.app.disk; width: parent.width; app: step.app; face: step.face }
         // Why it cannot go next to what there is, and what can be done about it
         Rectangle {
             visible: !!step.face.trouble; anchors.horizontalCenter: parent.horizontalCenter; width: 660; height: why.height + 32; radius: 24; color: Ink.fill; border { width: 1; color: Ink.line }

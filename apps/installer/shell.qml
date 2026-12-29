@@ -6,6 +6,7 @@ import Quickshell.Services.UPower
 import Nakar.Parts
 import "nacre" as Nacre
 import "Languages.js" as Languages
+import "Share.js" as Share
 
 // The installer: one decision per screen. It only looks until "Install" is pressed in the summary; `nakar installer` (rust/installer) does the work,
 // as administrator, and leaves its progress in a file: closing or reopening this window does not stop it.
@@ -39,8 +40,8 @@ AppWindow {
     property bool power: false             // the powerful card for everything
     property bool calm: false              // the powerful card stays off
     property string drive: ""
-    property string way: ""                // beside · erase · replace · piece
-    property string piece: ""              // with "piece", which one; with "replace", the system that leaves
+    property string way: ""                // beside · erase · replace · own
+    property string piece: ""              // with "replace", the system that leaves
     property real share: 0.5               // how much of what Windows can give goes to NakarOS
     property bool encrypt: false
     property string person: ""
@@ -68,13 +69,16 @@ AppWindow {
     readonly property var room: ways.beside || null
     readonly property var leaves: way !== "replace" ? null : (ways.replace || []).find(r => r.path === piece) || (ways.replace && ways.replace.length === 1 ? ways.replace[0] : null)
     readonly property var windows: disk ? disk.parts.find(p => p.kind === "windows") || null : null
-    readonly property bool anyWindows: (disks || []).some(d => d.parts.some(p => p.kind === "windows" && !(d === disk && (way === "erase" || leaves && leaves.path === p.path || way === "piece" && piece === p.path))))
-    // What can be chosen by hand: partitions and unused space, in the order they are on the disk
-    readonly property var pieces: !disk ? [] : disk.parts.map(p => ({ id: p.path, start: p.start, size: p.size, kind: p.kind, name: p.name, used: p.used, fits: p.size >= tight && p.kind !== "efi" }))
-        .concat(disk.gaps.map(g => ({ id: "free:" + g.start, start: g.start, size: g.size, kind: "free", name: "", used: null, fits: g.size >= tight }))).sort((a, b) => a.start - b.start)
-    readonly property bool byHand: efi && !!disk && disk.table === "gpt" && pieces.some(p => p.fits)
+    readonly property bool anyWindows: (disks || []).some(d => d.parts.some(p => p.kind === "windows" && !(d === disk && (way === "erase" || leaves && leaves.path === p.path || way === "own" && leave.includes(p.path)))))
+    // Sharing it out by hand (Share.js): the partitions that leave and the spaces that are made
+    property var leave: []
+    property var spaces: []
+    /// The spaces, with the one at `i` of so many GB
+    function shared(i, gb) { return Share.resized(disk, leave, spaces, i, gb * Share.GIB); }
+    readonly property bool byHand: efi && !!disk && disk.size >= tight
+    readonly property string askew: way === "own" && disk ? Share.wrong(disks, disk, leave, spaces) : ""
     readonly property real mine: !disk ? 0 : way === "beside" ? (room ? room.least + (room.most - room.least) * share : 0)
-        : way === "erase" ? disk.size : way === "replace" ? (leaves ? leaves.size : 0) : (pieces.find(p => p.id === piece) || { size: 0 }).size
+        : way === "erase" ? disk.size : way === "replace" ? (leaves ? leaves.size : 0) : spaces.reduce((n, s) => n + s.size, 0)
     // The language with its country, if the system has it
     readonly property string locale: Languages.locale(tongue, city ? city.code : "", places.formats)
     readonly property string written: formats || locale
@@ -101,7 +105,7 @@ AppWindow {
     property var failure: null             // { error, detail }
 
     readonly property string problem: page === "place" ? (city ? "" : qsTr("Choose your city"))
-        : page === "disk" ? (!disks ? blind ? qsTr("The disks could not be read") : qsTr("Looking at your disks…") : !disk ? qsTr("There is no disk to install on") : !way || way === "replace" && !leaves ? qsTr("Choose where to put it") : way === "piece" && !pieces.some(p => p.id === piece && p.fits) ? qsTr("Choose a partition") : "")
+        : page === "disk" ? (!disks ? blind ? qsTr("The disks could not be read") : qsTr("Looking at your disks…") : !disk ? qsTr("There is no disk to install on") : !way || way === "replace" && !leaves ? qsTr("Choose where to put it") : askew ? ({ old: qsTr("This disk can only be used whole: remove everything on it"), root: qsTr("A space for the system is missing"), start: qsTr("A space for the startup is missing"), tight: qsTr("Some space is too small") })[askew] : "")
         : page === "you" ? (!person.trim() ? qsTr("Write your name")
             : !user ? qsTr("The name needs some letter from A to Z")
             : secret.length < 4 ? qsTr("The password needs at least 4 characters")
@@ -179,14 +183,14 @@ AppWindow {
         }
     }
     function pick(path) {
-        drive = path; piece = "";
+        drive = path; piece = ""; leave = []; spaces = [];
         // What erases is never chosen on its own, except on a disk with nothing on it
         way = room ? "beside" : disk && !disk.parts.length && ways.erase ? "erase" : "";
     }
 
     function install() {
         const answers = {
-            disk: { disk: drive, seal: disk.seal, way: way, piece: piece, size: Math.round(mine), encrypt: encrypt },
+            disk: { disk: drive, seal: disk.seal, way: way, piece: piece, size: Math.round(mine), encrypt: encrypt && way !== "own", leave: way === "own" ? leave : [], spaces: way === "own" ? spaces : [] },
             person: { name: person.trim(), user: user, host: host, password: secret, color: color, photo: photo, zone: zone, locale: locale + ".UTF-8", formats: written + ".UTF-8", layout: layout, variant: variant },
             computer: { nvidia: computer.nvidia && nvidia && !calm, power: computer.two && power && !calm, calm: !!computer.calm && calm },
             programs: programs

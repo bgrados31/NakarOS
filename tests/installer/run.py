@@ -5,6 +5,8 @@
   erase      the whole disk, encrypted
   replace    in place of Windows, keeping the other partitions, from the screens, with the keyboard and the mouse
   other      in place of another Linux that has its own start-up, with Windows on the same disk, which is not touched
+  own        the disk shared out by hand: Windows leaves, its neighbours stay, and the system, the files, the reserve and /data have
+             each their space, in every format
   tight      in the least room it accepts, 20 GB, and what is left of it
   old        the whole disk of a computer without UEFI
   update     what is installed learns of a newer version, puts it on without compiling anything, and goes back. It needs
@@ -221,13 +223,30 @@ def other():
         started(pc, "other"); menu = pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg"); check("the menu offers both, and nothing else", "Windows" in menu and "NakarOS" in menu and "NixOS" not in menu, menu)
 
 
+def own():
+    d = f"{output}/own.qcow2"; blank(d, 90)
+    with Computer(d, f"{output}/own", live) as pc:
+        pc.connect(); pc.says(WINDOWS % ("70GiB", ""), 90); w = disks(pc)[0]; win = w["parts"][2]; at = win["start"]; spaces = []
+        recovery = pc.says("sha256sum /dev/vdb4 | cut -c1-64", 90)
+        for use, size, form in (("root", 40, "btrfs"), ("home", 12, "xfs"), ("swap", 4, "ext4"), ("data", 10, "ext4")): spaces.append({"use": use, "start": at, "size": size * G, "format": form}); at += size * G
+        if install(pc, w, way="own", leave=[win["path"]], spaces=spaces)["state"] != "done": return
+        after = disks(pc)[0]["parts"]; new = [p for p in after if p["start"] >= win["start"] and p["start"] < at]
+        check("each space where it was put", [(p["start"], p["size"]) for p in new] == [(s["start"], s["size"]) for s in spaces], str(after))
+        pc.says("sync; blockdev --flushbufs /dev/vdb"); check("the neighbour stays, byte by byte", pc.says("sha256sum /dev/vdb4 | cut -c1-64", 90) == recovery); check("nothing left open", pc.tries("mountpoint -q /mnt")[0] != 0 and pc.tries("grep -q vdb /proc/swaps")[0] != 0)
+    with Computer(d, f"{output}/own") as pc:
+        started(pc, "own"); on = lambda x: pc.says(f"findmnt -no FSTYPE {x}").strip()
+        check("the formats that were asked for", (on("/"), on("/home"), on("/data")) == ("btrfs", "xfs", "ext4"), str((on("/"), on("/home"), on("/data"))))
+        check("the memory reserve is on", "/dev/vdb" in pc.says("cat /proc/swaps"), pc.says("cat /proc/swaps")); check("she can write in /data", pc.tries("su ana -s /bin/sh -c 'touch /data/hello'")[0] == 0)
+        check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg")); pc.write(ANA["password"] + "\n"); pc.until("pgrep -u ana quickshell", 60); check("the desktop opens", True)
+
+
 def tight():
     d = f"{output}/tight.qcow2"; blank(d, 60)
     with Computer(d, f"{output}/tight", live) as pc:
         pc.connect(); pc.says(WINDOWS % ("30GiB", ""), 90)
         pc.says("printf 'size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4\\n' | sfdisk -q -a /dev/vdb; udevadm settle; mkfs.ext4 -Fq /dev/vdb5; udevadm trigger --settle /dev/vdb*"); w = disks(pc)[0]
         check("a piece of 20 GB", w["parts"][-1]["size"] == 20 * G, str(w))
-        if install(pc, w, way="piece", piece="/dev/vdb5")["state"] != "done": return
+        if install(pc, w, way="own", leave=["/dev/vdb5"], spaces=[{"use": "root", "start": w["parts"][-1]["start"], "size": 20 * G}])["state"] != "done": return
     with Computer(d, f"{output}/tight") as pc:
         started(pc, "tight"); size, used, free = map(int, pc.says("df -B1 --output=size,used,avail / | tail -1").split()); print(f"    {used / 1e9:.1f} GB used and {free / 1e9:.1f} free of {size / 1e9:.1f}")
         check("another whole version fits beside it", free > used, f"{free} {used}")
@@ -279,7 +298,7 @@ def again(pc):
 
 for c in cases:
     print(f"── {c}"); t = time.monotonic()
-    try: {"look": look, "beside": beside, "erase": erase, "replace": replace, "other": other, "tight": tight, "old": old, "update": update}[c]()
+    try: {"look": look, "beside": beside, "erase": erase, "replace": replace, "other": other, "own": own, "tight": tight, "old": old, "update": update}[c]()
     except Exception as e: check(c, False, f"{type(e).__name__}: {e}")
     print(f"   {time.monotonic() - t:.0f} s")
 sys.exit(bool(bad))
