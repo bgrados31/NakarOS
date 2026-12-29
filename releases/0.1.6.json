@@ -1,0 +1,25 @@
+{
+ "version": "0.1.6",
+ "date": "2026-12-28",
+ "important": false,
+ "text": {
+  "en": {
+   "summary": "Settings waits for you to save, the installer lets you share out the disk by hand, and what you shared can be brought back.",
+   "new": [
+    "Settings no longer changes things as you touch them: you see how they would be, and “Save changes” applies them all at once. You can also discard them, and nothing is lost if you close without saving by accident",
+    "“My way” in the installer shares out the whole disk: the system, your files, a memory reserve and a folder for everybody, each with its size and its format (ext4, Btrfs or XFS). What you do not touch stays",
+    "What you shared with your friends and is no longer on this computer shows up in Themes, and “Bring it back” puts it where it was"
+   ],
+   "fixed": []
+  },
+  "es": {
+   "summary": "Ajustes espera a que guardes, el instalador te deja repartir el disco a mano, y lo que compartiste se puede recuperar.",
+   "new": [
+    "Ajustes ya no cambia las cosas al tocarlas: ves cómo quedarían y «Guardar cambios» las aplica todas a la vez. También puedes descartarlas, y no pierdes nada si cierras sin guardar por error",
+    "«A mi manera», en el instalador, reparte el disco entero: el sistema, tus archivos, una reserva de memoria y una carpeta para todos, cada uno con su tamaño y su formato (ext4, Btrfs o XFS). Lo que no tocas se queda",
+    "Lo que compartiste con tus amigos y ya no está en este equipo aparece en Temas, y «Recuperarlo» lo deja donde estaba"
+   ],
+   "fixed": []
+  }
+ }
+}
