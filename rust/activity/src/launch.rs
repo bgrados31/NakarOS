@@ -105,7 +105,7 @@ pub fn run(root: &Path, line: &str, index: &AppIndex) -> V {
         .output();
     match done {
         Ok(o) if o.status.success() => json!({"ok": true, "name": who}),
-        _ => json!({"ok": false, "error": t("It could not be done")}),
+        _ => json!({"ok": false, "error": t("Could not start the operation")}),
     }
 }
 
@@ -160,7 +160,7 @@ pub fn set_level(root: &Path, units: &[String], level: &str) -> V {
     if ok {
         json!({"ok": true})
     } else {
-        json!({"ok": false, "error": t("It could not be done")})
+        json!({"ok": false, "error": t("Could not start the operation")})
     }
 }
 

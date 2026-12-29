@@ -168,11 +168,13 @@ pub fn change(root: &Path, id: &str, own: bool, what: &str) -> V {
         } else {
             "services.txt"
         });
+        // untranslated: from here (what systemd says)
         let to = if what == "stop" {
             "ActiveState=inactive\nSubState=dead"
         } else {
             "ActiveState=active\nSubState=running"
         };
+        // untranslated: to here
         let txt = fs::read_to_string(&file).unwrap_or_default();
         let new: Vec<String> = txt
             .split("\n\n")
@@ -203,13 +205,14 @@ pub fn change(root: &Path, id: &str, own: bool, what: &str) -> V {
         Ok(o) => {
             let said = String::from_utf8_lossy(&o.stderr).to_lowercase();
             no(
+                // untranslated
                 if ["access denied", "authentic", "not authorized", "canceled"]
                     .iter()
                     .any(|w| said.contains(w))
                 {
-                    t("Permission was not given")
+                    t("Administrator permission is required")
                 } else {
-                    t("It could not be done")
+                    t("Could not start the operation")
                 },
             )
         }

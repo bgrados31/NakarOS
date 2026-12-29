@@ -29,6 +29,10 @@ EOF
 
 cat >"$R/proc/stat" <<'EOF'
 cpu  2400 0 800 12000 0 0 0 0 0 0
+cpu0 900 0 200 2700 0 0 0 0 0 0
+cpu1 700 0 200 2900 0 0 0 0 0 0
+cpu2 500 0 200 3100 0 0 0 0 0 0
+cpu3 300 0 200 3300 0 0 0 0 0 0
 EOF
 
 cat >"$R/proc/cpuinfo" <<'EOF'
@@ -111,6 +115,16 @@ mkproc 2201 "konsole" S 1 1000 62000 30 "/usr/bin/konsole"
 # Frozen process ignoring SIGTERM (to test "Force Quit")
 mkproc 3001 "exportador" D 1 1000 98000 12 "/usr/bin/exportador --slow"
 touch "$R/proc/3001/ignores_term"
+
+# What starts Firefox, so its priority can be changed; and what each program moves
+echo "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-firefox-1.scope" | tee "$R/proc/2001/cgroup" "$R/proc/2002/cgroup" >"$R/proc/2003/cgroup"
+mkdir -p "$R/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-firefox-1.scope"
+echo '{"2001":{"net":1200000,"gpu":12.5},"2101":{"net":24000,"gpu":1.5}}' >"$R/usage.json"
+
+# Services: of the system and of the person
+service() { printf 'Id=%s.service\nDescription=%s\nLoadState=loaded\nActiveState=%s\nSubState=%s\nType=simple\nControlGroup=\nCanStart=yes\nCanStop=yes\nRefuseManualStart=no\nRefuseManualStop=no\n\n' "$@"; }
+{ service bluetooth "Bluetooth service" active running; service cups "CUPS Scheduler" active running; service sshd "OpenSSH Daemon" inactive dead; service backup "Nightly backup" failed failed; service NetworkManager "Network Manager" active running; } >"$R/services.txt"
+{ service pipewire "PipeWire Multimedia Service" active running; service syncthing "Syncthing" active running; service notes-sync "Notes synchronization" inactive dead; } >"$R/services-user.txt"
 
 # Protected system processes and processes from another user
 mkproc 1001 "kwin_wayland" S 1 1000 164000 110 "kwin_wayland"

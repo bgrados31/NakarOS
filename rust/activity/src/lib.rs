@@ -220,7 +220,11 @@ impl Engine {
 /// What may take long, because it waits for others or for the person, is done apart: meanwhile the numbers go on.
 fn apart(root: &Path, req: &V) -> Option<V> {
     let mut r = match req["do"].as_str()? {
-        "services" => services::list(root),
+        "services" => {
+            let mut r = services::list(root);
+            r["data"] = json!({"services": r["services"].take()});
+            r
+        }
         "service_do" => services::change(
             root,
             req["service"].as_str().unwrap_or(""),
