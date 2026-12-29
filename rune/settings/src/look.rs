@@ -1,5 +1,5 @@
 //! Appearance, Desktop and bar, Windows, Notifications.
-use crate::{App, parts::*, rows::*, words::{fill, percent, said, say}};
+use crate::{App, parts::*, pictures::{FILMS, film}, rows::*, words::{fill, percent, said, say}};
 use rune::{El, FileDialogOptions, SurfaceFit, col, el, row, text};
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ pub fn gallery(s: &App, key: &str, wide: f32, want: f32, ratio: f32, all: Vec<(V
         if let Some(px) = s.pictures.file(&file, w, h) { shot = shot.pixels_fit(&px, SurfaceFit::Fill); }
         r = r.child(col().key(format!("{key}-{i}")).role("radio").label(name.clone()).checked(on).focusable(true).w(w).gap(6.0).radius(14.0).cursor(rune::Cursor::Pointer)
             .focus_ring(2.0, 2.0, t.accent).on_press(move |s: &mut App| act(s, id.clone()))
-            .child(shot.border(if on { 3.0 } else { 1.0 }, if on { t.accent } else { t.ink(0.1) }))
+            .child(shot.children(film(&file).then(|| rune::row().absolute(8.0, 8.0).size(26.0, 26.0).center().radius(13.0).fill(rune::Color::BLACK.alpha(0.45)).child(icon("play", 13.0, rune::Color::WHITE)))).border(if on { 3.0 } else { 1.0 }, if on { t.accent } else { t.ink(0.1) }))
             .child(text(name).font(font(12.5, if on { 660.0 } else { 540.0 })).color(if on { t.accent_text } else { t.text }).truncate().a11y_hidden()));
     }
     r
@@ -37,7 +37,7 @@ pub fn appearance(s: &App, room: f32) -> Vec<El> {
     if now.starts_with('/') { walls.push((json!(now), now.rsplit('/').next().unwrap_or("").to_owned(), now.clone())); }
     let is = if now.is_empty() { walls.first().map_or(Value::Null, |w| w.0.clone()) } else { json!(now) };
     let mut all = vec![whole(p.sec_with("background", "Wallpaper", "", vec![p.tool("own-wall", "image", "Choose image", |_, tx| {
-        let kinds = vec![(say("Images"), ["png", "jpg", "jpeg", "webp", "avif", "mp4", "webm"].map(String::from).to_vec())];
+        let kinds = vec![(say("Images"), ["png", "jpg", "jpeg", "webp", "avif"].iter().chain(FILMS).map(|e| (*e).to_owned()).collect())];
         tx.open_file(FileDialogOptions { title: say("Choose wallpaper"), filters: kinds, ..Default::default() }, |s: &mut App, got, _| if let Ok(Some(f)) = got { s.stage("appearance", "/wallpaper", json!(f)); });
     })], vec![wide(gallery(s, "walls", room - 34.0, 190.0, 0.58, walls, &is, |s, v| s.stage("appearance", "/wallpaper", v)))]))];
 
