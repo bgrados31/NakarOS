@@ -13,7 +13,7 @@ if [[ -z ${NAKAR_INSIDE:-} ]]; then
     exec nix shell "$pkgs"#{exiv2,imagemagick,libjpeg_turbo,ffmpeg,python3,p7zip,libarchive,poppler-utils,wl-clipboard,qpdf,squashfsTools} -c env NAKAR_INSIDE=1 NAKAR_PDFIUM="$(nix build --no-link --print-out-paths "$pkgs#pdfium")/lib/libpdfium.so" bash ./run.sh "$app" "$theme" "$out" "${parts[@]}"
 fi
 export MATERIAL; MATERIAL=$(mktemp -d); trap 'rm -rf -- "$MATERIAL"' EXIT
-export HOOK=$cases/hook.qml LIMIT=100
+export HOOK=$cases/hook.qml LIMIT=${LIMIT:-100}
 bash "$cases/material.sh" "$MATERIAL"
 for p in "${parts[@]}"; do
     size=1400x860; [[ $cases = player ]] && size=1100x640; [[ $cases = player/nacre ]] && size=1280x820; [[ $p = sizes* ]] && size=1600x1050; [[ $cases = files && $p = sort ]] && size=1500x860

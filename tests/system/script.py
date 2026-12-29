@@ -238,7 +238,8 @@ if PART == "settings":
         for how, wait in (("slow", 2000), ("quick", 200)):
             settings("input", "apply", keyboard={"repeatDelay": wait, "repeatRate": 40}); time.sleep(.5)
             ana(f"systemd-run --user -q konsole -e sh -c 'read x; echo \"$x\" >/tmp/held-{how}'"); photo(f"22-held-{how}", 6)
-            machine.send_monitor_command("sendkey j 900"); time.sleep(1.4); machine.send_key("ret")
+            held = 900 if how == "slow" else 1800      # always less than the slow wait: on a slow computer the window falls behind
+            machine.send_monitor_command(f"sendkey j {held}"); time.sleep(held / 1000 + .5); machine.send_key("ret")
             machine.wait_until_succeeds(f"test -s /tmp/held-{how}", timeout=10); letters[how] = len(machine.succeed(f"cat /tmp/held-{how}").strip())
         print("HELD", letters); assert letters["slow"] == 1 and letters["quick"] > 5, f"The keyboard does not repeat as asked: {letters}"
     with subtest("The screen turns off by itself"):
