@@ -86,13 +86,13 @@ Column {
     }
     Say { width: parent.width; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 5; lineHeight: 1.15; text: root.request?.message ?? "" }
     Item {
-        width: parent.width; height: root.finger ? 128 : 68
+        width: parent.width; height: root.finger ? 180 : 68
         opacity: root.known ? 1 : 0
         Behavior on height { enabled: !Theme.plain; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Column {      // the finger, first
             width: parent.width; spacing: 12; visible: opacity > 0; opacity: root.finger ? 1 : 0
             Behavior on opacity { enabled: !Theme.plain; NumberAnimation { duration: 140 } }
-            Fingerprint { id: graphic; anchors.horizontalCenter: parent.horizontalCenter; size: 88; progress: 1 }
+            Fingerprint { id: graphic; anchors.horizontalCenter: parent.horizontalCenter; size: 144; rest: .85; progress: root.unknown ? 1 : 0 }
             Say { width: parent.width; horizontalAlignment: Text.AlignHCenter; size: 14; strong: 580; color: root.unknown ? Theme.danger : Theme.cream; text: root.unknown ? qsTr("That finger was not recognized") : qsTr("Put your finger on the reader") }
         }
         Column {      // and the password. It is there, unseen, from the beginning: whoever starts to write is already writing it

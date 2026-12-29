@@ -92,7 +92,7 @@ spectacle -b -n -f -o "$OUT/lock-$MODE.png" >/dev/null 2>&1
 test -s "$OUT/lock-$MODE.png" && echo "✔ captura bloqueo-$MODE.png generada" || { echo "✘ no screenshot"; exit 1; }
 kill "$G" 2>/dev/null || true
 wait "$G" 2>/dev/null || true
-if grep -E 'TypeError|ReferenceError|is not a type|Unable to assign|Cannot assign' "$OUT/greet.log"; then
+if grep -E 'Failed to load lockscreen QML|TypeError|ReferenceError|is not a type|Unable to assign|Cannot assign' "$OUT/greet.log"; then
     echo "✘ QML errors in lock screen"
     exit 1
 fi

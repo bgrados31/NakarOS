@@ -117,16 +117,16 @@ Item {
     Item {
         id: words
         x: root.low ? 10 : hands.x + hands.width + 48; y: root.low ? hands.height + 32 : 16
-        width: root.width - x - 10; height: Math.max(root.low ? 132 : hands.height, note.implicitHeight)
+        width: root.width - x - 10; height: Math.max(root.low ? 144 : hands.height, note.implicitHeight)
         readonly property bool shows: root.learning !== "" || root.ended !== ""
         Fingerprint {
             id: graphic
-            visible: words.shows; anchors.verticalCenter: parent.verticalCenter; size: 104
+            visible: words.shows; anchors.verticalCenter: parent.verticalCenter; size: 144
             progress: root.ended ? 1 : root.now.of ? root.now.done / root.now.of : 0
         }
         Column {
             id: note
-            x: words.shows ? 128 : 0; width: Math.min(420, parent.width - x); anchors.verticalCenter: parent.verticalCenter; spacing: 8
+            x: words.shows ? 160 : 0; width: Math.min(420, parent.width - x); anchors.verticalCenter: parent.verticalCenter; spacing: 8
             Say {
                 width: parent.width; wrapMode: Text.Wrap; size: 16; strong: 640
                 text: root.ended ? qsTr("Done. Try it when the screen locks") : root.learning ? root.names[root.learning] : root.over ? root.names[root.over] : root.known.length ? qsTr("Press a finger to add it or remove it") : qsTr("Press the finger you want to use")
