@@ -1,0 +1,132 @@
+//! The screens on the table: where a dragged one lands, and how all stay together, without gaps or one over another.
+//! Each one is four numbers, x, y, width and height, in the units the desktop uses.
+namespace nakar
+
+@derive(Copy)
+struct Spot { x: i64, y: i64 }
+
+fn spot(d: [i32], i: u64) -> Spot { Spot { x: d[i * 4].to_i64(), y: d[i * 4 + 1].to_i64() } }
+fn wide(d: [i32], i: u64) -> i64 { d[i * 4 + 2].to_i64() }
+fn tall(d: [i32], i: u64) -> i64 { d[i * 4 + 3].to_i64() }
+fn move_to(mut d: [i32], i: u64, p: Spot) {
+    d[i * 4] = p.x.to_i32()
+    d[i * 4 + 1] = p.y.to_i32()
+}
+fn far(a: i64, b: i64) -> i64 { if a > b { a - b } else { b - a } }
+
+/// Along a side of the other one: where it is, or lined up with an edge or the middle when it is that near. At least an eighth is shared.
+fn along(at: i64, long: i64, from: i64, size: i64, pull: i64) -> i64 {
+    let least = std.num.min(long, size) / 8
+    let best = std.num.clamp(at, from - long + least, from + size - least)
+    let near = pull
+    let lines: [i64; 3] = [from, from + size - long, from + (size - long) / 2]
+    for i in 0..3u64 {
+        if far(at, lines[i]) <= near {
+            near = far(at, lines[i])
+            best = lines[i]
+        }
+    }
+    best
+}
+
+fn free(d: [i32], among: [bool], who: u64, p: Spot) -> bool {
+    for i in 0..among.len() {
+        if !among[i] || i == who { continue }
+        let q = spot(d, i)
+        if p.x < q.x + wide(d, i) && q.x < p.x + wide(d, who) && p.y < q.y + tall(d, i) && q.y < p.y + tall(d, who) { return false }
+    }
+    true
+}
+
+/// The free place nearest to where `who` is, touching one of those in `among`.
+fn landing(d: [i32], among: [bool], who: u64, pull: i64) -> Spot {
+    let me = spot(d, who)
+    let best = me
+    let least = std.i64.MAX
+    for i in 0..among.len() {
+        if !among[i] || i == who { continue }
+        let o = spot(d, i)
+        let x = along(me.x, wide(d, who), o.x, wide(d, i), pull)
+        let y = along(me.y, tall(d, who), o.y, tall(d, i), pull)
+        let sides: [Spot; 4] = [
+            Spot { x: o.x + wide(d, i), y: y }, Spot { x: o.x - wide(d, who), y: y },
+            Spot { x: x, y: o.y + tall(d, i) }, Spot { x: x, y: o.y - tall(d, who) },
+        ]
+        for k in 0..4u64 {
+            let p = sides[k]
+            let dx = p.x - me.x
+            let dy = p.y - me.y
+            let away = dx * dx + dy * dy
+            if away < least && free(d, among, who, p) {
+                least = away
+                best = p
+            }
+        }
+    }
+    best
+}
+
+/// Where `who` would stay if it were let go here.
+pub fn land(mut d: [i32], who: u64, pull: i64) {
+    let n = d.len() / 4
+    if who >= n || n < 2 { return }
+    let all = Vec.filled<bool>(n, true)
+    let to = landing(d, all.view_of(), who, pull)
+    move_to(mut d, who, to)
+}
+
+/// All together again, each moving as little as possible, from `first` outwards. The corner is 0,0.
+pub fn settle(mut d: [i32], first: u64) {
+    let n = d.len() / 4
+    if n == 0 { return }
+    let done = Vec.filled<bool>(n, false)
+    done[if first < n { first } else { 0 }] = true
+    for _ in 1..n {
+        let next: u64 = 0
+        let to = Spot { x: 0, y: 0 }
+        let least = std.i64.MAX
+        for i in 0..n {
+            if done[i] { continue }
+            let p = landing(d, done.view_of(), i, 0)
+            let me = spot(d, i)
+            let away = (p.x - me.x) * (p.x - me.x) + (p.y - me.y) * (p.y - me.y)
+            if away < least {
+                least = away
+                next = i
+                to = p
+            }
+        }
+        move_to(mut d, next, to)
+        done[next] = true
+    }
+    let x = std.i64.MAX
+    let y = std.i64.MAX
+    for i in 0..n {
+        x = std.num.min(x, spot(d, i).x)
+        y = std.num.min(y, spot(d, i).y)
+    }
+    for i in 0..n {
+        let p = spot(d, i)
+        move_to(mut d, i, Spot { x: p.x - x, y: p.y - y })
+    }
+}
+
+/// `who` was `w` × `h` and already has its new size: what was beside it stays beside it.
+pub fn grown(mut d: [i32], who: u64, w: i64, h: i64) {
+    let n = d.len() / 4
+    if who >= n { return }
+    let me = spot(d, who)
+    for i in 0..n {
+        if i == who { continue }
+        let p = spot(d, i)
+        if p.x >= me.x + w { move_to(mut d, i, Spot { x: p.x + wide(d, who) - w, y: p.y }) }
+        else if p.y >= me.y + h { move_to(mut d, i, Spot { x: p.x, y: p.y + tall(d, who) - h }) }
+    }
+}
+
+@export("nakar_land")
+pub fn c_land(mut d: [i32], who: u64, pull: i64) { land(mut d, who, pull) }
+@export("nakar_settle")
+pub fn c_settle(mut d: [i32], first: u64) { settle(mut d, first) }
+@export("nakar_grown")
+pub fn c_grown(mut d: [i32], who: u64, w: i64, h: i64) { grown(mut d, who, w, h) }

@@ -1,7 +1,7 @@
 //! The pieces every page is made of. Sizes and margins as docs/design-rules.md: one margin, everything lined up.
-use crate::{App, icons::strokes, theme::Theme, words::percent};
+use crate::{App, icons::strokes, theme::Theme, words::{fill, percent, say}};
 use rune::{
-    Align, Color, Cursor, El, LineCap, Phase, Shape, Transition, Tx, col, el, row, text,
+    Align, Color, Cursor, El, LineCap, Phase, ScrollSpec, Shape, TextEdit, Transition, Tx, col, edit_access, el, row, text, text_input,
     tok::{Family, TextStyle, motion},
 };
 
@@ -137,14 +137,17 @@ pub fn pick_row(s: &App, key: &str, name: &str, now: String, open: impl Fn(&mut 
             .child(text(now).font(font(13.0, 580.0)).color(t.text).a11y_hidden()).child(icon("down", 14.0, t.muted)))
 }
 
-/// A card with its title. `found` is the row the search was after: only that one is lit.
-pub fn section(s: &App, name: &str, aside: String, rows: Vec<El>) -> El {
+/// A card with its title. `tools` are the buttons of the whole card, at the end of its title.
+pub fn section_with(s: &App, key: &str, name: &str, aside: String, tools: Vec<El>, rows: Vec<El>) -> El {
     let t = &s.theme;
-    let mut head = row().h(28.0).gap(8.0).center_y().child(text(name.to_owned()).font(title_font(s, 15.0)).color(t.text));
-    if !aside.is_empty() { head = head.child(quiet(t, aside)); }
-    col().key(format!("section-{name}")).gap(6.0).grow(1.0).flex_basis(0.0).min_w(0.0).child(head).child(
-        col().key("card").w_full().padding(6.0).gap(2.0).radius(20.0).grow(1.0).fill(t.glass()).border(1.0, t.ink(0.07)).children(rows))
+    let mut head = row().w_full().h(28.0).gap(8.0).center_y().child(text(name.to_owned()).role("heading").font(title_font(s, 15.0)).color(t.text).truncate().shrink());
+    if !aside.is_empty() { head = head.child(quiet(t, aside).truncate().shrink()); }
+    if !tools.is_empty() { head = head.child(el().grow(1.0)).children(tools); }
+    let found = !s.found.is_empty() && s.found == key;
+    col().key(format!("section-{key}")).gap(6.0).grow(1.0).flex_basis(0.0).min_w(0.0).child(head).child(
+        col().key("card").w_full().padding(6.0).gap(2.0).radius(20.0).grow(1.0).fill(t.glass()).border(if found { 2.0 } else { 1.0 }, if found { t.accent } else { t.ink(0.07) }).children(rows))
 }
+pub fn section(s: &App, name: &str, aside: String, rows: Vec<El>) -> El { section_with(s, name, name, aside, vec![], rows) }
 pub fn lit(s: &App, id: &str, r: El) -> El {
     if s.found == id { r.fill(s.theme.soft()) } else { r }
 }
@@ -159,16 +162,84 @@ pub fn glass(t: &Theme, radius: f32, tint: f32) -> El {
 pub fn choices(s: &App) -> Option<El> {
     let p = s.pick.as_ref()?;
     let t = &s.theme;
+    // A long list is looked through by writing
+    let many = p.all.len() > 12;
+    let want = crate::search::fold(s.typed("choices"));
     let mut list = glass(t, 16.0, 0.94).key("choices").role("listbox").anchored(p.from.clone(), rune::Side::Bottom, Align::End, 6.0)
-        .min_w(200.0).padding(6.0).modal(true, |s: &mut App| s.pick = None).transition(Transition::opacity());
+        .min_w(200.0).padding(6.0).modal(true, |s: &mut App| { s.pick = None; s.typed.remove("choices"); }).transition(Transition::opacity());
     let mut inside = col().gap(2.0).focus_group();
+    let mut n = 0;
     for (i, (word, on)) in p.all.iter().enumerate() {
+        if many && !crate::search::fold(word).contains(&want) { continue; }
+        n += 1;
         inside = inside.child(row().key(format!("choice-{i}")).role("option").label(word.clone()).a11y_selected(*on).focusable(true)
             .h(34.0).px(10.0).gap(16.0).center_y().justify_between().radius(10.0).hover(t.ink(0.07)).cursor(Cursor::Pointer)
-            .on_press(move |s: &mut App| if let Some(p) = s.pick.take() { (p.act)(s, i) })
+            .on_press(move |s: &mut App| if let Some(p) = s.pick.take() { s.typed.remove("choices"); (p.act)(s, i) })
             .child(text(word.clone()).font(font(13.0, if *on { 660.0 } else { 540.0 })).color(if *on { t.accent_text } else { t.text }).a11y_hidden())
             .child(if *on { icon("check", 15.0, t.accent_text) } else { el().size(15.0, 15.0) }));
     }
-    list = list.child(inside);
+    if many {
+        let look = input(t, "choices", s.typed.get("choices").unwrap_or(&s.nothing), &say("Search"), false).autofocus()
+            .on_edit(edit_access(|s: &mut App| s.typed.entry("choices").or_insert_with(|| TextEdit::new(""))))
+            .on_submit(move |s: &mut App, _| {
+                let want = crate::search::fold(s.typed("choices"));
+                let Some(i) = s.pick.as_ref().and_then(|p| p.all.iter().position(|(w, _)| crate::search::fold(w).contains(&want))) else { return };
+                if let Some(p) = s.pick.take() { s.typed.remove("choices"); (p.act)(s, i); }
+            });
+        list = list.w(300.0).child(col().w_full().gap(6.0).child(boxed(t, "search", look))
+            .child(if n == 0 { quiet(t, fill("No results for “%1”", &[s.typed("choices")])).wrap().padding(10.0) } else { el().key("choices-scroll").w_full().h((n as f32 * 36.0).min(320.0)).scroll(ScrollSpec::default()).child(inside.w_full()) }));
+    } else { list = list.child(inside); }
     Some(list)
 }
+
+/// Where something is written. `boxed` puts it in its place; who uses it says what it changes.
+pub fn input(t: &Theme, key: &str, now: &TextEdit, name: &str, secret: bool) -> El {
+    let e = text_input(now, font(13.5, 520.0)).key(key.to_owned()).label(name.to_owned()).single_line().grow(1.0).min_w(0.0)
+        .color(t.text).placeholder(name.to_owned(), t.muted).caret(t.accent, t.accent.alpha(0.25));
+    if secret { e.secure() } else { e }
+}
+pub fn boxed(t: &Theme, sign: &str, e: El) -> El {
+    let mut r = row().w_full().h(36.0).px(12.0).gap(8.0).center_y().radius(18.0).fill(t.ink(0.06)).focus_within_ring(2.0, 0.0, t.accent);
+    if !sign.is_empty() { r = r.child(icon(sign, 15.0, t.muted)); }
+    r.child(e)
+}
+/// What a page keeps while something is written on it: a search, a new name.
+pub fn typing(s: &App, key: &'static str, name: &str, sign: &str) -> El {
+    boxed(&s.theme, sign, input(&s.theme, key, s.typed.get(key).unwrap_or(&s.nothing), name, false)
+        .on_edit(edit_access(move |s: &mut App| s.typed.entry(key).or_insert_with(|| TextEdit::new("")))))
+}
+/// A row that is all one thing: a field, a picture, a bar.
+pub fn wide(e: El) -> El { row().w_full().px(10.0).py(6.0).child(e) }
+
+/// When there is nothing to show: why, and what to do.
+pub fn blank(s: &App, sign: &str, name: String, about: String, go: Option<El>) -> El {
+    let t = &s.theme;
+    let mut c = col().w_full().center().gap(8.0).py(56.0).px(24.0).radius(20.0).fill(t.glass()).border(1.0, t.ink(0.07))
+        .child(el().size(48.0, 48.0).center().radius(16.0).fill(t.soft()).mb(8.0).child(icon(sign, 24.0, t.accent_text)))
+        .child(text(name).role("heading").font(title_font(s, 18.0)).color(t.text))
+        .child(text(about).font(font(13.0, 500.0)).color(t.muted).wrap().align(Align::Center));
+    if let Some(g) = go { c = c.child(el().h(8.0)).child(g); }
+    c
+}
+/// The icon of an app, or its first letter.
+pub fn badge(s: &App, sign: &str, name: &str) -> El {
+    let t = &s.theme;
+    let b = el().size(28.0, 28.0).center().radius(9.0).fill(t.ink(0.07)).a11y_hidden();
+    match s.pictures.sign(sign) {
+        Some(p) => b.child(el().size(22.0, 22.0).pixels_fit(&p, rune::SurfaceFit::Fit)),
+        None => b.child(text(name.chars().next().unwrap_or(' ').to_uppercase().to_string()).font(font(12.5, 660.0)).color(t.muted)),
+    }
+}
+/// How much of something.
+pub fn gauge(v: f32, tall: f32, back: Color, fill: Color) -> El {
+    row().w_full().h(tall).radius(tall / 2.0).fill(back).clip_rounded(tall / 2.0)
+        .child(el().h_full().radius(tall / 2.0).fill(fill).grow(v.clamp(0.0, 1.0)).flex_basis(0.0))
+        .child(el().h_full().grow(1.0 - v.clamp(0.0, 1.0)).flex_basis(0.0))
+}
+
+/// Side by side when they fit, one under another when they do not.
+pub fn pair(room: f32, a: El, b: El) -> El {
+    if room >= 640.0 { row().w_full().gap(GUTTER).items_stretch().child(a).child(b) } else { col().w_full().gap(GUTTER).child(whole(a)).child(whole(b)) }
+}
+/// `section` shares a row with another; alone in a column it takes the width and its own height.
+pub fn whole(e: El) -> El { col().w_full().child(row().w_full().child(e)) }

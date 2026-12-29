@@ -20,13 +20,13 @@ pub struct Theme {
     raw: Value,
 }
 
-fn state() -> PathBuf {
+pub fn state() -> PathBuf {
     env::var_os("XDG_STATE_HOME").map_or_else(
         || PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(".local/state"),
         PathBuf::from,
     ).join("nakar")
 }
-fn data() -> PathBuf {
+pub fn data() -> PathBuf {
     env::var_os("NAKAR_DATA").map_or_else(|| PathBuf::from("/run/current-system/sw/share/nakar"), PathBuf::from)
 }
 
@@ -77,10 +77,10 @@ impl Theme {
         Box::leak(all.into_boxed_slice())
     }
     pub fn family(&self) -> &'static str {
-        Box::leak(self.raw["font"].as_str().unwrap_or("Inter").to_owned().into_boxed_str())
+        Box::leak(self.raw["font"].as_str().unwrap_or("Inter").to_owned().into_boxed_str()) // untranslated
     }
     pub fn title_family(&self) -> String {
-        self.raw["apps"]["fontTitle"].as_str().or(self.raw["font"].as_str()).unwrap_or("Inter").to_owned()
+        self.raw["apps"]["fontTitle"].as_str().or(self.raw["font"].as_str()).unwrap_or("Inter").to_owned() // untranslated
     }
     /// Thin lines and quiet fills.
     pub fn ink(&self, a: f32) -> Color { self.text.alpha(a) }
@@ -88,30 +88,10 @@ impl Theme {
     pub fn glass(&self) -> Color { self.panel.alpha(0.62) }
 }
 
-/// The same reflections as Nacre/shaders/nacre.frag, painted once on a small picture: the window stretches it and never paints it again.
+/// The mother-of-pearl of the background, painted once on a small picture: the window stretches it and never paints it again.
 fn nacre(base: Color, gleam: [Color; 3], strength: f32) -> Pixels {
     const W: u32 = 320;
     const H: u32 = 210;
-    let to = |c: Color| { let h = c.hex(); let n = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f32; [n(1), n(3), n(5)] };
-    let step = |a: f32, b: f32, x: f32| { let t = ((x - a) / (b - a)).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
-    let (base, one, two, three) = (to(base), to(gleam[0]), to(gleam[1]), to(gleam[2]));
-    let mut out = Vec::with_capacity((W * H * 4) as usize);
-    for y in 0..H {
-        for x in 0..W {
-            let (u, v) = (x as f32 / W as f32, y as f32 / H as f32);
-            let (px, py) = (u * 1.38, v * 0.91);
-            let a = px * 1.1 + py * 1.7 + 0.35 * (px * 2.1 - py * 1.3 + 0.8).sin();
-            let b = px * 0.8 - py * 1.2 + 0.45 * (a * 1.6 + 1.1).sin();
-            let c = (a * 1.7 + 0.6 * (b * 2.2).sin()).sin();
-            let d = (b * 2.3 + 1.7 + 0.5 * c).sin();
-            let k = strength * (1.0 - 0.55 * step(0.0, 1.0, v));
-            let mut p = base;
-            for (tone, f) in [(one, k * step(0.15, 1.0, c)), (two, k * step(0.05, 1.0, -c)), (three, 0.8 * k * step(0.2, 1.0, d))] {
-                for i in 0..3 { p[i] += (tone[i] - p[i]) * f; }
-            }
-            out.extend(p.map(|n| n.round() as u8));
-            out.push(255);
-        }
-    }
-    Pixels::from_rgba(W, H, out)
+    let to = |c: Color| { let h = c.hex(); let n = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0); [n(1), n(3), n(5)] };
+    Pixels::from_rgba(W, H, crate::blood::nacre([to(base), to(gleam[0]), to(gleam[1]), to(gleam[2])], strength, W, H))
 }

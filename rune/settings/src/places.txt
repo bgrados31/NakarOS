@@ -1,0 +1,254 @@
+af_ZA	Afrikaans (Suid-Afrika)	%A %-d %B %Y	12 345,67 · R 49,90	,	24	7
+ak_GH	Akan (Gaana)	%A, %-d, %B, %Y	12,345.67	.	12	1
+am_ET	አማርኛ (ኢትዮጵያ)	%A %-d %B %Y	12,345.67	.	12	7
+ar_AE	العربية (الإمارات العربية المتحدة)	%A، %-d %B %Y	12,345.67	.	12	1
+ar_BH	العربية (البحرين)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_DZ	العربية (الجزائر)	%A، %-d %B %Y	12.345,67	,	12	6
+ar_EG	العربية (مصر)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_IN	العربية (الهند)	%A، %-d %B %Y	12,345.67 · ‏49.90 ₹	.	12	7
+ar_IQ	العربية (العراق)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_JO	العربية (الأردن)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_KW	العربية (الكويت)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_LB	العربية (لبنان)	%A، %-d %B %Y	12.345,67	,	12	1
+ar_LY	العربية (ليبيا)	%A، %-d %B %Y	12.345,67	,	12	6
+ar_MA	العربية (المغرب)	%A، %-d %B %Y	12.345,67	,	24	1
+ar_OM	العربية (عُمان)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_QA	العربية (قطر)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_SA	العربية (المملكة العربية السعودية)	%A، %-d %B %Y	12,345.67	.	12	7
+ar_SD	العربية (السودان)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_SS	العربية (جنوب السودان)	%A، %-d %B %Y	12,345.67	.	12	1
+ar_SY	العربية (سوريا)	%A، %-d %B %Y	12,345.67	.	12	6
+ar_TN	العربية (تونس)	%A، %-d %B %Y	12.345,67	,	12	1
+ar_YE	العربية (اليمن)	%A، %-d %B %Y	12,345.67	.	12	7
+az_AZ	Azərbaycan (Azərbaycan)	%-d %B %Y, %A	12.345,67	,	24	1
+az_IR	Azərbaycan (İran)	%-d %B %Y, %A	12.345,67	,	24	6
+as_IN	অসমীয়া (ভাৰত)	%A, %-d %B, %Y	12,345.67 · ₹ 49.90	.	12	7
+ast_ES	Asturianu (España)	%A, %-d %B de %Y	12.345,67 · 49,90 €	,	24	1
+be_BY	Беларуская (Беларусь)	%A, %-d %B %Y г.	12 345,67	,	24	1
+bem_ZM	Ichibemba (Zambia)	%A, %-d %B %Y	12,345.67	.	12	1
+bg_BG	Български (България)	%A, %-d %B %Y г.	12 345,67 · 49,90 €	,	24	1
+bho_IN	भोजपुरी (भारत)	%Y %B %-d, %A	12,345.67 · ₹49.90	.	12	7
+bho_NP	भोजपुरी (NP)	%Y %B %-d, %A	12,345.67	.	12	7
+bn_BD	বাংলা (বাংলাদেশ)	%A, %-d %B, %Y	12,345.67	.	12	7
+bn_IN	বাংলা (ভারত)	%A, %-d %B, %Y	12,345.67 · ₹49.90	.	12	7
+bo_CN	བོད་སྐད་ (རྒྱ་ནག)	%Y %Bའི་ཚེས་%-d, %A	12,345.67 · ¥ 49.90	.	24	1
+bo_IN	བོད་སྐད་ (རྒྱ་གར་)	%Y %Bའི་ཚེས་%-d, %A	12,345.67 · ₹ 49.90	.	12	7
+br_FR	Brezhoneg (Frañs)	%A %-d %B %Y	12 345,67 · 49,90 €	,	24	1
+brx_IN	बर’ (भारत)	%-d %B %Y, %A	12,345.67 · ₹ 49.90	.	12	7
+bs_BA	Bosanski (Bosna i Hercegovina)	%A, %-d. %B %Y.	12.345,67	,	24	1
+ca_AD	Català (Andorra)	%A, %-d %B del %Y	12.345,67	,	24	1
+ca_ES	Català (Espanya)	%A, %-d %B del %Y	12.345,67 · 49,90 €	,	24	1
+ca_FR	Català (França)	%A, %-d %B del %Y	12.345,67 · 49,90 €	,	24	1
+ca_IT	Català (Itàlia)	%A, %-d %B del %Y	12.345,67 · 49,90 €	,	24	1
+ce_RU	Нохчийн (Росси)	%Y %B %-d, %A	12,345.67 · 49.90 ₽	.	24	1
+chr_US	ᏣᎳᎩ (ᏌᏊ ᎢᏳᎾᎵᏍᏔᏅ ᏍᎦᏚᎩ)	%A, %B %-d, %Y	12,345.67 · $49.90	.	12	7
+ckb_IQ	کوردیی ناوەندی (عێراق)	%Y %B %-d, %A	12,345.67	.	12	6
+cmn_TW	中文 (台灣)	%Y年%-m月%-d日 %A	12,345.67 · $49.90	.	12	7
+cs_CZ	Čeština (Česko)	%A %-d. %B %Y	12 345,67 · 49,90 Kč	,	24	1
+cv_RU	Чӑваш чӗлхи (Раҫҫей)	%Y, %B, %-d, %A	12 345,67 · 49,90 ₽	,	24	1
+cy_GB	Cymraeg (Y Deyrnas Unedig)	%A, %-d %B %Y	12,345.67 · £49.90	.	24	1
+da_DK	Dansk (Danmark)	%A den %-d. %B %Y	12.345,67 · 49,90 kr.	,	24	1
+de_AT	Deutsch (Österreich)	%A, %-d. %B %Y	12 345,67 · € 49,90	,	24	1
+de_BE	Deutsch (Belgien)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+de_CH	Deutsch (Schweiz)	%A, %-d. %B %Y	12'345.67 · CHF 49.90	.	24	1
+de_DE	Deutsch (Deutschland)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+de_IT	Deutsch (Italien)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+de_LI	Deutsch (Liechtenstein)	%A, %-d. %B %Y	12'345.67	.	24	1
+de_LU	Deutsch (Luxemburg)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+doi_IN	डोगरी (भारत)	%A, %-d, %B %Y	12,345.67 · ₹49.90	.	12	7
+dsb_DE	Dolnoserbšćina (Nimska)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+dz_BT	རྫོང་ཁ (འབྲུག)	%A, སྤྱི་ལོ་%Y %B ཚེས་%-d	12,345.67	.	12	7
+el_GR	Ελληνικά (Ελλάδα)	%A %-d %B %Y	12.345,67 · 49,90 €	,	12	1
+el_CY	Ελληνικά (Κύπρος)	%A %-d %B %Y	12.345,67 · 49,90 €	,	12	1
+en_AG	English (Antigua & Barbuda)	%A, %-d %B %Y	12,345.67	.	12	7
+en_AU	English (Australia)	%A, %-d %B %Y	12,345.67 · $49.90	.	12	1
+en_BW	English (Botswana)	%A, %-d %B %Y	12,345.67	.	24	7
+en_CA	English (Canada)	%A, %B %-d, %Y	12,345.67 · $49.90	.	12	7
+en_DK	English (Denmark)	%A, %-d %B %Y	12.345,67 · 49,90 kr.	,	24	1
+en_GB	English (United Kingdom)	%A, %-d %B %Y	12,345.67 · £49.90	.	24	1
+en_HK	English (Hong Kong SAR China)	%A, %-d %B %Y	12,345.67 · HK$49.90	.	12	7
+en_IE	English (Ireland)	%A %-d %B %Y	12,345.67 · €49.90	.	24	1
+en_IL	English (Israel)	%A, %-d %B %Y	12,345.67 · ₪49.90	.	24	7
+en_IN	English (India)	%A, %-d %B %Y	12,345.67 · ₹49.90	.	12	7
+en_NG	English (Nigeria)	%A, %-d %B %Y	12,345.67	.	24	1
+en_NZ	English (New Zealand)	%A, %-d %B %Y	12,345.67 · $49.90	.	12	1
+en_PH	English (Philippines)	%A, %B %-d, %Y	12,345.67	.	12	7
+en_SC	English (Seychelles)	%A, %-d %B %Y	12,345.67	.	24	1
+en_SG	English (Singapore)	%A, %-d %B %Y	12,345.67 · $49.90	.	12	7
+en_US	English (United States)	%A, %B %-d, %Y	12,345.67 · $49.90	.	12	7
+en_ZA	English (South Africa)	%A, %-d %B %Y	12 345,67 · R 49,90	,	24	7
+en_ZM	English (Zambia)	%A, %-d %B %Y	12,345.67	.	12	1
+en_ZW	English (Zimbabwe)	%A, %-d %B %Y	12,345.67	.	24	7
+eo_US	Esperanto (Usono)	%A, la %-d-a de %B %Y	12 345,67 · 49,90 USD	,	24	7
+es_AR	Español (Argentina)	%A, %-d de %B de %Y	12.345,67 · $ 49,90	,	12	1
+es_BO	Español (Bolivia)	%A, %-d de %B de %Y	12.345,67 · Bs 49,90	,	12	1
+es_CL	Español (Chile)	%A, %-d de %B de %Y	12.345,67 · $50	,	12	1
+es_CO	Español (Colombia)	%A, %-d de %B de %Y	12.345,67 · $ 50	,	12	7
+es_CR	Español (Costa Rica)	%A, %-d de %B de %Y	12 345,67 · ₡49,90	,	12	1
+es_CU	Español (Cuba)	%A, %-d de %B de %Y	12,345.67 · $49.90	.	12	1
+es_DO	Español (República Dominicana)	%A, %-d de %B de %Y	12,345.67 · RD$49.90	.	12	7
+es_EC	Español (Ecuador)	%A, %-d de %B de %Y	12.345,67 · $49,90	,	12	1
+es_ES	Español (España)	%A, %-d de %B de %Y	12.345,67 · 49,90 €	,	24	1
+es_GT	Español (Guatemala)	%A, %-d de %B de %Y	12,345.67 · Q 49.90	.	12	7
+es_HN	Español (Honduras)	%A %-d de %B de %Y	12,345.67 · L 49.90	.	12	7
+es_MX	Español (México)	%A, %-d de %B de %Y	12,345.67 · $49.90	.	12	7
+es_NI	Español (Nicaragua)	%A, %-d de %B de %Y	12,345.67 · C$49.90	.	12	7
+es_PA	Español (Panamá)	%A, %-d de %B de %Y	12,345.67 · B/. 49.90	.	12	7
+es_PE	Español (Perú)	%A, %-d de %B de %Y	12,345.67 · S/ 49.90	.	12	7
+es_PR	Español (Puerto Rico)	%A, %-d de %B de %Y	12,345.67 · $49.90	.	12	7
+es_PY	Español (Paraguay)	%A, %-d de %B de %Y	12.345,67 · Gs. 50	,	12	7
+es_SV	Español (El Salvador)	%A, %-d de %B de %Y	12,345.67 · $49.90	.	12	7
+es_US	Español (Estados Unidos)	%A, %-d de %B de %Y	12,345.67 · $49.90	.	12	7
+es_UY	Español (Uruguay)	%A, %-d de %B de %Y	12.345,67 · $ 49,90	,	12	1
+es_VE	Español (Venezuela)	%A, %-d de %B de %Y	12.345,67 · Bs.S 49,90	,	12	7
+et_EE	Eesti (Eesti)	%A, %-d. %B %Y	12 345,67 · 49,90 €	,	24	1
+eu_ES	Euskara (Espainia)	%Y(e)ko %Bren %-d(a), %A	12.345,67 · 49,90 €	,	24	1
+eu_FR	Euskara (Frantzia)	%Y(e)ko %Bren %-d(a), %A	12.345,67 · 49,90 €	,	24	1
+fa_IR	فارسی (ایران)	%A %-d %B %Y	12,345.67	.	24	6
+ff_SN	Pulaar (Senegaal)	%A %-d %B %Y	12 345,67	,	24	1
+fi_FI	Suomi (Suomi)	%A %-d. %B %Y	12 345,67 · 49,90 €	,	24	1
+fil_PH	Filipino (Pilipinas)	%A, %B %-d, %Y	12,345.67	.	12	7
+fo_FO	Føroyskt (Føroyar)	%A, %-d. %B %Y	12.345,67	,	24	1
+fr_BE	Français (Belgique)	%A %-d %B %Y	12 345,67 · 49,90 €	,	24	1
+fr_CA	Français (Canada)	%A %-d %B %Y	12 345,67 · 49,90 $	,	24	7
+fr_CH	Français (Suisse)	%A, %-d %B %Y	12'345,67 · 49.90 CHF	,	24	1
+fr_FR	Français (France)	%A %-d %B %Y	12 345,67 · 49,90 €	,	24	1
+fr_LU	Français (Luxembourg)	%A %-d %B %Y	12.345,67 · 49,90 €	,	24	1
+fur_IT	Furlan (Italie)	%A %-d di %B dal %Y	12.345,67 · € 49,90	,	24	1
+fy_NL	Frysk (Nederlân)	%A %-d %B %Y	12.345,67 · € 49,90	,	24	1
+fy_DE	Frysk (Dútslân)	%A %-d %B %Y	12.345,67 · € 49,90	,	24	1
+ga_IE	Gaeilge (Éire)	%A %-d %B %Y	12,345.67 · €49.90	.	24	1
+gd_GB	Gàidhlig (An Rìoghachd Aonaichte)	%A, %-dmh %B %Y	12,345.67 · £49.90	.	24	1
+gl_ES	Galego (España)	%A, %-d de %B de %Y	12.345,67 · 49,90 €	,	24	1
+gu_IN	ગુજરાતી (ભારત)	%A, %-d %B, %Y	12,345.67 · ₹49.90	.	12	7
+gv_GB	Gaelg (Rywvaneth Unys)	%Y %B %-d, %A	12,345.67 · £49.90	.	24	1
+ha_NG	Hausa (Nijeriya)	%A %-d %B, %Y	12,345.67	.	24	1
+he_IL	עברית (ישראל)	%A, %-d ב%B %Y	12,345.67 · ‏49.90 ‏₪	.	24	7
+hi_IN	हिन्दी (भारत)	%A, %-d %B %Y	12,345.67 · ₹49.90	.	12	7
+hr_HR	Hrvatski (Hrvatska)	%A, %-d. %B %Y.	12.345,67 · 49,90 €	,	24	1
+hsb_DE	Hornjoserbšćina (Němska)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+hu_HU	Magyar (Magyarország)	%Y. %B %-d., %A	12 345,67 · 50 Ft	,	24	1
+hy_AM	Հայերեն (Հայաստան)	%Y թ. %B %-d, %A	12 345,67	,	24	1
+ia_FR	Interlingua (Francia)	%A le %-d de %B %Y	12.345,67 · € 49,90	,	24	1
+id_ID	Indonesia (Indonesia)	%A, %-d %B %Y	12.345,67 · Rp 50	,	24	7
+ig_NG	Igbo (Naịjịrịa)	%A, %-d %B %Y	12,345.67	.	24	1
+is_IS	Íslenska (Ísland)	%A, %-d. %B %Y	12.345,67	,	24	7
+it_CH	Italiano (Svizzera)	%A, %-d %B %Y	12'345.67 · CHF 49.90	.	24	1
+it_IT	Italiano (Italia)	%A %-d %B %Y	12.345,67 · 49,90 €	,	24	1
+ja_JP	日本語 (日本)	%Y年%-m月%-d日%A	12,345.67 · ￥50	.	24	7
+ka_GE	Ქართული (საქართველო)	%A, %-d %B, %Y	12 345,67	,	24	1
+kab_DZ	Taqbaylit (Lezzayer)	%A %-d %B %Y	12 345,67	,	12	6
+kk_KZ	Қазақ тілі (Қазақстан)	%Y ж. %-d %B, %A	12 345,67	,	24	1
+kl_GL	Kalaallisut (Kalaallit Nunaat)	%Y %B %-d, %A	12.345,67	,	24	1
+km_KH	ខ្មែរ (កម្ពុជា)	%A %-d %B %Y	12,345.67	.	12	7
+kn_IN	ಕನ್ನಡ (ಭಾರತ)	%A, %B %-d, %Y	12,345.67 · ₹49.90	.	12	7
+ko_KR	한국어 (대한민국)	%Y년 %B %-d일 %A	12,345.67 · ₩50	.	12	7
+kok_IN	कोंकणी (भारत)	%A %-d %B %Y	12,345.67 · ₹49.90	.	12	7
+ks_IN	کٲشُر (ہِندوستان)	%A, %B %-d, %Y	12،345.67 · ₹49.90	.	12	7
+ku_TR	Kurdî (kurmancî) (Türkiye)	%A, %-dê %Ba %Yan	12.345,67 · 49,90 ₺	,	24	1
+kw_GB	Kernewek (Rywvaneth Unys)	%Y %B %-d, %A	12,345.67 · £49.90	.	24	1
+ky_KG	Кыргызча (Кыргызстан)	%Y-ж., %-d-%B, %A	12 345,67	,	24	1
+lb_LU	Lëtzebuergesch (Lëtzebuerg)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+lg_UG	Luganda (Yuganda)	%A, %-d %B %Y	12,345.67	.	24	1
+lij_IT	Ligure (Italia)	%Y %B %-d, %A	12.345,67 · 49,90 €	,	24	1
+ln_CD	Lingála (Republíki ya Kongó Demokratíki)	%A %-d %B %Y	12.345,67	,	24	1
+lo_LA	ລາວ (ລາວ)	%A, %-d %B %Y	12.345,67	,	24	7
+lt_LT	Lietuvių (Lietuva)	%Y m. %B %-d d., %A	12 345,67 · 49,90 €	,	24	1
+lv_LV	Latviešu (Latvija)	%A, %Y. gada %-d. %B	12 345,67 · 49,90 €	,	24	1
+mai_IN	मैथिली (भारत)	%A, %-d %B %Y	12,345.67 · ₹ 49.90	.	12	7
+mai_NP	मैथिली (नेपाल)	%A, %-d %B %Y	12,345.67	.	12	7
+mfe_MU	Kreol morisien (Moris)	%A %-d %B %Y	12 345.67	.	24	1
+mg_MG	Malagasy (Madagasikara)	%A %-d %B %Y	12,345.67	.	24	1
+mi_NZ	Māori (Aotearoa)	%A, %-d %B %Y	12,345.67 · $ 49.90	.	12	1
+mk_MK	Македонски (Северна Македонија)	%A, %-d %B %Y г.	12.345,67	,	24	1
+ml_IN	മലയാളം (ഇന്ത്യ)	%Y %B %-d, %A	12,345.67 · ₹49.90	.	12	7
+mn_MN	Монгол (Монгол)	%Y оны %Bын %-d, %A гараг	12,345.67	.	24	1
+mni_IN	মৈতৈলোন্ (ইন্দিয়া)	%B %-d, %Y, %A	12,345.67 · ₹ 49.90	.	12	7
+mr_IN	मराठी (भारत)	%A, %-d %B, %Y	12,345.67 · ₹49.90	.	12	7
+ms_MY	Melayu (Malaysia)	%A, %-d %B %Y	12,345.67	.	12	1
+mt_MT	Malti (Malta)	%A, %-d ta’ %B %Y	12,345.67 · €49.90	.	24	7
+my_MM	မြန်မာ (မြန်မာ)	%Y %B %-d %A	12,345.67	.	24	7
+nb_NO	Norsk bokmål (Norge)	%A %-d. %B %Y	12 345,67 · 49,90 kr	,	24	1
+nds_DE	Neddersass’sch (Düütschland)	%Y %B %-d, %A	12.345,67 · 49,90 €	,	24	1
+nds_NL	Neddersass’sch (Nedderlannen)	%Y %B %-d, %A	12.345,67 · 49,90 €	,	24	1
+ne_NP	नेपाली (नेपाल)	%Y %B %-d, %A	12,345.67	.	24	7
+nl_AW	Nederlands (Aruba)	%A %-d %B %Y	12.345,67	,	24	1
+nl_BE	Nederlands (België)	%A %-d %B %Y	12.345,67 · € 49,90	,	24	1
+nl_NL	Nederlands (Nederland)	%A %-d %B %Y	12.345,67 · € 49,90	,	24	1
+nn_NO	Norsk nynorsk (Noreg)	%A %-d. %B %Y	12 345,67 · 49,90 kr	,	24	1
+nso_ZA	Sesotho sa Leboa (Afrika Borwa)	%Y %B %-d, %A	12,345.67 · R 49.90	.	24	7
+oc_FR	Occitan (França)	%Y %B %-d, %A	12 345,67 · 49,90€	,	24	1
+om_ET	Oromoo (Itoophiyaa)	%A, %B %-d, %Y	12,345.67	.	12	7
+om_KE	Oromoo (Keeniyaa)	%A, %B %-d, %Y	12,345.67	.	24	7
+or_IN	ଓଡ଼ିଆ (ଭାରତ)	%A, %B %-d, %Y	12,345.67 · ₹49.90	.	12	7
+os_RU	Ирон (Уӕрӕсе)	%A, %-d %B, %Y аз	12 345,67 · ₽ 49,90	,	24	1
+pa_IN	ਪੰਜਾਬੀ (ਭਾਰਤ)	%A, %-d %B %Y	12,345.67 · ₹49.90	.	12	7
+pa_PK	پنجابی (پاکستان)	%A, %-d %B %Y	12,345.67	.	12	7
+pl_PL	Polski (Polska)	%A, %-d %B %Y	12 345,67 · 49,90 zł	,	24	1
+ps_AF	پښتو (افغانستان)	%A د %Y د %B %-d	12.345,67	,	24	6
+pt_BR	Português (Brasil)	%A, %-d de %B de %Y	12.345,67 · R$ 49,90	,	24	7
+pt_PT	Português (Portugal)	%A, %-d de %B de %Y	12 345,67 · 49,90 €	,	24	7
+quz_PE	Runasimi (Perú)	%A, %-d %B, %Y	12,345.67 · S/ 49.90	.	12	7
+raj_IN	राजस्थानी (भारत)	%Y %B %-d, %A	12,345.67 · ₹ 49.90	.	12	7
+ro_RO	Română (România)	%A, %-d %B %Y	12.345,67 · 49,90 RON	,	24	1
+ru_RU	Русский (Россия)	%A, %-d %B %Y г.	12 345,67 · 49,90 ₽	,	24	1
+ru_UA	Русский (Украина)	%A, %-d %B %Y г.	12 345,67 · 49,90 ₴	,	24	1
+rw_RW	Ikinyarwanda (U Rwanda)	%Y %B %-d, %A	12.345,67	,	24	1
+sa_IN	संस्कृत भाषा (भारतः)	%A, %-d %B %Y	12,345.67 · ₹49.90	.	12	7
+sah_RU	Саха тыла (Арассыыйа)	%Y сыл %B %-d күнэ, %A	12 345,67 · 49,90 ₽	,	24	1
+sat_IN	ᱥᱟᱱᱛᱟᱲᱤ (ᱤᱱᱰᱤᱭᱟ)	%A, %-d %B %Y	12,345.67 · ₹ 49.90	.	12	7
+sc_IT	Sardu (Itàlia)	%A %-d de %B de su %Y	12.345,67 · 49,90 €	,	24	1
+sd_IN	सिन्धी (भारत)	%A, %B %-d, %Y	12,345.67 · ₹ 49.90	.	12	7
+sd_PK	سنڌي (پاڪستان)	%A, %B %-d, %Y	12,345.67	.	12	7
+se_NO	Davvisámegiella (Norga)	%Y %B %-d, %A	12 345,67 · 49,90 kr	,	24	1
+shn_MM	တႆး (မျၢၼ်ႇမႃႇ (မိူင်းမၢၼ်ႈ))	%Y %B %-d - %A	12,345.67	.	24	7
+si_LK	සිංහල (ශ්‍රී ලංකාව)	%Y %B %-d, %A	12,345.67	.	24	1
+sk_SK	Slovenčina (Slovensko)	%A %-d. %B %Y	12 345,67 · 49,90 €	,	24	1
+sl_SI	Slovenščina (Slovenija)	%A, %-d. %B %Y	12.345,67 · 49,90 €	,	24	1
+so_DJ	Soomaali (Jabuuti)	%A, %B %-d, %Y	12,345.67	.	12	6
+so_ET	Soomaali (Itoobiya)	%A, %B %-d, %Y	12,345.67	.	12	7
+so_KE	Soomaali (Kenya)	%A, %B %-d, %Y	12,345.67	.	24	7
+so_SO	Soomaali (Soomaaliya)	%A, %B %-d, %Y	12,345.67	.	12	1
+sq_AL	Shqip (Shqipëri)	%A, %-d %B %Y	12 345,67	,	12	1
+sq_MK	Shqip (Maqedonia e Veriut)	%A, %-d %B %Y	12 345,67	,	24	1
+sr_ME	Srpski (Crna Gora)	%A, %-d. %B %Y.	12.345,67	,	24	1
+sr_RS	Српски (Србија)	%A, %-d. %B %Y.	12.345,67	,	24	1
+st_ZA	Sesotho (Afrika Borwa)	%Y %B %-d, %A	12,345.67 · R 49.90	.	24	7
+su_ID	Basa Sunda (Indonesia)	%A, %-d %B %Y	12.345,67 · Rp 50	,	24	7
+sv_FI	Svenska (Finland)	%A %-d %B %Y	12 345,67 · 49,90 €	,	24	1
+sv_SE	Svenska (Sverige)	%A %-d %B %Y	12 345,67 · 49,90 kr	,	24	1
+sw_KE	Kiswahili (Kenya)	%A, %-d %B %Y	12,345.67	.	24	7
+sw_TZ	Kiswahili (Tanzania)	%A, %-d %B %Y	12,345.67	.	24	1
+szl_PL	Ślōnski (Polska)	%Y %B %-d, %A	12 345,67 · 49,90 zł	,	24	1
+ta_IN	தமிழ் (இந்தியா)	%A, %-d %B, %Y	12,345.67 · ₹49.90	.	12	7
+ta_LK	தமிழ் (இலங்கை)	%A, %-d %B, %Y	12,345.67	.	24	1
+te_IN	తెలుగు (భారతదేశం)	%-d, %B %Y, %A	12,345.67 · ₹49.90	.	12	7
+tg_TJ	Тоҷикӣ (Тоҷикистон)	%A, %-d %B %Y	12 345,67	,	24	1
+th_TH	ไทย (ไทย)	%Aที่ %-d %B ค.ศ. %Y	12,345.67 · ฿49.90	.	24	7
+ti_ER	ትግርኛ (ኤርትራ)	%A፣ %-d %B %Y	12,345.67	.	12	1
+ti_ET	ትግርኛ (ኢትዮጵያ)	%A፣ %-d %B %Y	12,345.67	.	12	7
+tk_TM	Türkmen dili (Türkmenistan)	%-d %B %Y %A	12 345,67	,	24	1
+tl_PH	Filipino (Pilipinas)	%A, %B %-d, %Y	12,345.67	.	12	7
+tn_ZA	Setswana (Aforika Borwa)	%Y %B %-d, %A	12'345.67 · R 49.90	.	24	7
+to_TO	Lea fakatonga (Tonga)	%A %-d %B %Y	12,345.67	.	12	1
+tr_CY	Türkçe (Kıbrıs)	%-d %B %Y %A	12.345,67 · €49,90	,	12	1
+tr_TR	Türkçe (Türkiye)	%-d %B %Y %A	12.345,67 · ₺49,90	,	24	1
+tt_RU	Татар (Россия)	%-d %B, %Y ел, %A	12 345,67 · 49,90 ₽	,	24	1
+ug_CN	ئۇيغۇرچە (جۇڭگو)	%Y %-d-%B، %A	12,345.67 · ￥49.90	.	24	1
+uk_UA	Українська (Україна)	%A, %-d %B %Y р.	12 345,67 · 49,90 ₴	,	24	1
+ur_IN	اردو (بھارت)	%A، %-d %B، %Y	12,345.67 · ₹49.90	.	12	7
+ur_PK	اردو (پاکستان)	%A، %-d %B، %Y	12,345.67	.	12	7
+uz_UZ	O‘zbek (Oʻzbekiston)	%A, %-d-%B, %Y	12 345,67	,	24	1
+vi_VN	Tiếng Việt (Việt Nam)	%A, %-d %B, %Y	12.345,67 · 50 ₫	,	24	1
+wae_CH	Walser (Schwiz)	%A, %-d. %B %Y	12'345,67 · CHF 49,90	,	24	1
+wo_SN	Wolof (Senegaal)	%A, %-d %B, %Y	12.345,67	,	24	1
+xh_ZA	IsiXhosa (EMzantsi Afrika)	%A, %B %-d, %Y	12 345.67 · R 49.90	.	24	7
+yi_US	ייִדיש (פֿאַראייניגטע שטאַטן)	%A, %-dטן %B %Y	12,345.67 · US$ 49.90	.	24	7
+yo_NG	Èdè Yorùbá (Nàìjíríà)	%A, %-d %B %Y	12,345.67	.	24	1
+yue_HK	粵語 (中國香港特別行政區)	%Y年%-m月%-d日 %A	12,345.67 · HK$49.90	.	12	7
+zgh_MA	ⵜⴰⵎⴰⵣⵉⵖⵜ (ⵍⵎⵖⵔⵉⴱ)	%A %-d %B %Y	12 345,67	,	24	1
+zh_CN	简体中文 (中国)	%Y年%-m月%-d日%A	12,345.67 · ¥49.90	.	24	1
+zh_HK	繁體中文 (中國香港特別行政區)	%Y年%-m月%-d日%A	12,345.67 · HK$49.90	.	12	7
+zh_SG	简体中文 (新加坡)	%Y年%-m月%-d日%A	12,345.67 · $49.90	.	12	7
+zh_TW	繁體中文 (台灣)	%Y年%-m月%-d日 %A	12,345.67 · $49.90	.	12	7
+zu_ZA	IsiZulu (iNingizimu Afrika)	%A, %B %-d, %Y	12,345.67 · R 49.90	.	24	7

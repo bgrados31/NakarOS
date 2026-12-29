@@ -1,0 +1,173 @@
+//! The search of Settings: what is typed against the title, the description and the everyday words of each thing.
+namespace nakar
+
+const STOP: str = " a al con como de del el ella en es esta la las le lo los me mi mis para pero por que se si su un una unas unos y o ya muy the to of in on for my is not "
+
+/// The plain letter of a two-byte one ("á", "Ñ", "ş"), or 0 when it has none.
+fn plain(a: u8, b: u8) -> u8 {
+    if a == 0xC3 {
+        let c = b | 0x20
+        if c >= 0xA0 && c <= 0xA5 { return 'a' }
+        if c == 0xA7 { return 'c' }
+        if c >= 0xA8 && c <= 0xAB { return 'e' }
+        if c >= 0xAC && c <= 0xAF { return 'i' }
+        if c == 0xB1 { return 'n' }
+        if (c >= 0xB2 && c <= 0xB6) || c == 0xB8 { return 'o' }
+        if c >= 0xB9 && c <= 0xBC { return 'u' }
+        if c == 0xBD || b == 0xBF { return 'y' }
+    }
+    if a == 0xC4 {
+        if b >= 0x80 && b <= 0x85 { return 'a' }
+        if b >= 0x86 && b <= 0x8D { return 'c' }
+        if b >= 0x98 && b <= 0x9B { return 'e' }
+        if b == 0x9E || b == 0x9F { return 'g' }
+        if b == 0xB0 || b == 0xB1 { return 'i' }
+    }
+    if a == 0xC5 {
+        if b == 0x81 || b == 0x82 { return 'l' }
+        if b == 0x83 || b == 0x84 { return 'n' }
+        if b >= 0x9A && b <= 0xA1 { return 's' }
+        if b >= 0xB9 && b <= 0xBE { return 'z' }
+    }
+    0
+}
+
+/// Small letters without accents, one space between words. Letters of other scripts stay as they are.
+fn fold(d: [u8], mut out: std.bytes.Bytes) {
+    let from = out.len()
+    let gap = false
+    let i: u64 = 0
+    while i < d.len() {
+        let b = d[i]
+        let wide = i + 1 < d.len()
+        let c: u8 = if b >= 'A' && b <= 'Z' { b + 32 }
+            else if (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '.' || b == '-' { b }
+            else if b < 0x80 { ' ' }
+            else if wide { plain(b, d[i + 1]) }
+            else { 0 }
+        // The hyphen that does not break ("Wi‑Fi")
+        let hyphen = b == 0xE2 && i + 2 < d.len() && d[i + 1] == 0x80 && d[i + 2] == 0x91
+        if c == ' ' {
+            gap = true
+            i += 1
+            continue
+        }
+        if gap && out.len() > from { out.push_byte(' ') }
+        gap = false
+        if hyphen {
+            out.push_byte('-')
+            i += 3
+        } else if c != 0 {
+            out.push_byte(c)
+            i += if b >= 0x80 { 2 } else { 1 }
+        } else {
+            out.push_byte(b)
+            i += 1
+        }
+    }
+}
+
+fn holds(d: [u8], what: [u8]) -> Option<u64> {
+    if what.len() == 0 || what.len() > d.len() { return .None }
+    for i in 0..=(d.len() - what.len()) {
+        if d[i] == what[0] && d[i..i + what.len()] == what { return .Some(i) }
+    }
+    .None
+}
+
+fn is_stop(w: [u8]) -> bool {
+    let k = std.bytes.of_str(STOP)
+    let at: u64 = 0
+    while at < k.len() {
+        let end = std.bytes.find_byte(k, at, k.len(), ' ')
+        if end > at && k[at..end] == w { return true }
+        at = end + 1
+    }
+    false
+}
+
+/// How well `want` (already folded) goes with one thing; 0 when it does not.
+fn mark(want: [u8], title: [u8], about: [u8], tags: [u8], useful: bool) -> u32 {
+    let score: u32 = 0
+    let whole = true
+    if holds(title, want) is .Some(at) {
+        score = if at > 0 { 65 } else if title.len() == want.len() { 120 } else { 90 }
+    } else if holds(tags, want) is .Some(_) { score = 55 }
+    else if holds(about, want) is .Some(_) { score = 40 }
+    else { whole = false }
+    let all: u64 = 0
+    let good: u64 = 0
+    let at: u64 = 0
+    while at < want.len() {
+        let end = std.bytes.find_byte(want, at, want.len(), ' ')
+        let w = want[at..end]
+        at = end + 1
+        if useful && is_stop(w) { continue }
+        all += 1
+        if holds(title, w) is .Some(_) { score += 28; good += 1 }
+        else if holds(tags, w) is .Some(_) { score += 20; good += 1 }
+        else if holds(about, w) is .Some(_) { score += 12; good += 1 }
+    }
+    if all > 0 && good == all { score += 30 }
+    if whole || good * 5 >= all * 3 { score } else { 0 }
+}
+
+fn has_useful(want: [u8]) -> bool {
+    let at: u64 = 0
+    while at < want.len() {
+        let end = std.bytes.find_byte(want, at, want.len(), ' ')
+        if !is_stop(want[at..end]) { return true }
+        at = end + 1
+    }
+    false
+}
+
+/// `lines` has one thing a line: title, tab, description, tab, other words. Fills `out` with the best ones, the best first.
+pub fn find(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    let q = std.bytes.Bytes.new()
+    fold(query, mut q)
+    if q.len() == 0 || out.len() == 0 { return 0 }
+    let useful = has_useful(q.view_of())
+    let marks = Vec.filled<u32>(out.len(), 0)
+    let n: u64 = 0
+    let line: u32 = 0
+    let at: u64 = 0
+    let buf = std.bytes.Bytes.new()
+    while at < lines.len() {
+        let end = std.bytes.find_byte(lines, at, lines.len(), '\n')
+        let a = std.bytes.find_byte(lines, at, end, '\t')
+        let b = if a < end { std.bytes.find_byte(lines, a + 1, end, '\t') } else { end }
+        buf.clear()
+        fold(lines[at..a], mut buf)
+        let one = buf.len()
+        if a < end { fold(lines[a + 1..b], mut buf) }
+        let two = buf.len()
+        if b < end { fold(lines[b + 1..end], mut buf) }
+        let v = buf.view_of()
+        let m = mark(q.view_of(), v[0..one], v[one..two], v[two..v.len()], useful)
+        if m > 0 {
+            // In its place among the best; those that mark the same keep their order
+            let p = n
+            while p > 0 && marks[p - 1] < m { p -= 1 }
+            if p < out.len() {
+                if n < out.len() { n += 1 }
+                let k = n - 1
+                while k > p {
+                    out[k] = out[k - 1]
+                    marks[k] = marks[k - 1]
+                    k -= 1
+                }
+                out[p] = line
+                marks[p] = m
+            }
+        }
+        line += 1
+        at = end + 1
+    }
+    n
+}
+
+@export("nakar_find")
+pub fn c_find(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    find(query, lines, mut out)
+}

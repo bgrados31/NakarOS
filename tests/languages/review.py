@@ -58,6 +58,9 @@ def used():
         if f.parts[-3] == "language": continue
         for m in re.finditer(r'(?:(?<![\w.])t\(|\btr!\()\s*("(?:[^"\\]|\\.)*")', f.read_text()):
             all.setdefault(value(m[1]), set()).add("")
+    # The windows in Rune hand their texts to helpers (`p.note("Profile", …)`): every visible string there is one to translate
+    for _, _, v in rune():
+        if v not in all: all[v] = {""}
     # The NakarOS widget cards: nakar_language::of_data
     for f in files(["base/widgets"], "json"):
         d = json.loads(f.read_text())
@@ -80,6 +83,18 @@ def used():
     for f in ("nix/boot.nix", "nix/brand.nix", "nix/finger.nix"):
         for m in re.finditer(r'\bt "([^"]+)"', (ROOT / f).read_text()): all.setdefault(m[1], set()).add("")
     return all
+
+
+def rune():
+    """Every visible string of the Rune windows, except the lines with "// untranslated" and the tests."""
+    for f in files(["rune"], "rs"):
+        raw = f.read_text(); outside = aside(raw)
+        t = re.split(r"\n#\[(?:cfg\(test\)|test)\]", without_comments_rs(raw))[0]
+        for m in re.finditer(r"""'(?:[^'\\\n]|\\.)'|"(?:[^"\\]|\\.)*\"""", t, re.S):
+            if m[0][0] != '"': continue
+            v, before, n = value(m[0]), t[max(0, m.start() - 40):m.start()], t.count("\n", 0, m.start())
+            if n in outside or CODE.search(v) or re.search(r"(eprintln!|println!|panic!|expect|concat!|format!)\(\s*$", before): continue
+            if re.search(r"\b(say|said|fill)\(\s*$", before) or VISIBLE.search(v) and re.match(r"[A-Z“%¿¡]", v): yield f, n + 1, v
 
 
 def loose(at):

@@ -1,4 +1,4 @@
-namespace nakar_ini
+namespace nakar
 
 fn changed(d: str, header: str, key: str, value: str, keep: u8) -> str fails { std.Malformed } {
     let out = Vec.filled<u8>(d.len() + header.len() + key.len() + value.len() + 8, 0)

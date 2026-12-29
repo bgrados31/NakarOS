@@ -1,0 +1,44 @@
+//! The mother-of-pearl behind the windows: the same reflections as components/Nakar/Nacre/shaders/nacre.frag, painted once on a small picture.
+namespace nakar
+
+fn step(a: f32, b: f32, x: f32) -> f32 {
+    let t = std.num.clamp((x - a) / (b - a), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// `tones`: the ground and three reflections, three bytes each. `out`: w × h × 4 bytes, opaque.
+pub fn nacre(tones: [u8], strength: f32, w: u32, h: u32, mut out: [u8]) -> bool {
+    let need = w.to_u64() * h.to_u64() * 4
+    if tones.len() < 12 || out.len() < need { return false }
+    let at: u64 = 0
+    for y in 0..h {
+        let v = y.to_f32() / h.to_f32()
+        let py = v * 0.91
+        let k = strength * (1.0 - 0.55 * step(0.0, 1.0, v))
+        for x in 0..w {
+            let px = x.to_f32() / w.to_f32() * 1.38
+            let a = px * 1.1 + py * 1.7 + 0.35 * std.f32.sin(px * 2.1 - py * 1.3 + 0.8)
+            let b = px * 0.8 - py * 1.2 + 0.45 * std.f32.sin(a * 1.6 + 1.1)
+            let c = std.f32.sin(a * 1.7 + 0.6 * std.f32.sin(b * 2.2))
+            let d = std.f32.sin(b * 2.3 + 1.7 + 0.5 * c)
+            let one = k * step(0.15, 1.0, c)
+            let two = k * step(0.05, 1.0, 0.0 - c)
+            let three = 0.8 * k * step(0.2, 1.0, d)
+            for i in 0..3u64 {
+                let p = tones[i].to_f32()
+                p += (tones[3 + i].to_f32() - p) * one
+                p += (tones[6 + i].to_f32() - p) * two
+                p += (tones[9 + i].to_f32() - p) * three
+                out[at + i] = std.f32.round(p).to_u8()
+            }
+            out[at + 3] = 255
+            at += 4
+        }
+    }
+    true
+}
+
+@export("nakar_nacre")
+pub fn c_nacre(tones: [u8], strength: f32, w: u32, h: u32, mut out: [u8]) -> u8 {
+    if nacre(tones, strength, w, h, mut out) { 1 } else { 0 }
+}

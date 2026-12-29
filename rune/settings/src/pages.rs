@@ -1,6 +1,6 @@
 //! The window: the side with every page, the bar on top, and the pages.
 use crate::{
-    App, Pick, gigas,
+    App, Pick, changes,
     parts::*,
     search,
     words::{fill, said, say},
@@ -23,10 +23,12 @@ pub const PAGES: &[Page] = &[
     p("privacy", "Privacy", "lock", 6), p("accessibility", "Accessibility", "eye", 6), p("system", "Updates", "refresh", 6), p("about", "About & diagnostics", "info", 6),
 ];
 const SIDE: f32 = 240.0;
+/// Pages that are not put back as they came: they have things of the person, not settings.
+const KEPT: &[&str] = &["startup", "themes", "storage", "printers", "account", "system", "about"];
 
-fn list(v: &Value) -> &[Value] { v.as_array().map_or(&[], Vec::as_slice) }
-fn num(v: &Value) -> f32 { v.as_f64().unwrap_or(0.0) as f32 }
-fn word(v: &Value) -> String { v.as_str().unwrap_or("").to_owned() }
+pub fn list(v: &Value) -> &[Value] { v.as_array().map_or(&[], Vec::as_slice) }
+pub fn num(v: &Value) -> f32 { v.as_f64().unwrap_or(0.0) as f32 }
+pub fn word(v: &Value) -> String { v.as_str().unwrap_or("").to_owned() }
 fn cents(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 
 pub fn view(s: &App, cx: &mut Cx<App>) -> El {
@@ -38,9 +40,28 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
         "startup" => home(s, room),
         "sound" => sound(s, room),
         "screens" => screens(s, room),
+        "input" => crate::devices::input(s, room),
+        "shortcuts" => crate::devices::shortcuts(s, room),
+        "apps" => crate::devices::apps(s, room),
+        "printers" => crate::devices::printers(s, room),
+        "power" => crate::machine::power(s, room),
+        "storage" => crate::machine::storage(s, room),
+        "datetime" => crate::machine::datetime(s, room),
+        "account" => crate::machine::account(s, room),
+        "privacy" => crate::guard::privacy(s, room),
+        "accessibility" => crate::guard::accessibility(s, room),
+        "system" => crate::guard::system(s, room),
+        "about" => crate::guard::about(s, room),
+        "themes" => crate::themes::view(s, room),
+        "network" => crate::conn::network(s, room),
+        "bluetooth" => crate::conn::bluetooth(s, room),
+        "appearance" => crate::look::appearance(s, room),
+        "desktop" => crate::look::desktop(s, room),
+        "windows" => crate::look::windows(s, room),
+        "notifications" => crate::look::notifications(s, room),
         other => elsewhere(s, other),
     };
-    let bar = s.page == "screens" && s.unsaved() > 0;
+    let bar = s.unsaved(s.page) > 0;
     let main = col().key("main").grow(1.0).min_w(0.0).h_full().child(top(s, cx.is_maximized(), wide)).child(
         el().key("scroll").w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(
             col().key(format!("page-{}", s.page)).w_full().gap(GUTTER).pb(if bar { 48.0 + 2.0 * RIM } else { RIM }).children(page)));
@@ -52,16 +73,17 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     let left = if wide { SIDE + 2.0 * RIM } else { RIM };
     let float = |key: &str| row().key(key.to_owned()).pin(Some(left), None, Some(RIM), Some(RIM)).justify_center();
     if bar {
-        let n = s.unsaved();
+        let n = s.unsaved(s.page);
         root = root.child(float("save-place").child(glass(t, 26.0, 0.8).key("save").transition(Transition::offset(0.0, 14.0)).child(
             row().h(52.0).px(8.0).gap(4.0).center_y()
-                .child(el().px(12.0).child(text(if n == 1 { say("1 unsaved change") } else { fill("%1 unsaved changes", &[&n.to_string()]) }).font(font(13.0, 600.0)).color(t.text)))
+                .child(el().px(12.0).child(text(changes(n)).font(font(13.0, 600.0)).color(t.text)))
                 .child(Button::word(say("Discard")).plain().size(36.0).go(t, "discard", |s, _| s.discard()))
-                .child(Button::word(say("Save changes")).filled().size(36.0).go(t, "save-now", |s, _| s.save())))));
+                .child(Button::word(say("Save changes")).filled().size(36.0).go(t, "save-now", |s, tx| s.save(false, tx)).opacity(if s.saving.is_some() { 0.45 } else { 1.0 })))));
     } else if let Some((what, bad)) = &s.toast {
         root = root.child(float("toast-place").child(glass(t, 22.0, 0.9).key("toast").role("status").label(what.clone()).transition(Transition::offset(0.0, 14.0)).child(
             row().h(44.0).px(18.0).center_y().child(text(what.clone()).font(font(13.0, 600.0)).color(if *bad { t.danger } else { t.text })))));
     }
+    if let Some(f) = crate::forms::view(s) { root = root.child(f); }
     if let Some(l) = choices(s) { root = root.child(l); }
     edges(root)
 }
@@ -79,11 +101,12 @@ fn edges(root: El) -> El {
 }
 
 // ---- the side ----
-fn open_hit(s: &mut App, i: usize) {
-    let Some((page, line, _)) = search::query(&s.query.text).into_iter().nth(i) else { return };
+fn open_hit(s: &mut App, i: usize, tx: &mut Tx) {
+    let Some(h) = search::query(s).into_iter().nth(i) else { return };
     s.query = TextEdit::new("");
-    s.go(page);
-    s.found = line.into();
+    s.show(h.page, h.at);
+    // If the page is already there, nothing else will come to say so
+    s.reveal(tx);
 }
 
 fn side(s: &App, h: f32) -> El {
@@ -95,9 +118,9 @@ fn side(s: &App, h: f32) -> El {
             .color(t.text).placeholder(say("Search settings…"), t.muted).caret(t.accent, t.accent.alpha(0.25))
             .on_edit(|s: &mut App| &mut s.query)
             .on_input_change(|s: &mut App, _| s.hit = 0)
-            .on_submit(|s: &mut App, tx| { open_hit(s, s.hit); tx.blur(); })
+            .on_submit(|s: &mut App, tx| { open_hit(s, s.hit, tx); tx.blur(); })
             .on_input_key(|s: &mut App, e: &KeyEvent, tx: &mut Tx| {
-                let n = search::query(&s.query.text).len();
+                let n = search::query(s).len();
                 match e.key {
                     Key::Down if n > 0 => s.hit = (s.hit + 1) % n,
                     Key::Up if n > 0 => s.hit = (s.hit + n - 1) % n,
@@ -113,23 +136,23 @@ fn side(s: &App, h: f32) -> El {
     if s.query.text.trim().is_empty() {
         let mut group = 0;
         for p in PAGES {
-            if p.id == "bluetooth" && s.area("startup")["bluetooth"]["present"] == false { continue; }
+            if !s.has(p.id) { continue; }
             // Groups are told apart by space alone
             if p.group != group { group = p.group; all = all.child(el().h(8.0)); }
             let on = p.id == s.page;
             let id = p.id;
             let mut r = line(format!("go-{id}"), on).role("tab").label(say(p.name)).a11y_selected(on).on_press(move |s: &mut App| s.go(id))
                 .child(icon(p.icon, 17.0, if on { t.accent_text } else { t.muted })).child(said_in(say(p.name), on).a11y_hidden());
-            if id == "screens" && s.unsaved() > 0 { r = r.child(el().size(6.0, 6.0).radius(3.0).fill(t.accent)); }
+            if s.unsaved(id) > 0 { r = r.child(el().size(6.0, 6.0).radius(3.0).fill(t.accent)); }
             all = all.child(r);
         }
     } else {
-        let hits = search::query(&s.query.text);
+        let hits = search::query(s);
         if hits.is_empty() { all = all.child(el().padding(12.0).child(quiet(t, fill("No results for “%1”", &[s.query.text.trim()])).wrap())); }
-        for (i, (page, _, name)) in hits.into_iter().enumerate() {
+        for (i, search::Hit { page, name, .. }) in hits.into_iter().enumerate() {
             let on = i == s.hit;
             let of = PAGES.iter().find(|p| p.id == page).unwrap();
-            all = all.child(line(format!("hit-{i}"), on).h(46.0).role("option").label(name.clone()).on_press(move |s: &mut App| open_hit(s, i))
+            all = all.child(line(format!("hit-{i}"), on).h(46.0).role("option").label(name.clone()).on_press(move |s: &mut App, tx: &mut Tx| open_hit(s, i, tx))
                 .child(icon(of.icon, 17.0, if on { t.accent_text } else { t.muted }))
                 .child({
                     // The page itself needs no line saying where it is
@@ -159,21 +182,18 @@ fn top(s: &App, max: bool, wide: bool) -> El {
     r = r.child(text(say(page.name)).key("title").role("heading").font(title_font(s, 24.0)).color(t.text).truncate().pr(4.0));
     let changed = !list(&s.area(s.page)["modified"]).is_empty();
     r = r.child(el().grow(1.0));
-    if changed && ["sound", "screens"].contains(&s.page) {
-        r = r.child(Button { sign: "refresh", ..Button::word(said("Restore", "defaults")) }.size(36.0).go(t, "restore", |s, _| { s.discard(); s.ask(&format!("{}.restore", s.page), json!({})); }));
+    if s.page != "startup" {
+        let on = s.pinned(s.page);
+        r = r.child(Button::sign(if on { "star" } else { "starLine" }, say(if on { "Unpin from Home" } else { "Pin to Home" })).on(on).go(t, "pin", |s, _| s.pin()));
+    }
+    if changed && !KEPT.contains(&s.page) {
+        r = r.child(Button { sign: "refresh", ..Button::word(said("Restore", "defaults")) }.size(36.0).go(t, "restore", |s, _| s.restore()));
     }
     r.child(row().key("window-buttons").h(44.0).px(4.0).center_y().radius(22.0).fill(t.glass()).shadow(3.0, 14.0, Color::BLACK.alpha(0.08))
         .child(Button::sign("min", say("Minimize")).go(t, "min", |_, tx| tx.minimize()))
         .child(Button::sign(if max { "unmax" } else { "max" }, say("Maximize")).go(t, "max", |_, tx| tx.toggle_maximized()))
-        .child(Button::sign("close", say("Close")).go(t, "close", |_, tx| tx.quit())))
+        .child(Button::sign("close", say("Close")).go(t, "close", |s, tx| if s.leave() { tx.quit() })))
 }
-
-/// Side by side when they fit, one under another when they do not.
-fn pair(room: f32, a: El, b: El) -> El {
-    if room >= 640.0 { row().w_full().gap(GUTTER).items_stretch().child(a).child(b) } else { col().w_full().gap(GUTTER).child(whole(a)).child(whole(b)) }
-}
-/// `section` shares a row with another; alone in a column it takes the width and its own height.
-fn whole(e: El) -> El { col().w_full().child(row().w_full().child(e)) }
 
 // ---- Home ----
 fn home(s: &App, room: f32) -> Vec<El> {
@@ -233,7 +253,7 @@ fn home(s: &App, room: f32) -> Vec<El> {
     }
     let bat = &st["power"]["battery"];
     if bat["present"] == true { tiles.push(("power", say("Battery"), crate::words::percent(num(&bat["percent"]) / 100.0), Some(num(&bat["percent"]) / 100.0))); }
-    tiles.push(("storage", say("Storage"), fill("%1 free", &[&gigas(&disk["free"])]), Some(used)));
+    tiles.push(("storage", say("Storage"), fill("%1 free", &[&crate::place::size(disk["free"].as_f64().unwrap_or(0.0))]), Some(used)));
     tiles.push(("appearance", say("Wallpaper & theme"), say(if t.dark { "Dark mode" } else { "Light mode" }), None));
     // Until the system has answered, nothing is claimed
     let sys = s.area("system");
@@ -255,13 +275,14 @@ fn home(s: &App, room: f32) -> Vec<El> {
             .child(row().w_full().gap(12.0).center_y().child(badge(sign)).child(words)));
     }
     out.push(grid);
-    if !s.recent.is_empty() {
-        out.push(whole(section(s, &say("Recently changed"), String::new(), s.recent.iter().enumerate().map(|(i, (page, what))| {
-            let page = *page;
-            let of = PAGES.iter().find(|p| p.id == page).unwrap();
-            field(s, what, &say(of.name)).key(format!("recent-{i}")).child(Button::word(say("Open")).go(t, format!("recent-go-{i}"), move |s, _| s.go(page)))
-        }).collect())));
-    }
+    let line = |key: String, name: &str, hint: String, of: &'static Page| field(s, name, &hint).key(key.clone())
+        .child(Button::word(say("Open")).go(t, format!("{key}-go"), move |s, _| s.go(of.id)));
+    let page = |v: &Value| PAGES.iter().find(|p| *v == p.id);
+    let pins: Vec<El> = list(&s.prefs["pinned"]).iter().filter_map(page).map(|p| line(format!("pin-{}", p.id), &say(p.name), String::new(), p)).collect();
+    let last: Vec<El> = list(&s.prefs["recent"]).iter().take(4).enumerate().filter_map(|(i, r)| Some(line(format!("recent-{i}"), r["label"].as_str()?, page(&r["page"]).map(|p| say(p.name))?, page(&r["page"])?))).collect();
+    let pins = (!pins.is_empty()).then(|| section(s, &say("Pinned"), String::new(), pins));
+    let last = (!last.is_empty()).then(|| section(s, &say("Recently changed"), String::new(), last));
+    match (pins, last) { (Some(a), Some(b)) => out.push(pair(room, a, b)), (a, b) => out.extend(a.or(b).map(whole)) }
     out
 }
 
@@ -399,8 +420,8 @@ fn sound(s: &App, room: f32) -> Vec<El> {
     }).collect();
     let mix = if mix.is_empty() { vec![field(s, &say("Nothing is playing"), &say("Each app shows up here when it makes a sound, with its own volume and device"))] } else { mix };
     vec![
-        pair(room, section(s, &say("Audio outputs"), String::new(), left), section(s, &say("Microphone & inputs"), String::new(), right)),
-        whole(section(s, &say("Volume by app"), String::new(), mix)),
+        pair(room, section_with(s, "outputs", &say("Audio outputs"), String::new(), vec![], left), section_with(s, "inputs", &say("Microphone & inputs"), String::new(), vec![], right)),
+        whole(section_with(s, "apps", &say("Volume by app"), String::new(), vec![], mix)),
     ]
 }
 
@@ -409,14 +430,14 @@ fn bright(s: &mut App, v: f32) {
     s.ask("screens.brightness", json!({"percent": (v * 100.0).round().max(5.0) as i32}));
     s.noted("screens", say("Brightness"));
 }
-fn monitor_name(o: &Value) -> String {
+pub fn monitor_name(o: &Value) -> String {
     let n = o["name"].as_str().unwrap_or("");
     if ["eDP", "LVDS", "DSI"].iter().any(|p| n.starts_with(p)) { return say("Built-in display"); }
     let brand = format!("{} {}", word(&o["brand"]), word(&o["model"])).trim().to_owned();
     if brand.is_empty() { say("External display") } else { brand }
 }
-fn mode_name(m: &Value) -> String { fill("%1×%2 · %3 Hz", &[&m["w"].to_string(), &m["h"].to_string(), &format!("{:.0}", num(&m["hz"]))]) }
-fn mode_of(o: &Value) -> Value { list(&o["modes"]).iter().find(|m| m["id"] == o["currentModeId"]).cloned().unwrap_or_default() }
+pub fn mode_name(m: &Value) -> String { fill("%1×%2 · %3 Hz", &[&m["w"].to_string(), &m["h"].to_string(), &format!("{:.0}", num(&m["hz"]))]) }
+pub fn mode_of(o: &Value) -> Value { list(&o["modes"]).iter().find(|m| m["id"] == o["currentModeId"]).cloned().unwrap_or_default() }
 fn kelvin(v: f32) -> i32 { ((6000.0 - v * 3500.0) / 100.0).round() as i32 * 100 }
 
 fn screens(s: &App, room: f32) -> Vec<El> {
@@ -432,29 +453,8 @@ fn screens(s: &App, room: f32) -> Vec<El> {
             .child(Button::word(say("Keep")).filled().size(36.0).go(t, "keep", |s, _| { s.ask("screens.confirm", json!({})); })));
     }
 
-    // The monitors as they are on the desk. With only one there is nothing to arrange
-    if outs.len() > 1 {
-        const H: f32 = 190.0;
-        let size = |o: &Value| { let m = mode_of(o); let k = num(&o["scale"]).max(0.5); let (w, h) = (num(&m["w"]) / k, num(&m["h"]) / k); if num(&o["rotation"]) as i32 % 180 == 90 { (h, w) } else { (w, h) } };
-        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-        for o in outs { let (w, h) = size(o); let (x, y) = (num(&o["x"]), num(&o["y"])); x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x + w); y1 = y1.max(y + h); }
-        let k = ((H - 48.0) / (y1 - y0).max(1.0)).min((room - 48.0) / (x1 - x0).max(1.0));
-        let (ox, oy) = ((room - (x1 - x0) * k) / 2.0, (H - (y1 - y0) * k) / 2.0);
-        let mut desk = el().key("desk").w_full().h(H).radius(20.0).fill(t.glass()).border(1.0, t.ink(0.07));
-        for o in outs {
-            let (w, h) = size(o);
-            let (n, on) = (word(&o["name"]), o["name"] == s.monitor());
-            let to = n.clone();
-            desk = desk.child(col().key(format!("monitor-{n}")).role("radio").label(monitor_name(o)).checked(on).focusable(true)
-                .absolute(ox + (num(&o["x"]) - x0) * k + 2.0, oy + (num(&o["y"]) - y0) * k + 2.0).size(w * k - 4.0, h * k - 4.0).center().gap(2.0).radius(12.0)
-                .fill(if on { t.soft() } else { t.panel.alpha(0.85) }).border(if on { 2.0 } else { 1.0 }, if on { t.accent } else { t.ink(0.14) })
-                .opacity(if o["enabled"] == false { 0.45 } else { 1.0 }).focus_ring(2.0, 2.0, t.accent).cursor(rune::Cursor::Pointer)
-                .on_press(move |s: &mut App| s.monitor = to.clone())
-                .child(text(monitor_name(o)).font(font(12.5, 640.0)).color(t.text).truncate().max_w(w * k - 16.0).a11y_hidden())
-                .child(quiet(t, mode_name(&mode_of(o))).truncate().max_w(w * k - 16.0).a11y_hidden()));
-        }
-        all.push(desk);
-    }
+    // With only one there is nothing to arrange
+    if outs.len() > 1 { all.push(crate::desk::desk(s, room)); }
 
     let mut one = vec![];
     let o = outs.iter().find(|o| o["name"] == s.monitor()).cloned().unwrap_or_default();
@@ -467,7 +467,11 @@ fn screens(s: &App, room: f32) -> Vec<El> {
             one.push(flag("enabled", say("Display enabled"), String::new()));
             one.push(lit(s, "primary", flag("primary", say("Primary display"), say("Shows the top bar and dock"))));
         }
-        let modes: Vec<Value> = list(&o["modes"]).iter().take(14).cloned().collect();
+        // The largest first, and each one once: some differ only in what nobody sees
+        let now = mode_name(&mode_of(&o));
+        let mut modes: Vec<Value> = list(&o["modes"]).iter().filter(|m| m["id"] == o["currentModeId"] || mode_name(m) != now).cloned().collect();
+        modes.sort_by(|a, b| (num(&b["w"]) * num(&b["h"]), num(&b["hz"])).partial_cmp(&(num(&a["w"]) * num(&a["h"]), num(&a["hz"]))).unwrap_or(std::cmp::Ordering::Equal));
+        modes.dedup_by(|a, b| mode_name(a) == mode_name(b));
         let at = o["currentModeId"].clone();
         one.push(lit(s, "mode", pick_row(s, "mode", &say("Resolution & refresh rate"), mode_name(&mode_of(&o)), move |s, from| {
             let ids: Vec<Value> = modes.iter().map(|m| m["id"].clone()).collect();
@@ -475,8 +479,14 @@ fn screens(s: &App, room: f32) -> Vec<El> {
                 act: Box::new(move |s, i| s.output_to("currentModeId", ids[i].clone())) });
         })));
         let pad = |r: El| r.min_h(52.0);
-        one.push(lit(s, "scale", pad(field(s, &say("Scale"), "")).key("scale-row").child(segments(t, "scale", &format!("{:.0}", num(&o["scale"]) * 100.0),
-            ["100", "125", "150", "175", "200"].map(|n| (n.to_owned(), crate::words::percent(n.parse::<f32>().unwrap() / 100.0))).to_vec(), |s, v| s.output_to("scale", json!(v.parse::<f64>().unwrap_or(100.0) / 100.0))))));
+        let now = (num(&o["scale"]) * 100.0).round() as i32;
+        let mut scales = vec![100, 125, 150, 175, 200, 225, 250, 300];
+        if !scales.contains(&now) { scales.push(now); scales.sort_unstable(); }
+        let say_it = |n: i32| crate::words::percent(n as f32 / 100.0);
+        one.push(lit(s, "scale", pick_row(s, "scale", &say("Scale"), say_it(now), move |s, from| {
+            let of = scales.clone();
+            s.pick = Some(Pick { from, all: scales.iter().map(|n| (say_it(*n), *n == now)).collect(), act: Box::new(move |s, i| s.output_to("scale", json!(f64::from(of[i]) / 100.0))) });
+        })));
         one.push(lit(s, "rotation", pad(field(s, &say("Rotation"), "")).key("rotation-row").child(segments(t, "rotation", &format!("{}", num(&o["rotation"]) as i32),
             ["0", "90", "180", "270"].map(|n| (n.to_owned(), format!("{n}°"))).to_vec(), |s, v| s.output_to("rotation", json!(v.parse::<i64>().unwrap_or(0)))))));
     }
@@ -487,45 +497,45 @@ fn screens(s: &App, room: f32) -> Vec<El> {
         let v = num(&d["brightness"]["percent"]) / 100.0;
         light.push(lit(s, "brightness", field(s, &say("Brightness"), "").key("light-row").child(percent_of(t, s.held("light").unwrap_or(v))).child(Slider::new("light", say("Brightness"), v, w).go(s, bright))));
     }
-    let on = *s.night_now("on") == true;
+    let on = s.area("screens")["nightlight"]["on"] == true;
     let name = say("Night light");
-    light.push(lit(s, "night", switch(s, "night", &name, &say("Warmer tone to ease eye strain"), on, move |s, _| s.night_to("on", json!(!on)))));
+    light.push(lit(s, "night", switch(s, "night", &name, &say("Warmer tone to ease eye strain"), on, move |s, _| s.stage("screens", "/nightlight/on", json!(!on)))));
     if on {
-        let now = num(s.night_now("temperature")).max(2500.0);
+        let now = num(&d["nightlight"]["temperature"]).max(2500.0);
         let v = ((6000.0 - now) / 3500.0).clamp(0.0, 1.0);
         let k = s.held("warmth").map_or(now as i32, kelvin);
         let tone = say(if k >= 5000 { "Soft" } else if k >= 3700 { "Warm" } else { "Very warm" });
         // To the right, warmer. The whole screen shows it while it moves, and until it is saved or discarded
         light.push(field(s, &say("Warmth"), "").key("warmth-row").child(value(t, tone)).child(Slider::new("warmth", say("Warmth"), v, w)
             .live(|s, v| { s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })
-            .go(s, |s, v| { s.sent = None; s.night_to("temperature", json!(kelvin(v))); s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })));
-        let mode = if *s.night_now("mode") == "always" { "always" } else { "schedule" };
-        light.push(field(s, &say("When"), "").min_h(52.0).key("when-row").child(segments(t, "when", mode, vec![("schedule".into(), say("Scheduled")), ("always".into(), say("Always"))], |s, v| s.night_to("mode", json!(v)))));
+            .go(s, |s, v| { s.sent = None; s.stage("screens", "/nightlight/temperature", json!(kelvin(v))); s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })));
+        let mode = if d["nightlight"]["mode"] == "always" { "always" } else { "schedule" };
+        light.push(field(s, &say("When"), "").min_h(52.0).key("when-row").child(segments(t, "when", mode, vec![("schedule".into(), say("Scheduled")), ("always".into(), say("Always"))], |s, v| s.stage("screens", "/nightlight/mode", json!(v)))));
         if mode == "schedule" {
             let hour = |what: &'static str| {
-                let now = word(s.night_now(what));
+                let now = word(&d["nightlight"][what]);
                 let key = format!("hour-{what}");
                 let from = key.clone();
                 Button::word(now.clone()).go(t, key, move |s, _| {
                     let all: Vec<String> = (0..24).map(|h| format!("{:02}:00", (h + if what == "from" { 17 } else { 4 }) % 24)).take(8).collect();
                     let words = all.iter().map(|h| (h.clone(), *h == now)).collect();
-                    s.pick = Some(Pick { from: from.clone(), all: words, act: Box::new(move |s, i| s.night_to(what, json!(all[i]))) });
+                    s.pick = Some(Pick { from: from.clone(), all: words, act: Box::new(move |s, i| s.stage("screens", &format!("/nightlight/{what}"), json!(all[i]))) });
                 })
             };
             light.push(field(s, &say("Hours"), "").key("hours-row").child(hour("from")).child(quiet(t, say("to"))).child(hour("to")));
         }
     }
-    let light = section(s, &say("Brightness & night light"), String::new(), light);
-    all.push(if one.is_empty() { whole(light) } else { pair(room, section(s, &monitor_name(&o), String::new(), one), light) });
+    let light = section_with(s, "lighting", &say("Brightness & night light"), String::new(), vec![], light);
+    all.push(if one.is_empty() { whole(light) } else { pair(room, section_with(s, "monitors", &monitor_name(&o), String::new(), vec![], one), light) });
     all
 }
 
-/// What is not here yet: it opens in the usual Settings, on the same page.
+/// Something that `nakar` opens by itself.
+pub fn nakar(args: &[&str]) { let _ = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args).spawn(); }
+/// What is not here yet is opened in the usual Settings.
+pub fn usual(place: &str) { nakar(&["app", "settings", place]); }
 fn elsewhere(s: &App, page: &str) -> Vec<El> {
     let id = page.to_owned();
-    let name = PAGES.iter().find(|p| p.id == page).map(|p| say(p.name)).unwrap_or_default();
-    vec![whole(section(s, &name, String::new(), vec![field(s, &name, "").child(Button::word(say("Open")).filled().go(&s.theme, "elsewhere", move |_, _| {
-        let bin = std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into());
-        let _ = std::process::Command::new(bin).args(["app", "settings", &id]).spawn();
-    }))]))]
+    let p = PAGES.iter().find(|p| p.id == page).unwrap();
+    vec![blank(s, p.icon, say(p.name), say("Nako on your desktop: look, color, alerts, and breaks."), Some(Button::word(say("Open")).filled().size(36.0).go(&s.theme, "elsewhere", move |_, _| usual(&id))))]
 }

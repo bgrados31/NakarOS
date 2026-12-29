@@ -1,6 +1,6 @@
 //! Reading and changing the settings files of the desktop (`[Section]`, `key=value`), byte by byte:
 //! comments, order and text that is not UTF-8 stay as they were. The engine, in Rust, opens and saves the files.
-namespace nakar_ini
+namespace nakar
 
 const ABSENT: i64 = -1
 

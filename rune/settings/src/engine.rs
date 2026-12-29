@@ -8,7 +8,7 @@ use std::{
     sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}},
 };
 
-pub enum Told { Answer(String, Value), Piece(String, Value), News(String, Value) }
+pub enum Told { Answer(u64, String, Value), Piece(String, Value), News(String, Value) }
 
 #[derive(Clone)]
 pub struct Engine(Arc<Inner>);
@@ -38,7 +38,7 @@ impl Engine {
                     if let Some(what) = asked.get(&id).cloned() { drop(asked); hear(Told::Piece(what, v["chunk"].clone())); }
                 } else if let Some(what) = asked.remove(&id) {
                     drop(asked);
-                    hear(Told::Answer(what, v));
+                    hear(Told::Answer(id, what, v));
                 }
             }
         });

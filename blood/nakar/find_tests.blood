@@ -1,0 +1,34 @@
+namespace nakar
+
+const LINES: str = "Escala\tTamaño de todo\tpantalla borrosa letra zoom\nLuz nocturna\tColores cálidos\tojos noche azul\nWi‑Fi\tRedes\twifi internet inalambrico\nサウンド\tスピーカー\tsound\n"
+
+fn first(query: str) -> u32 {
+    let out = Vec.filled<u32>(3, 99)
+    if find(query, LINES, mut out) == 0 { 99 } else { out[0] }
+}
+
+test "everyday words find what they mean" {
+    assert(first("la pantalla se ve borrosa") == 0)
+    assert(first("NOCTURNÁ") == 1)
+    assert(first("calidos") == 1)
+}
+
+test "the hyphen of Wi-Fi does not matter" {
+    assert(first("wi-fi") == 2)
+    assert(first("wifi") == 2)
+}
+
+test "other scripts are found too" {
+    assert(first("サウ") == 3)
+}
+
+test "what is not there finds nothing" {
+    assert(first("zzz") == 99)
+    assert(first("  ") == 99)
+}
+
+test "only the best ones fit" {
+    let out = Vec.filled<u32>(1, 99)
+    assert(find("luz", "una luz\t\t\nluz\t\t\nluz roja\t\t\n", mut out) == 1)
+    assert(out[0] == 1)
+}
