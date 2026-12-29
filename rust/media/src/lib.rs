@@ -8,6 +8,7 @@ mod mpris;
 mod photos;
 mod play;
 mod trash;
+mod video;
 use anyhow::{Result, ensure};
 use std::{
     fs,
@@ -89,6 +90,7 @@ pub fn photo(args: &[String]) -> i32 {
         ("rotate", [p, ops @ ..]) => return photos::rotate(Path::new(p), ops),
         ("edit", [p]) => return photos::edit(Path::new(p)),
         ("adjust", rest) => return adjust::main(rest),
+        ("video", rest) => return video::main(rest),
         _ => return 2,
     }
     0

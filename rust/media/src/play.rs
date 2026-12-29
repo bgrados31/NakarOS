@@ -82,7 +82,7 @@ struct Bridge {
     tags: Tags,
 }
 
-fn die_with_parent() -> bool {
+pub(crate) fn die_with_parent() -> bool {
     // SAFETY: standard POSIX/Linux calls.
     unsafe {
         let parent = libc::getppid();
@@ -92,7 +92,7 @@ fn die_with_parent() -> bool {
     }
 }
 
-fn silent_mode() -> bool {
+pub(crate) fn silent_mode() -> bool {
     if env::var("NAKAR_MUSIC_SINK")
         .ok()
         .is_some_and(|v| v == "fakesink")
@@ -110,11 +110,11 @@ fn silent_mode() -> bool {
     false
 }
 
-fn file_uri(path: &str) -> String {
+pub(crate) fn file_uri(path: &str) -> String {
     format!("file://{}", utf8_percent_encode(path, URI_SET))
 }
 
-fn create_sink() -> Result<gst::Element, &'static str> {
+pub(crate) fn create_sink() -> Result<gst::Element, &'static str> {
     if silent_mode() {
         return gst::ElementFactory::make("fakesink")
             .property("sync", true)
@@ -133,7 +133,7 @@ fn create_sink() -> Result<gst::Element, &'static str> {
         .map_err(|_| "no audio output found") // untranslated
 }
 
-fn build_filter(use_tempo: bool) -> Result<gst::Bin, &'static str> {
+pub(crate) fn build_filter(use_tempo: bool) -> Result<gst::Bin, &'static str> {
     let bin = gst::Bin::new();
     let conv1 = gst::ElementFactory::make("audioconvert")
         .build()
@@ -167,7 +167,7 @@ fn build_filter(use_tempo: bool) -> Result<gst::Bin, &'static str> {
     Ok(bin)
 }
 
-fn emit(val: Value) {
+pub(crate) fn emit(val: Value) {
     let mut out = io::stdout().lock();
     let _ = writeln!(out, "{val}");
     let _ = out.flush();
