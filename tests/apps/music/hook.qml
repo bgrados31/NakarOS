@@ -1,5 +1,6 @@
     IpcHandler {
         target: "qa"
+        function filesIs(p: string): void { chooser.bin = p; }
         function ir(p: string): void { win.go(p); }
         function lib(sec: string): void { win.go("library"); win.setLibSection(sec); }
         function search(q: string): void { win.setQuery(q); if (q) win.runSearch(); }

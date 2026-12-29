@@ -1,5 +1,6 @@
     IpcHandler {
         target: "qa"
+        function filesIs(p: string): void { chooser.bin = p; }
         function act(o: string): void { win.actions.act(o); }
         function go(target: string): void { win.openTarget(target); }
         function search(q: string): void { win.focusSearch(q); }

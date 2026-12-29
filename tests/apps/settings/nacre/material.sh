@@ -58,6 +58,7 @@ cat <<'JSON'
 JSON
 exit 0
 fi
+echo "$*" >>"${KSCREEN_SAID:-/dev/null}"      # what is asked of the screens
 exit 0
 SH
 chmod +x "$d/bin/kscreen-doctor"

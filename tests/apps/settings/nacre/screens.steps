@@ -10,13 +10,13 @@ says "the tone" '"temperature":3500'
 says "its hours" '"from":"21:30"'
 rule night-light
 # Its hours are written by hand
-hour=1228,709
+hour=1228,752
 click ${hour/,/ }; key 29+30 3 3 2 6 28; sleep .4      # Ctrl A, 2215, Enter
 says "an hour written by hand" '"from":"22:15"'
 click ${hour/,/ }; key 29+30 3 10 11 11 28; sleep .4    # 2900
 says "one that does not exist changes nothing" '"from":"22:15"'
 photo hours
 # To the right, warmer
-click 1360 612; sleep .5
+click 1360 656; sleep .5
 says "as warm as it gets" '"temperature":2500'
 photo warm

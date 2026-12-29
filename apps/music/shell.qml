@@ -740,14 +740,13 @@ AppWindow {
 
     // ── local files, import, and export ─────────────────────────────────────
     Chooser { id: chooser; bin: win.bin }
+    Places { id: places; home: win.homeDir; trashDir: "" }
     function chooseFiles() {
-        chooser.open(qsTr("Open audio file"), win.homeDir + "/Música", path => {
-            if (path) addLocalPaths([path], "play", "");
-        });
+        chooser.files(places.xdg.MUSIC, paths => addLocalPaths(paths, "play", ""), { title: qsTr("Open audio file"), many: true });
     }
     function chooseImportPlaylist() {
-        chooser.open(qsTr("Import playlist (M3U / CSV)"), win.homeDir, path => {
-            if (!path) return;
+        chooser.files(win.homeDir, paths => {
+            const path = paths[0];
             say(qsTr("Importing playlist…"));
             talk.ask("playlist_import", { path: path, resolveOnline: !win.offline }, r => {
                 win.importProgress = null;
@@ -760,7 +759,7 @@ AppWindow {
             }, line => {
                 if (line && line.chunk) win.importProgress = line.chunk;
             });
-        });
+        }, { title: qsTr("Import playlist (M3U / CSV)"), filters: [{ name: qsTr("Playlists"), globs: ["*.m3u", "*.m3u8", "*.csv"] }] });
     }
     function exportPlaylist(pl, format) {
         if (!pl) return;

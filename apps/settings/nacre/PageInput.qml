@@ -160,9 +160,6 @@ Column {
         app: root.app
         slim: root.slim
         title: root.isInput ? qsTr("Mouse, touchpad & keyboard") : qsTr("Keyboard shortcuts")
-        subtitle: root.isInput
-            ? qsTr("Keyboard layouts, pointer speed, touchpad, and input devices.")
-            : qsTr("Search any shortcut by name or keypress, or create your own.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.isInput ? "input" : "shortcuts").length : 0
         extra: [
@@ -211,13 +208,16 @@ Column {
                             { code: "de", name: "Alemán" },
                             { code: "pt", name: "Portugués" }
                         ];
-                        var items = avail.filter(function(a) { return cur.indexOf(a.code) < 0; }).slice(0, 18).map(function(a) {
+                        // The engine calls it id; the whole list, by name: the menu scrolls
+                        var code = function(a) { return a.id || a.code; }, name = function(a) { return a.name || code(a); };
+                        var items = avail.filter(function(a) { return cur.indexOf(code(a)) < 0; })
+                            .sort(function(a, b) { return name(a).localeCompare(name(b)); }).map(function(a) {
                             return {
-                                label: qsTr("%1 (%2)").arg(a.name || a.code).arg(a.code),
+                                label: qsTr("%1 (%2)").arg(name(a)).arg(code(a)),
                                 fn: function() {
-                                    var nl = cur.slice(); nl.push(a.code);
+                                    var nl = cur.slice(); nl.push(code(a));
                                     var nv = vars.slice(); nv.push("");
-                                    root.applyLayouts(nl, nv, qsTr("Layout added: %1").arg(a.name || a.code));
+                                    root.applyLayouts(nl, nv, qsTr("Layout added: %1").arg(name(a)));
                                 }
                             };
                         });

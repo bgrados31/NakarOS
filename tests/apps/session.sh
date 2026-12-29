@@ -56,6 +56,12 @@ for i in $(seq 50); do [ -s "$HOME/plugged" ] && break; sleep .1; done
 photo() { spectacle -b -n -f -o "$OUT/$1.png" >/dev/null 2>&1; }
 ipc() { quickshell ipc --pid $Q call "$APP" "$@" 2>&1; }
 key() { python3 "$REPO/tests/apps/control.py" key "$@"; }
+# answers FILE: in place of Files, something that notes what it is asked for and answers with that one. The hook gives it to the app; asks NAME TITLE looks at it
+answers() {
+    printf '#!/bin/sh\nprintf "%%s\\n" "$NAKAR_CHOOSE_TITLE" >>"%s"\nprintf %%s '"'"'{"paths":["%s"]}'"'"' >"$NAKAR_CHOOSE_OUTPUT"\n' "$HOME/asked" "$1" >"$HOME/files"
+    chmod +x "$HOME/files"; probe filesIs "$HOME/files" >/dev/null
+}
+asks() { sleep .4; if [ "$(tail -1 "$HOME/asked" 2>/dev/null)" = "$2" ]; then ok "«$1» asks for a file"; else ko "«$1» asks for a file" "$(cat "$HOME/asked" 2>/dev/null)"; fi; rm -f "$HOME/asked"; }
 click() { python3 "$REPO/tests/apps/control.py" click "$@"; }
 double() { python3 "$REPO/tests/apps/control.py" double "$@"; }
 triple() { python3 "$REPO/tests/apps/control.py" triple "$@"; }

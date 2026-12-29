@@ -70,4 +70,7 @@ check "appstream: opens VLC card" '"entry":"org.videolan.VLC","listEntry":true'
 ipc open "search:word" >/dev/null
 check "search: opens Word search" '"searches":"word".*"eq":"Microsoft Office"'
 
+# Installing what is already in the computer, with Ctrl+O
+touch "$HOME/algo.txt"; answers "$HOME/algo.txt"; key 29+24; asks "Ctrl+O" "Instalar desde archivo"
+
 si "still alive" alive; close

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
 
@@ -26,9 +27,6 @@ Column {
         app: root.app
         slim: root.slim
         title: root.isNetwork ? qsTr("Network & internet") : qsTr("Bluetooth")
-        subtitle: root.isNetwork
-            ? qsTr("Connect over Wi‑Fi or Ethernet, troubleshoot issues, or add a VPN.")
-            : qsTr("Headphones, mice, keyboards, and other wireless accessories.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.app.pageId).length : 0
     }
@@ -69,7 +67,7 @@ Column {
                     required property var modelData
                     text: modelData.title || ""
                     hint: modelData.detail || ""
-                    VIcon { name: modelData.ok ? "check" : "close"; size: 16; color: modelData.ok ? Theme.accentText : Theme.danger }
+                    VIcon { readonly property string how: modelData.status || ""; name: how === "ok" ? "check" : how === "skip" ? "minus" : "close"; size: 16; color: how === "ok" ? Theme.accentText : how === "skip" ? Theme.muted : Theme.danger }
                 }
             }
         }
@@ -127,9 +125,9 @@ Column {
                 RoundButton {
                     size: 28; soft: true; icon: "plus"
                     label: root.slim ? qsTr("Import") : qsTr("Import file")
-                    onClicked: root.app.chooser.open(qsTr("Choose VPN config file"), function(paths) {
-                        if (paths && paths.length) root.app.applyChange("network", "vpn_import", { path: paths[0] }, null, qsTr("VPN added"));
-                    })
+                    onClicked: root.app.chooser.files(Quickshell.env("HOME"), function(paths) {
+                        root.app.applyChange("network", "vpn_import", { path: paths[0] }, null, qsTr("VPN added"));
+                    }, { title: qsTr("Choose VPN config file") })
                 }
             ]
             FieldRow {
@@ -282,7 +280,7 @@ Column {
                 FieldRow {
                     visible: !(root.bt.devices && root.bt.devices.length)
                     text: qsTr("No nearby devices")
-                    hint: qsTr("Click “Scan” to find nearby accessories")
+                    hint: qsTr("Click “Search” to find nearby accessories")
                 }
                 Repeater {
                     model: root.bt.devices || []

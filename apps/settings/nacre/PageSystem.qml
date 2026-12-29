@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
 import ".."
@@ -140,12 +141,6 @@ Column {
             : root.pid === "accessibility" ? qsTr("Accessibility")
             : root.pid === "system" ? qsTr("Updates")
             : qsTr("About & diagnostics")
-        subtitle: root.pid === "datetime" ? qsTr("Automatic clock, city & time zone, system language, and regional formats.")
-            : root.pid === "account" ? qsTr("Display name, password, unlock options, and other users.")
-            : root.pid === "privacy" ? qsTr("See what uses your camera, mic, or location right now, permissions, and recent history.")
-            : root.pid === "accessibility" ? qsTr("Zoom, larger text, typing aids, and reduced motion.")
-            : root.pid === "system" ? qsTr("Saved system versions, what changed between them, and safe rollback.")
-            : qsTr("Hardware details and a privacy-safe diagnostic report.")
         resettable: root.pid === "datetime" || root.pid === "privacy" || root.pid === "accessibility"
         modifiedCount: root.app ? root.app.be.modifiedList(root.pid).length : 0
     }
@@ -310,9 +305,9 @@ Column {
                         size: 32; soft: true; icon: "image"; label: qsTr("Change photo")
                         onClicked: {
                             if (root.app && root.app.chooser) {
-                                root.app.chooser.open(qsTr("Choose profile photo"), function(p) {
-                                    if (p) root.app.applyChange("account", "apply", { avatar: p }, null, qsTr("Profile photo updated"));
-                                });
+                                root.app.chooser.files(Quickshell.env("HOME"), function(paths) {
+                                    root.app.applyChange("account", "apply", { avatar: paths[0] }, null, qsTr("Profile photo updated"));
+                                }, { title: qsTr("Choose profile photo"), filters: [{ name: qsTr("Images"), globs: ["*.png", "*.jpg", "*.jpeg", "*.webp"] }] });
                             }
                         }
                     }

@@ -19,7 +19,7 @@ Scope {
     readonly property string path: chosen.startsWith("/") ? chosen : ""
     readonly property string file: own ? (theme.night ? own.night : own.day) : path ? url(path) : paired || theme.wallpaper
     readonly property bool moving: film(file)
-    function film(f) { return /\.(mp4|webm|mkv|mov|avi|m4v|wmv|flv|mpe?g|ogv|3gp|ts)$/i.test(f) }
+    function film(f) { return /\.(mp4|webm|mkv|mov|avi|m4v|wmv|flv|mpe?g|ogv|3gp|ts|gif)$/i.test(f) }
     property string still: ""            // still frame for glass: theme videos have theirs beside them
     property string lastOwn: ""          // last user image, so you can return to it
     property var rotateFiles: []
@@ -112,7 +112,7 @@ Scope {
         id: scanProc
         command: [
             "sh", "-c",
-            'd="$1"; [ -d "$d" ] || exit 0; find "$d" -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) | sort',
+            'd="$1"; [ -d "$d" ] || exit 0; find "$d" -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.avif" -o -iname "*.mp4" -o -iname "*.webm" -o -iname "*.mkv" -o -iname "*.mov" -o -iname "*.gif" \\) | sort',
             "sh", root.rotateDir
         ]
         stdout: StdioCollector {

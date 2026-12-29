@@ -9,7 +9,7 @@
     {"id": "seashell", "name": "Seashell", "day": "wallpapers/lagoon.jpg", "night": "wallpapers/abyss.jpg"},
     {"id": "pearl", "name": "Pearl", "day": "wallpapers/pearl.jpg"},
     {"id": "sunset", "name": "Sunset", "day": "wallpapers/sunset.jpg"},
-    {"id": "alive", "name": "Living tide", "day": "wallpapers/spring-tide.mp4", "night": "wallpapers/abyss.jpg"},
+    {"id": "alive", "name": "Living tide", "day": "wallpapers/spring-tide.mp4", "night": "wallpapers/abyss-tide.mp4"},
     {"id": "silk", "name": "Silk", "day": "wallpapers/silk.jpg", "night": "wallpapers/aurora.jpg"},
     {"id": "name", "name": "With the name", "day": "wallpapers/name-day.jpg", "night": "wallpapers/name-night.jpg"}
   ],

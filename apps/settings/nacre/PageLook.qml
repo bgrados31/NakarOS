@@ -82,13 +82,6 @@ Column {
             : root.pid === "desktop" ? qsTr("Desktop & bar")
             : root.pid === "windows" ? qsTr("Windows & desktops")
             : qsTr("Notifications")
-        subtitle: root.pid === "appearance"
-            ? qsTr("Choose day and night colors, the wallpaper and the text size.")
-            : root.pid === "desktop"
-            ? qsTr("Where the top bar and the dock go, and when they hide.")
-            : root.pid === "windows"
-            ? qsTr("How windows snap, what screen corners do, and how many desktops you use.")
-            : qsTr("Silence alerts when you need to focus and choose which apps can notify you.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.pid).length : 0
     }
@@ -106,9 +99,8 @@ Column {
             tools: [
                 RoundButton {
                     size: 28; soft: true; icon: "image"; label: qsTr("Choose image")
-                    onClicked: root.app.chooser.open(qsTr("Choose wallpaper"), function(paths) {
-                        if (paths && paths.length) root.setWallpaper(paths[0]);
-                    })
+                    onClicked: root.app.chooser.files(Quickshell.env("HOME"), function(paths) { root.setWallpaper(paths[0]); },
+                        { title: qsTr("Choose wallpaper"), filters: [{ name: qsTr("Images"), globs: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif", "*.gif", "*.mp4", "*.webm", "*.mkv", "*.mov", "*.m4v", "*.avi"] }] })
                 }
             ]
             FieldRow {
