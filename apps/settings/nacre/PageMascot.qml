@@ -114,9 +114,10 @@ Column {
         return qsTr("%1 of %2").arg(bdayDay).arg(monthNames()[bdayMonth - 1]);
     }
 
-    function put(payload, msg, react) {
+    // `now`: it is not a choice of the person but what follows from something already done (a voice that has just been downloaded)
+    function put(payload, msg, react, now) {
         if (!app) return;
-        app.applyChange("mascot", "apply", payload, null, msg || qsTr("Mascot updated"));
+        (now ? app.applyNow : app.applyChange)("mascot", "apply", payload, null, msg || qsTr("Mascot updated"));
         if (react) react();
     }
     function putNotify(key, val) {
@@ -365,7 +366,7 @@ Column {
             root.downloadPct = 0;
             root.reloadVoice();
             if (code === 0) {
-                if (id !== "ear" && root.voiceId === "") root.putVoice({ id: id }, qsTr("Voice downloaded"));
+                if (id !== "ear" && root.voiceId === "") root.put({ voice: { id: id } }, qsTr("Voice downloaded"), null, true);
                 else if (root.app) root.app.toast.show(id === "ear" ? qsTr("Speech recognition downloaded") : qsTr("Voice downloaded"), false);
             } else if (root.app) {
                 root.app.toast.show(dlErr.text.trim() || qsTr("Download failed"), true);
@@ -380,7 +381,7 @@ Column {
             var id = targetId;
             root.reloadVoice();
             if (code === 0) {
-                if (id === root.voiceId) root.putVoice({ id: "" }, qsTr("Voice removed"));
+                if (id === root.voiceId) root.put({ voice: { id: "" } }, qsTr("Voice removed"), null, true);
                 else if (root.app) root.app.toast.show(id === "ear" ? qsTr("Speech recognition removed") : qsTr("Voice removed"), false);
             } else if (root.app) {
                 root.app.toast.show(rmErr.text.trim() || qsTr("Couldn't remove"), true);
@@ -395,7 +396,7 @@ Column {
             root.reloadVoice();
             if (code === 0) {
                 var newId = addOut.text.trim();
-                if (newId) root.putVoice({ id: newId }, qsTr("Voice added"));
+                if (newId) root.put({ voice: { id: newId } }, qsTr("Voice added"), null, true);
                 else if (root.app) root.app.toast.show(qsTr("Voice added"), false);
             } else if (root.app) {
                 root.app.toast.show(addErr.text.trim() || qsTr("Could not add voice"), true);

@@ -81,7 +81,7 @@ probe ver "win.look.page.speakSample('light')" >/dev/null; sleep .3
 si "tries the voice with nakar voice say" grep -q 'Soy Nako' "$HOME/voice-di.log"
 
 # Configure external service and save password via stdin (never in mascot.json)
-probe ver "win.look.page.putService({kind:'openai',url:'https://api.example/v1',voice:'nova',model:'tts-1'})" >/dev/null
+probe ver "win.look.page.putService({kind:'openai',url:'https://api.example/v1',voice:'nova',model:'tts-1'})" >/dev/null; act save .3
 probe ver "win.look.page.saveApiKey('sk-probe-123')" >/dev/null; sleep .6
 si "saves service in mascot.json" grep -q '"kind": "openai"' "$M"
 si "never writes the password in mascot.json" bash -c "! grep -q 'sk-probe-123' '$M'"
@@ -89,14 +89,15 @@ si "saves the key with nakar voice key" grep -q '"key": true' "$VS"
 
 # How it sounds: picked, heard and saved
 probe ver "win.look.page.putChirp({style:'wood'})" >/dev/null; sleep .4
+si "it waits for Save" bash -c "! grep -q '\"style\": \"wood\"' '$M'"; act save .4
 si "picks how it sounds" grep -q '"style": "wood"' "$M"
-probe ver "win.look.page.putChirp({on:false})" >/dev/null; sleep .4
+probe ver "win.look.page.putChirp({on:false})" >/dev/null; act save .4
 si "and can be muted" bash -c "grep -A5 '\"chirp\"' '$M' | grep -q '\"on\": false'"
-probe ver "win.look.page.putChirp({on:true,style:'drop'})" >/dev/null; sleep .3
+probe ver "win.look.page.putChirp({on:true,style:'drop'})" >/dev/null; act save .3
 
 # Focus sessions and what it remembers
 "$REAL_NAKAR" memories save "La llave del trastero está en el cajón azul de la cocina" >/dev/null; "$REAL_NAKAR" memories save "A Ana le gustan los girasoles" >/dev/null
-probe ver "win.look.page.reloadMemories(); win.look.page.put({focus: {minutes: 45}})" >/dev/null; sleep .6
+probe ver "win.look.page.reloadMemories(); win.look.page.put({focus: {minutes: 45}})" >/dev/null; act save .6
 si "how long each session lasts" bash -c "grep -A3 '\"focus\"' '$M' | grep -q 45"
 probe ver "win.look.page.parent.parent.parent.contentY = win.look.page.parent.parent.parent.contentHeight - win.look.page.parent.parent.parent.height" >/dev/null; sleep .5; rule memory-light; photo memory-light
 probe ver "win.look.page.forget(win.look.page.memories[0].id)" >/dev/null; sleep .8
@@ -108,7 +109,7 @@ rule voice-light; photo voice-light
 mode dark .5; rule voice-dark; photo voice-dark
 
 # Screenshot of Its accounts and What it notifies (row 3) in light and dark
-probe ver "win.look.page.putAgent({kind:'other',command:'ollama run llama3',ask:true})" >/dev/null; sleep .4
+probe ver "win.look.page.putAgent({kind:'other',command:'ollama run llama3',ask:true})" >/dev/null; act save .4
 si "saves agent other in mascot.json" grep -q '"ollama run llama3"' "$M"
 probe ver "win.look.page.parent.parent.parent.contentY = 1650" >/dev/null; sleep .5
 rule accounts-dark; photo accounts-dark
@@ -118,7 +119,7 @@ mode light .4; rule accounts-light; photo accounts-light
 cat >"$AS" <<'JSON'
 {"agents":[{"id":"claude","name":"Claude","ready":true},{"id":"codex","name":"Codex","ready":false}],"github":{"has":true,"session":true}}
 JSON
-probe ver "win.look.page.reloadAgent(); win.look.page.putNotify('github', true)" >/dev/null; sleep .5
+probe ver "win.look.page.reloadAgent(); win.look.page.putNotify('github', true)" >/dev/null; act save .5
 si "saves notify.github in mascot.json" grep -q '"github": true' "$M"
 
 # Minimum window size (420x760) in light and dark

@@ -113,7 +113,7 @@ Item {
                 anchors.top: displayBanner.visible ? displayBanner.bottom : parent.top
                 anchors.topMargin: displayBanner.visible ? 12 : 0
                 anchors.bottom: parent.bottom
-                bottomMargin: Theme.rim
+                bottomMargin: Theme.rim + (face.app.unsaved > 0 ? 48 + Theme.rim : 0)      // what is last can be seen above the bar
                 clip: true
                 contentWidth: width
                 contentHeight: pageLoader.item ? pageLoader.item.implicitHeight : 0
@@ -162,6 +162,8 @@ Item {
         }
 
         islands: [
+            Item { x: face.contentX; width: face.contentW; height: face.height; z: 40; SaveBar { app: face.app; behind: shell.behind } },
+
             // ---- Shared top bar (TopBar already uses Theme.rim, Theme.under, and objectName: "edge") ----
             TopBar {
                 id: top
@@ -317,12 +319,18 @@ Item {
                             }
                             Say {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 29
+                                width: parent.width - 29 - (dot.visible ? 18 : 0)
                                 size: 13
                                 strong: active ? 660 : 520
                                 color: active ? Theme.accentText : Theme.cream
                                 text: !isGroup ? Pages.displayTitle(modelData.page, face.app.be.hw) : ""
                             }
+                        }
+                        Rectangle {        // something there is not saved
+                            id: dot
+                            visible: !isGroup && face.app.be.pendingOn(modelData.page.id) > 0
+                            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                            width: 6; height: 6; radius: 3; color: Theme.red
                         }
 
                         MouseArea {

@@ -1,0 +1,21 @@
+# What is changed waits for "Save changes": it is seen at once, and nothing reaches the computer until then
+ver() { probe ver "$1"; }
+says() { local i r; for i in $(seq 25); do r=$(ver "$3"); [ "$r" = "$2" ] && { ok "$1"; return; }; sleep .1; done; ko "$1" "$r"; }
+truly() { "${NAKAR_BIN:-nakar}" settings input show </dev/null | jq -r ".keyboard.$1"; }
+put() { ver "win.applyChange('input', 'apply', {keyboard: {$1}}, null, ''), 1" >/dev/null; sleep .3; }
+begin; sleep .6; ir input .5
+rate=$(truly repeatRate); si "there is nothing to save" test "$(ver win.unsaved)" = 0; photo clean
+put 'repeatRate: 41'; says "the page shows it" 41 win.be.input.keyboard.repeatRate; says "and counts it" 1 win.unsaved; si "but the computer does not have it" test "$(truly repeatRate)" = "$rate"
+put 'repeatDelay: 450'; says "two" 2 win.unsaved; sleep .4; rule save-bar; photo bar; mode dark .4; photo bar-dark; mode light .3
+put "repeatRate: $rate"; says "putting it back is not a change" 1 win.unsaved; put 'repeatRate: 41'
+ir sound .5; says "another page has its own" 0 win.unsaved; says "and they are not lost" 2 win.be.pending; photo elsewhere
+ir input .5; act discard .5; says "discarding leaves it as it was" 0 win.unsaved; says "also on the page" "$rate" win.be.input.keyboard.repeatRate
+put 'repeatRate: 41'; put 'repeatDelay: 450'; key 29+31; says "Ctrl+S saves" 0 win.be.pending; sleep .5; si "and now the computer has both" test "$(truly repeatRate) $(truly repeatDelay)" = "41 450"; photo saved
+act undo .8; si "undoing takes back all that was saved" test "$(truly repeatRate)" = "$rate"
+# What has its own button does not wait
+ver "win.applyChange('screens', 'lighting', {on: true}, null, ''), 1" >/dev/null; says "night light waits" 1 win.be.pending; ver 'win.be.discard(""), 1' >/dev/null; says "all discarded at once" 0 win.be.pending
+# Closing asks, and does not lose anything on its own
+put 'repeatRate: 37'; ver "win.quit(), 1" >/dev/null; sleep .5; si "closing asks first" alive; says "in its own window" true leaveDlg.shown; rule leave; photo leave
+key 1; sleep .4; says "Esc goes back" false leaveDlg.shown; says "with everything there" 1 win.unsaved
+size 420x760; sleep .5; rule save-narrow; photo narrow
+ver "win.quit(), 1" >/dev/null; sleep .5; key 28; sleep 1.5; si "Enter saves and closes" eval '! alive'; si "and it was saved" test "$(truly repeatRate)" = 37

@@ -21,6 +21,8 @@ QtObject {
         back: function() { app.back(); },
         forward: function() { app.forward(); },
         reload: function() { app.reloadCurrent(); },
+        save: function() { if (app.unsaved && !app.be.saving) app.saveChanges(false); },
+        discard: function() { app.discardChanges(); },
         undo: function() { app.undoLast(); },
         pin: function() { app.togglePin(app.pageId); },
         full: function() { app.full = !app.full; },

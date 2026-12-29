@@ -19,6 +19,7 @@ function handle(a, ev) {
     if (ctrl && k === Qt.Key_Q) { a.quit(); return true; }
     if (ctrl && k === Qt.Key_F) { a.focusSearch(""); return true; }
     if (ctrl && k === Qt.Key_K) { a.focusSearch(""); return true; }
+    if (ctrl && k === Qt.Key_S) { a.actions.act("save"); return true; }
     if (ctrl && k === Qt.Key_Z) { a.actions.act("undo"); return true; }
     if (ctrl && k === Qt.Key_D) { a.actions.act("pin"); return true; }
     if (k === Qt.Key_F5) { a.actions.act("reload"); return true; }

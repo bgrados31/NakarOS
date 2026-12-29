@@ -9,6 +9,7 @@ import "tactical" as Tactical
 import Nakar.Index
 import "KeyMap.js" as KeyMap
 import "Menus.js" as Menus
+import "Drafts.js" as Drafts
 
 // Engine for the NakarOS Settings app: state, history, natural-language search,
 // undo, 15 s display revert timer, dialogs, shortcuts, and IPC. Faces only render.
@@ -57,7 +58,7 @@ AppWindow {
     readonly property var visiblePages: Pages.visibleList(be.hw)
     readonly property var look: face.item
     readonly property Item behind: look ? look.behind : null
-    readonly property bool asking: ask.shown || qrDlg.shown || pwDlg.shown || wifiDlg.shown || printerDlg.shown || customKeyDlg.shown || autostartDlg.shown || userDlg.shown
+    readonly property bool asking: ask.shown || qrDlg.shown || pwDlg.shown || wifiDlg.shown || printerDlg.shown || customKeyDlg.shown || autostartDlg.shown || userDlg.shown || leaveDlg.shown
 
     readonly property alias be: backend
     readonly property alias actions: actEngine
@@ -226,7 +227,33 @@ AppWindow {
         undoStack = st;
     }
 
+    // Settings wait for "Save changes" on their page; actions (connect, delete, use this theme) happen at once
     function applyChange(area, action, payload, undoFn, label, cb) {
+        if (Drafts.waits(area, action, payload)) {
+            be.stage(area, action, payload);
+            if (cb) cb({ ok: true, waits: true });
+            return;
+        }
+        applyNow(area, action, payload, undoFn, label, cb);
+    }
+    readonly property int unsaved: be.pendingOn(pageId)
+    function changesText(n) { return n === 1 ? qsTr("1 unsaved change") : qsTr("%1 unsaved changes").arg(n); }
+    function saveChanges(all, then) {
+        var page = pageId, label = qsTr("Changes in %1").arg(Pages.displayTitle(pageMeta, be.hw));
+        be.save(all ? "" : page, (bad, undo, needs) => {
+            if (undo.length) {
+                recordUndo(label, () => undo.slice().reverse().forEach(u => be.call(u.area, u.action, u.payload)));
+                addRecent(page, "", label);
+            }
+            if (bad.length) toast.show(bad.find(e => e) || qsTr("Some changes could not be saved"), true);
+            else toast.show(needs === "relogin" ? qsTr("Saved · Applies on next sign-in") : needs === "rebuild" ? qsTr("Saved · Requires system rebuild") : qsTr("Changes saved"));
+            if (then) then(!bad.length);
+        });
+    }
+    function discardChanges() { be.discard(pageId); }
+    mayClose: () => { if (!be.pending) return true; leaveDlg.popup(); return false; }
+
+    function applyNow(area, action, payload, undoFn, label, cb) {
         be.call(area, action, payload, function(r) {
             if (r.ok) {
                 if (undoFn) recordUndo(label || qsTr("Change", "noun"), undoFn);
@@ -269,6 +296,7 @@ AppWindow {
             function() {
                 var area = meta.area;
                 var prevSnap = JSON.parse(JSON.stringify(be[area] || {}));
+                be.forget(area);
                 be.call(area, "restore", {}, function(r) {
                     if (r.ok) {
                         if (area === "shortcuts") be.loadArea("shortcuts", true);
@@ -418,6 +446,16 @@ AppWindow {
         id: keys
         focus: true
         Keys.onPressed: ev => ev.accepted = KeyMap.handle(win, ev)
+    }
+
+    // ---- Closing with something not saved ----
+    Dialog {
+        id: leaveDlg
+        title: win.changesText(win.be.pending)
+        buttons: [{ text: qsTr("Close without saving"), act: "leave" }, { text: qsTr("Save changes"), act: "save", filled: true }]
+        enterAct: "save"
+        onChosen: act => { close(); if (act === "save") win.saveChanges(true, fine => { if (fine) Qt.quit(); }); else Qt.quit(); }
+        onClosed: win.refocus()
     }
 
     // ---- Wi-Fi QR dialog ----
@@ -684,6 +722,6 @@ AppWindow {
     Toast {
         id: toastBar
         x: Math.round((win.look ? win.look.middleX : win.width / 2) - width / 2)
-        y: win.look ? win.look.toastY(height) : win.height - height - 26
+        y: (win.look ? win.look.toastY(height) : win.height - height - 26) - (win.unsaved > 0 || be.saving ? 60 : 0)      // above the bar for saving
     }
 }

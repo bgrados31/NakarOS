@@ -1,5 +1,6 @@
 import QtQuick
 import Nakar.Parts
+import "Drafts.js" as Drafts
 
 // Live bridge over `nakar settings listen` (Parts/Talk).
 // Keeps a per-area cache, applies real-time D-Bus events without polling, and manages cancellable batches.
@@ -72,12 +73,72 @@ QtObject {
 
     function setArea(area, data) {
         if (!data || typeof data !== "object") return;
-        be[area] = data;
+        real[area] = data;
+        lay(area);
         var next = Object.assign({}, _loaded);
         next[area] = true;
         _loaded = next;
         updateHw(area, data);
         tick++;
+    }
+
+    // ---- What waits for "Save changes" ----
+    property var real: ({})              // each area as the computer has it; `be[area]` is that with what is not saved yet on top
+    property var drafts: ({})            // "input.apply": { patch, items, page }
+    readonly property int pending: Object.keys(drafts).reduce((n, k) => n + Drafts.count(drafts[k]), 0)
+
+    function pendingOn(page) { return Object.keys(drafts).reduce((n, k) => n + (drafts[k].page === page ? Drafts.count(drafts[k]) : 0), 0); }
+    function setDraft(key, d, page) {
+        var next = Object.assign({}, drafts);
+        if (d) next[key] = Object.assign({}, d, { page: page }); else delete next[key];
+        drafts = next;
+    }
+    function lay(area) {
+        var state = real[area] || {};
+        for (var key in drafts) {
+            if (key.split(".")[0] !== area) continue;
+            var d = Drafts.settled(drafts[key], area, real[area] || {});
+            setDraft(key, d, drafts[key].page);
+            if (d) state = Drafts.shown(area, state, d);
+        }
+        be[area] = state;
+    }
+    function stage(area, action, payload) {
+        var key = area + "." + action;
+        setDraft(key, Drafts.added(drafts[key], area, real[area] || {}, payload), app.pageId);
+        lay(area);
+    }
+    function discard(page) {
+        Object.keys(drafts).filter(k => !page || drafts[k].page === page).forEach(k => { setDraft(k, null); lay(k.split(".")[0]); });
+    }
+    function forget(area) { Object.keys(drafts).filter(k => k.split(".")[0] === area).forEach(k => setDraft(k, null)); }
+    // Sends what is not saved, of one page or of all; `then` gets the ones that did not work and what would undo the rest
+    property bool saving: false
+    function save(page, then) {
+        var jobs = [];
+        Object.keys(drafts).filter(k => !page || drafts[k].page === page).forEach(k => {
+            var area = k.split(".")[0], back = Drafts.undoing(drafts[k], area, real[area] || {});
+            Drafts.orders(drafts[k]).forEach((o, i) => jobs.push({ key: k, area: area, action: k.split(".")[1], page: drafts[k].page, payload: o, back: back[i] }));
+            setDraft(k, null);
+        });
+        if (!jobs.length || saving) return;
+        saving = true;
+        var bad = [], undo = [], needs = "";
+        (function next() {
+            var j = jobs.shift();
+            if (!j) { saving = false; then(bad, undo, needs); return; }
+            call(j.area, j.action, j.payload, r => {
+                if (r.ok) { if (j.back) undo.push({ area: j.area, action: j.action, payload: j.back }); needs = needs || r.needs || ""; }
+                else {
+                    // It stays there, not saved, under whatever was changed meanwhile
+                    var newer = drafts[j.key], d = Drafts.added(null, j.area, real[j.area] || {}, j.payload);
+                    if (d && newer) Drafts.orders(newer).forEach(o => { d = Drafts.added(d, j.area, real[j.area] || {}, o) || d; });
+                    setDraft(j.key, d, j.page); lay(j.area);
+                    bad.push(r.error || "");
+                }
+                next();
+            });
+        })();
     }
 
     function updateHw(area, d) {
@@ -192,7 +253,7 @@ QtObject {
                 else if (area === "bluetooth") setArea("bluetooth", r);
                 else if (area === "screens" && (action === "lighting" || action === "restore")) setArea("screens", r);
                 else if (area === "screens" && action === "brightness") {
-                    var p2 = Object.assign({}, screens);
+                    var p2 = Object.assign({}, real.screens || {});
                     p2.brightness = r;
                     setArea("screens", p2);
                 } else if (area === "sound" && action !== "test_speaker" && action !== "test_micro") setArea("sound", r);

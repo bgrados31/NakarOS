@@ -3,6 +3,7 @@ import Nakar.Parts
 import Nakar.Nacre
 import Nakar.Index
 import ".."
+import "../nacre"
 import "../Menus.js" as Menus
 
 // Settings in angular themes: the bar with the plate and the search, the rail with every page and, on the right, the page.
@@ -28,7 +29,7 @@ Item {
         id: scroll
         x: face.side; y: bar.height + notice.height; width: face.width - x; height: face.height - y
         clip: true; boundsBehavior: Flickable.StopAtBounds
-        contentWidth: width; contentHeight: page.height + 2 * face.pad
+        contentWidth: width; contentHeight: page.height + 2 * face.pad + (face.app.unsaved > 0 ? 48 + Theme.rim : 0)
         Connections {
             target: face.app
             function onPageIdChanged() { scroll.contentY = 0; }
@@ -43,6 +44,7 @@ Item {
             onLoaded: { item.app = face.app; item.slim = Qt.binding(() => face.slim); item.low = Qt.binding(() => face.low); }
         }
     }
+    Item { x: face.side; width: face.width - x; height: face.height; SaveBar { app: face.app; behind: face.behind } }
     ScrollBar { target: scroll; anchors.right: parent.right; anchors.rightMargin: 3; y: scroll.y; height: scroll.height }
 
     // 15 s to say that a change of the displays looks good
