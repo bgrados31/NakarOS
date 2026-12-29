@@ -10,3 +10,4 @@ result-*
 *.iso
 __pycache__/
 rust/target*/
+tests/tmp/
