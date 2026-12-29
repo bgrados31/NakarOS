@@ -232,11 +232,11 @@ def own():
         if install(pc, w, way="own", leave=[win["path"]], spaces=spaces)["state"] != "done": return
         after = disks(pc)[0]["parts"]; new = [p for p in after if p["start"] >= win["start"] and p["start"] < at]
         check("each space where it was put", [(p["start"], p["size"]) for p in new] == [(s["start"], s["size"]) for s in spaces], str(after))
-        pc.says("sync; blockdev --flushbufs /dev/vdb"); check("the neighbour stays, byte by byte", pc.says("sha256sum /dev/vdb4 | cut -c1-64", 90) == recovery); check("nothing left open", pc.tries("mountpoint -q /mnt")[0] != 0 and pc.tries("grep -q vdb /proc/swaps")[0] != 0)
+        pc.says("sync; blockdev --flushbufs /dev/vdb"); check("the neighbour stays, byte by byte", pc.says("sha256sum /dev/vdb4 | cut -c1-64", 90) == recovery); check("nothing left open", pc.tries("mountpoint -q /mnt")[0] != 0 and pc.tries("grep -q /dev/vd /proc/swaps")[0] != 0)
     with Computer(d, f"{output}/own") as pc:
         started(pc, "own"); on = lambda x: pc.says(f"findmnt -no FSTYPE {x}").strip()
         check("the formats that were asked for", (on("/"), on("/home"), on("/data")) == ("btrfs", "xfs", "ext4"), str((on("/"), on("/home"), on("/data"))))
-        check("the memory reserve is on", "/dev/vdb" in pc.says("cat /proc/swaps"), pc.says("cat /proc/swaps")); check("she can write in /data", pc.tries("su ana -s /bin/sh -c 'touch /data/hello'")[0] == 0)
+        check("the memory reserve is on", pc.tries("grep -qE '^/dev/vd[a-z][0-9]+ +partition' /proc/swaps")[0] == 0, pc.says("cat /proc/swaps")); check("she can write in /data", pc.tries("su ana -s /bin/sh -c 'touch /data/hello'")[0] == 0)
         check("Windows is gone from the menu", "Windows" not in pc.says("grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg")); pc.write(ANA["password"] + "\n"); pc.until("pgrep -u ana quickshell", 60); check("the desktop opens", True)
 
 
