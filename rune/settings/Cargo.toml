@@ -1,0 +1,30 @@
+[package]
+name = "nakar-settings-window"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+# Rune has no stable version yet: always one exact commit
+rune = { git = "https://github.com/anomalyco/rune", rev = "68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd" }
+serde_json = "1"
+
+[features]
+# Pictures and scripts of the window, for the tests
+tests = ["rune/tooling"]
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"
+codegen-units = 4
+
+[workspace]
+
+# For trying things out: links in seconds instead of minutes
+[profile.quick]
+inherits = "release"
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = false

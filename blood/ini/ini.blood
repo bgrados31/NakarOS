@@ -1,0 +1,128 @@
+//! Reading and changing the settings files of the desktop (`[Section]`, `key=value`), byte by byte:
+//! comments, order and text that is not UTF-8 stay as they were. The engine, in Rust, opens and saves the files.
+namespace nakar_ini
+
+const ABSENT: i64 = -1
+
+fn is_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 12 || b == 13
+}
+
+fn trim(d: [u8]) -> [u8] from { d } {
+    let a: u64 = 0
+    let z: u64 = d.len()
+    while a < z && is_space(d[a]) { a += 1 }
+    while z > a && is_space(d[z - 1]) { z -= 1 }
+    d[a..z]
+}
+
+fn is_header(t: [u8]) -> bool {
+    t.len() > 0 && t[0] == '[' && t[t.len() - 1] == ']'
+}
+
+/// Where the value starts when the line is `key=…`.
+fn value_at(t: [u8], key: [u8]) -> Option<u64> {
+    let eq = std.bytes.find_byte(t, 0, t.len(), '=')
+    if eq < t.len() && trim(t[0..eq]) == key { .Some(eq + 1) } else { .None }
+}
+
+/// The end of the line that starts at `from`, without its `\n`.
+fn line_end(d: [u8], from: u64) -> u64 {
+    std.bytes.find_byte(d, from, d.len(), '\n')
+}
+
+/// Adds `x` to `out` at `at`.
+fn put(mut out: [u8], mut at: u64, x: [u8]) {
+    let i: u64 = 0
+    while i < x.len() {
+        out[at + i] = x[i]
+        i += 1
+    }
+    at += x.len()
+}
+
+/// The value of `key` in the section `[…]` of `header`, into `out`. Gives its length, or -1 when it is not there.
+/// `out` is at least as long as `d`.
+pub fn get(d: [u8], header: [u8], key: [u8], mut out: [u8]) -> i64 {
+    let at: u64 = 0
+    let inside = false
+    while at < d.len() {
+        let end = line_end(d, at)
+        let t = trim(d[at..end])
+        if is_header(t) {
+            // The same section twice counts too, as it always did
+            inside = t == header
+        } else if inside && value_at(t, key) is .Some(v) {
+            let n: u64 = 0
+            put(mut out, mut n, trim(t[v..t.len()]))
+            return n.to_i64()
+        }
+        at = end + 1
+    }
+    ABSENT
+}
+
+/// The whole file with `key` changed, added or, with `keep` in 0, taken away, into `out`. Gives its length.
+/// `out` is at least as long as `d`, `header`, `key` and `value` together, and 8 more.
+pub fn patch(d: [u8], header: [u8], key: [u8], value: [u8], keep: u8, mut out: [u8]) -> i64 {
+    // One look to find the place: the line of the key, or the end of what the section has written
+    let at: u64 = 0
+    let found = false
+    let past = false
+    let line: Option<u64> = .None
+    let room: u64 = 0
+    while at < d.len() && !past {
+        let end = line_end(d, at)
+        let t = trim(d[at..end])
+        if is_header(t) {
+            if found { past = true } else if t == header { found = true }
+        } else if found && value_at(t, key) is .Some(_) {
+            line = .Some(at)
+        }
+        if found && !past && t.len() > 0 { room = end + 1 }
+        at = end + 1
+    }
+
+    // And another to write it, line by line
+    let n: u64 = 0
+    let add = keep != 0 && found && line.is_none()
+    at = 0
+    while at < d.len() {
+        if add && at == room { entry(mut out, mut n, key, value) }
+        let end = line_end(d, at)
+        if line is .Some(l) && l == at {
+            if keep != 0 { entry(mut out, mut n, key, value) }
+        } else {
+            let stop = if end > at && d[end - 1] == '\r' { end - 1 } else { end }
+            put(mut out, mut n, d[at..stop])
+            put(mut out, mut n, "\n")
+        }
+        at = end + 1
+    }
+    if add && room >= d.len() { entry(mut out, mut n, key, value) }
+    if keep != 0 && !found {
+        if n > 0 && !(n == 1 || out[n - 2] == '\n') { put(mut out, mut n, "\n") }
+        put(mut out, mut n, header)
+        put(mut out, mut n, "\n")
+        entry(mut out, mut n, key, value)
+    }
+    // A single empty line is an empty file
+    if n == 1 { 0 } else { n.to_i64() }
+}
+
+fn entry(mut out: [u8], mut n: u64, key: [u8], value: [u8]) {
+    put(mut out, mut n, key)
+    put(mut out, mut n, "=")
+    put(mut out, mut n, value)
+    put(mut out, mut n, "\n")
+}
+
+@export("nakar_ini_get")
+pub fn c_get(d: [u8], header: [u8], key: [u8], mut out: [u8]) -> i64 {
+    get(d, header, key, mut out)
+}
+
+@export("nakar_ini_patch")
+pub fn c_patch(d: [u8], header: [u8], key: [u8], value: [u8], keep: u8, mut out: [u8]) -> i64 {
+    patch(d, header, key, value, keep, mut out)
+}
