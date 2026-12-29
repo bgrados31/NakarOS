@@ -1,0 +1,518 @@
+//! Pure logic for Files: natural case/accent-folded sort, file kind classification,
+//! edge-to-edge card grid & responsive list column layout, batch-rename common prefix
+//! and stem transform, case-insensitive glob & accent-folded search matching, date bands,
+//! and drag-and-drop destination validation.
+namespace nakar
+
+priv fn files_is_digit(b: u8) -> bool {
+    return b >= '0' && b <= '9'
+}
+
+priv fn files_is_space(b: u8) -> bool {
+    return b == ' ' || b == '\t' || b == '\r' || b == '\n'
+}
+
+priv fn files_is_trim_sep(b: u8) -> bool {
+    return files_is_space(b) || b == '_' || b == '-' || b == '.' || b == '(' || b == ')'
+}
+
+priv fn files_eq_ascii_ci(a: u8, b: u8) -> bool {
+    let la = if a >= 'A' && a <= 'Z' { a + 32 } else { a }
+    let lb = if b >= 'A' && b <= 'Z' { b + 32 } else { b }
+    return la == lb
+}
+
+priv fn files_cmp_bytes_exact(a: [u8], b: [u8]) -> i32 {
+    let n = std.num.min(a.len(), b.len())
+    for i in 0..n {
+        if a[i] < b[i] { return -1 }
+        if a[i] > b[i] { return 1 }
+    }
+    if a.len() < b.len() { return -1 }
+    if a.len() > b.len() { return 1 }
+    return 0
+}
+
+/// Natural case-insensitive, accent-folded comparison ("photo 2" < "photo 10").
+/// Ties fall back to exact byte order.
+pub fn files_natural_cmp(a: [u8], b: [u8]) -> i32 {
+    let fa_buf = std.bytes.Bytes.new()
+    let fb_buf = std.bytes.Bytes.new()
+    fold(a, mut fa_buf)
+    fold(b, mut fb_buf)
+    let fa = fa_buf.view_of()
+    let fb = fb_buf.view_of()
+
+    let i: u64 = 0
+    let j: u64 = 0
+    while i < fa.len() && j < fb.len() {
+        let da = files_is_digit(fa[i])
+        let db = files_is_digit(fb[j])
+        if da && db {
+            let i0 = i
+            let j0 = j
+            while i < fa.len() && files_is_digit(fa[i]) { i += 1 }
+            while j < fb.len() && files_is_digit(fb[j]) { j += 1 }
+            let za = i0
+            let zb = j0
+            while za < i && fa[za] == '0' { za += 1 }
+            while zb < j && fb[zb] == '0' { zb += 1 }
+            let la = i - za
+            let lb = j - zb
+            if la != lb {
+                return if la < lb { -1 } else { 1 }
+            }
+            for k in 0..la {
+                if fa[za + k] != fb[zb + k] {
+                    return if fa[za + k] < fb[zb + k] { -1 } else { 1 }
+                }
+            }
+            let rla = i - i0
+            let rlb = j - j0
+            if rla != rlb {
+                return if rla < rlb { -1 } else { 1 }
+            }
+        } else if da != db {
+            return if fa[i] < fb[j] { -1 } else { 1 }
+        } else {
+            if fa[i] != fb[j] {
+                return if fa[i] < fb[j] { -1 } else { 1 }
+            }
+            i += 1
+            j += 1
+        }
+    }
+    if i < fa.len() { return 1 }
+    if j < fb.len() { return -1 }
+    return files_cmp_bytes_exact(a, b)
+}
+
+priv fn files_ext_in(ext: [u8], list: str) -> bool {
+    let lb = std.bytes.of_str(list)
+    let pos: u64 = 0
+    while pos < lb.len() {
+        let sp = std.bytes.find_byte(lb, pos, lb.len(), ' ')
+        if sp - pos == ext.len() {
+            let ok = for k in 0..ext.len() {
+                if lb[pos + k] != ext[k] { break false }
+            } else { true }
+            if ok { return true }
+        }
+        pos = sp + 1
+    }
+    return false
+}
+
+/// Maps lowercase file extension to `Kinds.js` ID:
+/// `1=image, 2=video, 3=audio, 4=doc, 5=code, 6=archive, 7=app, 8=other`.
+pub fn files_kind_of(ext: [u8]) -> i32 {
+    if ext.is_empty() { return 8 }
+    let e_buf = std.bytes.Bytes.new()
+    for i in 0..ext.len() {
+        let ch = ext[i]
+        e_buf.push_byte(if ch >= 'A' && ch <= 'Z' { ch + 32 } else { ch })
+    }
+    let e = e_buf.view_of()
+    if files_ext_in(e, "png jpg jpeg webp gif bmp svg avif heic heif tif tiff ico jxl xcf kra psd") { return 1 }
+    if files_ext_in(e, "mp4 mkv webm mov avi m4v wmv flv mpg mpeg ogv 3gp ts") { return 2 }
+    if files_ext_in(e, "mp3 flac ogg oga opus wav m4a aac wma aiff mid midi") { return 3 }
+    if files_ext_in(e, "pdf doc docx odt ods odp rtf txt md xls xlsx ppt pptx csv epub djvu tex log") { return 4 }
+    if files_ext_in(e, "py js tsx jsx qml lua sh bash fish zsh c h cpp hpp cc rs go java kt rb php html htm css scss json jsonc toml yaml yml xml ini conf cfg nix sql patch diff vim") { return 5 }
+    if files_ext_in(e, "zip tar gz tgz xz bz2 zst 7z rar lz4 lzma iso img dmg deb rpm") { return 6 }
+    if files_ext_in(e, "desktop appimage exe msi apk flatpakref run bin jar") { return 7 }
+    return 8
+}
+
+/// Edge-to-edge card grid layout matching `Nacre/Columns.qml`.
+/// Writes `[cols, cell_w, gap]` to `out`.
+pub fn files_columns_layout(width: f64, want_w: f64, gutter: f64, mut out: [f64]) {
+    if out.len() < 3 { return }
+    let safe_w = std.num.max(1.0, width)
+    let clamped_want = std.num.max(1.0, std.num.min(want_w, safe_w))
+    let fit_f = std.f64.floor((safe_w + gutter) / (clamped_want + gutter) + 0.001)
+    let n = std.num.max(1.0, fit_f)
+    let w = std.num.max(1.0, std.f64.floor((safe_w - gutter * (n - 1.0)) / n))
+    let gap = if n < 2.0 { 0.0 } else { (safe_w - n * w) / (n - 1.0) }
+    out[0] = n
+    out[1] = w
+    out[2] = gap
+}
+
+/// Responsive list columns matching `components/Nakar/Files/Layout.js`.
+/// Writes `[name_x, name_w, date_x, date_w, type_x, type_w, size_x, size_w, show_date, show_type, show_size]`.
+pub fn files_list_columns(card_w: f64, mut out: [f64]) {
+    if out.len() < 11 { return }
+    let right = card_w - 16.0
+    let show_type = card_w >= 660.0
+    let show_date = card_w >= 500.0
+    let show_size = card_w >= 340.0
+    let size_w = 88.0
+    let date_w = 128.0
+    let type_w = 150.0
+    let name_x = 56.0
+    let size_x = right - size_w
+    let type_x = (if show_size { size_x } else { right }) - 16.0 - type_w
+    let date_x = (if show_type { type_x } else if show_size { size_x } else { right }) - 16.0 - date_w
+    let name_end = if show_date { date_x } else if show_type { type_x } else if show_size { size_x } else { right + 16.0 }
+    let name_w = std.num.max(40.0, name_end - 16.0 - name_x)
+    out[0] = name_x
+    out[1] = name_w
+    out[2] = date_x
+    out[3] = date_w
+    out[4] = type_x
+    out[5] = type_w
+    out[6] = size_x
+    out[7] = size_w
+    out[8] = if show_date { 1.0 } else { 0.0 }
+    out[9] = if show_type { 1.0 } else { 0.0 }
+    out[10] = if show_size { 1.0 } else { 0.0 }
+}
+
+priv fn files_bare_len(stem: [u8]) -> u64 {
+    let n = stem.len()
+    while n > 0 && stem[n - 1] == ')' {
+        n -= 1
+    }
+    while n > 0 && files_is_digit(stem[n - 1]) {
+        n -= 1
+    }
+    while n > 0 && files_is_trim_sep(stem[n - 1]) {
+        n -= 1
+    }
+    return n
+}
+
+priv fn files_copy_slice(src: [u8], mut out: [u8]) -> i32 {
+    let n = std.num.min(src.len(), out.len())
+    for i in 0..n {
+        out[i] = src[i]
+    }
+    return n.to_i32()
+}
+
+/// Default batch-rename prefix: common prefix across NUL-separated stems with trailing
+/// digits/separators removed; falls back to the first bare stem if shorter than 2 bytes.
+pub fn files_common_prefix(names_nul: [u8], count: i32, mut out: [u8]) -> i32 {
+    if count <= 0 || names_nul.is_empty() || out.is_empty() {
+        return 0
+    }
+    let pos: u64 = 0
+    let end0 = std.bytes.find_byte(names_nul, pos, names_nul.len(), 0)
+    let first = names_nul[pos..end0]
+    let pref_len = first.len()
+    pos = end0 + 1
+    let seen: i32 = 1
+    while seen < count && pos <= names_nul.len() {
+        let end = std.bytes.find_byte(names_nul, pos, names_nul.len(), 0)
+        let cur = names_nul[pos..end]
+        let lim = std.num.min(pref_len, cur.len())
+        let k: u64 = 0
+        while k < lim && first[k] == cur[k] {
+            k += 1
+        }
+        pref_len = k
+        pos = end + 1
+        seen += 1
+    }
+    let bare = files_bare_len(first[0..pref_len])
+    if bare >= 2 {
+        return files_copy_slice(first[0..bare], mut out)
+    }
+    let first_bare = files_bare_len(first)
+    if first_bare > 0 {
+        return files_copy_slice(first[0..first_bare], mut out)
+    }
+    return files_copy_slice(first, mut out)
+}
+
+priv fn files_digit_count(n: i64) -> u64 {
+    if n < 0 {
+        return files_digit_count(-n)
+    }
+    let v = n
+    let d: u64 = 1
+    while v >= 10 {
+        v /= 10
+        d += 1
+    }
+    return d
+}
+
+priv fn files_push_padded(num: i64, width: u64, mut buf: std.bytes.Bytes) {
+    let tmp = std.bytes.Bytes.new()
+    let v = if num < 0 { 0 } else { num }
+    if v == 0 {
+        tmp.push_byte('0')
+    } else {
+        while v > 0 {
+            tmp.push_byte((48 + (v % 10)).to_u8())
+            v /= 10
+        }
+    }
+    let w_rem = width
+    while tmp.len() < w_rem {
+        buf.push_byte('0')
+        w_rem -= 1
+    }
+    let tv = tmp.view_of()
+    let k = tv.len()
+    while k > 0 {
+        k -= 1
+        buf.push_byte(tv[k])
+    }
+}
+
+priv fn files_trim_write(raw: [u8], mut out: [u8]) -> i32 {
+    let a: u64 = 0
+    let b = raw.len()
+    while a < b && files_is_space(raw[a]) { a += 1 }
+    while b > a && files_is_space(raw[b - 1]) { b -= 1 }
+    return files_copy_slice(raw[a..b], mut out)
+}
+
+/// Computes the renamed stem (extension kept untouched by caller):
+/// `mode=0`: number (`#`-run replaced, or `" <num>"` appended),
+/// `mode=1`: literal find/replace (`a` -> `b`, `match_case != 0` sensitive),
+/// `mode=2`: add (`a + stem + b`). Result is ASCII-whitespace trimmed.
+pub fn files_batch_stem(
+    mode: i32,
+    stem: [u8],
+    idx: i32,
+    start_at: i32,
+    total: i32,
+    a: [u8],
+    b: [u8],
+    match_case: i32,
+    mut out: [u8],
+) -> i32 {
+    let buf = std.bytes.Bytes.new()
+    if mode == 0 {
+        let n0: i64 = if start_at < 0 { 0 } else { start_at.to_i64() }
+        let span: i64 = if total > 1 { total.to_i64() - 1 } else { 0 }
+        let width = files_digit_count(n0 + span)
+        let num = n0 + (if idx < 0 { 0 } else { idx.to_i64() })
+        let has_hash = false
+        let i: u64 = 0
+        while i < a.len() {
+            if a[i] == '#' {
+                has_hash = true
+                while i < a.len() && a[i] == '#' { i += 1 }
+                files_push_padded(num, width, mut buf)
+            } else {
+                buf.push_byte(a[i])
+                i += 1
+            }
+        }
+        if !has_hash {
+            if !a.is_empty() {
+                buf.push_byte(' ')
+            }
+            files_push_padded(num, width, mut buf)
+        }
+    } else if mode == 1 {
+        if a.is_empty() {
+            buf.push_bytes(stem)
+        } else {
+            let cs = match_case != 0
+            let i: u64 = 0
+            while i < stem.len() {
+                let matched = i + a.len() <= stem.len() && for k in 0..a.len() {
+                    let eq = if cs { stem[i + k] == a[k] } else { files_eq_ascii_ci(stem[i + k], a[k]) }
+                    if !eq { break false }
+                } else { true }
+                if matched {
+                    buf.push_bytes(b)
+                    i += a.len()
+                } else {
+                    buf.push_byte(stem[i])
+                    i += 1
+                }
+            }
+        }
+    } else {
+        buf.push_bytes(a)
+        buf.push_bytes(stem)
+        buf.push_bytes(b)
+    }
+    return files_trim_write(buf.view_of(), mut out)
+}
+
+/// Case-insensitive glob matcher supporting `*` and `?`.
+pub fn files_glob_match(pattern: [u8], name: [u8]) -> i32 {
+    let pi: u64 = 0
+    let ni: u64 = 0
+    let star_p: u64 = pattern.len() + 1
+    let star_n: u64 = 0
+    while ni < name.len() {
+        if pi < pattern.len() && pattern[pi] == '*' {
+            star_p = pi
+            star_n = ni
+            pi += 1
+        } else if pi < pattern.len() && (pattern[pi] == '?' || files_eq_ascii_ci(pattern[pi], name[ni])) {
+            pi += 1
+            ni += 1
+        } else if star_p <= pattern.len() {
+            pi = star_p + 1
+            star_n += 1
+            ni = star_n
+        } else {
+            return 0
+        }
+    }
+    while pi < pattern.len() && pattern[pi] == '*' {
+        pi += 1
+    }
+    return if pi == pattern.len() { 1 } else { 0 }
+}
+
+/// Accent-folded, case-insensitive substring search match.
+pub fn files_search_match(query: [u8], name: [u8]) -> i32 {
+    let q_buf = std.bytes.Bytes.new()
+    let n_buf = std.bytes.Bytes.new()
+    fold(query, mut q_buf)
+    fold(name, mut n_buf)
+    let q = q_buf.view_of()
+    let a: u64 = 0
+    let b = q.len()
+    while a < b && files_is_space(q[a]) { a += 1 }
+    while b > a && files_is_space(q[b - 1]) { b -= 1 }
+    if a == b {
+        return 1
+    }
+    return if holds(n_buf.view_of(), q[a..b]) is .Some(_) { 1 } else { 0 }
+}
+
+/// Date band matching `Format.js`:
+/// `0=Today, 1=Yesterday, 2=This week (<7d), 3=This month (same year & <30d), 4=This year, 5=Earlier`.
+pub fn files_date_band(mtime_ms: i64, day_start_ms: i64, year_start_ms: i64) -> i32 {
+    if mtime_ms <= 0 { return 5 }
+    if mtime_ms >= day_start_ms { return 0 }
+    let day_ms: i64 = 86_400_000
+    if mtime_ms >= day_start_ms - day_ms { return 1 }
+    if mtime_ms >= day_start_ms - 6 * day_ms { return 2 }
+    if mtime_ms < year_start_ms { return 5 }
+    if mtime_ms >= day_start_ms - 29 * day_ms { return 3 }
+    return 4
+}
+
+priv fn files_strip_slash(p: [u8]) -> [u8] {
+    let end = p.len()
+    while end > 1 && p[end - 1] == '/' {
+        end -= 1
+    }
+    return p[0..end]
+}
+
+priv fn files_parent_slice(p: [u8]) -> [u8] {
+    let s = files_strip_slash(p)
+    let k = s.len()
+    while k > 0 && s[k - 1] != '/' {
+        k -= 1
+    }
+    if k == 0 {
+        return s[0..0]
+    }
+    if k == 1 {
+        return s[0..1]
+    }
+    return s[0..k - 1]
+}
+
+priv fn files_is_inside(dest: [u8], src: [u8]) -> bool {
+    if src.len() == 1 && src[0] == '/' {
+        return dest.len() > 1 && dest[0] == '/'
+    }
+    if dest.len() <= src.len() {
+        return false
+    }
+    for i in 0..src.len() {
+        if dest[i] != src[i] { return false }
+    }
+    return dest[src.len()] == '/'
+}
+
+/// Validates dropping NUL-separated `srcs_nul` onto `dest` (matching `Drops.qml`).
+/// Returns `1` if valid, `0` otherwise.
+pub fn files_drop_valid(srcs_nul: [u8], dest: [u8], is_recent: i32, is_starred: i32) -> i32 {
+    if srcs_nul.is_empty() || is_recent != 0 {
+        return 0
+    }
+    if is_starred != 0 {
+        return 1
+    }
+    if dest.is_empty() {
+        return 0
+    }
+    let clean_dest = files_strip_slash(dest)
+    let all_same_parent = true
+    let count: u64 = 0
+    let pos: u64 = 0
+    while pos < srcs_nul.len() {
+        let end = std.bytes.find_byte(srcs_nul, pos, srcs_nul.len(), 0)
+        if end > pos {
+            let src = files_strip_slash(srcs_nul[pos..end])
+            count += 1
+            if src == clean_dest || files_is_inside(clean_dest, src) {
+                return 0
+            }
+            if files_parent_slice(src) != clean_dest {
+                all_same_parent = false
+            }
+        }
+        pos = end + 1
+    }
+    if count == 0 || all_same_parent {
+        return 0
+    }
+    return 1
+}
+
+@export("nakar_files_natural_cmp")
+pub fn c_files_natural_cmp(a: [u8], b: [u8]) -> i32 {
+    return files_natural_cmp(a, b)
+}
+
+@export("nakar_files_kind_of")
+pub fn c_files_kind_of(ext: [u8]) -> i32 {
+    return files_kind_of(ext)
+}
+
+@export("nakar_files_columns_layout")
+pub fn c_files_columns_layout(width: f64, want_w: f64, gutter: f64, mut out: [f64]) {
+    files_columns_layout(width, want_w, gutter, mut out)
+}
+
+@export("nakar_files_list_columns")
+pub fn c_files_list_columns(card_w: f64, mut out: [f64]) {
+    files_list_columns(card_w, mut out)
+}
+
+@export("nakar_files_common_prefix")
+pub fn c_files_common_prefix(names_nul: [u8], count: i32, mut out: [u8]) -> i32 {
+    return files_common_prefix(names_nul, count, mut out)
+}
+
+@export("nakar_files_batch_stem")
+pub fn c_files_batch_stem(mode: i32, stem: [u8], idx: i32, start_at: i32, total: i32, a: [u8], b: [u8], match_case: i32, mut out: [u8]) -> i32 {
+    return files_batch_stem(mode, stem, idx, start_at, total, a, b, match_case, mut out)
+}
+
+@export("nakar_files_glob_match")
+pub fn c_files_glob_match(pattern: [u8], name: [u8]) -> i32 {
+    return files_glob_match(pattern, name)
+}
+
+@export("nakar_files_search_match")
+pub fn c_files_search_match(query: [u8], name: [u8]) -> i32 {
+    return files_search_match(query, name)
+}
+
+@export("nakar_files_date_band")
+pub fn c_files_date_band(mtime_ms: i64, day_start_ms: i64, year_start_ms: i64) -> i32 {
+    return files_date_band(mtime_ms, day_start_ms, year_start_ms)
+}
+
+@export("nakar_files_drop_valid")
+pub fn c_files_drop_valid(srcs_nul: [u8], dest: [u8], is_recent: i32, is_starred: i32) -> i32 {
+    return files_drop_valid(srcs_nul, dest, is_recent, is_starred)
+}

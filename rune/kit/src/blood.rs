@@ -78,6 +78,16 @@ unsafe extern "C" {
     fn nakar_gallery_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, favs: *const u8, favs_n: usize, out: *mut u32, out_n: usize) -> u64;
     fn nakar_gallery_sub_at(starts: *const i64, starts_n: usize, ends: *const i64, ends_n: usize, count: u64, pos_ms: i64) -> i64;
     fn nakar_gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> i64;
+    fn nakar_files_natural_cmp(a: *const u8, a_n: usize, b: *const u8, b_n: usize) -> i32;
+    fn nakar_files_kind_of(ext: *const u8, ext_n: usize) -> i32;
+    fn nakar_files_columns_layout(width: f64, want_w: f64, gutter: f64, out: *mut f64, out_n: usize);
+    fn nakar_files_list_columns(card_w: f64, out: *mut f64, out_n: usize);
+    fn nakar_files_common_prefix(names_nul: *const u8, names_n: usize, count: i32, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_files_batch_stem(mode: i32, stem: *const u8, stem_n: usize, idx: i32, start_at: i32, total: i32, a: *const u8, a_n: usize, b: *const u8, b_n: usize, match_case: i32, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_files_glob_match(pattern: *const u8, pattern_n: usize, name: *const u8, name_n: usize) -> i32;
+    fn nakar_files_search_match(query: *const u8, query_n: usize, name: *const u8, name_n: usize) -> i32;
+    fn nakar_files_date_band(mtime_ms: i64, day_start_ms: i64, year_start_ms: i64) -> i32;
+    fn nakar_files_drop_valid(srcs_nul: *const u8, srcs_n: usize, dest: *const u8, dest_n: usize, is_recent: i32, is_starred: i32) -> i32;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -891,6 +901,117 @@ pub fn gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> Option<i64> {
     (v >= 0).then_some(v)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FilesListCols {
+    pub name_x: f32,
+    pub name_w: f32,
+    pub date_x: f32,
+    pub date_w: f32,
+    pub type_x: f32,
+    pub type_w: f32,
+    pub size_x: f32,
+    pub size_w: f32,
+    pub show_date: bool,
+    pub show_type: bool,
+    pub show_size: bool,
+}
+
+pub fn files_natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    // SAFETY: slices paired with their exact lengths
+    let v = unsafe { nakar_files_natural_cmp(a.as_ptr(), a.len(), b.as_ptr(), b.len()) };
+    v.cmp(&0)
+}
+
+pub fn files_kind_of(ext: &str) -> i32 {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_files_kind_of(ext.as_ptr(), ext.len()) }
+}
+
+pub fn files_columns_layout(width: f64, want_w: f64, gutter: f64) -> (usize, f32, f32) {
+    let mut out = [0.0f64; 3];
+    // SAFETY: fixed-size output slice paired with its length
+    unsafe { nakar_files_columns_layout(width, want_w, gutter, out.as_mut_ptr(), out.len()) };
+    (out[0].max(1.0) as usize, out[1] as f32, out[2] as f32)
+}
+
+pub fn files_list_columns(card_w: f64) -> FilesListCols {
+    let mut out = [0.0f64; 11];
+    // SAFETY: fixed-size output slice paired with its length
+    unsafe { nakar_files_list_columns(card_w, out.as_mut_ptr(), out.len()) };
+    FilesListCols {
+        name_x: out[0] as f32,
+        name_w: out[1] as f32,
+        date_x: out[2] as f32,
+        date_w: out[3] as f32,
+        type_x: out[4] as f32,
+        type_w: out[5] as f32,
+        size_x: out[6] as f32,
+        size_w: out[7] as f32,
+        show_date: out[8] > 0.5,
+        show_type: out[9] > 0.5,
+        show_size: out[10] > 0.5,
+    }
+}
+
+pub fn files_common_prefix(stems: &[&str]) -> String {
+    let mut joined = Vec::new();
+    for (i, s) in stems.iter().enumerate() {
+        if i > 0 { joined.push(0); }
+        joined.extend_from_slice(s.as_bytes());
+    }
+    let mut out = vec![0u8; 512];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe { nakar_files_common_prefix(joined.as_ptr(), joined.len(), stems.len() as i32, out.as_mut_ptr(), out.len()) };
+    if n <= 0 { return String::new(); }
+    out.truncate((n as usize).min(out.len()));
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+pub fn files_batch_stem(mode: i32, stem: &str, idx: i32, start_at: i32, total: i32, a: &str, b: &str, match_case: bool) -> String {
+    let mut out = vec![0u8; 1024];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe {
+        nakar_files_batch_stem(
+            mode, stem.as_ptr(), stem.len(), idx, start_at, total,
+            a.as_ptr(), a.len(), b.as_ptr(), b.len(),
+            i32::from(match_case), out.as_mut_ptr(), out.len(),
+        )
+    };
+    if n <= 0 { return String::new(); }
+    out.truncate((n as usize).min(out.len()));
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+pub fn files_glob_match(pattern: &str, name: &str) -> bool {
+    // SAFETY: slices paired with their exact lengths
+    unsafe { nakar_files_glob_match(pattern.as_ptr(), pattern.len(), name.as_ptr(), name.len()) != 0 }
+}
+
+pub fn files_search_match(query: &str, name: &str) -> bool {
+    // SAFETY: slices paired with their exact lengths
+    unsafe { nakar_files_search_match(query.as_ptr(), query.len(), name.as_ptr(), name.len()) != 0 }
+}
+
+pub fn files_date_band(mtime_ms: i64, day_start_ms: i64, year_start_ms: i64) -> i32 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_files_date_band(mtime_ms, day_start_ms, year_start_ms) }
+}
+
+pub fn files_drop_valid(srcs: &[&str], dest: &str, is_recent: bool, is_starred: bool) -> bool {
+    let mut joined = Vec::new();
+    for (i, s) in srcs.iter().enumerate() {
+        if i > 0 { joined.push(0); }
+        joined.extend_from_slice(s.as_bytes());
+    }
+    // SAFETY: slices paired with their exact lengths
+    unsafe {
+        nakar_files_drop_valid(
+            joined.as_ptr(), joined.len(), dest.as_ptr(), dest.len(),
+            i32::from(is_recent), i32::from(is_starred),
+        ) != 0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1032,5 +1153,33 @@ mod tests {
         assert_eq!(super::gallery_sub_at(&[0, 5000], &[4000, 9000], 4500), None);
         assert_eq!(super::gallery_resume_keep(600_000, 90_000), Some(90_000));
         assert_eq!(super::gallery_resume_keep(200_000, 90_000), None);
+    }
+
+    #[test]
+    fn blood_files_round_trips() {
+        assert_eq!(super::files_natural_cmp("photo 2", "photo 10"), std::cmp::Ordering::Less);
+        assert_eq!(super::files_natural_cmp("árbol", "barco"), std::cmp::Ordering::Less);
+        assert_eq!(super::files_kind_of("JPG"), 1);
+        assert_eq!(super::files_kind_of("mkv"), 2);
+        assert_eq!(super::files_kind_of("rs"), 5);
+        assert_eq!(super::files_kind_of("zip"), 6);
+        assert_eq!(super::files_kind_of("xyz"), 8);
+        assert_eq!(super::files_columns_layout(800.0, 160.0, 12.0).0, 4);
+        let cols = super::files_list_columns(900.0);
+        assert!(cols.show_date && cols.show_type && cols.show_size);
+        let narrow = super::files_list_columns(300.0);
+        assert!(!narrow.show_date && !narrow.show_type && !narrow.show_size);
+        assert_eq!(super::files_common_prefix(&["IMG_2041", "IMG_2042"]), "IMG");
+        assert_eq!(super::files_batch_stem(0, "x", 0, 1, 12, "Trip #", "", false), "Trip 01");
+        assert_eq!(super::files_batch_stem(1, "Hello World", 0, 1, 1, "hello", "Hi", false), "Hi World");
+        assert_eq!(super::files_batch_stem(2, "doc", 0, 1, 1, "pre_", "_v2", false), "pre_doc_v2");
+        assert!(super::files_glob_match("*.PNG", "a.png"));
+        assert!(!super::files_glob_match("*.jpg", "a.png"));
+        assert!(super::files_search_match("cancion", "Mi Canción.mp3"));
+        let day = 1_767_000_000_000i64;
+        assert_eq!(super::files_date_band(day + 100, day, day - 100 * 86_400_000), 0);
+        assert_eq!(super::files_date_band(day - 100, day, day - 100 * 86_400_000), 1);
+        assert!(!super::files_drop_valid(&["/a/dir"], "/a/dir/sub", false, false));
+        assert!(super::files_drop_valid(&["/a/f.txt"], "/b", false, false));
     }
 }

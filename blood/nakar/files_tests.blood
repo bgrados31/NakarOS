@@ -1,0 +1,83 @@
+//! Unit tests for pure Files logic.
+namespace nakar
+
+test "files natural compare sorts numbers and accents" {
+    assert(files_natural_cmp(std.bytes.of_str("photo 2").view_of(), std.bytes.of_str("photo 10").view_of()) < 0)
+    assert(files_natural_cmp(std.bytes.of_str("IMG_009").view_of(), std.bytes.of_str("img_9").view_of()) > 0)
+    assert(files_natural_cmp(std.bytes.of_str("árbol").view_of(), std.bytes.of_str("barco").view_of()) < 0)
+    assert(files_natural_cmp(std.bytes.of_str("a99999999999999999999").view_of(), std.bytes.of_str("a100000000000000000000").view_of()) < 0)
+    assert(files_natural_cmp(std.bytes.of_str("same").view_of(), std.bytes.of_str("same").view_of()) == 0)
+}
+
+test "files kind classification matches Kinds.js" {
+    assert(files_kind_of(std.bytes.of_str("PNG").view_of()) == 1)
+    assert(files_kind_of(std.bytes.of_str("mkv").view_of()) == 2)
+    assert(files_kind_of(std.bytes.of_str("flac").view_of()) == 3)
+    assert(files_kind_of(std.bytes.of_str("pdf").view_of()) == 4)
+    assert(files_kind_of(std.bytes.of_str("rs").view_of()) == 5)
+    assert(files_kind_of(std.bytes.of_str("zst").view_of()) == 6)
+    assert(files_kind_of(std.bytes.of_str("appimage").view_of()) == 7)
+    assert(files_kind_of(std.bytes.of_str("unknown").view_of()) == 8)
+    assert(files_kind_of(std.bytes.of_str("").view_of()) == 8)
+}
+
+test "files columns and list layouts match QML formulas" {
+    let grid: [f64; 3] = [0.0; 3]
+    files_columns_layout(800.0, 160.0, 12.0, mut grid)
+    assert(grid[0] == 4.0)
+    assert(grid[1] == 191.0)
+    assert(grid[2] >= 12.0 && grid[2] <= 13.0)
+
+    let cols: [f64; 11] = [0.0; 11]
+    files_list_columns(900.0, mut cols)
+    assert(cols[8] == 1.0 && cols[9] == 1.0 && cols[10] == 1.0)
+    assert(cols[1] > 200.0)
+
+    files_list_columns(520.0, mut cols)
+    assert(cols[8] == 1.0 && cols[9] == 0.0 && cols[10] == 1.0)
+
+    files_list_columns(300.0, mut cols)
+    assert(cols[8] == 0.0 && cols[9] == 0.0 && cols[10] == 0.0)
+}
+
+test "files common prefix and batch stem transforms" {
+    let buf: [u8; 64] = [0; 64]
+    let n = files_common_prefix(std.bytes.of_str("IMG_2041\0IMG_2042\0IMG_2050").view_of(), 3, mut buf)
+    assert(n == 3 && buf[0..3] == std.bytes.of_str("IMG"))
+
+    let n1 = files_batch_stem(0, std.bytes.of_str("old").view_of(), 0, 1, 12, std.bytes.of_str("Trip #").view_of(), std.bytes.of_str("").view_of(), 0, mut buf)
+    assert(n1 == 7 && buf[0..7] == std.bytes.of_str("Trip 01"))
+
+    let n2 = files_batch_stem(1, std.bytes.of_str("Hello world").view_of(), 0, 1, 1, std.bytes.of_str("hello").view_of(), std.bytes.of_str("Hi").view_of(), 0, mut buf)
+    assert(n2 == 8 && buf[0..8] == std.bytes.of_str("Hi world"))
+
+    let n3 = files_batch_stem(1, std.bytes.of_str("Hello hello").view_of(), 0, 1, 1, std.bytes.of_str("hello").view_of(), std.bytes.of_str("hi").view_of(), 1, mut buf)
+    assert(n3 == 8 && buf[0..8] == std.bytes.of_str("Hello hi"))
+
+    let n4 = files_batch_stem(2, std.bytes.of_str("doc").view_of(), 0, 1, 1, std.bytes.of_str("pre_").view_of(), std.bytes.of_str("_v2").view_of(), 0, mut buf)
+    assert(n4 == 10 && buf[0..10] == std.bytes.of_str("pre_doc_v2"))
+}
+
+test "files glob, search, date band, and drop validation" {
+    assert(files_glob_match(std.bytes.of_str("*.PNG").view_of(), std.bytes.of_str("photo.png").view_of()) == 1)
+    assert(files_glob_match(std.bytes.of_str("doc?.txt").view_of(), std.bytes.of_str("doc1.TXT").view_of()) == 1)
+    assert(files_glob_match(std.bytes.of_str("*.jpg").view_of(), std.bytes.of_str("doc.png").view_of()) == 0)
+
+    assert(files_search_match(std.bytes.of_str("cancion").view_of(), std.bytes.of_str("Mi Canción.mp3").view_of()) == 1)
+    assert(files_search_match(std.bytes.of_str("xyz").view_of(), std.bytes.of_str("notes.txt").view_of()) == 0)
+
+    let day: i64 = 1_767_000_000_000
+    let year: i64 = day - 100 * 86_400_000
+    assert(files_date_band(day + 10, day, year) == 0)
+    assert(files_date_band(day - 10, day, year) == 1)
+    assert(files_date_band(day - 3 * 86_400_000, day, year) == 2)
+    assert(files_date_band(day - 15 * 86_400_000, day, year) == 3)
+    assert(files_date_band(day - 60 * 86_400_000, day, year) == 4)
+    assert(files_date_band(year - 1, day, year) == 5)
+
+    assert(files_drop_valid(std.bytes.of_str("/a/dir").view_of(), std.bytes.of_str("/a/dir/sub").view_of(), 0, 0) == 0)
+    assert(files_drop_valid(std.bytes.of_str("/a/f.txt").view_of(), std.bytes.of_str("/a").view_of(), 0, 0) == 0)
+    assert(files_drop_valid(std.bytes.of_str("/a/f.txt").view_of(), std.bytes.of_str("/b").view_of(), 0, 0) == 1)
+    assert(files_drop_valid(std.bytes.of_str("/a/f.txt").view_of(), std.bytes.of_str("recent:").view_of(), 1, 0) == 0)
+    assert(files_drop_valid(std.bytes.of_str("/a/f.txt").view_of(), std.bytes.of_str("featured:").view_of(), 0, 1) == 1)
+}
