@@ -29,14 +29,15 @@ Column {
     spacing: 16
 
     function send() { if (field.text === "" || busy) return; wrong = false; given = field.text; hand() }
-    function hand() { if (given === null) return; if (!asked) { stop(); return } const v = given; field.text = ""; sent = true; request.submit(v) }
+    function hand() { if (given === null || sent) return; if (!asked) { stop(); return } const v = given; field.text = ""; sent = true; request.submit(v) }
     function stop() { if (waits) stops(who?.string ?? user) }
     function toPassword() { byHand = true; stop(); field.input.forceActiveFocus() }
     function leave() { stop(); request?.cancelAuthenticationRequest() }
     property bool sent: false
-    onSaidChanged: { if (said.startsWith("nakar:unknown")) { unknown = true; rests.restart(); graphic.wrong = true } hand() }
+    onSaidChanged: { if (said.startsWith("nakar:unknown")) { unknown = true; rests.restart(); graphic.wrong = true } Qt.callLater(hand) }
     Timer { id: rests; interval: 1800; onTriggered: { root.unknown = false; graphic.wrong = false } }
-    onAskedChanged: { if (sent && asked) { sent = false; given = null } else hand(); if (asked) field.input.forceActiveFocus() }
+    // Never answered from inside the question: `asked` would not notice that it has been answered, and the next password would go out too soon
+    onAskedChanged: { if (sent && asked) { sent = false; given = null } else Qt.callLater(hand); if (asked) field.input.forceActiveFocus() }
     onRequestChanged: { given = null; sent = false; wrong = unknown = byHand = false; field.text = ""; seen.on = false; turn.angle = 0; if (request) field.input.forceActiveFocus() }
     onDoneChanged: if (done) opens.start()
     Component.onCompleted: field.input.forceActiveFocus()

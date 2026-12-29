@@ -21,7 +21,8 @@ Scope {
         signal authenticationFailed()
         signal authenticationRequestCancelled()
         property string typed: ""
-        function submit(value) { typed = value; isResponseRequired = false; looks.restart() }
+        // As the real one: what is sent when nothing is asked gets lost
+        function submit(value) { if (!isResponseRequired) { root.last = "lost"; return } typed = value; isResponseRequired = false; looks.restart() }
         property int tries: 0
         function touched(known) { if (known) { root.last = "accepted"; authenticationSucceeded(); root.flow = null } else { root.last = "unknown"; supplementaryMessage = "nakar:unknown " + ++tries } }
         function stopped() { root.last = "stopped"; isResponseRequired = true }
@@ -30,7 +31,7 @@ Scope {
             interval: 500
             onTriggered: {
                 if (flow.typed === "pearl") { root.last = "accepted"; flow.authenticationSucceeded(); root.flow = null }
-                else { root.last = "wrong"; flow.authenticationFailed(); flow.isResponseRequired = true }
+                else { root.last = "wrong"; flow.authenticationFailed(); if (!root.reader) flow.isResponseRequired = true }       // with a finger known, it goes back to waiting for one
             }
         }
         property Timer starts: Timer { interval: 150; running: true; onTriggered: if (root.reader) flow.supplementaryMessage = "nakar:ready"; else flow.isResponseRequired = true }
