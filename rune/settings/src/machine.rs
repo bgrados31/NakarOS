@@ -242,8 +242,7 @@ pub fn account(s: &App, room: f32) -> Vec<El> {
     let mut all = vec![pair(room, p.sec("profile", "Your account", one), p.sec_with("people", "Other people on this computer", "", vec![p.tool("user-add", "plus", "Add", |s, _| person(s))], two))];
     let f = p.at("/fingerprint");
     if f["present"] == true {
-        let n = f["enrolled"].as_array().map_or(0, Vec::len);
-        all.push(whole(p.sec("fingerprint", "Fingerprint", vec![field(s, &say("Fingerprint"), &if n == 0 { said("None", "fingers") } else { n.to_string() }).child(p.button("fingers", "Open", |_, _| crate::pages::usual("account:fingerprint")))])));
+        all.push(whole(p.sec("fingerprint", "Fingerprint", vec![crate::fingers::view(s, room)])));
     } else if let Some(who) = f["deaf"].as_str() {
         all.push(whole(p.sec("fingerprint", "Fingerprint", vec![field(s, &say("Your reader does not work on Linux yet"), &fill("Its maker has not published how to use it: %1", &[who]))])));
     }

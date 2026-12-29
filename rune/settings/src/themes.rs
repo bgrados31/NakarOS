@@ -1,5 +1,5 @@
-//! Themes and widgets: the gallery, inside a theme, and every widget. The studio where a theme is made is still in the usual Settings.
-use crate::{App, forms::Form, parts::*, pages::usual, rows::*, words::{fill, say}};
+//! Themes and widgets: the gallery, inside a theme, and every widget. The studio where a theme is made is in studio.rs.
+use crate::{App, forms::Form, parts::*, rows::*, words::{fill, say}};
 use rune::{Cursor, El, FileDialogOptions, SurfaceFit, col, el, hex, row, text};
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ fn change(s: &mut App, args: &[&str]) {
 }
 fn put(s: &mut App, theme: &str, use_: &str, what: Value) { change(s, &["put", theme, use_, &what.to_string()]); }
 
-fn use_it(s: &mut App, path: Value) {
+pub fn use_it(s: &mut App, path: Value) {
     s.ask_then("appearance.apply", json!({"theme": path}), |s, d| {
         s.done("themes", say("Theme changed"), d["needs"].as_str().unwrap_or(""));
         s.look_at("widgets");
@@ -43,7 +43,7 @@ fn create(s: &mut App, from: String, name: String) {
     s.form = Some(Form::new(say("Create a theme"), if base.is_empty() { about } else { format!("{}: {base}", say("Start from")) }, say("Create"), move |s, _| {
         let Some(f) = &s.form else { return };
         let name = f.get(0).trim().to_owned();
-        order(s, &["create", &from, &name], |s, v| { crate::forms::close(s); usual(&format!("themes:edit:{}", v["id"].as_str().unwrap_or(""))); });
+        order(s, &["create", &from, &name], |s, v| { crate::forms::close(s); crate::studio::enter(s, v["id"].as_str().unwrap_or("")); });
     }).entry(say("Theme name"), &name).when(|f| !f.get(0).trim().is_empty()));
 }
 fn kinds() -> Vec<(String, Vec<String>)> { vec![(say("NakarOS themes"), vec!["nakartheme".into(), "zip".into()])] }
@@ -104,6 +104,7 @@ fn origin(i: &Value, inside: &Value) -> String {
 }
 
 pub fn view(s: &App, room: f32) -> Vec<El> {
+    if s.studio.open() { return crate::studio::view(s, room); }
     let store = s.area("widgets");
     if store.is_null() || s.area("appearance").is_null() { return vec![]; }
     let all = all_of(&store["themes"]);
@@ -168,7 +169,7 @@ fn inside(s: &App, th: &Value, room: f32) -> Vec<El> {
         .child(col().gap(1.0).min_w(0.0).child(text(name.clone()).role("heading").font(title_font(s, 18.0)).color(t.text).truncate()).child(quiet(t, state(th)))).child(el().grow(1.0));
     if own {
         let (a, b, c, n) = (id.clone(), id.clone(), id.clone(), name.clone());
-        head = head.child(Button::word(say("Edit")).size(36.0).go(t, "theme-edit", move |_, _| usual(&format!("themes:edit:{a}"))))
+        head = head.child(Button::word(say("Edit")).size(36.0).go(t, "theme-edit", move |s, _| crate::studio::enter(s, &a)))
             .child(Button::word(say("Export")).size(36.0).go(t, "theme-export", move |_, tx| {
                 let b = b.clone();
                 tx.save_file(FileDialogOptions { title: say("Export theme"), file_name: Some(format!("{b}.nakartheme")), filters: kinds(), ..Default::default() }, move |s: &mut App, got, _| if let Ok(Some(f)) = got {

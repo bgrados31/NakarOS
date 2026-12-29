@@ -87,8 +87,10 @@ pub fn view(s: &App) -> Option<El> {
         end = end.child(Button::word(word.clone()).size(36.0).go(t, "form-other", move |s, tx| { s.form = None; act(s, tx); }));
     }
     let ok = !f.busy && (f.ready)(f);
-    let mut go = Button::word(f.accept.clone()).filled().size(36.0).go(t, "form-accept", accept);
-    if f.danger { go = go.fill(t.danger); }
+    // What cannot be undone is in red, with the letter that reads best on it
+    let mut red = t.clone();
+    (red.accent, red.on_accent) = (t.danger, if t.danger.contrast(Color::WHITE) > 4.5 { Color::WHITE } else { Color::BLACK });
+    let mut go = Button::word(f.accept.clone()).filled().size(36.0).go(if f.danger { &red } else { t }, "form-accept", accept);
     if !ok { go = go.opacity(0.45); }
     body = body.child(end.child(go));
     let wide = if f.code.is_some() { 340.0 } else { 420.0 };

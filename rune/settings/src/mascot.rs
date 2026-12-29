@@ -100,7 +100,7 @@ fn keep_key(s: &mut App, key: String) {
 fn unless(ok: bool, e: El) -> El { if ok { e } else { e.opacity(0.45).inert().disabled(true) } }
 
 /// Choices with a drawing, as many as fit side by side.
-fn tiles(s: &App, key: &str, room: f32, n: usize, tall: f32, all: Vec<(Value, String, El)>, now: &Value, act: impl Fn(&mut App, Value) + Clone + 'static) -> El {
+pub fn tiles(s: &App, key: &str, room: f32, n: usize, tall: f32, all: Vec<(Value, String, El)>, now: &Value, act: impl Fn(&mut App, Value) + Clone + 'static) -> El {
     let t = &s.theme;
     let w = ((room - 8.0 * (n as f32 - 1.0)) / n as f32).floor();
     let mut r = row().key(key.to_owned()).role("radiogroup").w_full().flex_wrap().gap(8.0).focus_group();
@@ -115,7 +115,7 @@ fn tiles(s: &App, key: &str, room: f32, n: usize, tall: f32, all: Vec<(Value, St
     wide(r)
 }
 /// The name of what is chosen, above its drawings.
-fn head(s: &App, name: &str) -> El { row().w_full().h(24.0).px(10.0).center_y().child(text(say(name)).font(font(13.5, 580.0)).color(s.theme.text)) }
+pub fn head(s: &App, name: &str) -> El { row().w_full().h(24.0).px(10.0).center_y().child(text(say(name)).font(font(13.5, 580.0)).color(s.theme.text)) }
 
 /// How each sound looks: falling drops, glasses, wooden bars, or a breath.
 fn ripple(s: &App, style: &str, on: bool) -> El {

@@ -533,5 +533,3 @@ fn screens(s: &App, room: f32) -> Vec<El> {
 
 /// Something that `nakar` opens by itself.
 pub fn nakar(args: &[&str]) { let _ = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args).spawn(); }
-/// What is not here yet is opened in the usual Settings.
-pub fn usual(place: &str) { nakar(&["app", "settings", place]); }

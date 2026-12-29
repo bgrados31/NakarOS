@@ -8,6 +8,7 @@ mod desk;
 mod devices;
 mod drafts;
 mod engine;
+mod fingers;
 mod forms;
 mod guard;
 mod icons;
@@ -21,6 +22,7 @@ mod pictures;
 mod place;
 mod rows;
 mod search;
+mod studio;
 mod theme;
 mod themes;
 mod words;
@@ -95,6 +97,8 @@ pub struct App {
     /// The measuring of the disk, while it goes on.
     measuring: u64,
     nako: nako::Nako,
+    studio: studio::Studio,
+    fingers: fingers::Fingers,
 }
 
 fn prefs_file() -> std::path::PathBuf { theme::state().join("settings.json") }
@@ -122,7 +126,7 @@ impl App {
             title_font: theme.title_family(), theme, pictures: Default::default(), engine: None, handle: None, waits: HashMap::new(), page: "startup", past: vec![], ahead: vec![],
             real: HashMap::new(), shown: HashMap::new(), drafts: Drafts::default(), saving: None, undos: vec![], displays: None, monitor: String::new(), carried: None, guard: 0, round: 0, held: None, sent: None,
             query: TextEdit::new(""), hit: 0, found: String::new(), bring: false, pick: None, form: None, typed: HashMap::new(), nothing: TextEdit::new(""), toast: None, toasts: 0,
-            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0, nako: Default::default(),
+            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0, nako: Default::default(), studio: Default::default(), fingers: Default::default(),
         }
     }
     /// An area as it is shown: with what is not saved yet.
@@ -186,10 +190,16 @@ impl App {
         }
     }
     /// What the engine of Settings does not do: `nakar desktop …`, as anyone would write it.
-    fn run(&mut self, args: &[&str], then: impl FnOnce(&mut App, Result<Value, String>) + Send + 'static) {
+    fn run(&mut self, args: &[&str], then: impl FnOnce(&mut App, Result<Value, String>) + Send + 'static) { self.run_with(args, String::new(), then); }
+    /// The same, with something that it reads.
+    fn run_with(&mut self, args: &[&str], reads: String, then: impl FnOnce(&mut App, Result<Value, String>) + Send + 'static) {
         let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
         let go = move || {
-            let out = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args).output().map_err(|e| e.to_string())?;
+            use std::{io::Write, process::Stdio};
+            let mut c = std::process::Command::new(std::env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into())).args(args)
+                .stdin(if reads.is_empty() { Stdio::null() } else { Stdio::piped() }).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+            if let Some(mut i) = c.stdin.take() { let _ = i.write_all(reads.as_bytes()); }
+            let out = c.wait_with_output().map_err(|e| e.to_string())?;
             if out.status.success() { Ok(serde_json::from_slice(&out.stdout).unwrap_or(Value::Null)) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
         };
         match self.handle.clone() {
@@ -224,6 +234,7 @@ impl App {
     }
     fn back(&mut self) {
         // Inside a theme, back is to the gallery
+        if self.page == "themes" && self.studio.open() { return studio::leave(self); }
         if self.page == "themes" && !self.view("theme").is_empty() { return self.set("theme", ""); }
         if let Some(p) = self.past.pop() { self.ahead.push(self.page); self.enter(p); }
     }
@@ -238,7 +249,9 @@ impl App {
         self.found = search::card(page, at);
         self.bring = !self.found.is_empty();
         if page == "themes" {
+            studio::leave(self);
             self.set("theme", if at == "widgets" { at } else { "" });
+            if let Some(id) = at.strip_prefix("edit:") { studio::enter(self, id); }
             if at == "import" { themes::import(self); }
         }
     }
@@ -262,6 +275,7 @@ impl App {
         self.catching = None;
         self.stop_measuring();
         self.nako.leave();
+        fingers::leave(self);
         self.hush();
         if self.follow != 0 { if let Some(e) = &self.engine { e.cancel(self.follow); } self.follow = 0; }
         self.load();

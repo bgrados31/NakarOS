@@ -20,6 +20,8 @@ impl Pictures {
         if name.is_empty() { return None; }
         self.get(format!("icon {name}"), |c| if name.starts_with('/') { c.file(name, 22.0, 2.0) } else { c.themed_icon(&[name], None, 22.0, 2.0) })
     }
+    /// A drawing written as SVG, by its tallest side.
+    pub fn svg(&self, what: &str, tall: f32) -> Option<Pixels> { self.get(what.to_owned(), |c| c.svg(what.as_bytes().to_vec(), tall, 2.0)) }
     pub fn file(&self, path: &str, w: f32, h: f32) -> Option<Pixels> {
         let path = path.strip_prefix("file://").unwrap_or(path);
         if path.is_empty() { return None; }
