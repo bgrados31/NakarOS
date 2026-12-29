@@ -1,0 +1,1123 @@
+//! Terminal engine wrapper over pure-Blood `vt`, plus link detection, search stepping,
+//! OSC pre-scanning (133;C command text, 7 raw PWD, 50 CursorShape), and split-pane layout math.
+namespace nakar
+
+// ---- event tags written to `ev_buf` ----
+// [tag: u8, len: u32_le, payload: [u8; len]]
+priv const TERM_EV_REPLY: u8 = 1u8
+priv const TERM_EV_CWD: u8 = 2u8
+priv const TERM_EV_TITLE: u8 = 3u8
+priv const TERM_EV_CMD_START: u8 = 4u8
+priv const TERM_EV_CMD_END: u8 = 5u8
+priv const TERM_EV_CURSOR_SHAPE: u8 = 6u8
+priv const TERM_EV_NOTIFY: u8 = 7u8
+priv const TERM_EV_BELL: u8 = 8u8
+
+priv const TERM_MAX_OSC: u64 = 4096u64
+priv const TERM_SCROLLBACK: u64 = 20000u64
+
+/// Live terminal state held in `std.hot` behind an opaque `u64` handle.
+pub struct TermBox {
+    vt: vt.Terminal,
+    snap: vt.Snapshot,
+    events: Vec<vt.Event>,
+    /// Raw OSC pre-scanner: 0=ground, 1=saw ESC, 2=inside OSC, 3=inside OSC saw ESC
+    osc_state: u8,
+    osc_buf: Vec<u8>,
+    /// Cached case-insensitive search state.
+    search_needle: str,
+    search_gen: u64,
+    search_matches: Vec<vt.SearchMatch>,
+    search_idx: i64,
+    /// Temporary cursor shape set by OSC 50 while a program runs (255 = none).
+    cursor_override: u8,
+    /// Reusable serialized output buffers.
+    ev_buf: std.bytes.Bytes,
+    snap_buf: std.bytes.Bytes,
+    tmp_buf: std.bytes.Bytes,
+}
+
+priv fn term_push_ev(mut buf: std.bytes.Bytes, tag: u8, payload: [u8]) {
+    buf.push_byte(tag)
+    buf.push_u32_le(payload.len().to_u32())
+    buf.push_bytes(payload)
+}
+
+priv fn term_push_ev_str(mut buf: std.bytes.Bytes, tag: u8, s: str) {
+    term_push_ev(mut buf, tag, std.bytes.of_str(s).view_of())
+}
+
+priv fn term_copy_out(src: [u8], mut out: [u8]) -> u64 {
+    let n = src.len()
+    if n <= out.len() {
+        for i in 0..n { out[i] = src[i] }
+    }
+    n
+}
+
+priv fn term_hex_val(b: u8) -> i64 {
+    if b >= '0' && b <= '9' { return (b - '0').to_i64() }
+    if b >= 'a' && b <= 'f' { return (b - 'a' + 10u8).to_i64() }
+    if b >= 'A' && b <= 'F' { return (b - 'A' + 10u8).to_i64() }
+    -1
+}
+
+/// Decodes `file://host/path` or raw `/path`, preserving literal `%` not followed by two hex digits.
+priv fn term_decode_cwd(raw: [u8]) -> std.bytes.Bytes {
+    let start: u64 = 0u64
+    // Strip optional `file://host` prefix
+    if raw.len() >= 7u64
+        && raw[0] == 'f' && raw[1] == 'i' && raw[2] == 'l' && raw[3] == 'e'
+        && raw[4] == ':' && raw[5] == '/' && raw[6] == '/' {
+        let i: u64 = 7u64
+        while i < raw.len() && raw[i] != '/' { i += 1u64 }
+        start = i
+    }
+    let out = std.bytes.Bytes.with_capacity(raw.len() - start)
+    let j = start
+    while j < raw.len() {
+        if raw[j] == '%' && j + 2u64 < raw.len() {
+            let hi = term_hex_val(raw[j + 1u64])
+            let lo = term_hex_val(raw[j + 2u64])
+            if hi >= 0 && lo >= 0 {
+                out.push_byte(((hi * 16) + lo).to_u8())
+                j += 3u64
+                continue
+            }
+        }
+        out.push_byte(raw[j])
+        j += 1u64
+    }
+    out
+}
+
+priv fn term_handle_raw_osc(mut b: TermBox) {
+    let n = b.osc_buf.len()
+    if n < 2u64 { return }
+    let s = b.osc_buf.view_of()
+    // Find first ';'
+    let semi: u64 = 0u64
+    while semi < n && s[semi] != ';' { semi += 1u64 }
+    if semi == 0u64 || semi >= n { return }
+    // Parse numeric OSC code
+    let code: u64 = 0u64
+    for i in 0..semi {
+        let ch = s[i]
+        if ch < '0' || ch > '9' { return }
+        code = code * 10u64 + (ch - '0').to_u64()
+        if code > 9999u64 { return }
+    }
+    let rest_start = semi + 1u64
+    if code == 133u64 {
+        // OSC 133;C;<command>
+        if rest_start < n && s[rest_start] == 'C' {
+            let cmd_start = if rest_start + 1u64 < n && s[rest_start + 1u64] == ';' {
+                rest_start + 2u64
+            } else {
+                n
+            }
+            term_push_ev(mut b.ev_buf, TERM_EV_CMD_START, s[cmd_start..n])
+        }
+    } else if code == 7u64 {
+        let decoded = term_decode_cwd(s[rest_start..n])
+        if !decoded.is_empty() {
+            term_push_ev(mut b.ev_buf, TERM_EV_CWD, decoded.view_of())
+        }
+    } else if code == 50u64 {
+        // Match `CursorShape=<digit>` anywhere in payload
+        let pat = std.bytes.of_str("CursorShape=")
+        let plen = pat.len()
+        if n - rest_start > plen {
+            let k = rest_start
+            while k + plen < n {
+                let ok = for m in 0..plen {
+                    if s[k + m] != pat[m] { break false }
+                } else { true }
+                if ok {
+                    let d = s[k + plen]
+                    if d >= '0' && d <= '2' {
+                        let shape = d - '0'
+                        b.cursor_override = shape
+                        let one = std.bytes.Bytes.with_capacity(1u64)
+                        one.push_byte(shape)
+                        term_push_ev(mut b.ev_buf, TERM_EV_CURSOR_SHAPE, one.view_of())
+                    }
+                    break
+                }
+                k += 1u64
+            }
+        }
+    }
+}
+
+priv fn term_scan_osc(mut b: TermBox, data: [u8]) {
+    for i in 0..data.len() {
+        let c = data[i]
+        if b.osc_state == 0u8 {
+            if c == 0x1Bu8 { b.osc_state = 1u8 }
+        } else if b.osc_state == 1u8 {
+            if c == ']' {
+                b.osc_buf.clear()
+                b.osc_state = 2u8
+            } else if c == 0x1Bu8 {
+                b.osc_state = 1u8
+            } else {
+                b.osc_state = 0u8
+            }
+        } else if b.osc_state == 2u8 {
+            if c == 0x07u8 {
+                term_handle_raw_osc(mut b)
+                b.osc_buf.clear()
+                b.osc_state = 0u8
+            } else if c == 0x1Bu8 {
+                b.osc_state = 3u8
+            } else if b.osc_buf.len() < TERM_MAX_OSC {
+                b.osc_buf.push(c)
+            }
+        } else {
+            // osc_state == 3: saw ESC inside OSC
+            if c == '\\' {
+                term_handle_raw_osc(mut b)
+                b.osc_buf.clear()
+                b.osc_state = 0u8
+            } else if c == ']' {
+                b.osc_buf.clear()
+                b.osc_state = 2u8
+            } else if c == 0x1Bu8 {
+                b.osc_state = 3u8
+            } else {
+                b.osc_buf.clear()
+                b.osc_state = 0u8
+            }
+        }
+    }
+}
+
+priv fn term_box_make(rows: u64, cols: u64, dark: bool) -> TermBox {
+    let r = std.num.max(rows, 1u64)
+    let c = std.num.max(cols, 1u64)
+    let cfg = vt.Config {
+        size: vt.GridSize.new(r, c),
+        scrollback: .Lines(TERM_SCROLLBACK),
+        color_scheme: if dark { .Dark } else { .Light },
+    }
+    TermBox {
+        vt: vt.Terminal.with_config(cfg),
+        snap: vt.Snapshot.empty(),
+        events: Vec.new<vt.Event>(),
+        osc_state: 0u8,
+        osc_buf: Vec.new<u8>(),
+        search_needle: "",
+        search_gen: 0u64,
+        search_matches: Vec.new<vt.SearchMatch>(),
+        search_idx: -1,
+        cursor_override: 255u8,
+        ev_buf: std.bytes.Bytes.new(),
+        snap_buf: std.bytes.Bytes.new(),
+        tmp_buf: std.bytes.Bytes.new(),
+    }
+}
+
+priv fn term_rgb(rgb: [u8], i: u64) -> vt.Rgb {
+    vt.Rgb.new(rgb[i], rgb[i + 1u64], rgb[i + 2u64])
+}
+
+priv fn term_set_palette(mut b: TermBox, rgb54: [u8], dark: bool) {
+    if rgb54.len() < 54u64 { return }
+    let bg = term_rgb(rgb54, 0u64)
+    let fg = term_rgb(rgb54, 3u64)
+    let cur = if rgb54.len() >= 57u64 { term_rgb(rgb54, 54u64) } else { fg }
+    let ansi: [vt.Rgb; 16] = [
+        term_rgb(rgb54, 6u64), term_rgb(rgb54, 9u64), term_rgb(rgb54, 12u64), term_rgb(rgb54, 15u64),
+        term_rgb(rgb54, 18u64), term_rgb(rgb54, 21u64), term_rgb(rgb54, 24u64), term_rgb(rgb54, 27u64),
+        term_rgb(rgb54, 30u64), term_rgb(rgb54, 33u64), term_rgb(rgb54, 36u64), term_rgb(rgb54, 39u64),
+        term_rgb(rgb54, 42u64), term_rgb(rgb54, 45u64), term_rgb(rgb54, 48u64), term_rgb(rgb54, 51u64),
+    ]
+    let p = vt.Palette {
+        base_ansi: ansi,
+        base_fg: fg,
+        base_bg: bg,
+        base_cursor: cur,
+        overrides: Vec.new<Option<vt.Rgb>>(),
+        fg_override: .None,
+        bg_override: .None,
+        cursor_override: .None,
+    }
+    b.vt.set_palette(move p)
+    b.vt.set_color_scheme(if dark { .Dark } else { .Light })
+}
+
+priv fn term_feed(mut b: TermBox, data: [u8]) {
+    b.ev_buf.clear()
+    term_scan_osc(mut b, data)
+    b.vt.feed(data)
+    b.events.clear()
+    b.vt.drain_events(mut b.events)
+    for i in 0..b.events.len() {
+        let ev = b.events[i].clone()
+        match ev {
+            .Bell => {
+                let empty: [u8] = []
+                term_push_ev(mut b.ev_buf, TERM_EV_BELL, empty)
+            },
+            .Title(t) => term_push_ev_str(mut b.ev_buf, TERM_EV_TITLE, t),
+            .Cwd(cwd) => {
+                let decoded = term_decode_cwd(std.bytes.of_str(cwd).view_of())
+                if !decoded.is_empty() {
+                    term_push_ev(mut b.ev_buf, TERM_EV_CWD, decoded.view_of())
+                }
+            },
+            .Reply(bytes) => term_push_ev(mut b.ev_buf, TERM_EV_REPLY, bytes.view_of()),
+            .PromptMark(pm) => {
+                if pm is .CommandEnd { exit_code } {
+                    let code: i32 = exit_code ?? 0i32
+                    let payload = std.bytes.Bytes.with_capacity(4u64)
+                    payload.push_u32_le(code.to_u32())
+                    term_push_ev(mut b.ev_buf, TERM_EV_CMD_END, payload.view_of())
+                    b.cursor_override = 255u8
+                }
+            },
+            .OscExt(oe) => {
+                if oe is .Notification { title, body } {
+                    let payload = std.bytes.Bytes.with_capacity(title.len() + body.len() + 1u64)
+                    payload.push_str(title)
+                    payload.push_byte(0u8)
+                    payload.push_str(body)
+                    term_push_ev(mut b.ev_buf, TERM_EV_NOTIFY, payload.view_of())
+                }
+            },
+            _ => {},
+        }
+    }
+    b.events.clear()
+}
+
+priv fn term_scroll(mut b: TermBox, kind: u8, val: i64) {
+    match kind {
+        0u8 => b.vt.scroll(.Delta(val)),
+        1u8 => b.vt.scroll(.Top),
+        2u8 => b.vt.scroll(.Bottom),
+        3u8 => b.vt.scroll(.PageUp),
+        4u8 => b.vt.scroll(.PageDown),
+        5u8 => {
+            // Set top scrollbar value (0 = oldest scrollback, scrollback_len = bottom)
+            let sb = b.vt.scrollback_len().to_i64()
+            let clamped = std.num.clamp(val, 0, sb)
+            let want_offset = sb - clamped
+            let cur_offset = b.vt.viewport_offset().to_i64()
+            b.vt.scroll(.Delta(want_offset - cur_offset))
+        },
+        _ => {},
+    }
+}
+
+priv fn term_clear(mut b: TermBox) {
+    b.vt.clear_scrollback()
+    b.vt.clear_selection()
+    b.vt.scroll(.Bottom)
+    b.search_matches.clear()
+    b.search_idx = -1
+    b.search_needle = ""
+}
+
+priv fn term_top_abs(t: vt.Terminal) -> u64 {
+    if t.is_alt_screen() { return 0u64 }
+    let sb = t.scrollback_len()
+    let off = t.viewport_offset()
+    sb.saturating_sub(off)
+}
+
+priv fn term_push_color(mut out: std.bytes.Bytes, t: vt.Terminal, c: vt.Color) {
+    match c {
+        .Default => {
+            out.push_byte(0u8)
+            out.push_byte(0u8)
+            out.push_byte(0u8)
+            out.push_byte(0u8)
+        },
+        .Indexed(idx) => {
+            let rgb = t.palette_color(.Palette(idx))
+            out.push_byte(2u8)
+            out.push_byte(rgb.r)
+            out.push_byte(rgb.g)
+            out.push_byte(rgb.b)
+        },
+        .Rgb { r, g, b } => {
+            out.push_byte(2u8)
+            out.push_byte(r)
+            out.push_byte(g)
+            out.push_byte(b)
+        },
+    }
+}
+
+priv fn term_build_snapshot(mut b: TermBox) {
+    b.vt.snapshot_into(mut b.snap)
+    let out = std.bytes.Bytes.with_capacity(std.num.max(b.snap_buf.len(), 2048u64))
+    let rows = b.snap.size.rows
+    let cols = b.snap.size.cols
+    let sb = b.snap.scroll.scrollback_len
+    let voff = b.snap.scroll.viewport_offset
+    let top_abs = if b.snap.screen is .Alternate { 0u64 } else { sb.saturating_sub(voff) }
+    let modes = b.vt.modes()
+    let flags: u8 = 0u8
+    if modes.screen is .Alternate { flags = flags | 1u8 }
+    if !(modes.mouse_tracking is .None) { flags = flags | 2u8 }
+    if modes.bracketed_paste { flags = flags | 4u8 }
+    if modes.app_cursor { flags = flags | 8u8 }
+    if modes.cursor_visible { flags = flags | 16u8 }
+    let cur_row: u32 = 0u32
+    let cur_col: u32 = 0u32
+    let cur_shape: u8 = 2u8
+    match b.snap.cursor {
+        .Visible { row, col, shape, blink: _ } => {
+            cur_row = row.to_u32()
+            cur_col = col.to_u32()
+            cur_shape = match shape { .Block => 0u8, .Underline => 1u8, .Bar => 2u8 }
+        },
+        .ScrolledAway => { flags = flags | 32u8 },
+        .Hidden => { flags = flags & 239u8 },
+    }
+    if b.cursor_override <= 2u8 { cur_shape = b.cursor_override }
+
+    out.push_u32_le(rows.to_u32())
+    out.push_u32_le(cols.to_u32())
+    out.push_u32_le(sb.to_u32())
+    out.push_u32_le(voff.to_u32())
+    out.push_byte(flags)
+    out.push_u32_le(cur_row)
+    out.push_u32_le(cur_col)
+    out.push_byte(cur_shape)
+    out.push_u32_le(top_abs.to_u32())
+
+    if b.vt.selection() is .Some(sel) {
+        let (a, z) = sel.ordered()
+        let kind: u8 = match sel.kind { .Char => 0u8, .Word => 1u8, .Line => 2u8, .Block => 3u8 }
+        out.push_byte(1u8)
+        out.push_u32_le(a.abs_row.to_u32())
+        out.push_u32_le(a.col.to_u32())
+        out.push_u32_le(z.abs_row.to_u32())
+        out.push_u32_le(z.col.to_u32())
+        out.push_byte(kind)
+    } else {
+        out.push_byte(0u8)
+    }
+
+    // Visible search matches (only if needle non-empty)
+    let end_abs = top_abs + rows
+    let vis_matches: u32 = 0u32
+    if !b.search_needle.is_empty() {
+        for i in 0..b.search_matches.len() {
+            let m = b.search_matches[i]
+            if m.abs_row >= top_abs && m.abs_row < end_abs { vis_matches += 1u32 }
+        }
+    }
+    out.push_u32_le(vis_matches)
+    if vis_matches > 0u32 {
+        for i in 0..b.search_matches.len() {
+            let m = b.search_matches[i]
+            if m.abs_row >= top_abs && m.abs_row < end_abs {
+                out.push_u32_le((m.abs_row - top_abs).to_u32())
+                out.push_u32_le(m.start_col.to_u32())
+                out.push_u32_le(m.end_col.to_u32())
+                out.push_byte(if i.to_i64() == b.search_idx { 1u8 } else { 0u8 })
+            }
+        }
+    }
+
+    let rc = b.snap.rows.len()
+    out.push_u32_le(rc.to_u32())
+    for r in 0..rc {
+        let row = b.snap.rows[r].clone()
+        out.push_byte(if row.wrapped { 1u8 } else { 0u8 })
+        out.push_u32_le(row.bg_spans.len().to_u32())
+        for j in 0..row.bg_spans.len() {
+            let sp = row.bg_spans[j]
+            out.push_u32_le(sp.start_col.to_u32())
+            out.push_u32_le(sp.end_col.to_u32())
+            term_push_color(mut out, b.vt, sp.color)
+        }
+        out.push_u32_le(row.runs.len().to_u32())
+        for j in 0..row.runs.len() {
+            let run = row.runs[j].clone()
+            out.push_u32_le(run.start_col.to_u32())
+            out.push_u32_le(run.end_col.to_u32())
+            out.push_byte(if run.pinned { 1u8 } else { 0u8 })
+            out.push_u16_le(run.style.attrs)
+            out.push_byte(run.style.underline.to_u64().to_u8())
+            term_push_color(mut out, b.vt, run.style.fg())
+            term_push_color(mut out, b.vt, run.style.bg())
+            let tbytes = std.bytes.of_str(run.text)
+            out.push_u32_le(tbytes.len().to_u32())
+            out.push_bytes(tbytes.view_of())
+        }
+        out.push_u32_le(row.links.len().to_u32())
+        for j in 0..row.links.len() {
+            let ln = row.links[j].clone()
+            out.push_u32_le(ln.start_col.to_u32())
+            out.push_u32_le(ln.end_col.to_u32())
+            let ubytes = std.bytes.of_str(ln.uri)
+            out.push_u32_le(ubytes.len().to_u32())
+            out.push_bytes(ubytes.view_of())
+        }
+    }
+    b.snap_buf = move out
+}
+
+priv fn term_mods_from_bits(mods: u8) -> vt.KeyMods {
+    vt.KeyMods {
+        shift: (mods & 1u8) != 0u8,
+        alt: (mods & 2u8) != 0u8,
+        ctrl: (mods & 4u8) != 0u8,
+        super_key: (mods & 8u8) != 0u8,
+        caps_lock: false,
+        num_lock: false,
+        alt_side: .Either,
+    }
+}
+
+priv fn term_encode_key(t: vt.Terminal, kind: u8, code: u32, mods: u8) -> std.bytes.Bytes {
+    let key: vt.Key = match kind {
+        0u8 => .Char(code),
+        1u8 => .Enter,
+        2u8 => .Tab,
+        3u8 => .Backspace,
+        4u8 => .Escape,
+        5u8 => .Insert,
+        6u8 => .Delete,
+        7u8 => .Left,
+        8u8 => .Right,
+        9u8 => .Up,
+        10u8 => .Down,
+        11u8 => .Home,
+        12u8 => .End,
+        13u8 => .PageUp,
+        14u8 => .PageDown,
+        15u8 => .F(code.to_u8()),
+        _ => return std.bytes.Bytes.new(),
+    }
+    let text = ""
+    if kind == 0u8 && (mods & 6u8) == 0u8 {
+        std.text.push_scalar(mut text, code)
+    }
+    let ev = vt.KeyEvent { key, mods: term_mods_from_bits(mods), action: .Press, text }
+    t.encode_key(ev, .None)
+}
+
+priv fn term_encode_mouse(t: vt.Terminal, action_k: u8, button_k: u8, col: u32, row: u32, mods: u8) -> std.bytes.Bytes {
+    let action: vt.MouseAction = match action_k {
+        0u8 => .Press,
+        1u8 => .Release,
+        _ => .Move,
+    }
+    let button: vt.MouseButton = match button_k {
+        0u8 => .Left,
+        1u8 => .Middle,
+        2u8 => .Right,
+        3u8 => .WheelUp,
+        4u8 => .WheelDown,
+        5u8 => .WheelLeft,
+        6u8 => .WheelRight,
+        _ => .None,
+    }
+    let ev = vt.MouseEvent { button, action, mods: term_mods_from_bits(mods), col: col.to_u64(), row: row.to_u64() }
+    t.encode_mouse(ev)
+}
+
+priv fn term_is_word_byte(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+        || c == '_' || c == '-' || c == '.' || c == '/' || c == '~'
+}
+
+priv fn term_select(mut b: TermBox, kind: u8, r0: i64, c0: u64, r1: i64, c1: u64) {
+    if kind == 0u8 {
+        b.vt.clear_selection()
+        return
+    }
+    let total = b.vt.total_rows()
+    if total == 0u64 { return }
+    let cols = std.num.max(b.vt.cols(), 1u64)
+    if kind == 4u8 {
+        b.vt.set_selection(vt.Selection {
+            anchor: vt.AbsPoint.new(0u64, 0u64),
+            focus: vt.AbsPoint.new(total - 1u64, cols - 1u64),
+            kind: .Char,
+        })
+        return
+    }
+    let top = term_top_abs(b.vt).to_i64()
+    let a0 = std.num.clamp(top + r0, 0, total.to_i64() - 1).to_u64()
+    let a1 = std.num.clamp(top + r1, 0, total.to_i64() - 1).to_u64()
+    let x0 = std.num.min(c0, cols - 1u64)
+    let x1 = std.num.min(c1, cols - 1u64)
+    if kind == 2u8 && a0 == a1 && x0 == x1 {
+        // Expand single word on viewport row `r0`
+        let line = if r0 >= 0 && r0.to_u64() < b.vt.rows() { b.vt.row_text(r0.to_u64()) } else { "" }
+        let bs = std.bytes.of_str(line)
+        if x0 < bs.len() {
+            let want_word = term_is_word_byte(bs[x0])
+            let lo = x0
+            while lo > 0u64 && term_is_word_byte(bs[lo - 1u64]) == want_word { lo -= 1u64 }
+            let hi = x0
+            while hi + 1u64 < bs.len() && term_is_word_byte(bs[hi + 1u64]) == want_word { hi += 1u64 }
+            b.vt.set_selection(vt.Selection {
+                anchor: vt.AbsPoint.new(a0, lo),
+                focus: vt.AbsPoint.new(a0, hi),
+                kind: .Char,
+            })
+            return
+        }
+    }
+    if kind == 3u8 {
+        let lo = std.num.min(a0, a1)
+        let hi = std.num.max(a0, a1)
+        b.vt.set_selection(vt.Selection {
+            anchor: vt.AbsPoint.new(lo, 0u64),
+            focus: vt.AbsPoint.new(hi, cols - 1u64),
+            kind: .Char,
+        })
+        return
+    }
+    let sk: vt.SelectionKind = match kind {
+        2u8 => .Word,
+        3u8 => .Line,
+        _ => .Char,
+    }
+    b.vt.set_selection(vt.Selection {
+        anchor: vt.AbsPoint.new(a0, x0),
+        focus: vt.AbsPoint.new(a1, x1),
+        kind: sk,
+    })
+}
+
+priv fn term_search(mut b: TermBox, needle_bytes: [u8], dir: i8, mut info: [i64]) -> u64 {
+    if info.len() < 6u64 { return 0u64 }
+    let needle = std.text.from_utf8_lossy(needle_bytes)
+    if needle.is_empty() {
+        b.search_needle = ""
+        b.search_matches.clear()
+        b.search_idx = -1
+        b.vt.clear_selection()
+        for i in 0..6u64 { info[i] = 0 }
+        return 0u64
+    }
+    let gen = b.vt.generation()
+    let fresh = needle != b.search_needle || gen != b.search_gen
+    if fresh {
+        b.search_needle = needle.clone()
+        b.search_gen = gen
+        b.search_matches = vt.search_find_all_icase(if b.vt.is_alt_screen() { b.vt.alt } else { b.vt.primary }, needle)
+        b.search_idx = -1
+    }
+    let total = b.search_matches.len()
+    if total == 0u64 {
+        b.vt.clear_selection()
+        for i in 0..6u64 { info[i] = 0 }
+        return 0u64
+    }
+    let next_idx: i64 = if b.search_idx < 0 || fresh && dir == 0 {
+        if dir > 0 { 0 } else { total.to_i64() - 1 }
+    } else if dir <= 0 {
+        (b.search_idx - 1 + total.to_i64()) % total.to_i64()
+    } else {
+        (b.search_idx + 1) % total.to_i64()
+    }
+    b.search_idx = next_idx
+    let m = b.search_matches[next_idx.to_u64()]
+    // Scroll viewport to bring match into view (~1/3 from top)
+    let rows = b.vt.rows()
+    let top = term_top_abs(b.vt)
+    if m.abs_row < top || m.abs_row >= top + rows {
+        let want_top = m.abs_row.saturating_sub(rows / 3u64)
+        let sb = b.vt.scrollback_len()
+        let want_off = sb.saturating_sub(want_top)
+        let cur_off = b.vt.viewport_offset()
+        b.vt.scroll(.Delta(want_off.to_i64() - cur_off.to_i64()))
+    }
+    let end_col = if m.end_col > m.start_col { m.end_col - 1u64 } else { m.start_col }
+    b.vt.set_selection(vt.Selection {
+        anchor: vt.AbsPoint.new(m.abs_row, m.start_col),
+        focus: vt.AbsPoint.new(m.abs_row, end_col),
+        kind: .Char,
+    })
+    // Record new generation because scroll bumped generation
+    b.search_gen = b.vt.generation()
+    info[0] = total.to_i64()
+    info[1] = next_idx + 1
+    info[2] = m.abs_row.to_i64()
+    info[3] = m.start_col.to_i64()
+    info[4] = m.abs_row.to_i64()
+    info[5] = m.end_col.to_i64()
+    total
+}
+
+priv fn term_ascii_lower(c: u8) -> u8 {
+    if c >= 'A' && c <= 'Z' { c + 32u8 } else { c }
+}
+
+priv fn term_starts_at_icase(s: [u8], at: u64, pat: str) -> bool {
+    let pb = std.bytes.of_str(pat)
+    if at + pb.len() > s.len() { return false }
+    for i in 0..pb.len() {
+        if term_ascii_lower(s[at + i]) != term_ascii_lower(pb[i]) { return false }
+    }
+    true
+}
+
+priv fn term_is_url_stop(c: u8) -> bool {
+    c <= ' ' || c == '<' || c == '>' || c == '"' || c == '\'' || c == '`' || c == '|'
+}
+
+priv fn term_is_path_char(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+        || c == '_' || c == '@' || c == '+' || c == '.' || c == '%' || c == '-'
+        || c == '/' || c == '~' || c == ':' || c >= 0x80u8
+}
+
+priv fn term_trim_link_end(s: [u8], start: u64, end: u64) -> u64 {
+    let e = end
+    while e > start + 1u64 {
+        let last = s[e - 1u64]
+        if last == '.' || last == ',' || last == ';' || last == ':' || last == '!' || last == '?' || last == ']' {
+            e -= 1u64
+        } else if last == ')' {
+            let has_open = for i in start..e {
+                if s[i] == '(' { break true }
+            } else { false }
+            if has_open { break }
+            e -= 1u64
+        } else {
+            break
+        }
+    }
+    e
+}
+
+/// Checks OSC 8 links first, then URLs and path candidates on the wrapped logical line.
+/// Output: `[kind: u8 (0=none, 1=url, 2=path), span_count: u32_le, (row, c0, c1)*, text_len: u32_le, text]`.
+priv fn term_link_at(mut b: TermBox, vis_row: u64, col: u64) {
+    let out = std.bytes.Bytes.new()
+    let rows = b.vt.rows()
+    let cols = b.vt.cols()
+    if vis_row >= rows || col >= cols {
+        out.push_byte(0u8)
+        b.tmp_buf = move out
+        return
+    }
+    // 1. Check OSC 8 hyperlink directly at (vis_row, col) and expand across matching cells
+    if b.vt.hyperlink_at(vis_row, col) is .Some(hl) {
+        let c0 = col
+        while c0 > 0u64 {
+            if b.vt.hyperlink_at(vis_row, c0 - 1u64) is .Some(prev) {
+                if prev.uri == hl.uri {
+                    c0 -= 1u64
+                } else {
+                    break
+                }
+            } else {
+                break
+            }
+        }
+        let c1 = col + 1u64
+        while c1 < cols {
+            if b.vt.hyperlink_at(vis_row, c1) is .Some(next) {
+                if next.uri == hl.uri {
+                    c1 += 1u64
+                } else {
+                    break
+                }
+            } else {
+                break
+            }
+        }
+        out.push_byte(1u8)
+        out.push_u32_le(1u32)
+        out.push_u32_le(vis_row.to_u32())
+        out.push_u32_le(c0.to_u32())
+        out.push_u32_le(c1.to_u32())
+        let ub = std.bytes.of_str(hl.uri)
+        out.push_u32_le(ub.len().to_u32())
+        out.push_bytes(ub.view_of())
+        b.tmp_buf = move out
+        return
+    }
+    // 2. Join wrapped logical line across visible rows
+    let first = vis_row
+    while first > 0u64 && b.vt.row_wrapped(first - 1u64) { first -= 1u64 }
+    let last = vis_row
+    while last + 1u64 < rows && b.vt.row_wrapped(last) { last += 1u64 }
+    let flat = std.bytes.Bytes.new()
+    let cell_row = Vec.new<u32>()
+    let cell_col = Vec.new<u32>()
+    let target_byte: i64 = -1
+    for r in first..=last {
+        let rt = b.vt.row_text(r)
+        let rb = std.bytes.of_str(rt)
+        let c: u64 = 0u64
+        let i: u64 = 0u64
+        while i < rb.len() {
+            let dec = std.text.decode_char(rt, i)
+            let dlen = if dec.len == 0u64 { 1u64 } else { dec.len }
+            if r == vis_row && c == col { target_byte = flat.len().to_i64() }
+            for k in 0..dlen {
+                if i + k < rb.len() {
+                    flat.push_byte(rb[i + k])
+                    cell_row.push(r.to_u32())
+                    cell_col.push(c.to_u32())
+                }
+            }
+            c += 1u64
+            i += dlen
+        }
+    }
+    if target_byte < 0 {
+        out.push_byte(0u8)
+        b.tmp_buf = move out
+        return
+    }
+    let fv = flat.view_of()
+    let at = target_byte.to_u64()
+    // 3. Scan for URL containing `at`
+    let pos: u64 = 0u64
+    while pos < fv.len() {
+        let is_url = term_starts_at_icase(fv, pos, "https://")
+            || term_starts_at_icase(fv, pos, "http://")
+            || term_starts_at_icase(fv, pos, "ftp://")
+            || term_starts_at_icase(fv, pos, "file://")
+            || term_starts_at_icase(fv, pos, "www.")
+        if is_url {
+            let end = pos
+            while end < fv.len() && !term_is_url_stop(fv[end]) { end += 1u64 }
+            let trimmed = term_trim_link_end(fv, pos, end)
+            if at >= pos && at < trimmed && trimmed > pos + 4u64 {
+                term_write_link(mut out, 1u8, fv[pos..trimmed], pos, trimmed, cell_row.view_of(), cell_col.view_of(), term_starts_at_icase(fv, pos, "www."))
+                b.tmp_buf = move out
+                return
+            }
+            pos = end
+        } else {
+            pos += 1u64
+        }
+    }
+    // 4. Scan for path candidate token containing `at`
+    let lo = at
+    while lo > 0u64 && term_is_path_char(fv[lo - 1u64]) { lo -= 1u64 }
+    let hi = at
+    while hi < fv.len() && term_is_path_char(fv[hi]) { hi += 1u64 }
+    let trimmed = term_trim_link_end(fv, lo, hi)
+    if trimmed > lo && at < trimmed {
+        // Must contain '/' or start with '~' or '.' to look like a path
+        let looks = fv[lo] == '~' || fv[lo] == '/'
+        if !looks {
+            for k in lo..trimmed {
+                if fv[k] == '/' {
+                    looks = true
+                    break
+                }
+            }
+        }
+        if looks {
+            term_write_link(mut out, 2u8, fv[lo..trimmed], lo, trimmed, cell_row.view_of(), cell_col.view_of(), false)
+            b.tmp_buf = move out
+            return
+        }
+    }
+    out.push_byte(0u8)
+    b.tmp_buf = move out
+}
+
+priv fn term_write_link(
+    mut out: std.bytes.Bytes,
+    kind: u8,
+    text: [u8],
+    lo: u64,
+    hi: u64,
+    cell_row: [u32],
+    cell_col: [u32],
+    prepend_https: bool,
+) {
+    out.push_byte(kind)
+    // Merge contiguous bytes on the same visual row into spans
+    let spans = Vec.new<u32>()
+    let i = lo
+    while i < hi {
+        let row = cell_row[i]
+        let c0 = cell_col[i]
+        let c1 = c0 + 1u64.to_u32()
+        let j = i + 1u64
+        while j < hi && cell_row[j] == row {
+            let nc = cell_col[j] + 1u32
+            if nc > c1 { c1 = nc }
+            j += 1u64
+        }
+        spans.push(row)
+        spans.push(c0)
+        spans.push(c1)
+        i = j
+    }
+    out.push_u32_le((spans.len() / 3u64).to_u32())
+    for k in 0..spans.len() { out.push_u32_le(spans[k]) }
+    if prepend_https {
+        out.push_u32_le((text.len() + 8u64).to_u32())
+        out.push_str("https://")
+    } else {
+        out.push_u32_le(text.len().to_u32())
+    }
+    out.push_bytes(text)
+}
+
+// ---- Split-pane layout math ----
+// Node encoding (4 i32s per node): `[kind (0=leaf,1=row,2=col), count_or_leaf_slot, first_child_idx, spare]`
+// `children`: flat child node indices. `weights`: parallel weights for each child slot.
+// `rects`: 4 f64 per leaf slot `[x, y, w, h]`.
+// `divs`: 8 f64 per divider `[node_idx, child_i, up(0|1), x, y, long, from, to]`.
+pub fn pane_layout(nodes: [i32], children: [i32], weights: [f64], root: u64, mut rects: [f64], mut divs: [f64]) -> u64 {
+    if nodes.len() < (root + 1u64) * 4u64 { return 0u64 }
+    let s_node = Vec.new<u64>()
+    let s_x = Vec.new<f64>()
+    let s_y = Vec.new<f64>()
+    let s_w = Vec.new<f64>()
+    let s_h = Vec.new<f64>()
+    s_node.push(root)
+    s_x.push(0.0)
+    s_y.push(0.0)
+    s_w.push(1.0)
+    s_h.push(1.0)
+    let div_count: u64 = 0u64
+    while !s_node.is_empty() {
+        let idx = s_node.len() - 1u64
+        let nid = s_node[idx]
+        let x = s_x[idx]
+        let y = s_y[idx]
+        let w = s_w[idx]
+        let h = s_h[idx]
+        let _ = s_node.pop() ?? 0u64
+        let _ = s_x.pop() ?? 0.0
+        let _ = s_y.pop() ?? 0.0
+        let _ = s_w.pop() ?? 0.0
+        let _ = s_h.pop() ?? 0.0
+        let base = nid * 4u64
+        let kind = nodes[base]
+        if kind == 0 {
+            let slot = nodes[base + 1u64].to_u64()
+            if (slot + 1u64) * 4u64 <= rects.len() {
+                rects[slot * 4u64] = x
+                rects[slot * 4u64 + 1u64] = y
+                rects[slot * 4u64 + 2u64] = w
+                rects[slot * 4u64 + 3u64] = h
+            }
+            continue
+        }
+        let up = kind == 2
+        let count = nodes[base + 1u64].to_u64()
+        let first = nodes[base + 2u64].to_u64()
+        let total_w: f64 = 0.0
+        for i in 0..count {
+            let wv = weights[first + i]
+            total_w += if wv > 0.0 { wv } else { 1.0 }
+        }
+        if total_w <= 0.0 { total_w = 1.0 }
+        let at: f64 = 0.0
+        for i in 0..count {
+            let ci = first + i
+            let wv = weights[ci]
+            let part = (if wv > 0.0 { wv } else { 1.0 }) / total_w
+            let cx = if up { x } else { x + at * w }
+            let cy = if up { y + at * h } else { y }
+            let cw = if up { w } else { part * w }
+            let ch = if up { part * h } else { h }
+            if i > 0u64 && (div_count + 1u64) * 8u64 <= divs.len() {
+                let prev_wv = weights[ci - 1u64]
+                let prev_part = (if prev_wv > 0.0 { prev_wv } else { 1.0 }) / total_w
+                let db = div_count * 8u64
+                divs[db] = nid.to_f64()
+                divs[db + 1u64] = i.to_f64()
+                divs[db + 2u64] = if up { 1.0 } else { 0.0 }
+                divs[db + 3u64] = cx
+                divs[db + 4u64] = cy
+                divs[db + 5u64] = if up { w } else { h }
+                divs[db + 6u64] = if up { y + (at - prev_part) * h } else { x + (at - prev_part) * w }
+                divs[db + 7u64] = if up { y + (at + part) * h } else { x + (at + part) * w }
+                div_count += 1u64
+            }
+            s_node.push(children[ci].to_u64())
+            s_x.push(cx)
+            s_y.push(cy)
+            s_w.push(cw)
+            s_h.push(ch)
+            at += part
+        }
+    }
+    div_count
+}
+
+pub fn pane_clamp(pos: f64, from: f64, to: f64) -> f64 {
+    if to <= from { return 0.5 }
+    std.num.clamp((pos - from) / (to - from), 0.15, 0.85)
+}
+
+// ---- C ABI exports ----
+
+@export("nakar_term_new")
+pub fn c_term_new(rows: u64, cols: u64, dark: u8) -> u64 {
+    let b = term_box_make(rows, cols, dark != 0u8)
+    match std.hot.try_box_new<TermBox>(move b) {
+        .Ok(h) => h,
+        .Err(_) => 0u64,
+    }
+}
+
+@export("nakar_term_free")
+pub fn c_term_free(h: u64) {
+    if h != 0u64 { let _ = std.hot.try_box_drop<TermBox>(h) }
+}
+
+@export("nakar_term_set_palette")
+pub fn c_term_set_palette(h: u64, rgb54: [u8], dark: u8) {
+    if h == 0u64 { return }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return }
+    term_set_palette(mut b, rgb54, dark != 0u8)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+}
+
+@export("nakar_term_feed")
+pub fn c_term_feed(h: u64, data: [u8], mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    term_feed(mut b, data)
+    let n = term_copy_out(b.ev_buf.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_copy_buf")
+pub fn c_term_copy_buf(h: u64, which: u8, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let n = match which {
+        0u8 => term_copy_out(b.ev_buf.view_of(), mut out),
+        1u8 => term_copy_out(b.snap_buf.view_of(), mut out),
+        _ => term_copy_out(b.tmp_buf.view_of(), mut out),
+    }
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_resize")
+pub fn c_term_resize(h: u64, rows: u64, cols: u64, px_w: u32, px_h: u32) {
+    if h == 0u64 { return }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return }
+    let r = std.num.max(rows, 1u64)
+    let c = std.num.max(cols, 1u64)
+    b.vt.resize_with_pixels(vt.GridSize.new(r, c), .Some(vt.PixelSize.new(px_w, px_h)))
+    b.search_gen = 0u64
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+}
+
+@export("nakar_term_scroll")
+pub fn c_term_scroll(h: u64, kind: u8, val: i64) {
+    if h == 0u64 { return }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return }
+    term_scroll(mut b, kind, val)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+}
+
+@export("nakar_term_clear")
+pub fn c_term_clear(h: u64) {
+    if h == 0u64 { return }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return }
+    term_clear(mut b)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+}
+
+@export("nakar_term_snapshot")
+pub fn c_term_snapshot(h: u64, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    term_build_snapshot(mut b)
+    let n = term_copy_out(b.snap_buf.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_encode_key")
+pub fn c_term_encode_key(h: u64, kind: u8, code: u32, mods: u8, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let enc = term_encode_key(b.vt, kind, code, mods)
+    let n = term_copy_out(enc.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_encode_mouse")
+pub fn c_term_encode_mouse(h: u64, action_k: u8, button_k: u8, col: u32, row: u32, mods: u8, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let enc = term_encode_mouse(b.vt, action_k, button_k, col, row, mods)
+    let n = term_copy_out(enc.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_encode_paste")
+pub fn c_term_encode_paste(h: u64, text: [u8], mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let s = std.text.from_utf8_lossy(text)
+    let enc = b.vt.encode_paste(s)
+    let n = term_copy_out(enc.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_select")
+pub fn c_term_select(h: u64, kind: u8, r0: i64, c0: u64, r1: i64, c1: u64) {
+    if h == 0u64 { return }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return }
+    term_select(mut b, kind, r0, c0, r1, c1)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+}
+
+@export("nakar_term_selected_text")
+pub fn c_term_selected_text(h: u64, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let s = b.vt.selected_text()
+    let bs = std.bytes.of_str(s)
+    let buf = std.bytes.Bytes.with_capacity(bs.len())
+    buf.push_bytes(bs.view_of())
+    b.tmp_buf = move buf
+    let n = term_copy_out(b.tmp_buf.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_search")
+pub fn c_term_search(h: u64, needle: [u8], dir: i8, mut info: [i64]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    let n = term_search(mut b, needle, dir, mut info)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_term_link_at")
+pub fn c_term_link_at(h: u64, vis_row: u64, col: u64, mut out: [u8]) -> u64 {
+    if h == 0u64 { return 0u64 }
+    let .Some(b) = std.hot.try_box_take<TermBox>(h) else { return 0u64 }
+    term_link_at(mut b, vis_row, col)
+    let n = term_copy_out(b.tmp_buf.view_of(), mut out)
+    let _ = std.hot.try_box_put<TermBox>(h, move b)
+    n
+}
+
+@export("nakar_pane_layout")
+pub fn c_pane_layout(nodes: [i32], children: [i32], weights: [f64], root: u64, mut rects: [f64], mut divs: [f64]) -> u64 {
+    pane_layout(nodes, children, weights, root, mut rects, mut divs)
+}
+
+@export("nakar_pane_clamp")
+pub fn c_pane_clamp(pos: f64, from: f64, to: f64) -> f64 {
+    pane_clamp(pos, from, to)
+}

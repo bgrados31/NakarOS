@@ -1,6 +1,6 @@
 # The apps of NakarOS drawn with Rune. What they share is in kit/; what only counts is written in Blood (blood/nakar).
 [workspace]
-members = ["kit", "settings", "calculator", "clock", "activity", "welcome"]
+members = ["kit", "settings", "calculator", "clock", "activity", "welcome", "terminal"]
 exclude = ["nako/shader"]
 resolver = "3"
 

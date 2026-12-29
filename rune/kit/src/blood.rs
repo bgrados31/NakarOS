@@ -21,6 +21,24 @@ unsafe extern "C" {
     fn nakar_rank(by: *const f64, by_n: usize, then: *const f64, then_n: usize, up: u8, out: *mut u32, out_n: usize);
     fn nakar_trace(points: *const f64, points_n: usize, top: f64, room: u64, out: *mut f32, out_n: usize);
     fn nakar_ini_get(d: *const u8, d_n: usize, header: *const u8, header_n: usize, key: *const u8, key_n: usize, out: *mut u8, out_n: usize) -> i64;
+    fn nakar_term_new(rows: u64, cols: u64, dark: u8) -> u64;
+    fn nakar_term_free(h: u64);
+    fn nakar_term_set_palette(h: u64, rgb: *const u8, rgb_n: usize, dark: u8);
+    fn nakar_term_feed(h: u64, data: *const u8, data_n: usize, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_copy_buf(h: u64, which: u8, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_resize(h: u64, rows: u64, cols: u64, px_w: u32, px_h: u32);
+    fn nakar_term_scroll(h: u64, kind: u8, val: i64);
+    fn nakar_term_clear(h: u64);
+    fn nakar_term_snapshot(h: u64, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_encode_key(h: u64, kind: u8, code: u32, mods: u8, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_encode_mouse(h: u64, action: u8, button: u8, col: u32, row: u32, mods: u8, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_encode_paste(h: u64, text: *const u8, text_n: usize, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_select(h: u64, kind: u8, r0: i64, c0: u64, r1: i64, c1: u64);
+    fn nakar_term_selected_text(h: u64, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_term_search(h: u64, needle: *const u8, needle_n: usize, dir: i8, info: *mut i64, info_n: usize) -> u64;
+    fn nakar_term_link_at(h: u64, vis_row: u64, col: u64, out: *mut u8, out_n: usize) -> u64;
+    fn nakar_pane_layout(nodes: *const i32, nodes_n: usize, children: *const i32, children_n: usize, weights: *const f64, weights_n: usize, root: u64, rects: *mut f64, rects_n: usize, divs: *mut f64, divs_n: usize) -> u64;
+    fn nakar_pane_clamp(pos: f64, from: f64, to: f64) -> f64;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -166,6 +184,313 @@ pub fn ini(d: &[u8], section: &str, key: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&out).into_owned())
 }
 
+// ---- Terminal emulator (pure-Blood `vt`) ----
+
+pub const ATTR_BOLD: u16 = 1;
+pub const ATTR_DIM: u16 = 2;
+pub const ATTR_ITALIC: u16 = 4;
+pub const ATTR_REVERSE: u16 = 32;
+pub const ATTR_HIDDEN: u16 = 64;
+pub const ATTR_STRIKE: u16 = 128;
+pub const ATTR_OVERLINE: u16 = 512;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TermEvent {
+    Reply(Vec<u8>),
+    Cwd(String),
+    Title(String),
+    CmdStart(String),
+    CmdEnd(i32),
+    CursorShape(u8),
+    Notify(String, String),
+    Bell,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TermSel { pub r0: u32, pub c0: u32, pub r1: u32, pub c1: u32, pub kind: u8 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TermMatch { pub row: u32, pub c0: u32, pub c1: u32, pub active: bool }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TermBg { pub c0: u32, pub c1: u32, pub rgb: Option<[u8; 3]> }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TermRun { pub c0: u32, pub c1: u32, pub pinned: bool, pub attrs: u16, pub underline: u8, pub fg: Option<[u8; 3]>, pub bg: Option<[u8; 3]>, pub text: String }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TermRow { pub wrapped: bool, pub bg: Vec<TermBg>, pub runs: Vec<TermRun> }
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TermSnap {
+    pub rows: u32,
+    pub cols: u32,
+    pub scrollback_len: u32,
+    pub viewport_offset: u32,
+    pub alt_screen: bool,
+    pub mouse_tracking: bool,
+    pub bracketed_paste: bool,
+    pub app_cursor: bool,
+    pub cursor_visible: bool,
+    pub cursor_scrolled_away: bool,
+    pub cursor_row: u32,
+    pub cursor_col: u32,
+    pub cursor_shape: u8,
+    pub top_abs: u32,
+    pub selection: Option<TermSel>,
+    pub matches: Vec<TermMatch>,
+    pub lines: Vec<TermRow>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TermSearch { pub total: usize, pub current: usize, pub abs_row: u64, pub start_col: u64, pub end_col: u64 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TermHitLink { pub is_url: bool, pub spans: Vec<(u32, u32, u32)>, pub text: String }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PaneDivider { pub node: usize, pub child_i: usize, pub up: bool, pub x: f64, pub y: f64, pub long: f64, pub from: f64, pub to: f64 }
+
+struct Reader<'a> { b: &'a [u8], at: usize }
+impl<'a> Reader<'a> {
+    fn new(b: &'a [u8]) -> Self { Reader { b, at: 0 } }
+    fn u8(&mut self) -> Option<u8> { let v = *self.b.get(self.at)?; self.at += 1; Some(v) }
+    fn u16(&mut self) -> Option<u16> { let s = self.b.get(self.at..self.at + 2)?; self.at += 2; Some(u16::from_le_bytes([s[0], s[1]])) }
+    fn u32(&mut self) -> Option<u32> { let s = self.b.get(self.at..self.at + 4)?; self.at += 4; Some(u32::from_le_bytes([s[0], s[1], s[2], s[3]])) }
+    fn bytes(&mut self, n: usize) -> Option<&'a [u8]> { let s = self.b.get(self.at..self.at + n)?; self.at += n; Some(s) }
+    fn str(&mut self) -> Option<String> { let n = self.u32()? as usize; Some(String::from_utf8_lossy(self.bytes(n)?).into_owned()) }
+    fn color(&mut self) -> Option<Option<[u8; 3]>> {
+        let tag = self.u8()?;
+        let r = self.u8()?;
+        let g = self.u8()?;
+        let b = self.u8()?;
+        Some((tag != 0).then_some([r, g, b]))
+    }
+}
+
+/// Thread-pinned Blood terminal emulator handle (`std.hot` box). Must stay on the UI thread.
+pub struct Term { handle: u64, _local: std::marker::PhantomData<*const ()> }
+
+impl Term {
+    pub fn new(rows: u64, cols: u64, dark: bool) -> Term {
+        // SAFETY: pure Blood allocation returning an opaque handle (0 on failure)
+        let handle = unsafe { nakar_term_new(rows.max(1), cols.max(1), u8::from(dark)) };
+        assert!(handle != 0, "could not create Blood terminal handle");
+        Term { handle, _local: std::marker::PhantomData }
+    }
+    fn copy_retry(&self, which: u8, mut buf: Vec<u8>, needed: usize) -> Vec<u8> {
+        if needed == 0 { buf.clear(); return buf; }
+        if needed > buf.len() {
+            buf.resize(needed, 0);
+            // SAFETY: valid handle and exclusive buffer of `needed` bytes
+            unsafe { nakar_term_copy_buf(self.handle, which, buf.as_mut_ptr(), buf.len()) };
+        } else {
+            buf.truncate(needed);
+        }
+        buf
+    }
+    pub fn set_palette(&self, bg: [u8; 3], fg: [u8; 3], ansi: [[u8; 3]; 16], cursor: [u8; 3], dark: bool) {
+        let mut flat = [0u8; 57];
+        flat[0..3].copy_from_slice(&bg);
+        flat[3..6].copy_from_slice(&fg);
+        for (i, c) in ansi.iter().enumerate() { flat[6 + i * 3..9 + i * 3].copy_from_slice(c); }
+        flat[54..57].copy_from_slice(&cursor);
+        // SAFETY: valid handle and read-only 57-byte slice
+        unsafe { nakar_term_set_palette(self.handle, flat.as_ptr(), flat.len(), u8::from(dark)) };
+    }
+    pub fn feed(&self, data: &[u8]) -> Vec<TermEvent> {
+        let mut buf = vec![0u8; 2048];
+        // SAFETY: valid handle, distinct input and output buffers
+        let n = unsafe { nakar_term_feed(self.handle, data.as_ptr(), data.len(), buf.as_mut_ptr(), buf.len()) } as usize;
+        let buf = self.copy_retry(0, buf, n);
+        let mut out = Vec::new();
+        let mut r = Reader::new(&buf);
+        while let (Some(tag), Some(len)) = (r.u8(), r.u32()) {
+            let Some(body) = r.bytes(len as usize) else { break };
+            match tag {
+                1 => out.push(TermEvent::Reply(body.to_vec())),
+                2 => out.push(TermEvent::Cwd(String::from_utf8_lossy(body).into_owned())),
+                3 => out.push(TermEvent::Title(String::from_utf8_lossy(body).into_owned())),
+                4 => out.push(TermEvent::CmdStart(String::from_utf8_lossy(body).into_owned())),
+                5 if body.len() >= 4 => out.push(TermEvent::CmdEnd(i32::from_le_bytes([body[0], body[1], body[2], body[3]]))),
+                6 if !body.is_empty() => out.push(TermEvent::CursorShape(body[0])),
+                7 => {
+                    let parts = String::from_utf8_lossy(body);
+                    let (title, msg) = parts.split_once('\0').unwrap_or((&parts, ""));
+                    out.push(TermEvent::Notify(title.to_owned(), msg.to_owned()));
+                }
+                8 => out.push(TermEvent::Bell),
+                _ => {}
+            }
+        }
+        out
+    }
+    pub fn resize(&self, rows: u64, cols: u64, px_w: u32, px_h: u32) {
+        // SAFETY: valid handle
+        unsafe { nakar_term_resize(self.handle, rows.max(1), cols.max(1), px_w, px_h) };
+    }
+    /// `kind`: 0=Delta, 1=Top, 2=Bottom, 3=PageUp, 4=PageDown, 5=SetTopOffset.
+    pub fn scroll(&self, kind: u8, val: i64) {
+        // SAFETY: valid handle
+        unsafe { nakar_term_scroll(self.handle, kind, val) };
+    }
+    pub fn clear(&self) {
+        // SAFETY: valid handle
+        unsafe { nakar_term_clear(self.handle) };
+    }
+    pub fn snapshot(&self) -> TermSnap {
+        let mut buf = vec![0u8; 32768];
+        // SAFETY: valid handle and exclusive output buffer
+        let n = unsafe { nakar_term_snapshot(self.handle, buf.as_mut_ptr(), buf.len()) } as usize;
+        let buf = self.copy_retry(1, buf, n);
+        parse_snapshot(&buf).unwrap_or_default()
+    }
+    /// `kind`: 0=Char, 1=Enter, 2=Tab, 3=Backspace, 4=Escape, 5=Insert, 6=Delete,
+    /// 7=Left, 8=Right, 9=Up, 10=Down, 11=Home, 12=End, 13=PageUp, 14=PageDown, 15=F(code).
+    /// `mods`: bit 0=shift, 1=alt, 2=ctrl, 3=super.
+    pub fn encode_key(&self, kind: u8, code: u32, mods: u8) -> Vec<u8> {
+        let mut buf = vec![0u8; 64];
+        // SAFETY: valid handle and exclusive output buffer
+        let n = unsafe { nakar_term_encode_key(self.handle, kind, code, mods, buf.as_mut_ptr(), buf.len()) } as usize;
+        buf.truncate(n.min(buf.len()));
+        buf
+    }
+    /// `action`: 0=Press, 1=Release, 2=Move. `button`: 0=Left, 1=Middle, 2=Right, 3=WheelUp, 4=WheelDown, 5=WheelLeft, 6=WheelRight.
+    pub fn encode_mouse(&self, action: u8, button: u8, col: u32, row: u32, mods: u8) -> Vec<u8> {
+        let mut buf = vec![0u8; 64];
+        // SAFETY: valid handle and exclusive output buffer
+        let n = unsafe { nakar_term_encode_mouse(self.handle, action, button, col, row, mods, buf.as_mut_ptr(), buf.len()) } as usize;
+        buf.truncate(n.min(buf.len()));
+        buf
+    }
+    pub fn encode_paste(&self, text: &str) -> Vec<u8> {
+        let mut buf = vec![0u8; text.len() + 32];
+        // SAFETY: valid handle, distinct input and output buffers
+        let n = unsafe { nakar_term_encode_paste(self.handle, text.as_ptr(), text.len(), buf.as_mut_ptr(), buf.len()) } as usize;
+        buf.truncate(n.min(buf.len()));
+        buf
+    }
+    /// `kind`: 0=clear, 1=Char, 2=Word, 3=Line, 4=All.
+    pub fn select(&self, kind: u8, r0: i64, c0: u64, r1: i64, c1: u64) {
+        // SAFETY: valid handle
+        unsafe { nakar_term_select(self.handle, kind, r0, c0, r1, c1) };
+    }
+    pub fn selected_text(&self) -> String {
+        let mut buf = vec![0u8; 4096];
+        // SAFETY: valid handle and exclusive output buffer
+        let n = unsafe { nakar_term_selected_text(self.handle, buf.as_mut_ptr(), buf.len()) } as usize;
+        let buf = self.copy_retry(2, buf, n);
+        String::from_utf8_lossy(&buf).into_owned()
+    }
+    /// `dir`: 0=start from bottom match, -1=prev, +1=next.
+    pub fn search(&self, needle: &str, dir: i8) -> TermSearch {
+        let mut info = [0i64; 6];
+        // SAFETY: valid handle, valid slices
+        unsafe { nakar_term_search(self.handle, needle.as_ptr(), needle.len(), dir, info.as_mut_ptr(), info.len()) };
+        TermSearch { total: info[0].max(0) as usize, current: info[1].max(0) as usize, abs_row: info[2].max(0) as u64, start_col: info[3].max(0) as u64, end_col: info[5].max(0) as u64 }
+    }
+    pub fn link_at(&self, vis_row: u64, col: u64) -> Option<TermHitLink> {
+        let mut buf = vec![0u8; 1024];
+        // SAFETY: valid handle and exclusive output buffer
+        let n = unsafe { nakar_term_link_at(self.handle, vis_row, col, buf.as_mut_ptr(), buf.len()) } as usize;
+        let buf = self.copy_retry(2, buf, n);
+        let mut r = Reader::new(&buf);
+        let kind = r.u8()?;
+        if kind == 0 { return None; }
+        let sc = r.u32()? as usize;
+        let mut spans = Vec::with_capacity(sc);
+        for _ in 0..sc { spans.push((r.u32()?, r.u32()?, r.u32()?)); }
+        let text = r.str()?;
+        Some(TermHitLink { is_url: kind == 1, spans, text })
+    }
+}
+
+impl Drop for Term {
+    fn drop(&mut self) {
+        // SAFETY: drops the owned Blood handle exactly once
+        if self.handle != 0 { unsafe { nakar_term_free(self.handle) }; }
+    }
+}
+
+fn parse_snapshot(buf: &[u8]) -> Option<TermSnap> {
+    let mut r = Reader::new(buf);
+    let rows = r.u32()?;
+    let cols = r.u32()?;
+    let scrollback_len = r.u32()?;
+    let viewport_offset = r.u32()?;
+    let flags = r.u8()?;
+    let cursor_row = r.u32()?;
+    let cursor_col = r.u32()?;
+    let cursor_shape = r.u8()?;
+    let top_abs = r.u32()?;
+    let selection = if r.u8()? != 0 {
+        Some(TermSel { r0: r.u32()?, c0: r.u32()?, r1: r.u32()?, c1: r.u32()?, kind: r.u8()? })
+    } else { None };
+    let mc = r.u32()? as usize;
+    let mut matches = Vec::with_capacity(mc);
+    for _ in 0..mc {
+        matches.push(TermMatch { row: r.u32()?, c0: r.u32()?, c1: r.u32()?, active: r.u8()? != 0 });
+    }
+    let rc = r.u32()? as usize;
+    let mut lines = Vec::with_capacity(rc);
+    for _ in 0..rc {
+        let wrapped = r.u8()? != 0;
+        let bc = r.u32()? as usize;
+        let mut bg = Vec::with_capacity(bc);
+        for _ in 0..bc { bg.push(TermBg { c0: r.u32()?, c1: r.u32()?, rgb: r.color()? }); }
+        let unc = r.u32()? as usize;
+        let mut runs = Vec::with_capacity(unc);
+        for _ in 0..unc {
+            let c0 = r.u32()?;
+            let c1 = r.u32()?;
+            let pinned = r.u8()? != 0;
+            let attrs = r.u16()?;
+            let underline = r.u8()?;
+            let fg = r.color()?;
+            let rbg = r.color()?;
+            let text = r.str()?;
+            runs.push(TermRun { c0, c1, pinned, attrs, underline, fg, bg: rbg, text });
+        }
+        let lc = r.u32()? as usize;
+        for _ in 0..lc {
+            let _ = (r.u32()?, r.u32()?, r.str()?);
+        }
+        lines.push(TermRow { wrapped, bg, runs });
+    }
+    Some(TermSnap {
+        rows, cols, scrollback_len, viewport_offset,
+        alt_screen: flags & 1 != 0,
+        mouse_tracking: flags & 2 != 0,
+        bracketed_paste: flags & 4 != 0,
+        app_cursor: flags & 8 != 0,
+        cursor_visible: flags & 16 != 0,
+        cursor_scrolled_away: flags & 32 != 0,
+        cursor_row, cursor_col, cursor_shape, top_abs, selection, matches, lines,
+    })
+}
+
+pub fn pane_layout(nodes: &[i32], children: &[i32], weights: &[f64], root: usize, leaf_count: usize) -> (Vec<[f64; 4]>, Vec<PaneDivider>) {
+    let mut rects = vec![0.0f64; leaf_count * 4];
+    let mut divs = vec![0.0f64; leaf_count.max(1) * 8];
+    // SAFETY: each pointer goes with its own length and output slices are exclusive
+    let nd = unsafe {
+        nakar_pane_layout(
+            nodes.as_ptr(), nodes.len(), children.as_ptr(), children.len(), weights.as_ptr(), weights.len(),
+            root as u64, rects.as_mut_ptr(), rects.len(), divs.as_mut_ptr(), divs.len(),
+        )
+    } as usize;
+    let out_rects = rects.chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]).collect();
+    let out_divs = divs.chunks_exact(8).take(nd).map(|c| PaneDivider {
+        node: c[0] as usize, child_i: c[1] as usize, up: c[2] > 0.5, x: c[3], y: c[4], long: c[5], from: c[6], to: c[7],
+    }).collect();
+    (out_rects, out_divs)
+}
+
+pub fn pane_clamp(pos: f64, from: f64, to: f64) -> f64 {
+    // SAFETY: only numbers
+    unsafe { nakar_pane_clamp(pos, from, to) }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -186,5 +511,32 @@ mod tests {
         assert_eq!((super::ceiling(3e6), super::heat(8.0, 1.0, 64.0)), (5_242_880.0, 0.5));
         assert_eq!(super::next_ring(&[5, 15, 25, 35, 45, 55, 65, 75], 0, 0, 9, 9), 15);
         assert_eq!(super::nacre([[9, 8, 7]; 4], 0.5, 2, 2)[..4], [9, 8, 7, 255]);
+    }
+
+    #[test]
+    fn blood_terminal_round_trips() {
+        let t = super::Term::new(8, 48, true);
+        t.set_palette([11, 16, 19], [232, 236, 238], [[20, 20, 20]; 16], [255, 177, 153], true);
+        let evs = t.feed(b"\x1b]133;C;echo hi\x07\x1b]7;/tmp/work\x07see https://nakar.org/x\r\n\x1b]133;D;0\x07");
+        assert!(evs.contains(&super::TermEvent::CmdStart("echo hi".into())));
+        assert!(evs.contains(&super::TermEvent::Cwd("/tmp/work".into())));
+        assert!(evs.contains(&super::TermEvent::CmdEnd(0)));
+        let snap = t.snapshot();
+        assert_eq!((snap.rows, snap.cols), (8, 48));
+        assert!(snap.lines[0].runs.iter().any(|r| r.text.contains("nakar.org")));
+        let hit = t.link_at(0, 6).expect("link detected");
+        assert!(hit.is_url && hit.text == "https://nakar.org/x");
+        let found = t.search("NAKAR", 0);
+        assert_eq!((found.total, found.current), (1, 1));
+        assert_eq!(t.selected_text(), "nakar");
+        t.resize(8, 12, 120, 120);
+        t.resize(8, 48, 480, 120);
+        let snap2 = t.snapshot();
+        assert!(snap2.lines[0].runs.iter().any(|r| r.text.contains("nakar.org")));
+        assert_eq!(t.encode_key(1, 0, 0), b"\r");
+        let (rects, divs) = super::pane_layout(&[1, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], &[1, 2], &[1.0, 1.0], 0, 2);
+        assert_eq!(divs.len(), 1);
+        assert!((rects[0][2] - 0.5).abs() < 1e-6 && (rects[1][0] - 0.5).abs() < 1e-6);
+        assert_eq!(super::pane_clamp(-1.0, 0.0, 1.0), 0.15);
     }
 }

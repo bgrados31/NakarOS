@@ -226,6 +226,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-terminal-window"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nakar-kit",
+ "rune",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-welcome-window"
 version = "0.1.0"
 dependencies = [

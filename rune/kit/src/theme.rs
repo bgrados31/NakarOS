@@ -88,6 +88,11 @@ impl Theme {
         let m = &self.raw["mascot"];
         (if m["look"] == "pixel" { "pixel" } else { "soft" }, m["color"].as_str().unwrap_or(""))
     }
+    pub fn terminal(&self) -> Option<&Value> {
+        let t = &self.raw["terminal"];
+        (t.is_object() && t["colors"].as_array().is_some_and(|c| c.len() == 16)).then_some(t)
+    }
+    pub fn folder(&self) -> &std::path::Path { &self.folder }
     pub fn ink(&self, a: f32) -> Color { self.text.alpha(a) }
     pub fn soft(&self) -> Color { self.accent.alpha(if self.dark { 0.24 } else { 0.15 }) }
     pub fn glass(&self) -> Color { self.panel.alpha(0.62) }

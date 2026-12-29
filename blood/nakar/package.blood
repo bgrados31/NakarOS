@@ -2,4 +2,5 @@ Package {
     name: "nakar"
     version: "0.1.0"
     ffi: Ffi { symbols: ["nakar_*"] }
+    deps: [Dep { name: "vt", source: .Blood }]
 }
