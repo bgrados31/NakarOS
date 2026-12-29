@@ -29,6 +29,12 @@ impl Pictures {
         let path = still.as_deref()?;
         self.get(format!("{w:.0}x{h:.0} {path}"), |c| c.file_resized(path, [w, h], 2.0, SurfaceFit::Fill))
     }
+    /// Drops cached entries for `path` (e.g. after overwriting embedded cover art).
+    pub fn forget(&self, path: &str) {
+        let clean = path.strip_prefix("file://").unwrap_or(path);
+        if clean.is_empty() { return; }
+        self.all.borrow_mut().retain(|k, _| !k.ends_with(clean));
+    }
 }
 
 pub const FILMS: &[&str] = &["mp4", "webm", "mkv", "mov", "m4v", "avi", "gif"];

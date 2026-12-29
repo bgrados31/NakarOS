@@ -237,6 +237,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-player-window"
+version = "0.1.0"
+dependencies = [
+ "nakar-kit",
+ "rune",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-settings-window"
 version = "0.1.0"
 dependencies = [

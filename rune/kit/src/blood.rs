@@ -57,6 +57,16 @@ unsafe extern "C" {
     fn nakar_music_seed_rgb(seed: *const u8, seed_n: usize, dark: u8, out: *mut u8, out_n: usize);
     fn nakar_music_next_repeat(cur: u8) -> u8;
     fn nakar_music_step_rate(cur: f64, delta: f64) -> f64;
+    fn nakar_player_shuffle_indices(n: u64, keep: i64, seed: u64, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_player_mend_order(old_order: *const u32, old_n: usize, cur_id: u32, cur_items: *const u32, cur_n: usize, seed: u64, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_player_queue_move(len: u64, from: u64, to: u64, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_player_step_speed(cur: f64, delta: i32, wrap: u8) -> f64;
+    fn nakar_player_nearest_speed(rate: f64) -> f64;
+    fn nakar_player_sleep_dim(sleep_at_ms: i64, now_ms: i64) -> f64;
+    fn nakar_player_sleep_mins(sleep_at_ms: i64, now_ms: i64) -> i64;
+    fn nakar_player_resume_pos(dur_ms: i64, pos_ms: i64) -> i64;
+    fn nakar_player_span_hm(total_ms: i64, out: *mut i64, out_n: usize);
+    fn nakar_player_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, out: *mut u32, out_n: usize) -> u64;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -678,6 +688,90 @@ pub fn music_step_rate(cur: f64, delta: f64) -> f64 {
     unsafe { nakar_music_step_rate(cur, delta) }
 }
 
+/// Deterministic Fisher-Yates shuffle of `0..n`, optionally pinning `keep` at index 0.
+pub fn player_shuffle_indices(n: usize, keep: Option<usize>, seed: u64) -> Vec<usize> {
+    let mut out = vec![0u32; n];
+    let k = keep.map_or(-1, |v| v as i64);
+    // SAFETY: exclusive output slice paired with its length
+    let got = unsafe { nakar_player_shuffle_indices(n as u64, k, seed, out.as_mut_ptr(), out.len()) } as usize;
+    out.truncate(got.min(n));
+    out.into_iter().map(|i| i as usize).collect()
+}
+
+/// Mends a shuffled order against current item IDs, keeping `cur_id` and inserting new items after it.
+pub fn player_mend_order(old_order: &[u32], cur_id: u32, cur_items: &[u32], seed: u64) -> Vec<u32> {
+    let mut out = vec![0u32; cur_items.len()];
+    // SAFETY: each slice pointer is paired with its exact length
+    let got = unsafe {
+        nakar_player_mend_order(
+            old_order.as_ptr(), old_order.len(),
+            cur_id,
+            cur_items.as_ptr(), cur_items.len(),
+            seed,
+            out.as_mut_ptr(), out.len(),
+        )
+    } as usize;
+    out.truncate(got.min(cur_items.len()));
+    out
+}
+
+/// Index permutation of `0..len` after moving item `from` to `to`.
+pub fn player_queue_move(len: usize, from: usize, to: usize) -> Vec<usize> {
+    let mut out = vec![0u32; len];
+    // SAFETY: exclusive output slice paired with its length
+    let got = unsafe { nakar_player_queue_move(len as u64, from as u64, to as u64, out.as_mut_ptr(), out.len()) } as usize;
+    out.truncate(got.min(len));
+    out.into_iter().map(|i| i as usize).collect()
+}
+
+/// Steps playback speed along `[0.75, 1.0, 1.25, 1.5, 1.75, 2.0]`.
+pub fn player_step_speed(cur: f64, delta: i32, wrap: bool) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_player_step_speed(cur, delta, u8::from(wrap)) }
+}
+
+/// Snaps an arbitrary rate to the nearest Player speed preset.
+pub fn player_nearest_speed(rate: f64) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_player_nearest_speed(rate) }
+}
+
+/// Volume multiplier in `[0.0, 1.0]` during the final 20 s of a sleep timer.
+pub fn player_sleep_dim(sleep_at_ms: i64, now_ms: i64) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_player_sleep_dim(sleep_at_ms, now_ms) }
+}
+
+/// Remaining minutes on an active sleep timer (0 when off).
+pub fn player_sleep_mins(sleep_at_ms: i64, now_ms: i64) -> i64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_player_sleep_mins(sleep_at_ms, now_ms) }
+}
+
+/// Returns `Some(pos_ms)` when a long track (>= 20 min) should save/resume position.
+pub fn player_resume_pos(dur_ms: i64, pos_ms: i64) -> Option<i64> {
+    // SAFETY: pure numeric call
+    let v = unsafe { nakar_player_resume_pos(dur_ms, pos_ms) };
+    (v >= 0).then_some(v)
+}
+
+/// Returns `(hours, minutes)` rounded to nearest minute (`(0, 0)` when under 1 minute).
+pub fn player_span_hm(total_ms: i64) -> (i64, i64) {
+    let mut out = [0i64; 2];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_player_span_hm(total_ms, out.as_mut_ptr(), out.len()) };
+    (out[0], out[1])
+}
+
+/// Accent-folded multi-word search over `title\thaystack\n` lines, returning ranked line indices.
+pub fn player_search(query: &str, lines: &str, most: usize) -> Vec<usize> {
+    let mut out = vec![0u32; most];
+    // SAFETY: each slice pointer is paired with its exact length
+    let n = unsafe { nakar_player_search(query.as_ptr(), query.len(), lines.as_ptr(), lines.len(), out.as_mut_ptr(), out.len()) } as usize;
+    out.truncate(n.min(most));
+    out.into_iter().map(|i| i as usize).collect()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -770,5 +864,27 @@ mod tests {
         assert_eq!(super::music_next_repeat("all"), "one");
         assert_eq!(super::music_next_repeat("one"), "off");
         assert_eq!(super::music_step_rate(1.0, 0.25), 1.25);
+    }
+
+    #[test]
+    fn blood_player_round_trips() {
+        let shuf = super::player_shuffle_indices(5, Some(2), 77);
+        assert_eq!(shuf.len(), 5);
+        assert_eq!(shuf[0], 2);
+        let mend = super::player_mend_order(&[10, 20, 30], 20, &[10, 20, 40], 11);
+        assert_eq!(mend[0], 10);
+        assert_eq!(mend[1], 20);
+        assert_eq!(mend[2], 40);
+        assert_eq!(super::player_queue_move(4, 0, 2), [1, 2, 0, 3]);
+        assert_eq!(super::player_step_speed(2.0, 1, true), 0.75);
+        assert_eq!(super::player_step_speed(2.0, 1, false), 2.0);
+        assert_eq!(super::player_nearest_speed(1.38), 1.5);
+        assert_eq!(super::player_sleep_dim(20_000, 10_000), 0.5);
+        assert_eq!(super::player_sleep_mins(60_001, 0), 2);
+        assert_eq!(super::player_resume_pos(1_500_000, 300_000), Some(300_000));
+        assert_eq!(super::player_resume_pos(300_000, 120_000), None);
+        assert_eq!(super::player_span_hm(5_400_000), (1, 30));
+        let lines = "Alba\tAlba Marina\nDársena\tDársena Teo\nLa Dársena\tLa Dársena Teo\n";
+        assert_eq!(super::player_search("darsena", lines, 8), [1, 2]);
     }
 }

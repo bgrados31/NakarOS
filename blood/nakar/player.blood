@@ -1,0 +1,399 @@
+//! Pure logic for Player: deterministic Fisher-Yates shuffle, order mending,
+//! queue reordering, discrete speed table, sleep timer fade/minutes, long-track
+//! resume eligibility, duration summary, and accent-folded multi-word search.
+namespace nakar
+
+priv fn player_next_rand(mut state: u64) -> u64 {
+    let x = state
+    if x == 0 {
+        x = 0x9E3779B97F4A7C15
+    }
+    x = x ^ (x >> 12)
+    x = x ^ (x << 25)
+    x = x ^ (x >> 27)
+    state = x
+    return x.wrapping_mul(2685821657736338717)
+}
+
+/// Writes a shuffled permutation of `0..n` into `out`.
+/// When `0 <= keep < n`, places `keep` at index 0 and shuffles the remaining items.
+pub fn player_shuffle_indices(n: u64, keep: i64, seed: u64, mut out: [u32]) -> u64 {
+    let count = std.num.min(n, out.len())
+    if count == 0 { return 0 }
+    for i in 0..count {
+        out[i] = i.to_u32()
+    }
+    let start: u64 = 0
+    if keep >= 0 && keep.to_u64() < count {
+        let k = keep.to_u64()
+        let tmp = out[0]
+        out[0] = out[k]
+        out[k] = tmp
+        start = 1
+    }
+    let st = if seed == 0 { 0xA5A5A5A5D3D3D3D3 } else { seed }
+    if count > start + 1 {
+        let i = count - 1
+        while i > start {
+            let span = (i - start) + 1
+            let r = player_next_rand(mut st)
+            let j = start + (r % span)
+            let tmp = out[i]
+            out[i] = out[j]
+            out[j] = tmp
+            i -= 1
+        }
+    }
+    return count
+}
+
+priv fn player_vec_contains(v: Vec<u32>, target: u32) -> bool {
+    for i in 0..v.len() {
+        if v[i] == target { return true }
+    }
+    return false
+}
+
+priv fn player_slice_contains(s: [u32], target: u32) -> bool {
+    for i in 0..s.len() {
+        if s[i] == target { return true }
+    }
+    return false
+}
+
+/// Mends an existing shuffled order against `cur_items`.
+/// Removes missing IDs, keeps `cur_id` in place, and inserts new IDs at random spots after `cur_id`.
+/// If `cur_id` is absent from surviving items, reshuffles `cur_items` (keeping `cur_id` first if present).
+pub fn player_mend_order(old_order: [u32], cur_id: u32, cur_items: [u32], seed: u64, mut out: [u32]) -> u64 {
+    if cur_items.is_empty() || out.is_empty() { return 0 }
+    let kept: Vec<u32> = Vec.with_capacity(cur_items.len())
+    for i in 0..old_order.len() {
+        let id = old_order[i]
+        if player_slice_contains(cur_items, id) && !player_vec_contains(kept, id) {
+            kept.push(id)
+        }
+    }
+    let cur_at: u64 = 0
+    let has_cur = for i in 0..kept.len() {
+        if kept[i] == cur_id {
+            cur_at = i
+            break true
+        }
+    } else {
+        false
+    }
+    if !has_cur {
+        let keep_idx: i64 = -1
+        for i in 0..cur_items.len() {
+            if cur_items[i] == cur_id {
+                keep_idx = i.to_i64()
+                break
+            }
+        }
+        let n = player_shuffle_indices(cur_items.len(), keep_idx, seed, mut out)
+        for i in 0..n {
+            out[i] = cur_items[out[i].to_u64()]
+        }
+        return n
+    }
+    let st = if seed == 0 { 0x5EED1234CAFEBABE } else { seed }
+    for i in 0..cur_items.len() {
+        let id = cur_items[i]
+        if !player_vec_contains(kept, id) {
+            let span = kept.len() - cur_at
+            let r = player_next_rand(mut st)
+            let pos = cur_at + 1 + (r % span)
+            kept.push(0)
+            let k = kept.len() - 1
+            while k > pos {
+                kept[k] = kept[k - 1]
+                k -= 1
+            }
+            kept[pos] = id
+        }
+    }
+    let wrote = std.num.min(kept.len(), out.len())
+    for i in 0..wrote {
+        out[i] = kept[i]
+    }
+    return wrote
+}
+
+/// Writes index permutation `0..len` after moving item `from` to `to`.
+pub fn player_queue_move(len: u64, from: u64, to: u64, mut out: [u32]) -> u64 {
+    let n = std.num.min(len, out.len())
+    if n == 0 { return 0 }
+    for i in 0..n {
+        out[i] = i.to_u32()
+    }
+    if from < n && to < n && from != to {
+        let moved = out[from]
+        if from < to {
+            for i in from..to {
+                out[i] = out[i + 1]
+            }
+        } else {
+            let i = from
+            while i > to {
+                out[i] = out[i - 1]
+                i -= 1
+            }
+        }
+        out[to] = moved
+    }
+    return n
+}
+
+priv fn player_speed_at(idx: i32) -> f64 {
+    if idx == 0 { return 0.75 }
+    if idx == 1 { return 1.0 }
+    if idx == 2 { return 1.25 }
+    if idx == 3 { return 1.5 }
+    if idx == 4 { return 1.75 }
+    return 2.0
+}
+
+priv fn player_speed_index(rate: f64) -> i32 {
+    let best: i32 = 1
+    let best_d = (rate - 1.0).abs()
+    for i in 0..6 {
+        let d = (rate - player_speed_at(i.to_i32())).abs()
+        if d < best_d {
+            best_d = d
+            best = i.to_i32()
+        }
+    }
+    return best
+}
+
+/// Snaps an arbitrary playback rate to the nearest Player preset in `[0.75, 1.0, 1.25, 1.5, 1.75, 2.0]`.
+pub fn player_nearest_speed(rate: f64) -> f64 {
+    return player_speed_at(player_speed_index(rate))
+}
+
+/// Steps playback speed along `[0.75, 1.0, 1.25, 1.5, 1.75, 2.0]`. Wraps around when `wrap` is true.
+pub fn player_step_speed(cur: f64, delta: i32, wrap: bool) -> f64 {
+    let idx = player_speed_index(cur) + delta
+    if wrap {
+        let m = ((idx % 6) + 6) % 6
+        return player_speed_at(m)
+    }
+    if idx < 0 { return player_speed_at(0) }
+    if idx > 5 { return player_speed_at(5) }
+    return player_speed_at(idx)
+}
+
+/// Fade multiplier in `[0.0, 1.0]` during the final 20 seconds of a sleep timer.
+pub fn player_sleep_dim(sleep_at_ms: i64, now_ms: i64) -> f64 {
+    if sleep_at_ms <= 0 { return 1.0 }
+    let left = (sleep_at_ms - now_ms).to_f64() / 20000.0
+    return std.num.clamp(left, 0.0, 1.0)
+}
+
+/// Minutes remaining on a sleep timer (at least 1 while active, 0 when off).
+pub fn player_sleep_mins(sleep_at_ms: i64, now_ms: i64) -> i64 {
+    if sleep_at_ms <= 0 { return 0 }
+    let left = sleep_at_ms - now_ms
+    if left <= 0 { return 1 }
+    return (left + 59999) / 60000
+}
+
+/// Returns `pos_ms` when a track (>= 20 min) should save/resume position, else `-1`.
+pub fn player_resume_pos(dur_ms: i64, pos_ms: i64) -> i64 {
+    if dur_ms < 1200000 { return -1 }
+    if pos_ms > 60000 && pos_ms < dur_ms - 60000 {
+        return pos_ms
+    }
+    return -1
+}
+
+/// Writes `[hours, minutes]` rounded to nearest minute (`[0, 0]` when under 1 minute).
+pub fn player_span_hm(total_ms: i64, mut out: [i64]) {
+    if out.len() < 2 { return }
+    if total_ms <= 0 {
+        out[0] = 0
+        out[1] = 0
+        return
+    }
+    let mins = (total_ms + 30000) / 60000
+    if mins < 1 {
+        out[0] = 0
+        out[1] = 0
+    } else {
+        out[0] = mins / 60
+        out[1] = mins % 60
+    }
+}
+
+priv fn player_is_space(b: u8) -> bool {
+    return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+priv fn player_starts_with(hay: [u8], needle: [u8]) -> bool {
+    if needle.is_empty() || needle.len() > hay.len() { return false }
+    for i in 0..needle.len() {
+        if hay[i] != needle[i] { return false }
+    }
+    return true
+}
+
+priv fn player_contains_range(hay: [u8], needle: [u8], ns: u64, ne: u64) -> bool {
+    let nlen = ne - ns
+    if nlen == 0 || nlen > hay.len() { return false }
+    let limit = hay.len() - nlen + 1
+    for s in 0..limit {
+        let ok = for j in 0..nlen {
+            if hay[s + j] != needle[ns + j] { break false }
+        } else {
+            true
+        }
+        if ok { return true }
+    }
+    return false
+}
+
+priv fn player_fold_slice(data: [u8], start: u64, end: u64, mut out: std.bytes.Bytes) {
+    out.clear()
+    let seg: Vec<u8> = Vec.with_capacity(end - start)
+    for i in start..end {
+        seg.push(data[i])
+    }
+    fold(seg.view_of(), mut out)
+}
+
+/// Accent-folded multi-word search over `title\thaystack\n` lines.
+/// Every word in `query` must appear in `haystack`.
+/// Ranks tier 0 (title starts with collapsed query), tier 1 (title contains it), tier 2 (haystack only).
+pub fn player_search(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    if out.is_empty() || query.is_empty() || lines.is_empty() { return 0 }
+    let qfold = std.bytes.Bytes.with_capacity(query.len())
+    fold(query, mut qfold)
+    let q = qfold.view_of()
+
+    let collapsed: Vec<u8> = Vec.with_capacity(q.len())
+    let wstarts: Vec<u64> = Vec.new()
+    let wends: Vec<u64> = Vec.new()
+    let i: u64 = 0
+    while i < q.len() {
+        while i < q.len() && player_is_space(q[i]) { i += 1 }
+        if i >= q.len() { break }
+        let ws = collapsed.len()
+        if ws > 0 {
+            collapsed.push(' ')
+            ws = collapsed.len()
+        }
+        while i < q.len() && !player_is_space(q[i]) {
+            collapsed.push(q[i])
+            i += 1
+        }
+        wstarts.push(ws)
+        wends.push(collapsed.len())
+    }
+    if wstarts.is_empty() { return 0 }
+    let cview = collapsed.view_of()
+
+    let b0: Vec<u32> = Vec.new()
+    let b1: Vec<u32> = Vec.new()
+    let b2: Vec<u32> = Vec.new()
+    let ft = std.bytes.Bytes.with_capacity(64)
+    let fh = std.bytes.Bytes.with_capacity(128)
+
+    let pos: u64 = 0
+    let idx: u32 = 0
+    while pos < lines.len() {
+        let nl = pos
+        while nl < lines.len() && lines[nl] != '\n' { nl += 1 }
+        if nl > pos {
+            let tab = pos
+            while tab < nl && lines[tab] != '\t' { tab += 1 }
+            let hstart = if tab < nl { tab + 1 } else { pos }
+            player_fold_slice(lines, hstart, nl, mut fh)
+            let hview = fh.view_of()
+            let all_ok = for w in 0..wstarts.len() {
+                if !player_contains_range(hview, cview, wstarts[w], wends[w]) {
+                    break false
+                }
+            } else {
+                true
+            }
+            if all_ok {
+                player_fold_slice(lines, pos, tab, mut ft)
+                let tview = ft.view_of()
+                if player_starts_with(tview, cview) {
+                    b0.push(idx)
+                } else if player_contains_range(tview, cview, 0, cview.len()) {
+                    b1.push(idx)
+                } else {
+                    b2.push(idx)
+                }
+            }
+            idx += 1
+        }
+        pos = nl + 1
+    }
+
+    let n: u64 = 0
+    for k in 0..b0.len() {
+        if n >= out.len() { return n }
+        out[n] = b0[k]; n += 1
+    }
+    for k in 0..b1.len() {
+        if n >= out.len() { return n }
+        out[n] = b1[k]; n += 1
+    }
+    for k in 0..b2.len() {
+        if n >= out.len() { return n }
+        out[n] = b2[k]; n += 1
+    }
+    return n
+}
+
+@export("nakar_player_shuffle_indices")
+pub fn c_player_shuffle_indices(n: u64, keep: i64, seed: u64, mut out: [u32]) -> u64 {
+    return player_shuffle_indices(n, keep, seed, mut out)
+}
+
+@export("nakar_player_mend_order")
+pub fn c_player_mend_order(old_order: [u32], cur_id: u32, cur_items: [u32], seed: u64, mut out: [u32]) -> u64 {
+    return player_mend_order(old_order, cur_id, cur_items, seed, mut out)
+}
+
+@export("nakar_player_queue_move")
+pub fn c_player_queue_move(len: u64, from: u64, to: u64, mut out: [u32]) -> u64 {
+    return player_queue_move(len, from, to, mut out)
+}
+
+@export("nakar_player_step_speed")
+pub fn c_player_step_speed(cur: f64, delta: i32, wrap: u8) -> f64 {
+    return player_step_speed(cur, delta, wrap != 0)
+}
+
+@export("nakar_player_nearest_speed")
+pub fn c_player_nearest_speed(rate: f64) -> f64 {
+    return player_nearest_speed(rate)
+}
+
+@export("nakar_player_sleep_dim")
+pub fn c_player_sleep_dim(sleep_at_ms: i64, now_ms: i64) -> f64 {
+    return player_sleep_dim(sleep_at_ms, now_ms)
+}
+
+@export("nakar_player_sleep_mins")
+pub fn c_player_sleep_mins(sleep_at_ms: i64, now_ms: i64) -> i64 {
+    return player_sleep_mins(sleep_at_ms, now_ms)
+}
+
+@export("nakar_player_resume_pos")
+pub fn c_player_resume_pos(dur_ms: i64, pos_ms: i64) -> i64 {
+    return player_resume_pos(dur_ms, pos_ms)
+}
+
+@export("nakar_player_span_hm")
+pub fn c_player_span_hm(total_ms: i64, mut out: [i64]) {
+    player_span_hm(total_ms, mut out)
+}
+
+@export("nakar_player_search")
+pub fn c_player_search(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    return player_search(query, lines, mut out)
+}
