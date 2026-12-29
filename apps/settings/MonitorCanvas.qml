@@ -1,77 +1,47 @@
 import QtQuick
 import Nakar.Parts
+import "Arrange.js" as Arrange
 
-// Interactive monitor layout: displays each screen to scale and lets you drag them with magnetic snapping.
+// The screens on the table, to scale: each one is dragged beside, above or below another. While it moves, an outline shows
+// where it will stay. The ones that are off, or repeat another, wait at the side.
 Item {
     id: plane
     property var outputs: []
     property string selected: ""
     signal picked(string name)
-    signal moved(string name, int nx, int ny)
+    signal moved(string name, int nx, int ny, int pull)     // where it was let go, in the units of the desktop
 
     implicitWidth: 520
-    implicitHeight: 204
+    implicitHeight: 240
 
-    function dims(o) {
-        var cur = null;
-        var modes = o.modes || [];
-        for (var i = 0; i < modes.length; i++) {
-            if (modes[i].id === o.currentModeId || modes[i].current) { cur = modes[i]; break; }
-        }
-        var w = cur ? cur.w : 1920;
-        var h = cur ? cur.h : 1080;
-        if (o.rotation === 90 || o.rotation === 270) { var t = w; w = h; h = t; }
-        var sc = Math.max(0.5, Number(o.scale) || 1.0);
-        return { w: Math.round(w / sc), h: Math.round(h / sc), rawW: cur ? cur.w : 1920, rawH: cur ? cur.h : 1080, hz: cur ? Math.round(cur.hz) : 60 };
+    readonly property var boxes: Arrange.boxes(outputs)
+    readonly property bool movable: boxes.length > 1
+    readonly property var resting: (outputs || []).filter(o => !Arrange.placed(o)).map(o => o.name)
+    readonly property int restW: 112
+    readonly property real tableW: width - (resting.length ? restW + 24 : 0)
+    // Room is kept all around, to take one to the other side
+    readonly property var view: {
+        if (!boxes.length) return { x: 0, y: 0, f: 0.1 };
+        const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y));
+        const w = Math.max(...boxes.map(b => b.x + b.w)) - x, h = Math.max(...boxes.map(b => b.y + b.h)) - y;
+        const f = Math.min(tableW * (movable ? 0.64 : 0.9) / w, height * (movable ? 0.6 : 0.7) / h);
+        return { x: x - (tableW / f - w) / 2, y: y - (height / f - h) / 2, f: f };
     }
-
-    readonly property var bounds: {
-        var arr = outputs || [];
-        if (!arr.length) return { minX: 0, minY: 0, spanW: 1920, spanH: 1080, factor: 0.1 };
-        var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-        for (var i = 0; i < arr.length; i++) {
-            var d = dims(arr[i]);
-            var ox = Number(arr[i].x) || 0;
-            var oy = Number(arr[i].y) || 0;
-            if (ox < minX) minX = ox;
-            if (oy < minY) minY = oy;
-            if (ox + d.w > maxX) maxX = ox + d.w;
-            if (oy + d.h > maxY) maxY = oy + d.h;
-        }
-        var spanW = Math.max(1200, maxX - minX + 400);
-        var spanH = Math.max(800, maxY - minY + 300);
-        var f = Math.min((width - 40) / spanW, (height - 36) / spanH);
-        return { minX: minX, minY: minY, spanW: spanW, spanH: spanH, factor: Math.max(0.03, Math.min(0.16, f)) };
+    readonly property int pull: Math.round(12 / view.f)
+    property string held: ""                // the one being dragged
+    property point at                       // where it is, in the units of the desktop
+    readonly property var target: {
+        const me = boxes.find(b => b.name === held);
+        return me ? Arrange.land(Object.assign({}, me, { x: Math.round(at.x), y: Math.round(at.y) }), boxes.filter(b => b !== me), pull) : null;
     }
+    property bool settling: false           // they only slide to their place after letting one go
+    Timer { id: settled; interval: 220; onTriggered: plane.settling = false }
 
-    function snap(name, rawX, rawY) {
-        var arr = outputs || [];
-        var me = null;
-        for (var i = 0; i < arr.length; i++) if (arr[i].name === name) me = arr[i];
-        if (!me) return { x: Math.round(rawX), y: Math.round(rawY) };
-        var md = dims(me);
-        var x = Math.round(rawX);
-        var y = Math.round(rawY);
-        var tol = 110;
-        for (var j = 0; j < arr.length; j++) {
-            var ot = arr[j];
-            if (ot.name === name) continue;
-            var od = dims(ot);
-            var ox = Number(ot.x) || 0;
-            var oy = Number(ot.y) || 0;
-            if (Math.abs(x - (ox + od.w)) < tol) x = ox + od.w;
-            else if (Math.abs((x + md.w) - ox) < tol) x = ox - md.w;
-            else if (Math.abs(x - ox) < tol) x = ox;
-
-            if (Math.abs(y - oy) < tol) y = oy;
-            else if (Math.abs((y + md.h) - (oy + od.h)) < tol) y = oy + od.h - md.h;
-            else if (Math.abs(y - (oy + od.h)) < tol) y = oy + od.h;
-            else if (Math.abs((y + md.h) - oy) < tol) y = oy - md.h;
-        }
-        return { x: x, y: y };
-    }
+    function px(v) { return Math.round((v - view.x) * view.f); }
+    function py(v) { return Math.round((v - view.y) * view.f); }
 
     Rectangle {
+        id: table
         anchors.fill: parent
         radius: Theme.angular ? 0 : 18
         color: Theme.navA(Theme.dark ? 0.52 : 0.06)
@@ -79,57 +49,64 @@ Item {
         border.color: Theme.creamA(0.14)
         clip: true
 
+        Rectangle {
+            visible: !!plane.target
+            x: plane.target ? plane.px(plane.target.x) + 1 : 0
+            y: plane.target ? plane.py(plane.target.y) + 1 : 0
+            width: plane.target ? plane.px(plane.target.x + plane.target.w) - x - 1 : 0
+            height: plane.target ? plane.py(plane.target.y + plane.target.h) - y - 1 : 0
+            radius: Theme.angular ? 0 : 10
+            color: Theme.fade(Theme.red, 0.14)
+            border.width: 2; border.color: Theme.fade(Theme.red, 0.7)
+        }
+
         Repeater {
-            model: plane.outputs || []
+            model: (plane.outputs || []).length      // by position: a change must not take away the one being dragged
             delegate: Item {
                 id: box
-                required property var modelData
                 required property int index
-                readonly property var sz: plane.dims(modelData)
-                readonly property bool isSel: modelData.name === plane.selected
-                readonly property real baseX: (plane.width - (plane.bounds.spanW - 400) * plane.bounds.factor) / 2 + ((Number(modelData.x) || 0) - plane.bounds.minX) * plane.bounds.factor
-                readonly property real baseY: (plane.height - (plane.bounds.spanH - 300) * plane.bounds.factor) / 2 + ((Number(modelData.y) || 0) - plane.bounds.minY) * plane.bounds.factor
+                readonly property var it: plane.outputs[index] || ({})
+                readonly property string name: String(it.name || "")
+                readonly property bool isSel: name === plane.selected
+                readonly property bool dragged: plane.held !== "" && name === plane.held
+                readonly property var here: plane.boxes.find(b => b.name === name) || null
+                readonly property int rest: plane.resting.indexOf(name)
 
-                x: Math.round(drag.active ? dragX : baseX)
-                y: Math.round(drag.active ? dragY : baseY)
-                width: Math.max(88, Math.round(sz.w * plane.bounds.factor))
-                height: Math.max(58, Math.round(sz.h * plane.bounds.factor))
-                z: isSel || drag.active ? 10 : 1
+                x: !here ? plane.width - plane.restW - 12 : dragged ? Math.max(4, Math.min(plane.tableW - width - 4, plane.px(plane.at.x))) : plane.px(here.x)
+                y: !here ? 12 + rest * 64 : dragged ? Math.max(4, Math.min(plane.height - height - 4, plane.py(plane.at.y))) : plane.py(here.y)
+                width: here ? Math.round(here.w * plane.view.f) : plane.restW
+                height: here ? Math.round(here.h * plane.view.f) : 56
+                z: dragged ? 20 : isSel ? 10 : 1
+                Behavior on x { enabled: plane.settling && !Theme.plain; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: plane.settling && !Theme.plain; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                property real dragX: baseX
-                property real dragY: baseY
+                Accessible.role: Accessible.Button
+                Accessible.name: title.text
+                Accessible.onPressAction: plane.picked(box.name)
 
                 Rectangle {
-                    anchors.fill: parent
-                    radius: Theme.angular ? 0 : 12
-                    color: box.modelData.enabled === false
-                        ? Theme.creamA(0.05)
-                        : box.isSel ? Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.16) : Theme.panel
+                    anchors.fill: parent; anchors.margins: 1
+                    radius: Theme.angular ? 0 : 10
+                    color: box.isSel ? Qt.tint(Theme.panel, Theme.fade(Theme.red, Theme.dark ? 0.24 : 0.16)) : Theme.panel
                     border.width: box.isSel ? 2 : 1
                     border.color: box.isSel ? Theme.red : Theme.creamA(0.28)
-                    opacity: box.modelData.enabled === false ? 0.5 : 1.0
-
-                    // Decorative top bar for the display
-                    Rectangle {
-                        visible: Theme.angular && box.isSel
-                        width: parent.width; height: 3; color: Theme.red
-                    }
+                    opacity: box.here ? 1 : 0.6
 
                     Column {
                         anchors.centerIn: parent
                         width: parent.width - 12
                         spacing: 2
                         Text {
+                            id: title
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             text: {
-                                var o = box.modelData;
-                                var n = String(o.name || "");
-                                var lbl = /^(eDP|LVDS|DSI)/i.test(n)
+                                const o = box.it;
+                                const what = /^(eDP|LVDS|DSI)/i.test(box.name)
                                     ? qsTr("Built-in display")
                                     : (((o.brand || "") + " " + (o.model || "")).trim() || qsTr("External display"));
-                                return (box.index + 1) + " · " + lbl + (o.primary ? " ★" : "");
+                                return (box.index + 1) + (box.width < 72 ? "" : " · " + what) + (o.primary ? " ★" : "");
                             }
                             color: Theme.white
                             font.family: Theme.ui
@@ -137,10 +114,14 @@ Item {
                             font.weight: Font.DemiBold
                         }
                         Text {
+                            visible: box.height >= 48 && box.width >= 72
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: box.modelData.enabled === false ? qsTr("Off", "display") : (box.sz.rawW + "×" + box.sz.rawH + " · " + Math.round((box.modelData.scale || 1) * 100) + "%")
+                            text: {
+                                const m = Arrange.mode(box.it);
+                                return box.it.enabled === false ? qsTr("Off", "display") : box.it.mirrors ? qsTr("Duplicate") : m.w + "×" + m.h + " · " + Math.round((box.it.scale || 1) * 100) + "%";
+                            }
                             color: Theme.muted
                             font.family: Theme.ui
                             font.pixelSize: 11
@@ -149,40 +130,28 @@ Item {
                 }
 
                 MouseArea {
-                    id: drag
+                    id: hand
                     anchors.fill: parent
-                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                    property bool active: false
-                    property real startX: 0
-                    property real startY: 0
-                    property real origX: 0
-                    property real origY: 0
-                    onPressed: ev => {
-                        plane.picked(box.modelData.name);
-                        active = true;
-                        startX = ev.x;
-                        startY = ev.y;
-                        origX = box.baseX;
-                        origY = box.baseY;
-                        box.dragX = origX;
-                        box.dragY = origY;
-                    }
+                    readonly property bool can: plane.movable && !!box.here
+                    preventStealing: can            // the page does not take it to scroll
+                    cursorShape: !can ? Qt.PointingHandCursor : box.dragged ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    property point from
+                    onPressed: ev => { plane.picked(box.name); from = mapToItem(plane, ev.x, ev.y); }
                     onPositionChanged: ev => {
-                        if (!active) return;
-                        box.dragX = Math.max(6, Math.min(plane.width - box.width - 6, box.dragX + (ev.x - startX)));
-                        box.dragY = Math.max(6, Math.min(plane.height - box.height - 6, box.dragY + (ev.y - startY)));
+                        if (!can) return;
+                        const p = mapToItem(plane, ev.x, ev.y), dx = p.x - from.x, dy = p.y - from.y;
+                        if (!box.dragged && Math.abs(dx) + Math.abs(dy) < 6) return;
+                        plane.at = Qt.point(box.here.x + dx / plane.view.f, box.here.y + dy / plane.view.f);
+                        plane.held = box.name;
                     }
                     onReleased: {
-                        if (!active) return;
-                        active = false;
-                        var dx = box.dragX - origX;
-                        var dy = box.dragY - origY;
-                        if (Math.abs(dx) + Math.abs(dy) < 4) return;
-                        var rawX = (Number(box.modelData.x) || 0) + dx / plane.bounds.factor;
-                        var rawY = (Number(box.modelData.y) || 0) + dy / plane.bounds.factor;
-                        var sn = plane.snap(box.modelData.name, rawX, rawY);
-                        plane.moved(box.modelData.name, sn.x, sn.y);
+                        if (!box.dragged) return;
+                        const p = plane.at, pull = plane.pull;
+                        plane.settling = true; settled.restart();
+                        plane.held = "";
+                        plane.moved(box.name, Math.round(p.x), Math.round(p.y), pull);
                     }
+                    onCanceled: plane.held = ""
                 }
             }
         }

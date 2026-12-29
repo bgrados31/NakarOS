@@ -21,6 +21,7 @@ ShellRoot {
         readonly property alias trash: trash                // count, folder, open, empty
         readonly property alias spareCard: device.spare  // there is a powerful graphics card programs can ask for
         readonly property alias quality: device.quality     // "complete", "balanced", or "light"
+        readonly property alias lightChosen: device.lightChosen
         readonly property alias effort: effort              // resting: hold decorative motion (saver, low battery, nobody there, covered)
         readonly property alias notices: notices            // notices: list, fresh, dismiss, act…
         readonly property alias alarms: alarms              // Clock's items: upcoming, timers, reminders

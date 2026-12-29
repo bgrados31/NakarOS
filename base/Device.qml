@@ -11,6 +11,7 @@ QtObject {
     property var data: ({})
     readonly property string preferred: prefs && levels.includes(prefs.level) ? prefs.level : ""
     readonly property string quality: levels.includes(forced) ? forced : preferred ? preferred : levels.includes(data.level) ? data.level : "balanced"
+    readonly property bool lightChosen: (forced || preferred) === "light"      // asked for, not guessed from the computer
     // Two cards, and the desktop on the one that uses less: a program can ask for the other
     readonly property bool spare: !!data.gpus && !!data.games && data.gpus.some(g => g.family === "integrated") && data.gpus.some(g => g.node === data.games && g.family === "dedicated")
     onPreferredChanged: if (!preferred) probe.running = true     // back to automatic: check it again

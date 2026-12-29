@@ -1,0 +1,23 @@
+[32m  INFO[0m: Launching config: "/tmp/tmp.9La73x8qUO/.data/base/shell.qml"
+[32m  INFO[0m: Shell ID: "c8a995a9106f496ba0f4d66d73f7b770" Path ID "c8a995a9106f496ba0f4d66d73f7b770"
+[32m  INFO[0m: Saving logs to "/tmp/tmp.9La73x8qUO/run/quickshell/by-id/84v2j3ksqt/log.qslog"
+[33m  WARN[97m quickshell.io.socket[0m: Socket error for Socket(0x7548d942d180) QLocalSocket::ServerNotFoundError
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[97m quickshell.io.fileview[0m: got operation finished from dropped operation qs::io::FileViewOperation(0x7548c5ea28a0)
+[33m  WARN[97m quickshell.io.fileview[0m: got operation finished from dropped operation qs::io::FileViewOperation(0x7548d9403f40)
+[32m  INFO[97m qt.multimedia.ffmpeg[0m: Using Qt multimedia with FFmpeg version 9.0.2 GPL version 3 or later
+[33m  WARN[97m qt.multimedia.pipewire.registry[0m: Failed to connect to pipewire instance "El `host' no est\xC3\xA1 operativo"
+[33m  WARN[0m: PulseAudioService: pa_context_connect() failed
+[33m  WARN[97m qt.multimedia.ffmpeg.mediadataholder[0m: Could not open media. FFmpeg error description: Immediate exit requested
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/tmp/tmp.9La73x8qUO/.data/base/../themes/tide/wallpapers/spring-tide.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf63.1.102
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 3426 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1200, 3424 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.1.102 libx264
+[32m  INFO[97m qt.multimedia.playbackengine.codec[0m: "No HW decoder found"

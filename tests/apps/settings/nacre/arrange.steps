@@ -1,0 +1,27 @@
+# The screens are moved by hand, with the real mouse: they land beside, above or below, and nothing takes them away
+node "$REPO/tests/apps/settings/arrange.mjs" >/dev/null && ok "the sums of the arrangement" || ko "the sums of the arrangement" node
+export KSCREEN_SAID=$HOME/said; begin; sleep .6; ir screens .8
+ver() { probe ver "$1"; }
+plane="(function f(i){return !i?null:i.restW!==undefined?i:Array.from(i.children||[]).reduce((r,c)=>r||f(c),null)})(win.look.page)"
+says() { local i r; for i in $(seq 25); do r=$(ver "$3"); [ "$r" = "$2" ] && { ok "$1"; return; }; sleep .1; done; ko "$1" "$r"; }
+places() { echo "$plane.outputs.map(o=>o.name+'@'+o.x+','+o.y).join(' ')"; }
+# where on the screen a point of the desktop is
+spot() { ver "(p=>{const q=p.mapToItem(null,p.px($1),p.py($2));return Math.round(q.x)+' '+Math.round(q.y)})($plane)"; }
+says "as they were" "eDP-1@0,0 HDMI-A-1@1920,0" "$(places)"; rule displays; photo two
+drag $(spot 3200 700) $(spot 3200 1100); says "down a little: beside, lower" true "Math.abs($plane.boxes[1].y-400)<9&&$plane.boxes[1].x===1920"
+says "the page did not take it" 0 "(function f(i){return i.contentY!==undefined?i.contentY:f(i.parent)})(win.look.page)"
+DELAY=1.2 drag $(spot 3200 700) $(spot -1000 -60) & sleep .95; photo dragging; wait $!
+says "to the other side, lined up below" "eDP-1@2560,360 HDMI-A-1@0,0" "$(places)"; sleep .3; photo left; rule displays-left
+drag $(spot 1200 700) $(spot 3500 -500); says "above, centered" "eDP-1@320,1440 HDMI-A-1@0,0" "$(places)"; photo above
+# What was being arranged is not lost because something else changes
+ver "win.be.setArea('screens', JSON.parse(JSON.stringify(win.be.screens))), 1" >/dev/null; says "it is still there" "eDP-1@320,1440 HDMI-A-1@0,0" "$(places)"
+# A larger scale: nothing apart, nothing over another
+ver "win.look.page.selectedOut='HDMI-A-1', win.look.page.patchSelected(o=>{o.scale=2}), 1" >/dev/null; says "with another scale, together" "eDP-1@320,720 HDMI-A-1@0,0" "$(places)"; photo scale
+ver "win.look.page.patchSelected(o=>{o.currentModeId='11'}), 1" >/dev/null; says "the new resolution is read" "1920×1080 · 60 Hz" "win.look.page.modeLabel(win.look.page.selObj)"
+# Off, it waits at the side
+ver "win.look.page.patchSelected(o=>{o.enabled=false}), 1" >/dev/null; says "alone, in the corner" "eDP-1@0,0" "$plane.boxes.map(b=>b.name+'@'+b.x+','+b.y).join()"; sleep .3; photo off
+ver "win.look.page.patchSelected(o=>{o.enabled=true}), 1" >/dev/null; says "on again, to the right" "eDP-1@0,0 HDMI-A-1@1920,0" "$(places)"
+mode dark .4; photo dark; mode light .3
+ver "win.applyDisplays(win.look.page.draftOutputs), 1" >/dev/null; sleep 1
+si "and the computer is asked for it" grep -q "output.eDP-1.position.0,0.*output.HDMI-A-1.scale.2.00 output.HDMI-A-1.position.1920,0" "$HOME/said"
+size 420x760; sleep .6; ir screens .5; rule displays-narrow; photo narrow

@@ -32,7 +32,8 @@ PanelWindow {
     }
     Loader {
         anchors.fill: parent
-        active: root.moving && root.visible && root.nakar.quality !== "light"
+        // A simple computer keeps still, unless a moving one was picked on purpose
+        active: root.moving && root.visible && (root.nakar.quality !== "light" || !root.nakar.lightChosen && root.nakar.wallpaper.chosen !== "")
         sourceComponent: Video {
             source: root.file
             fillMode: VideoOutput.PreserveAspectCrop; loops: MediaPlayer.Infinite; muted: true

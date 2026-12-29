@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Nakar.Parts
 
 // The theme's wallpapers and, if present, the user's image. `list`: [{ id, name, day, night }] with full URLs.
@@ -14,8 +16,20 @@ Item {
     property bool loose: true            // no panel around it: its edges match the window's
     signal picked(string id)
     readonly property var all: list.map(w => ({ id: "theme:" + w.id, name: w.name, a: w.day, b: w.night || "", film: film(w.day) || !!w.video }))
-        .concat(own ? [{ id: own, name: qsTr("Your picture"), a: ownStill || "file://" + own.split("/").map(encodeURIComponent).join("/"), b: "", film: film(own) }] : [])
-    function film(u) { return /\.(mp4|webm)$/i.test(u); }
+        .concat(own ? [{ id: own, name: qsTr("Your picture"), a: ownStill || (film(own) ? first : url(own)), b: "", film: film(own) }] : [])
+    // The first picture of one's own video, where the desktop also keeps it (base/Scenery.qml)
+    property string first: ""
+    readonly property string kept: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/nakar/background-" + Qt.md5(own) + ".jpg"
+    function url(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/"); }
+    onOwnChanged: look()
+    Component.onCompleted: look()
+    function look() { first = ""; frame.running = false; frame.running = own !== "" && !ownStill && film(own); }
+    Process {
+        id: frame
+        command: ["sh", "-c", 'mkdir -p "${2%/*}"; [ -s "$2" ] || ffmpeg -v error -y -i "$1" -frames:v 1 "$2"', "sh", root.own, root.kept]
+        onExited: code => { if (code === 0) root.first = root.url(root.kept); }
+    }
+    function film(u) { return /\.(mp4|webm|mkv|mov|avi|m4v|wmv|flv|mpe?g|ogv|3gp|ts|gif)$/i.test(u); }
     function still(u) { return film(u) ? u.replace(/\.\w+$/, ".jpg") : u; }
     width: parent ? parent.width : 0
     height: implicitHeight

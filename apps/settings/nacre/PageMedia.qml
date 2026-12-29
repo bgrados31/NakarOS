@@ -2,6 +2,7 @@ import QtQuick
 import Nakar.Parts
 import Nakar.Nacre
 import ".."
+import "../Arrange.js" as Arrange
 
 // Pages 3 and 4 in Nacre: Displays and Sound using Pairs + ASection + FieldRow/Toggle/PickRow (48 px rows).
 Column {
@@ -22,7 +23,8 @@ Column {
 
     property string selectedOut: ""
     property var draftOutputs: []
-    property bool dirtyDisplays: false
+    property string readOutputs: ""         // as the computer has them: only a real change replaces what is being arranged
+    readonly property bool dirtyDisplays: draftOutputs.length > 0 && JSON.stringify(draftOutputs) !== readOutputs
 
     // ── sound ──
     readonly property var sinks: snd.outputs || []
@@ -104,8 +106,10 @@ Column {
     }
 
     onOutputsChanged: {
-        draftOutputs = JSON.parse(JSON.stringify(outputs || []));
-        dirtyDisplays = false;
+        const now = JSON.stringify(outputs || []);
+        if (now === readOutputs) return;
+        readOutputs = now;
+        draftOutputs = JSON.parse(now);
         if (outputs && outputs.length) {
             var found = false;
             for (var i = 0; i < outputs.length; i++) if (outputs[i].name === selectedOut) found = true;
@@ -127,8 +131,7 @@ Column {
                 break;
             }
         }
-        draftOutputs = arr;
-        dirtyDisplays = true;
+        draftOutputs = Arrange.resized(draftOutputs, arr, selectedOut);
     }
 
     function displayTitle(o) {
@@ -142,12 +145,8 @@ Column {
 
     function modeLabel(o) {
         if (!o || !o.modes) return "—";
-        for (var i = 0; i < o.modes.length; i++) {
-            if (o.modes[i].id === o.currentModeId || o.modes[i].current) {
-                return qsTr("%1×%2 · %3 Hz").arg(o.modes[i].w).arg(o.modes[i].h).arg(Math.round(o.modes[i].hz));
-            }
-        }
-        return qsTr("Automatic", "display");
+        const m = o.modes.length ? Arrange.mode(o) : null;
+        return m ? qsTr("%1×%2 · %3 Hz").arg(m.w).arg(m.h).arg(Math.round(m.hz)) : qsTr("Automatic", "display");
     }
 
     PageHeader {
@@ -172,6 +171,11 @@ Column {
             tools: [
                 RoundButton {
                     visible: root.dirtyDisplays
+                    size: 28; label: qsTr("Discard")
+                    onClicked: root.draftOutputs = JSON.parse(root.readOutputs)
+                },
+                RoundButton {
+                    visible: root.dirtyDisplays
                     size: 28; filled: true; icon: "check"; label: qsTr("Apply changes")
                     onClicked: if (root.dirtyDisplays) root.app.applyDisplays(root.draftOutputs)
                 }
@@ -179,14 +183,11 @@ Column {
             FieldRow {
                 below: MonitorCanvas {
                     width: parent.width
-                    height: root.low ? 156 : 196
+                    height: root.low ? 176 : root.draftOutputs.length > 1 ? 260 : 196
                     outputs: root.draftOutputs
                     selected: root.selectedOut
                     onPicked: name => root.selectedOut = name
-                    onMoved: (name, nx, ny) => {
-                        root.selectedOut = name;
-                        root.patchSelected(function(o) { o.x = nx; o.y = ny; });
-                    }
+                    onMoved: (name, nx, ny, pull) => root.draftOutputs = Arrange.moved(JSON.parse(JSON.stringify(root.draftOutputs)), name, nx, ny, pull)
                 }
             }
         }
@@ -215,13 +216,15 @@ Column {
             }
             PickRow {
                 width: parent.width
-                icon: "desktop"
                 text: qsTr("Resolution & refresh rate")
                 value: root.modeLabel(root.selObj)
                 onOpened: from => {
                     if (!root.selObj || !root.selObj.modes) return;
-                    var items = root.selObj.modes.slice(0, 14).map(function(m) {
-                        var lbl = qsTr("%1×%2 · %3 Hz").arg(m.w).arg(m.h).arg(Math.round(m.hz));
+                    var said = m => qsTr("%1×%2 · %3 Hz").arg(m.w).arg(m.h).arg(Math.round(m.hz)), now = root.modeLabel(root.selObj);
+                    // The largest first, and each one once: some differ only in what nobody sees
+                    var items = root.selObj.modes.slice().sort((a, b) => b.w * b.h - a.w * a.h || b.hz - a.hz)
+                        .filter((m, i, all) => said(m) === now ? m.id === root.selObj.currentModeId : all.findIndex(o => said(o) === said(m)) === i).map(function(m) {
+                        var lbl = said(m);
                         return {
                             label: m.preferred ? qsTr("%1 (recommended)").arg(lbl) : lbl,
                             on: m.id === root.selObj.currentModeId,
@@ -231,14 +234,13 @@ Column {
                     root.app.openPick(from, items);
                 }
             }
-            FieldRow {
+            PickRow {
+                readonly property int now: root.selObj ? Math.round((Number(root.selObj.scale) || 1) * 100) : 100
+                width: parent.width
                 text: qsTr("Scale")
-                Segments {
-                    even: true; pad: 8
-                    options: ["100", "125", "150", "175", "200"].map(function(s) { return { id: s, label: s + "%" }; })
-                    current: String(root.selObj ? Math.round((Number(root.selObj.scale) || 1) * 100) : 100)
-                    onPicked: id => root.patchSelected(function(o) { o.scale = Number(id) / 100; })
-                }
+                value: qsTr("%1%").arg(now)
+                onOpened: from => root.app.openPick(from, [100, 125, 150, 175, 200, 225, 250, 300].concat(now).filter((s, i, all) => all.indexOf(s) === i).sort((a, b) => a - b)
+                    .map(s => ({ label: qsTr("%1%").arg(s), on: s === now, fn: () => root.patchSelected(o => { o.scale = s / 100; }) })))
             }
             FieldRow {
                 text: qsTr("Rotation")

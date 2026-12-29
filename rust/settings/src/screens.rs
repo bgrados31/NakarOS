@@ -344,7 +344,12 @@ pub fn read(session: Option<&Connection>) -> Result<V> {
     let raw: V = serde_json::from_str(clean.trim()).unwrap_or_else(|_| json!({"outputs": []}));
 
     let mut outputs = Vec::new();
-    for o in raw["outputs"].as_array().into_iter().flatten() {
+    for o in raw["outputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|o| o["connected"] != false)
+    {
         let cur_mode = o["currentModeId"].as_str().unwrap_or("");
         let pref_modes: Vec<&str> = o["preferredModes"]
             .as_array()
@@ -386,6 +391,8 @@ pub fn read(session: Option<&Connection>) -> Result<V> {
             "rotation": rotation_to_degrees(o["rotation"].as_u64().unwrap_or(1)),
             "enabled": o["enabled"].as_bool().unwrap_or(false),
             "primary": o["priority"].as_u64() == Some(1),
+            // Shows the same as another: it has no place of its own
+            "mirrors": o["replicationSource"].as_u64().is_some_and(|r| r > 0),
             "currentModeId": cur_mode,
             "hdr": o["hdr"].as_bool(),
             "vrr": o["vrrPolicy"],
@@ -456,6 +463,7 @@ pub fn recover() {
 
 fn args_to_outputs(outputs: &[V]) -> Vec<String> {
     let mut args = Vec::new();
+    let mut after = 2;
     for o in outputs {
         let Some(name) = o["name"].as_str().filter(|s| !s.is_empty()) else {
             continue;
@@ -477,7 +485,9 @@ fn args_to_outputs(outputs: &[V]) -> Vec<String> {
         if let Some(sc) = o["scale"].as_f64().filter(|s| *s >= 0.5 && *s <= 4.0) {
             args.push(format!("output.{name}.scale.{sc:.2}"));
         }
-        if let (Some(x), Some(y)) = (o["x"].as_i64(), o["y"].as_i64()) {
+        if o["mirrors"] != true
+            && let (Some(x), Some(y)) = (o["x"].as_i64(), o["y"].as_i64())
+        {
             args.push(format!("output.{name}.position.{x},{y}"));
         }
         if let Some(rot) = o["rotation"].as_u64() {
@@ -486,8 +496,13 @@ fn args_to_outputs(outputs: &[V]) -> Vec<String> {
                 degrees_to_kscreen(rot)
             ));
         }
-        if o["primary"] == true {
-            args.push(format!("output.{name}.priority.1"));
+        // All of them: with only the first one said, KWin takes that place from it
+        if o["primary"].is_boolean() {
+            args.push(format!(
+                "output.{name}.priority.{}",
+                if o["primary"] == true { 1 } else { after }
+            ));
+            after += u32::from(o["primary"] != true);
         }
         if let Some(hdr) = o["hdr"].as_bool() {
             args.push(format!(
@@ -699,4 +714,23 @@ pub fn restore(session: Option<&Connection>) -> Result<V> {
     let mut data = read(session)?;
     data["ok"] = json!(true);
     Ok(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn each_screen_with_its_turn() {
+        let said = args_to_outputs(&[
+            json!({"name": "A", "enabled": true, "primary": false, "x": 0, "y": 1080}),
+            json!({"name": "B", "enabled": true, "primary": true, "x": 300, "y": 0}),
+            json!({"name": "C", "enabled": false, "primary": false, "x": 9, "y": 9}),
+            json!({"name": "D", "enabled": true, "primary": false, "mirrors": true, "x": 300, "y": 0}),
+        ]).join(" ");
+        assert_eq!(
+            said,
+            "output.A.enable output.A.position.0,1080 output.A.priority.2 output.B.enable output.B.position.300,0 output.B.priority.1 \
+            output.C.disable output.D.enable output.D.priority.3"
+        );
+    }
 }
