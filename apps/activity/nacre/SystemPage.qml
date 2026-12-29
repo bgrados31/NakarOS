@@ -12,7 +12,7 @@ Item {
     readonly property var cpu: eq.cpu || ({})
     readonly property var mem: eq.memory || ({})
     readonly property var disk: eq.disk || ({})
-    readonly property var net: eq.red || ({})
+    readonly property var net: eq.network || ({})
     readonly property var gpu: eq.graphics || null
     readonly property var temp: eq.temperature || null
     readonly property var bat: eq.battery || null
@@ -85,7 +85,7 @@ Item {
                         text: qsTr("Down %1 · Up %2").arg(page.app.rateText(page.net.descent_bps)).arg(page.app.rateText(page.net.upload_bps))
                         hint: page.net.iface ? qsTr("Connection: %1").arg(page.net.iface) : qsTr("No traffic right now")
                         value: page.app.rateText(page.net.total_bps)
-                        below: Sparkline { values: page.hist.red || []; maxValue: 0; ink: Theme.accentText }
+                        below: Sparkline { values: page.hist.network || []; maxValue: 0; ink: Theme.accentText }
                     }
                 }
 

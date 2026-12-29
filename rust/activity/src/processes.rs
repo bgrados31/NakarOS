@@ -1,5 +1,9 @@
 //! Reading `/proc`, grouping by application, and protecting essential session processes.
-use crate::desktop::{AppIndex, capitalize, clean_binary};
+use crate::{
+    desktop::{AppIndex, capitalize, clean_binary},
+    launch,
+    usage::MonitorUsage,
+};
 use nakar_language::t;
 use serde::Serialize;
 use std::{
@@ -18,7 +22,12 @@ pub struct Process {
     pub cpu: f64,
     pub mem: u64,
     pub disk_bps: u64,
+    pub net_bps: u64,
+    pub gpu: f64,
     pub threads: u32,
+    /// What started it, and for how many seconds it has been open.
+    pub command: String,
+    pub open_seg: u64,
     pub uid: u32,
     pub guarded: bool,
     pub reason: String,
@@ -37,6 +46,12 @@ pub struct GroupApp {
     pub cpu: f64,
     pub mem: u64,
     pub disk_bps: u64,
+    pub net_bps: u64,
+    pub gpu: f64,
+    /// `low`, `normal` or `high`; empty if it has no place of its own where to change it.
+    pub priority: String,
+    #[serde(skip)]
+    pub units: Vec<String>,
     pub amount: usize,
     pub guarded: bool,
     pub reason: String,
@@ -63,6 +78,11 @@ pub struct MonitorProcesses {
     ant_instant: Option<Instant>,
     /// PIDs we sent SIGTERM to and when, to offer "Force quit" if they are still alive.
     sent_term: HashMap<i32, Instant>,
+    usage: MonitorUsage,
+    /// Whether the graphics card tells who uses it.
+    pub shared_card: bool,
+    /// The units of each group, to change its priority.
+    pub units: HashMap<String, Vec<String>>,
 }
 
 impl MonitorProcesses {
@@ -76,6 +96,9 @@ impl MonitorProcesses {
             ant: HashMap::new(),
             ant_instant: None,
             sent_term: HashMap::new(),
+            usage: MonitorUsage::default(),
+            shared_card: false,
+            units: HashMap::new(),
         }
     }
 
@@ -127,6 +150,13 @@ impl MonitorProcesses {
         let mut alive = HashSet::new();
         let mut groups: BTreeMap<String, GroupApp> = BTreeMap::new();
         let mut total_processes = 0usize;
+        let lit = fs::read_to_string(root.join("proc/uptime"))
+            .ok()
+            .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+            .unwrap_or(0.0);
+        // Who began each unit: the ones it starts share it, but it is not theirs
+        let mut began: HashMap<String, (i32, String)> = HashMap::new();
+        let mut mine = Vec::new();
 
         for e in rd.flatten() {
             let fnm = e.file_name();
@@ -210,6 +240,9 @@ impl MonitorProcesses {
 
             // Group resolution (real app or clean binary)
             let unit = read_unit(&p);
+            if uid == self.mi_uid {
+                mine.push(pid);
+            }
             let mut internal = guarded;
             let (group_key, group_name, group_icon, is_app) =
                 if let Some((key, name)) = system_part(&reason) {
@@ -241,6 +274,17 @@ impl MonitorProcesses {
                     (key, name, String::new(), false)
                 };
 
+            if uid == self.mi_uid
+                && !guarded
+                && unit.starts_with("app-")
+                && let Some(c) = read_cgroup(&p)
+            {
+                let first = began.entry(c).or_insert((pid, group_key.clone()));
+                if pid < first.0 {
+                    *first = (pid, group_key.clone());
+                }
+            }
+
             let proc_item = Process {
                 pid,
                 name: process_name(&stat.comm, &cmdline),
@@ -249,7 +293,11 @@ impl MonitorProcesses {
                 cpu,
                 mem,
                 disk_bps,
+                net_bps: 0,
+                gpu: 0.0,
                 threads: stat.threads,
+                command: cmdline.join(" ").chars().take(400).collect(),
+                open_seg: (lit - stat.starttime as f64 / 100.0).max(0.0) as u64,
                 uid,
                 guarded,
                 reason: reason.clone(),
@@ -266,6 +314,10 @@ impl MonitorProcesses {
                 cpu: 0.0,
                 mem: 0,
                 disk_bps: 0,
+                net_bps: 0,
+                gpu: 0.0,
+                priority: String::new(),
+                units: Vec::new(),
                 amount: 0,
                 guarded: true,
                 reason: String::new(),
@@ -299,8 +351,29 @@ impl MonitorProcesses {
         self.sent_term.retain(|pid, _| alive.contains(pid));
         self.ant = fresh_ant;
 
+        for (cgroup, (_, group)) in began {
+            if let Some(g) = groups.get_mut(&group) {
+                g.units.push(cgroup);
+            }
+        }
+        let (used, shared_card) = self.usage.sample(root, &mine);
+        self.shared_card = shared_card;
+
         let mut list: Vec<GroupApp> = groups.into_values().collect();
+        self.units.clear();
         for g in &mut list {
+            for p in &mut g.processes {
+                if let Some(u) = used.get(&p.pid) {
+                    p.net_bps = u.net_bps;
+                    p.gpu = u.gpu;
+                    g.net_bps = g.net_bps.saturating_add(u.net_bps);
+                    g.gpu = round_1((g.gpu + u.gpu).min(100.0));
+                }
+            }
+            if let Some(first) = g.units.first() {
+                g.priority = launch::level(root, first).to_owned();
+                self.units.insert(g.id.clone(), g.units.clone());
+            }
             if !g.guarded {
                 g.reason.clear();
             }
@@ -478,6 +551,23 @@ fn read_cgroup_app(dir: &Path) -> Option<String> {
         }
     }
     None
+}
+
+/// Where it is among the units of systemd.
+fn read_cgroup(dir: &Path) -> Option<String> {
+    let txt = fs::read_to_string(dir.join("cgroup")).ok()?;
+    txt.lines()
+        .find_map(|l| l.strip_prefix("0::"))
+        .map(|p| match p.find("/app-") {
+            // Up to its unit: inside there may be more
+            Some(i) => {
+                let end = p[i + 1..].find('/').map_or(p.len(), |n| i + 1 + n);
+                let own = &p[..end];
+                if own.ends_with(".slice") { p } else { own }
+            }
+            None => p,
+        })
+        .map(str::to_owned)
 }
 
 /// The systemd unit it runs in: `plasma-powerdevil.service`, `app-org.kde.konsole-20.scope`, `session-2.scope`.

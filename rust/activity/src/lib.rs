@@ -3,8 +3,11 @@
 //! Reads `/proc` and `/sys` directly (or the folder given by `NAKAR_ACTIVITY_ROOT` / `--root DIR`
 //! for tests) and speaks line-delimited JSON (`listen`) with `Talk.qml`.
 mod desktop;
+mod launch;
 mod machine;
 mod processes;
+mod services;
+mod usage;
 
 use desktop::AppIndex;
 use machine::MonitorMachine;
@@ -48,7 +51,19 @@ impl Engine {
     fn sample(&mut self) -> V {
         let (est_machine, delta_cpu, _) = self.machine.sample(&self.root);
         let (groups, total_processes) = self.processes.sample(&self.root, delta_cpu);
+        // Cards that do not say how busy they are: what the programs have used of them
+        let mut est_machine = est_machine;
+        if let Some(g) = &mut est_machine.graphics
+            && g.usage.is_none()
+            && self.processes.shared_card
+        {
+            let all: f64 = groups.iter().map(|g| g.gpu).sum();
+            g.usage = Some((all.min(100.0) * 10.0).round() / 10.0);
+            self.machine.told_graphics(all.min(100.0));
+            est_machine.history.graphics = self.machine.graphics_until_now();
+        }
         json!({
+            "shared_card": self.processes.shared_card,
             "groups": groups,
             "total_processes": total_processes,
             "machine": est_machine,
@@ -176,9 +191,51 @@ impl Engine {
                     Err(e) => json!({"id": id, "ok": false, "error": e.to_string()}),
                 }
             }
+            "priority" => {
+                let units = self
+                    .processes
+                    .units
+                    .get(req["group"].as_str().unwrap_or(""))
+                    .cloned()
+                    .unwrap_or_default();
+                let mut r =
+                    launch::set_level(&self.root, &units, req["level"].as_str().unwrap_or(""));
+                r["id"] = id;
+                r
+            }
+            "run" => {
+                let mut r = launch::run(
+                    &self.root,
+                    req["line"].as_str().unwrap_or(""),
+                    &self.processes.index,
+                );
+                r["id"] = id;
+                r
+            }
             _ => json!({"id": id, "ok": false, "error": t("Unknown action")}),
         }
     }
+}
+
+/// What may take long, because it waits for others or for the person, is done apart: meanwhile the numbers go on.
+fn apart(root: &Path, req: &V) -> Option<V> {
+    let mut r = match req["do"].as_str()? {
+        "services" => services::list(root),
+        "service_do" => services::change(
+            root,
+            req["service"].as_str().unwrap_or(""),
+            req["own"] == true,
+            req["what"].as_str().unwrap_or(""),
+        ),
+        _ => return None,
+    };
+    r["id"] = req.get("id").cloned().unwrap_or(V::Null);
+    Some(r)
+}
+
+fn say(what: &V) -> bool {
+    let mut out = io::stdout().lock();
+    writeln!(out, "{what}").is_ok() && out.flush().is_ok()
 }
 
 fn resolve_root(args: &[String]) -> PathBuf {
@@ -220,6 +277,10 @@ pub fn main(args: &[String]) -> i32 {
             println!("{}", V::Object(v));
             0
         }
+        "services" => {
+            println!("{}", services::list(&engine.root));
+            0
+        }
         "startup" => match nakar_settings::autostart_read() {
             Ok(v) => {
                 println!("{}", serde_json::to_string(&v).unwrap_or_default());
@@ -232,7 +293,6 @@ pub fn main(args: &[String]) -> i32 {
         },
         "listen" | "" => {
             let stdin = io::stdin();
-            let mut out = io::BufWriter::new(io::stdout().lock());
             for line in stdin.lock().lines() {
                 let Ok(line) = line else { break };
                 let t_line = line.trim();
@@ -245,15 +305,21 @@ pub fn main(args: &[String]) -> i32 {
                 if req["cancel"] == true {
                     continue;
                 }
-                let resp = engine.serve(&req);
-                if writeln!(out, "{resp}").is_err() || out.flush().is_err() {
+                if matches!(req["do"].as_str(), Some("services" | "service_do")) {
+                    let root = engine.root.clone();
+                    std::thread::spawn(move || apart(&root, &req).is_some_and(|r| say(&r)));
+                    continue;
+                }
+                if !say(&engine.serve(&req)) {
                     break;
                 }
             }
             0
         }
         _ => {
-            eprintln!("Usage: nakar activity [listen|sample|startup|memory PID…] [--root FOLDER]");
+            eprintln!(
+                "Usage: nakar activity [listen|sample|services|startup|memory PID…] [--root FOLDER]"
+            );
             2
         }
     }

@@ -633,10 +633,48 @@ Item {
                             Behavior on opacity { enabled: facts.animated; NumberAnimation { duration: 140 } }
                             readonly property color ink: root.fingerWrong ? root.dangerColor : facts.touching ? root.accentColor : root.overText
                             Item {
-                                width: parent.width; height: root.compactLayout ? 56 : 84
+                                width: parent.width; height: root.compactLayout ? 104 : 168
+                                // A drop of nacre glass, from components/Nakar/Parts/shaders/print.frag. A light goes down it once when it appears; it lights up with a finger on the reader, goes red if it is not known,
+                                // and follows the pointer; meanwhile nothing moves
+                                ShaderEffect {
+                                    id: whorl
+                                    width: parent.height; height: width; anchors.centerIn: parent; visible: !ridges.visible; fragmentShader: "print.frag.qsb"
+                                    scale: facts.touching ? 0.96 : 1
+                                    property real side: width * Screen.devicePixelRatio
+                                    property real dark: root.overText.hslLightness > 0.5 ? 1 : 0
+                                    property real much: facts.touching || root.fingerWrong ? 1 : 0
+                                    property real rest: 0.85
+                                    property real sweep: 0
+                                    property real gone: 0
+                                    property real wrong: root.fingerWrong ? 1 : 0
+                                    property real lit: overPrint.hovered ? 1 : 0
+                                    property point light: Qt.point(overPrint.point.position.x / width, overPrint.point.position.y / height)
+                                    property color ink: root.overText
+                                    property color own: root.accentColor
+                                    property color bad: root.dangerColor
+                                    HoverHandler { id: overPrint; enabled: facts.animated }
+                                    Behavior on scale { enabled: facts.animated; NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                                    Behavior on much { enabled: facts.animated; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+                                    Behavior on wrong { enabled: facts.animated; NumberAnimation { duration: 140 } }
+                                    Behavior on lit { NumberAnimation { duration: 220 } }
+                                    readonly property bool asks: root.fingerFirst && root.visible
+                                    onAsksChanged: if (asks && facts.animated) greets.restart()
+                                    Component.onCompleted: if (asks && facts.animated) greets.restart()
+                                    NumberAnimation { id: greets; target: whorl; property: "sweep"; from: 0; to: 1; duration: 1500; easing.type: Easing.InOutSine }
+                                    NumberAnimation { id: ripple; target: whorl; property: "gone"; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic; onStopped: whorl.gone = 0 }
+                                    SequentialAnimation {
+                                        id: shake
+                                        NumberAnimation { target: whorl; property: "anchors.horizontalCenterOffset"; to: -7; duration: 60 }
+                                        NumberAnimation { target: whorl; property: "anchors.horizontalCenterOffset"; to: 7; duration: 90 }
+                                        NumberAnimation { target: whorl; property: "anchors.horizontalCenterOffset"; to: -4; duration: 80 }
+                                        NumberAnimation { target: whorl; property: "anchors.horizontalCenterOffset"; to: 0; duration: 90; easing.type: Easing.OutCubic }
+                                    }
+                                    Connections { target: facts; enabled: facts.animated; function onTouchingChanged() { if (facts.touching) ripple.restart() } function onRefused(finger) { if (finger) shake.restart() } }
+                                }
                                 Shape {
                                     id: ridges
-                                    width: 24; height: 24; anchors.centerIn: parent; scale: parent.height / 24 * (facts.touching ? 0.94 : 1); preferredRendererType: Shape.CurveRenderer
+                                    visible: GraphicsInfo.api === GraphicsInfo.Software || whorl.status === ShaderEffect.Error      // without a graphics card to draw it, the lines alone
+                                    width: 24; height: 24; anchors.centerIn: parent; scale: parent.height / 32 * (facts.touching ? 0.94 : 1); preferredRendererType: Shape.CurveRenderer
                                     Behavior on scale { enabled: facts.animated; NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                                     ShapePath {
                                         fillColor: "transparent"; strokeColor: touchIt.ink; strokeWidth: 1.25; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin

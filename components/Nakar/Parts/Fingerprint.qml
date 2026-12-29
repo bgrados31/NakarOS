@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A fingerprint that lights up from below as it is read: `progress`, from 0 to 1. `beat()`, a finger touched the reader; `wrong`, it was not known.
+// A fingerprint inside a drop of nacre glass that lights up from its core as it is read: `progress`, from 0 to 1. `beat()`, a finger touched the reader;
+// `wrong`, it was not known. It follows the pointer, and at rest nothing is drawn again.
 Item {
     id: mark
     property real size: 96
@@ -9,8 +10,9 @@ Item {
     property bool wrong: false
     property color ink: Theme.cream
     property color lit: wrong ? Theme.danger : Theme.accentText
+    property real rest: .3      // how much the ridges not yet known are seen
     width: size; height: size
-    function beat() { if (!Theme.plain) pulse.restart() }
+    function beat() { if (!Theme.plain) { pulse.restart(); wave.restart() } }
     onWrongChanged: if (wrong && !Theme.plain) no.restart()
     component Ridges: Shape {
         id: ridges
@@ -25,13 +27,42 @@ Item {
     Item {
         id: hand
         width: mark.size; height: mark.size
-        Ridges { tone: Qt.alpha(mark.ink, .2) }
+        HoverHandler { id: pointer; enabled: !Theme.plain }
+        ShaderEffect {
+            id: glass
+            anchors.fill: parent; visible: !lines.visible; fragmentShader: "print.frag.qsb"
+            property real side: width * Screen.devicePixelRatio
+            property real dark: Theme.dark ? 1 : 0
+            property real much: mark.wrong ? 1 : mark.progress
+            property real rest: mark.rest
+            property real gone: 0
+            property real sweep: 0
+            property real wrong: mark.wrong ? 1 : 0
+            property real lit: pointer.hovered ? 1 : 0
+            property point light: Qt.point(pointer.point.position.x / width, pointer.point.position.y / height)
+            property color ink: mark.ink
+            property color own: Theme.accentText
+            property color bad: Theme.danger
+            Behavior on much { enabled: !Theme.plain; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Behavior on wrong { enabled: !Theme.plain; NumberAnimation { duration: 180 } }
+            Behavior on lit { NumberAnimation { duration: 220 } }
+            onVisibleChanged: if (visible && !Theme.plain) greets.restart()
+            Component.onCompleted: if (visible && !Theme.plain) greets.restart()
+            NumberAnimation { id: greets; target: glass; property: "sweep"; from: 0; to: 1; duration: 1500; easing.type: Easing.InOutSine }
+            NumberAnimation { id: wave; target: glass; property: "gone"; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic; onStopped: glass.gone = 0 }
+        }
+        // Without a graphics card to draw it, the lines alone
         Item {
-            id: full
-            property real level: mark.wrong ? 1 : mark.progress
-            Behavior on level { enabled: !Theme.plain; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-            y: mark.size * (1 - level); width: mark.size; height: mark.size - y; clip: true
-            Ridges { y: -full.y; tone: mark.lit }
+            id: lines
+            anchors.fill: parent; visible: GraphicsInfo.api === GraphicsInfo.Software || glass.status === ShaderEffect.Error
+            Ridges { tone: Qt.alpha(mark.ink, .2) }
+            Item {
+                id: full
+                property real level: mark.wrong ? 1 : mark.progress
+                Behavior on level { enabled: !Theme.plain; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                y: mark.size * (1 - level); width: mark.size; height: mark.size - y; clip: true
+                Ridges { y: -full.y; tone: mark.lit }
+            }
         }
     }
     SequentialAnimation {
