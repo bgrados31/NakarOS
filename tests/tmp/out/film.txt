@@ -1,3 +1,0 @@
-bash: warning: setlocale: LC_ALL: cannot change locale (es_CO.UTF-8)
-./../language.sh: line 4: warning: setlocale: LC_ALL: cannot change locale (es_CO.UTF-8)
-ln: failed to create symbolic link '/tmp/tmp.zVtSVDRfIq/bin/nakar' -> '': No such file or directory
