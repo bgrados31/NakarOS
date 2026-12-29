@@ -6,6 +6,7 @@ mod lists;
 mod lyrics;
 mod mpris;
 mod photos;
+mod play;
 mod trash;
 use anyhow::{Result, ensure};
 use std::{
@@ -102,6 +103,7 @@ pub fn audio(args: &[String]) -> i32 {
         ("artwork", [p, out]) => labels::artwork(Path::new(p), Path::new(out)),
         ("mpris", rest) => return mpris::main(rest),
         ("lyrics", [p]) => return lyrics::main(Path::new(p)),
+        ("play", rest) => return play::main(rest),
         _ => return 2,
     }
     0

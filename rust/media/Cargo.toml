@@ -7,6 +7,7 @@ edition.workspace = true
 anyhow = "1"
 crc32fast = "1"
 glib = "0.21"
+gstreamer = "0.24"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff"] }
 image-webp = "0.2"
 kamadak-exif = "0.6"
