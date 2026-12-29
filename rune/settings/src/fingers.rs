@@ -41,7 +41,7 @@ pub struct Fingers {
 const FINGERS: [(&str, [f32; 2]); 5] = [("thumb", [38.0, 108.0]), ("index-finger", [66.0, 48.0]), ("middle-finger", [98.0, 30.0]), ("ring-finger", [132.0, 44.0]), ("little-finger", [163.0, 74.0])];
 // untranslated: to here
 const HAND: [f32; 2] = [190.0, 214.0];
-const PRINT: f32 = 132.0;
+const PRINT: f32 = 160.0;
 
 fn name(finger: &str) -> String {
     say(match finger {
@@ -197,7 +197,7 @@ pub fn view(s: &App, room: f32) -> El {
     if !f.learning.is_empty() && now["of"].as_u64().is_some_and(|n| n > 0) { note = note.child(quiet(t, fill("%1 of %2", &[&now["done"].as_u64().unwrap_or(0).to_string(), &now["of"].to_string()]))); }
     if f.job != 0 { note = note.child(row().child(Button::word(say("Cancel")).go(s, "finger-stop", |s, _| leave(s)))); }
     // Its place is always the same, so that nothing moves when it begins
-    let words = row().grow(1.0).min_w(0.0).min_h(132.0).gap(24.0).center_y().child(el().size(PRINT, PRINT).shrink_by(0.0).a11y_hidden().shader(drawn(s, 0.0))).child(note);
+    let words = row().grow(1.0).min_w(0.0).min_h(PRINT).gap(24.0).center_y().child(el().size(PRINT, PRINT).shrink_by(0.0).a11y_hidden().shader(drawn(s, 0.0))).child(note);
     let all = if low { col().w_full().gap(16.0).child(row().w_full().justify_center().child(hands)).child(row().w_full().child(words)) } else { row().w_full().gap(48.0).center_y().child(hands).child(words) };
     // The light goes with the pointer over the three drawings at once, wherever it is on the card
     let wide = 2.0 * HAND[0] * k + 20.0 * k;

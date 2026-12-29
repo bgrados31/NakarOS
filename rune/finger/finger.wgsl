@@ -141,45 +141,98 @@ fn draw_hand(at: vec2<f32>) -> vec4<f32> {
     return out;
 }
 
-/// The fingerprint alone, on a disc of the same glass: it is known from the core outwards.
+fn turn_at(p: vec2<f32>, m: vec2<f32>) -> f32 { return atan2(p.y - m.y, p.x - m.x) / TAU; }
+/// Which ridge, counted from the core. Around each of the points a ridge begins or ends, as in a real finger.
+fn ridge(p: vec2<f32>, many: f32) -> f32 {
+    var q = p + vec2<f32>(0.02, 0.12);
+    q += 0.035 * vec2<f32>(sin(q.y * 5.0 + 0.8) + 0.5 * sin(q.y * 11.0 + q.x * 4.0), sin(q.x * 4.5 + q.y * 2.0));
+    let low = smoothstep(-0.1, 0.9, q.y);
+    let r = length(vec2<f32>(q.x * mix(1.22, 0.92, low), q.y * mix(1.0, 0.70, low)));
+    var f = r * many + turn_at(q, vec2<f32>(0.0));
+    f += turn_at(p, vec2<f32>(0.34, -0.42)) - turn_at(p, vec2<f32>(-0.40, -0.30));
+    f += turn_at(p, vec2<f32>(-0.30, 0.34)) - turn_at(p, vec2<f32>(0.42, 0.22));
+    f += turn_at(p, vec2<f32>(0.12, 0.62)) - turn_at(p, vec2<f32>(-0.10, -0.66));
+    return f;
+}
+/// The colors of nacre; `deep`, to be read on something light.
+fn pearl(k: f32, deep: f32) -> vec3<f32> {
+    let k3 = fract(k) * 3.0;
+    let s = smoothstep(0.0, 1.0, fract(k3));
+    let a = mix(vec3<f32>(1.0, 0.78, 0.66), vec3<f32>(0.88, 0.33, 0.20), deep);
+    let b = mix(vec3<f32>(0.80, 0.74, 1.0), vec3<f32>(0.42, 0.32, 0.80), deep);
+    let c = mix(vec3<f32>(0.58, 0.92, 0.89), vec3<f32>(0.03, 0.47, 0.48), deep);
+    return select(select(mix(c, a, s), mix(b, c, s), k3 < 2.0), mix(a, b, s), k3 < 1.0);
+}
+
+/// The fingerprint alone, in relief inside a drop of glass: it is known from the core outwards.
+/// The same drawing as in components/Nakar/Parts/shaders/print.frag.
 fn draw_print(at: vec2<f32>) -> vec4<f32> {
     let ink = u_rune.params[0].xyz;
     let dark = u_rune.params[0].w;
     let wrong = u_rune.params[6].x;
-    let own = mix(u_rune.params[1].xyz, vec3<f32>(0.85, 0.2, 0.18), wrong);
-    let light = u_rune.params[2].xy * 2.0 - 1.0;
-    let lit = u_rune.params[2].z;
+    let hue = mix(u_rune.params[1].xyz, vec3<f32>(0.80, 0.18, 0.17), wrong);
     let much = u_rune.params[5].w;
+    let lit = u_rune.params[2].z;
     let busy = step(0.0, u_rune.params[5].z);
     let gone = fract(u_rune.params[2].w);
-    let p = (at * 2.0 - 1.0) * 1.08;
-    let px = 2.16 / u_rune.pixel_size.x;
+    let side = u_rune.pixel_size.x;
+    let rest = 0.3 + 0.55 * (1.0 - busy) * (1.0 - step(0.001, much));
+    let p = (at * 2.0 - 1.0) * 1.24;
+    let px = 2.48 / side;
     let r = length(p);
-    let disc = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
-    let away = p - light;
-    let near = exp(-dot(away, away) * 2.4) * lit;
-    let rim = pow(clamp(r, 0.0, 1.0), 9.0);
-    let up = dot(p, vec2<f32>(-0.5, -0.86));
-    let glass = mix(vec3<f32>(1.0), mix(vec3<f32>(0.13), ink, 0.1), dark);
-    var c = mix(glass, nacre(p.y * 0.35 + p.x * 0.2 + near * 0.3), mix(0.3, 0.12, dark) + rim * 0.5) + near * 0.1 + up * rim * 0.16;
-    c = mix(c, own, much * 0.13 * (1.0 - rim));
-    var out = lay(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), disc * mix(0.72, 0.62, dark), vec4<f32>(0.0));
+    let to = u_rune.params[2].xy * 2.48 - 1.24;
+    let away = p - to;
+    let near = exp(-dot(away, away) * 3.0) * lit;
+    let wave = exp(-pow(abs(r - gone * 1.25) * 6.0, 2.0)) * (1.0 - gone) * step(0.001, gone);
+    // A light goes down it while a finger is waited for
+    let beam = busy * exp(-pow(abs(p.y - (fract(u_rune.time * 0.42) * 2.8 - 1.4)) * 4.5, 2.0));
+
+    // Its own light around it, and its shadow
+    var o = lay(vec3<f32>(0.02, 0.06, 0.10), exp(-max(length(p - vec2<f32>(0.0, 0.07)) - 0.97, 0.0) * 13.0) * mix(0.13, 0.0, dark), vec4<f32>(0.0));
+    o = lay(mix(pearl(turn_at(p, vec2<f32>(0.0)) + 0.1, 0.25), hue, max(much, wrong)), exp(-max(r - 1.0, 0.0) * mix(11.0, 9.0, dark)) * (0.20 + 0.28 * much + 0.25 * wave) * (1.0 - smoothstep(1.12, 1.24, r)), o);
+
+    // The drop: thicker in the middle
+    let inside = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
+    let z = sqrt(max(1.0 - r * r, 0.0));
+    let n = normalize(vec3<f32>(p * 0.9, z + 0.25));
+    let sun = normalize(vec3<f32>(mix(vec2<f32>(-0.45, -0.75), to - p * 0.2, lit * 0.6), 0.75));
+    let rim = pow(1.0 - z, 2.2);
+    let glass = mix(vec3<f32>(0.985, 0.99, 1.0), vec3<f32>(0.085, 0.09, 0.105), dark);
+    var c = mix(glass, pearl(p.x * 0.22 + p.y * 0.34 + near * 0.25 + 0.05, 0.0), mix(0.34, 0.10, dark) + rim * mix(0.55, 0.42, dark));
+    c = mix(c, hue, much * mix(0.10, 0.16, dark) * (1.0 - rim) + beam * 0.12);
+    c *= 1.0 - max(dot(n.xy, vec2<f32>(0.4, 0.8)), 0.0) * mix(0.10, 0.25, dark);
+
+    // The ridges, in relief
+    let many = select(11.0, 8.5, side < 110.0);
+    let q = (p - normalize(p + 1e-4) * wave * 0.045 - away * near * 0.06) / vec2<f32>(0.70, 0.84);
+    let f = ridge(q, many);
+    let s = sin(TAU * f);
+    let slope = vec2<f32>(sin(TAU * ridge(q + vec2<f32>(0.012, 0.0), many)) - s, sin(TAU * ridge(q + vec2<f32>(0.0, 0.012), many)) - s);
+    let aa = clamp(many * px * 2.6, 0.10, 0.9);
+    let line = smoothstep(-aa, aa, s + 0.10);
+    let far = length(q);
+    let mask = 1.0 - smoothstep(0.90, 1.02, far + 0.03 * sin(f * 9.0));
+    let reach = (1.0 - smoothstep(much * 1.25 - 0.16, much * 1.25 + 0.0001, far + 0.02)) * step(0.0001, much);
+    let front = reach * (1.0 - reach) * 4.0 * (1.0 - step(0.999, much));
+    let own = mix(ink, pearl(p.y * 0.42 - p.x * 0.25 + 0.02 * f + near * 0.3, 1.0 - dark), mix(0.62, 0.70, dark));
+    var body = mix(own, hue, clamp(reach + wrong, 0.0, 1.0));
+    let shine = clamp(dot(slope, sun.xy) * 0.9, -1.0, 1.0);
+    body += vec3<f32>(max(shine, 0.0) * mix(0.26, 0.34, dark) + near * 0.16 + (beam + front) * mix(0.35, 0.5, dark) - max(-shine, 0.0) * 0.14);
+    let under = smoothstep(-aa, aa, sin(TAU * (f - 0.10)) + 0.10) * mask * (1.0 - line);
+    c *= 1.0 - under * mix(0.07, 0.35, dark) * rest;
+    c = mix(c, clamp(body, vec3<f32>(0.0), vec3<f32>(1.0)), line * mask * clamp(rest + reach + wave + beam + near * 0.35, 0.0, 1.0));
+
+    // What shines on the glass
+    let top = 1.0 - smoothstep(0.0, 0.62, length((p - vec2<f32>(-0.16, -0.66)) / vec2<f32>(1.15, 0.50)));
+    c += top * mix(0.30, 0.10, dark) + pow(max(dot(n, sun), 0.0), 60.0) * mix(0.35, 0.30, dark) + near * 0.05;
+    c = mix(c, vec3<f32>(1.0), smoothstep(0.93, 0.985, r) * max(dot(p, vec2<f32>(-0.45, -0.89)), 0.0) * mix(0.75, 0.38, dark));
+    o = lay(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), inside * mix(0.94, 0.90, dark), o);
+
     // How much, around it
     let turn = fract(atan2(p.x, -p.y) / TAU + 1.0);
-    let band = 1.0 - smoothstep(0.022, 0.022 + px, abs(r - 0.965));
-    out = lay(ink, band * 0.1, out);
-    out = lay(own, band * (1.0 - smoothstep(much - 0.004, much + 0.004, turn)) * step(0.001, much), out);
-    // It bends a little under the pointer, and with each touch
-    let wave = exp(-pow((r - gone * 1.2) * 7.0, 2.0)) * (1.0 - gone) * step(0.001, gone);
-    let q = (p - normalize(p + 1e-4) * wave * 0.05 - away * near * 0.07) / vec2<f32>(0.60, 0.74);
-    let lines = ridges(q, 7.4, px / 0.67);
-    let mask = 1.0 - smoothstep(0.94, 1.0, length(q));
-    let reach = 1.0 - smoothstep(much * 1.2 - 0.12, much * 1.2, lines.y + 0.02);
-    // A light goes down it while a finger is waited for
-    let sweep = busy * exp(-pow((p.y - (fract(u_rune.time * 0.42) * 2.6 - 1.3)) * 5.0, 2.0));
-    let plain = mix(0.24, 0.3, dark) + near * 0.3;
-    let hue = mix(ink, own, clamp(reach + sweep + wave + near * 0.6, 0.0, 1.0));
-    return lay(hue, lines.x * mask * clamp(plain + reach + sweep * 0.7 + wave, 0.0, 1.0), out);
+    let band = 1.0 - smoothstep(0.020, 0.020 + px * 1.5, abs(r - 1.0));
+    o = lay(ink, band * mix(0.07, 0.14, dark), o);
+    return lay(hue, band * select(1.0 - smoothstep(much - 0.004, much + 0.004, turn), 1.0, much >= 0.999) * step(0.001, much), o);
 }
 
 @fragment
