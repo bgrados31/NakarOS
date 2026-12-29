@@ -107,13 +107,6 @@ pub fn query(s: &App) -> Vec<Hit> {
     out.truncate(8);
     out
 }
-/// Small letters and no accents, to look inside a list.
-pub fn fold(s: &str) -> String {
-    s.to_lowercase().chars().map(|c| match c {
-        'á' | 'à' | 'ä' | 'â' => 'a', 'é' | 'è' | 'ê' => 'e', 'í' | 'ì' => 'i', 'ó' | 'ò' | 'ö' => 'o', 'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', _ => c,
-    }).collect()
-}
-
 /// Other names a page is opened with (`nakar app settings wifi`), in English and in Spanish.
 const ALIASES: &[(&str, &str)] = &[
     ("home", "startup"), ("start", "startup"), ("wifi", "network:wifi"), ("internet", "network:diagnostic"), ("vpn", "network:vpn"), ("dns", "network:dns"),

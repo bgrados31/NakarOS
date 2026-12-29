@@ -1,35 +1,15 @@
 [package]
 name = "nakar-settings-window"
-version = "0.1.0"
-edition = "2024"
-license = "GPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
-# Rune has no stable version yet: always one exact commit
-rune = { git = "https://github.com/anomalyco/rune", rev = "68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd" }
-serde_json = "1"
+nakar-kit.workspace = true
+rune.workspace = true
+serde_json.workspace = true
 # The clock of the place, and the names of days and months in its language
 chrono = { version = "0.4", default-features = false, features = ["clock", "unstable-locales"] }
-# Hears that the theme has changed without asking all the time
-inotify = { version = "0.11", default-features = false }
 
 [features]
-# Pictures and scripts of the window, for the tests
-tests = ["rune/tooling"]
-
-[profile.release]
-lto = "thin"
-strip = true
-panic = "abort"
-codegen-units = 4
-
-[workspace]
-
-# For trying things out: links in seconds instead of minutes
-[profile.quick]
-inherits = "release"
-lto = "off"
-codegen-units = 16
-incremental = true
-strip = false
-panic = "unwind"      # the tests need it: this way both share what is compiled
+tests = ["nakar-kit/tests"]

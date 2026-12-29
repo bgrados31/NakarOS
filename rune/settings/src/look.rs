@@ -167,14 +167,14 @@ pub fn notifications(s: &App, room: f32) -> Vec<El> {
     ]))];
     let apps = p.list("/apps");
     if !apps.is_empty() {
-        let want = crate::search::fold(s.typed("notice-apps"));
+        let want = crate::words::fold(s.typed("notice-apps"));
         let two = room >= 760.0;
         let w = if two { ((room - 14.0 - GUTTER) / 2.0).floor() } else { room - 14.0 };
         let mut grid = row().key("notice-list").w_full().flex_wrap().gaps(0.0, GUTTER);
         let mut n = 0;
         for a in apps {
             let (id, name) = (a["id"].as_str().unwrap_or("").to_owned(), a["name"].as_str().unwrap_or(""));
-            if !crate::search::fold(&format!("{name} {id}")).contains(&want) { continue; }
+            if !crate::words::fold(&format!("{name} {id}")).contains(&want) { continue; }
             n += 1;
             let on = a["enabled"] != false;
             let key = format!("notice-{id}");

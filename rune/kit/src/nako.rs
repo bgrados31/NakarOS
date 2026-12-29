@@ -1,5 +1,5 @@
 //! Nako, alive: Blood says where each part of it is (blood/nakar/nako.blood) and a shader draws it (rune/nako). Moving, it does not lay out the window again.
-use crate::{App, blood};
+use crate::{blood, theme::Theme};
 use rune::{Color, El, ElementShader, Live, ShaderSpec, ShaderUniforms, el};
 use std::{array, sync::{Arc, Condvar, Mutex, OnceLock}, time::{Duration, Instant}};
 
@@ -107,7 +107,7 @@ fn draw(size: f32, look: &str, tone: Color, at: impl FnOnce(ShaderUniforms) -> S
             .shader(ElementShader::new(spec).uniforms(u).hide_while_compiling()))
 }
 
-pub fn tone(s: &App, id: &str) -> Color {
+pub fn tone(t: &Theme, id: &str) -> Color {
     let own = |id: &str| match id { "coral" => rune::hex("#ff6b4a"), "pearl" => rune::hex("#f2ede6"), "mint" => rune::hex("#4fc9a8"), "lilac" => rune::hex("#a88bf0"), "honey" => rune::hex("#f3b13c"), v => rune::hex(v) };
-    own(id).or_else(|| own(s.theme.mascot().1)).unwrap_or(s.theme.accent)
+    own(id).or_else(|| own(t.mascot().1)).unwrap_or(t.accent)
 }

@@ -111,10 +111,10 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     if let Some(t) = all.iter().find(|t| t["id"] == s.view("theme")) { return inside(s, t, room); }
     let t = &s.theme;
     let tab = if s.view("theme") == "widgets" { "widgets" } else { "" };
-    let tabs = segments(t, "themes-tabs", tab, vec![(String::new(), say("Themes")), ("widgets".into(), say("All widgets"))], |s, v| s.set("theme", v));
+    let tabs = segments(s, "themes-tabs", tab, vec![(String::new(), say("Themes")), ("widgets".into(), say("All widgets"))], |s, v| s.set("theme", v));
     let tools = [
-        Button { sign: "palette", ..Button::word(say("Find more")) }.size(36.0).go(t, "more-themes", |_, _| crate::pages::nakar(&["app", "themes", "theme"])),
-        Button { sign: "folder", ..Button::word(say("Import")) }.size(36.0).go(t, "import", |s, _| import(s)),
+        Button { sign: "palette", ..Button::word(say("Find more")) }.size(36.0).go(s, "more-themes", |_, _| crate::pages::nakar(&["app", "themes", "theme"])),
+        Button { sign: "folder", ..Button::word(say("Import")) }.size(36.0).go(s, "import", |s, _| import(s)),
     ];
     let head = row().key("themes-top").w_full().flex_wrap().gap(8.0).center_y().child(tabs).child(el().grow(1.0)).children(tools);
     if tab == "widgets" {
@@ -151,7 +151,7 @@ fn everywhere(s: &App, w: &Value, themes: &[Value]) -> El {
     let from = format!("{key}-in");
     let label = match n { 0 => say("Choose themes"), 1 => say("In 1 theme"), _ => fill("In %1 themes", &[&n.to_string()]) };
     row().key(key).w_full().h(72.0).pl(10.0).center_y().child(photo(s, w, 88.0, 56.0))
-        .child(field(s, w["name"].as_str().unwrap_or(""), &about).grow(1.0).min_w(0.0).flex_basis(0.0).child(Button::word(label).on(n > 0).go(&s.theme, from.clone(), move |s, _| {
+        .child(field(s, w["name"].as_str().unwrap_or(""), &about).grow(1.0).min_w(0.0).flex_basis(0.0).child(Button::word(label).on(n > 0).go(s, from.clone(), move |s, _| {
             let (on, use_) = (on.clone(), use_.clone());
             s.open(from.clone(), on.iter().map(|t| (t.1.clone(), t.2)).collect(), move |s, i| put(s, &on[i].0, &use_, json!({"enabled": !on[i].2})));
         })))
@@ -165,12 +165,12 @@ fn inside(s: &App, th: &Value, room: f32) -> Vec<El> {
     let active = th["active"] == true;
     let others: Vec<Value> = all_of(&s.area("widgets")["themes"]).iter().filter(|o| o["id"] != th["id"]).cloned().collect();
     let mut head = row().key("theme-top").w_full().flex_wrap().gap(8.0).center_y()
-        .child(Button::sign("back", say("All themes")).go(t, "all-themes", |s, _| s.set("theme", "")))
+        .child(Button::sign("back", say("All themes")).go(s, "all-themes", |s, _| s.set("theme", "")))
         .child(col().gap(1.0).min_w(0.0).child(text(name.clone()).role("heading").font(title_font(s, 18.0)).color(t.text).truncate()).child(quiet(t, state(th)))).child(el().grow(1.0));
     if own {
         let (a, b, c, n) = (id.clone(), id.clone(), id.clone(), name.clone());
-        head = head.child(Button::word(say("Edit")).size(36.0).go(t, "theme-edit", move |s, _| crate::studio::enter(s, &a)))
-            .child(Button::word(say("Export")).size(36.0).go(t, "theme-export", move |_, tx| {
+        head = head.child(Button::word(say("Edit")).size(36.0).go(s, "theme-edit", move |s, _| crate::studio::enter(s, &a)))
+            .child(Button::word(say("Export")).size(36.0).go(s, "theme-export", move |_, tx| {
                 let b = b.clone();
                 tx.save_file(FileDialogOptions { title: say("Export theme"), file_name: Some(format!("{b}.nakartheme")), filters: kinds(), ..Default::default() }, move |s: &mut App, got, _| if let Ok(Some(f)) = got {
                     let mut f = f.to_string_lossy().into_owned();
@@ -178,17 +178,17 @@ fn inside(s: &App, th: &Value, room: f32) -> Vec<El> {
                     order(s, &["export", &b, &f], |s, _| s.notice(say("Theme exported"), false));
                 });
             }))
-            .child(Button::sign("trash", say("Delete theme")).go(t, "theme-bin", move |s, _| {
+            .child(Button::sign("trash", say("Delete theme")).go(s, "theme-bin", move |s, _| {
                 if active { return s.notice(say("This is the theme you’re using. Switch to another one before deleting it"), true); }
                 let c = c.clone();
                 s.form = Some(Form::new(say("Delete theme"), fill("\"%1\" will be moved to Trash.", &[&n]), say("Delete"), move |s, _| order(s, &["delete", &c], |s, _| { s.set("theme", ""); s.notice(say("Theme moved to trash"), false); })).danger());
             }));
     }
     let (base, copy) = (id.clone(), if own { fill("Copy of %1", &[&name]) } else { say("My theme") });
-    head = head.child(Button { sign: "plus", ..Button::word(say(if own { "Duplicate" } else { "Create one from this" })) }.size(36.0).go(t, "theme-copy", move |s, _| create(s, base.clone(), copy.clone())));
+    head = head.child(Button { sign: "plus", ..Button::word(say(if own { "Duplicate" } else { "Create one from this" })) }.size(36.0).go(s, "theme-copy", move |s, _| create(s, base.clone(), copy.clone())));
     let path = th["path"].clone();
-    head = head.child(if active { Button { sign: "sliders", ..Button::word(say("Arrange on the desktop")) }.filled().size(36.0).go(t, "arrange", |_, _| crate::pages::nakar(&["desktop", "place-widgets"])) }
-        else { Button { sign: "check", ..Button::word(say("Use this theme")) }.filled().size(36.0).go(t, "theme-use", move |s, _| use_it(s, path.clone())) });
+    head = head.child(if active { Button { sign: "sliders", ..Button::word(say("Arrange on the desktop")) }.filled().size(36.0).go(s, "arrange", |_, _| crate::pages::nakar(&["desktop", "place-widgets"])) }
+        else { Button { sign: "check", ..Button::word(say("Use this theme")) }.filled().size(36.0).go(s, "theme-use", move |s, _| use_it(s, path.clone())) });
     let mut out = vec![head];
 
     let wide = room >= 760.0;
@@ -205,8 +205,8 @@ fn inside(s: &App, th: &Value, room: f32) -> Vec<El> {
         rows.push(row().key(format!("w-{use_}")).w_full().h(60.0).pl(10.0).center_y().radius(12.0).fill(if open { t.soft() } else { t.ink(0.0) })
             .child(photo(s, i, 72.0, 44.0).opacity(if on { 1.0 } else { 0.45 }))
             .child(field(s, i["name"].as_str().unwrap_or(&use_), &origin(i, th)).grow(1.0).min_w(0.0).flex_basis(0.0)
-                .child(Button::sign("sliders", say("Options")).size(30.0).on(open).go(t, format!("w-set-{use_}"), move |s, _| s.set("widget", if open { "" } else { &a })))
-                .child(Button::sign("more", say("Share and more")).size(30.0).go(t, more, move |s, _| {
+                .child(Button::sign("sliders", say("Options")).size(30.0).on(open).go(s, format!("w-set-{use_}"), move |s, _| s.set("widget", if open { "" } else { &a })))
+                .child(Button::sign("more", say("Share and more")).size(30.0).go(s, more, move |s, _| {
                     let above = w_own["above"] == true;
                     let mut list = vec![(say("Above windows"), above)];
                     list.extend(others.iter().map(|o| (fill("Also use in %1", &[&word(&o["name"])]), shown(o, &w_own["use"]))));
@@ -240,7 +240,7 @@ fn inside(s: &App, th: &Value, room: f32) -> Vec<El> {
         let (see, set, id) = (kind.clone(), kind.clone(), id.clone());
         let r = switch(s, &format!("moment-{kind}"), &say(name), &say(hint), on, move |s, _| order(s, &["moment", &id, &set, if on { "off" } else { "on" }], |_, _| {})).grow(1.0).min_w(0.0).flex_basis(0.0);
         let mut line = row().w_full().center_y().child(r);
-        if active && kind != "boot" { line = line.child(Button::sign("eye", say("See it")).size(30.0).go(t, format!("moment-see-{kind}"), move |_, _| crate::pages::nakar(&["desktop", "moment", &see]))); }
+        if active && kind != "boot" { line = line.child(Button::sign("eye", say("See it")).size(30.0).go(s, format!("moment-see-{kind}"), move |_, _| crate::pages::nakar(&["desktop", "moment", &see]))); }
         line
     }).collect();
     if !moments.is_empty() { out.push(whole(section_with(s, "moments", &say("Its full-screen moments"), String::new(), vec![], moments))); }
@@ -290,7 +290,7 @@ fn option(s: &App, theme: &str, use_: &str, q: &Value, o: &Value, room: f32) -> 
             let is = word(&now);
             let title = label.clone();
             let set = std::rc::Rc::new(set);
-            field(s, &label, &is).child(Button::word(say("Change")).go(&s.theme, key, move |s, _| {
+            field(s, &label, &is).child(Button::word(say("Change")).go(s, key, move |s, _| {
                 let set = set.clone();
                 s.form = Some(Form::new(title.clone(), String::new(), say("Save"), move |s, _| { let v = s.form.as_ref().map_or(String::new(), |f| f.get(0).to_owned()); crate::forms::close(s); set(s, json!(v)); }).entry(title.clone(), &is));
             }))

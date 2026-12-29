@@ -1,4 +1,4 @@
-//! The conversation with `nakar settings listen`: one request per line, one answer with its number, and what changes on its own.
+//! The conversation with an engine (`nakar … listen`): one request per line, one answer with its number, and what changes on its own.
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -20,10 +20,10 @@ struct Inner {
 }
 
 impl Engine {
-    /// `hear` is called from another thread, in the order the engine speaks.
-    pub fn start(mut hear: impl FnMut(Told) + Send + 'static) -> std::io::Result<Engine> {
+    /// `what` is the engine: `["settings", "listen"]`. `hear` is called from another thread, in the order the engine speaks.
+    pub fn start(what: &[&str], mut hear: impl FnMut(Told) + Send + 'static) -> std::io::Result<Engine> {
         let mut child = Command::new(env::var_os("NAKAR_BIN").unwrap_or_else(|| "nakar".into()))
-            .args(["settings", "listen"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+            .args(what).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
         let (to, from) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
         let me = Engine(Arc::new(Inner { to: Mutex::new(to), child: Mutex::new(child), asked: Default::default(), last: AtomicU64::new(0) }));
         let own = Arc::downgrade(&me.0);

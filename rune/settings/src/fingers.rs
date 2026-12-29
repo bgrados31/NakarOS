@@ -165,7 +165,7 @@ pub fn view(s: &App, room: f32) -> El {
         note = note.child(text(say(about)).font(font(13.0, 500.0)).color(t.muted).wrap());
     }
     if !f.learning.is_empty() && now["of"].as_u64().is_some_and(|n| n > 0) { note = note.child(quiet(t, fill("%1 of %2", &[&now["done"].as_u64().unwrap_or(0).to_string(), &now["of"].to_string()]))); }
-    if f.job != 0 { note = note.child(row().child(Button::word(say("Cancel")).go(t, "finger-stop", |s, _| leave(s)))); }
+    if f.job != 0 { note = note.child(row().child(Button::word(say("Cancel")).go(s, "finger-stop", |s, _| leave(s)))); }
     let shows = !f.learning.is_empty() || !f.ended.is_empty();
     // Its place is always the same, so that nothing moves when it begins
     let words = row().grow(1.0).min_w(0.0).min_h(132.0).gap(24.0).center_y().children(shows.then(|| print(t, learned(s)))).child(note);

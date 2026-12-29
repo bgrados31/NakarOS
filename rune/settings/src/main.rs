@@ -2,42 +2,34 @@
 //! It talks to the same engine (`nakar settings listen`) and reads the same theme and the same translations. What only counts is written in Blood.
 #![deny(unsafe_code)]
 
-mod blood;
 mod conn;
 mod desk;
 mod devices;
 mod drafts;
-mod engine;
 mod fingers;
 mod forms;
 mod guard;
-mod icons;
 mod look;
 mod machine;
 mod mascot;
-mod nako;
 mod pages;
-mod parts;
-mod pictures;
 mod place;
 mod rows;
 mod search;
 mod studio;
-mod theme;
 mod themes;
-mod words;
 
 use drafts::Drafts;
 use engine::{Engine, Told};
 use pages::list;
 use forms::Form;
-use rune::{AppHandle, AppSpec, CloseResponse, Key, KeyEvent, TextEdit, Tx, WindowOptions};
+use nakar_kit::{Kit, Pick, blood, engine, nako, parts, pictures, theme, window, words};
+use rune::{AppSpec, CloseResponse, Key, KeyEvent, TextEdit, Tx};
 use serde_json::{Value, json};
-use std::collections::{HashMap, VecDeque};
-use theme::Theme;
+use std::{collections::{HashMap, VecDeque}, ops::{Deref, DerefMut}};
 use words::{fill, said, say};
 
-pub struct Pick { from: String, all: Vec<(String, bool)>, act: Box<dyn Fn(&mut App, usize)> }
+const ENGINE: &[&str] = &["settings", "listen"];
 type Wait = Box<dyn FnOnce(&mut App, Result<Value, String>)>;
 type Order = (&'static str, Value);
 
@@ -45,11 +37,8 @@ type Order = (&'static str, Value);
 struct Saving { left: VecDeque<Order>, sent: Vec<(&'static str, Vec<Value>)>, back: Vec<Order>, bad: Vec<(&'static str, String)>, needs: String, page: &'static str, quit: bool }
 
 pub struct App {
-    theme: Theme,
-    title_font: String,
-    pictures: pictures::Pictures,
+    kit: Kit<App>,
     engine: Option<Engine>,
-    handle: Option<AppHandle<App>>,
     waits: HashMap<u64, Wait>,
     page: &'static str,
     past: Vec<&'static str>,
@@ -67,20 +56,11 @@ pub struct App {
     /// Seconds left to say that the new displays look good.
     guard: u32,
     round: u32,
-    held: Option<(String, f32)>,
-    /// What a slider was let go at, until the engine answers: it does not jump back meanwhile.
-    sent: Option<(String, f32)>,
     query: TextEdit,
     hit: usize,
-    found: String,
-    /// `found` has to be brought into sight as soon as its page is there.
+    /// What was looked for has to be brought into sight as soon as its page is there.
     bring: bool,
-    pick: Option<Pick>,
     form: Option<Form>,
-    typed: HashMap<&'static str, TextEdit>,
-    nothing: TextEdit,
-    toast: Option<(String, bool)>,
-    toasts: u64,
     /// What Settings remembers: the pages pinned on Home and what was changed last.
     prefs: Value,
     follow: u64,
@@ -97,6 +77,8 @@ pub struct App {
     /// The measuring of the disk, while it goes on.
     measuring: u64,
     nako: nako::Nako,
+    /// How many things it has said, to know when the last one ends.
+    talks: u64,
     studio: studio::Studio,
     fingers: fingers::Fingers,
 }
@@ -119,27 +101,27 @@ fn whole(area: &str, action: &str) -> bool {
     }
 }
 
+impl Deref for App {
+    type Target = Kit<App>;
+    fn deref(&self) -> &Kit<App> { &self.kit }
+}
+impl DerefMut for App { fn deref_mut(&mut self) -> &mut Kit<App> { &mut self.kit } }
+
 impl App {
     fn new() -> App {
-        let theme = Theme::read();
         App {
-            title_font: theme.title_family(), theme, pictures: Default::default(), engine: None, handle: None, waits: HashMap::new(), page: "startup", past: vec![], ahead: vec![],
-            real: HashMap::new(), shown: HashMap::new(), drafts: Drafts::default(), saving: None, undos: vec![], displays: None, monitor: String::new(), carried: None, guard: 0, round: 0, held: None, sent: None,
-            query: TextEdit::new(""), hit: 0, found: String::new(), bring: false, pick: None, form: None, typed: HashMap::new(), nothing: TextEdit::new(""), toast: None, toasts: 0,
-            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0, nako: Default::default(), studio: Default::default(), fingers: Default::default(),
+            kit: Kit::default(), engine: None, waits: HashMap::new(), page: "startup", past: vec![], ahead: vec![],
+            real: HashMap::new(), shown: HashMap::new(), drafts: Drafts::default(), saving: None, undos: vec![], displays: None, monitor: String::new(), carried: None, guard: 0, round: 0,
+            query: TextEdit::new(""), hit: 0, bring: false, form: None,
+            prefs: std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})), follow: 0, listen: 0, level: 0.0, looking: false, open: HashMap::new(), catching: None, trouble: Value::Null, measuring: 0, nako: Default::default(), talks: 0, studio: Default::default(), fingers: Default::default(),
         }
     }
     /// An area as it is shown: with what is not saved yet.
     fn area(&self, name: &str) -> &Value { self.shown.get(name).unwrap_or(&Value::Null) }
     fn was(&self, name: &str) -> &Value { self.real.get(name).unwrap_or(&Value::Null) }
-    fn typed(&self, key: &str) -> &str { self.typed.get(key).map_or("", |e| &e.text) }
     fn view(&self, key: &str) -> &str { self.open.get(key).map_or("", String::as_str) }
     fn set(&mut self, key: &'static str, v: &str) { self.open.insert(key, v.to_owned()); }
     /// A list to choose from, under what has this key.
-    fn open(&mut self, from: impl Into<String>, all: Vec<(String, bool)>, act: impl Fn(&mut App, usize) + 'static) {
-        self.typed.remove("choices");
-        self.pick = Some(Pick { from: from.into(), all, act: Box::new(act) });
-    }
     fn set_area(&mut self, area: &str, v: Value) {
         self.drafts.settle(area, &v);
         self.real.insert(area.to_owned(), v);
@@ -211,18 +193,6 @@ impl App {
     fn look_at(&mut self, what: &'static str) {
         let args: &[&str] = match what { "locks" => &["desktop", "gallery", "local"], "saver" => &["desktop", "saver"], _ => &["desktop", "widgets", "list"] };
         self.run(args, move |s, got| if let Ok(v) = got { s.set_area(what, v); });
-    }
-
-    // ---- sliders ----
-    fn held(&self, key: &str) -> Option<f32> {
-        [&self.held, &self.sent].into_iter().flatten().find(|(k, _)| k == key).map(|(_, v)| *v)
-    }
-    fn hold(&mut self, key: &str, v: f32) { self.sent = None; self.held = Some((key.to_owned(), v)); }
-    fn let_go(&mut self, key: &str) -> Option<f32> {
-        let (k, v) = self.held.take()?;
-        if k != key { return None; }
-        self.sent = Some((k, v));
-        Some(v)
     }
 
     // ---- where one is ----
@@ -332,16 +302,6 @@ impl App {
         self.remember("pinned", json!(all));
         self.notice(say(if on { "Unpinned from Home" } else { "Pinned to Home" }), false);
     }
-    fn notice(&mut self, what: String, bad: bool) {
-        self.toast = Some((what, bad));
-        self.toasts += 1;
-        let (n, Some(h)) = (self.toasts, self.handle.clone()) else { return };
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(if bad { 6000 } else { 2600 }));
-            h.update_if(move |s, _| s.toasts == n && s.toast.take().is_some());
-        });
-    }
-
     // ---- changes ----
     fn stage(&mut self, area: &'static str, at: &str, v: Value) {
         self.drafts.set(self.real.get(area).unwrap_or(&Value::Null), area, at, v);
@@ -497,14 +457,6 @@ impl App {
         });
     }
 
-    /// The theme has changed, or its light and dark.
-    fn dress(&mut self, tx: &mut Tx) {
-        self.theme = Theme::read();
-        self.title_font = self.theme.title_family();
-        for f in self.theme.fonts() { tx.add_static_font(f); }
-        tx.set_font_families(self.theme.family(), "ui-monospace");
-    }
-
     fn heard(&mut self, told: Told) {
         match told {
             Told::News(area, v) => self.set_area(&area, v),
@@ -579,30 +531,14 @@ fn keys(s: &mut App, e: &KeyEvent, tx: &mut Tx) -> bool {
 /// For the pictures and the measures, which have no loop yet: everything is there before the first frame.
 fn at_once(s: &mut App, page: &'static str) {
     let (to, from) = std::sync::mpsc::channel();
-    s.engine = Engine::start(move |t| { let _ = to.send(t); }).ok();
+    s.engine = Engine::start(ENGINE, move |t| { let _ = to.send(t); }).ok();
     for what in ["startup.summary", "screens.show", "sound.show", "system.show"] { s.ask(what, json!({})); }
     for _ in 0..4 { if let Ok(t) = from.recv_timeout(std::time::Duration::from_secs(5)) { s.heard(t); } }
     s.page = page;
 }
 
-/// Hears when another theme is put on, or it goes from light to dark. It sleeps meanwhile.
-fn watch_theme(h: AppHandle<App>) {
-    std::thread::spawn(move || {
-        let Ok(mut at) = inotify::Inotify::init() else { return };
-        if at.watches().add(theme::state(), inotify::WatchMask::CLOSE_WRITE | inotify::WatchMask::MOVED_TO).is_err() { return; }
-        let mut room = [0; 4096];
-        while let Ok(all) = at.read_events_blocking(&mut room) {
-            let ours = all.filter_map(|e| e.name).any(|n| n == "theme" || n == "mode-now");
-            if ours { h.update(|s, tx| s.dress(tx)); }
-        }
-    });
-}
-
 fn main() {
-    let first = Theme::read();
     let spec = AppSpec::<App> {
-        fonts: first.fonts(),
-        families: (first.family(), "ui-monospace"),
         min_size: Some((420.0, 360.0)),
         on_key: Some(keys),
         scenes: &[
@@ -615,28 +551,20 @@ fn main() {
         ],
         ..AppSpec::new(said("Settings", ""), (1240.0, 820.0), App::new, pages::view)
     };
-    rune::set_app_id("org.nakar.settings");
-    let app = rune::App::new(spec).window_options(WindowOptions::default().borderless(true))
-        .on_close_request(|s, _| if s.leave() { CloseResponse::Close } else { CloseResponse::Defer });
-    let handle = app.handle();
-    app.init(move || {
+    window::run("org.nakar.settings", spec, |handle| {
         let mut s = App::new();
-        let to = handle.clone();
-        match Engine::start(move |t| to.update(move |s: &mut App, tx| {
+        s.handle = Some(handle.clone());
+        match Engine::start(ENGINE, move |t| handle.update(move |s: &mut App, tx| {
             s.heard(t);
             s.reveal(tx);
         })) {
             Ok(e) => s.engine = Some(e),
             Err(e) => s.toast = Some((e.to_string(), true)),
         }
-        let wake = handle.clone();
-        s.pictures = pictures::Pictures::new(move || wake.update(|_, _| {}));
-        watch_theme(handle.clone());
-        s.handle = Some(handle);
         for what in ["startup.summary", "system.show", "screens.show"] { s.ask(what, json!({})); }
         // `nakar app settings PAGE` leaves it here
         let wanted = std::env::args().nth(1).or_else(|| std::env::var("NAKAR_FILE").ok()).and_then(|a| search::target(&a));
         if let Some((p, at)) = wanted { if p == "startup" { return s; } s.enter(p); s.show(p, &at); }
         s
-    }).run();
+    }, |s, _| if s.leave() { CloseResponse::Close } else { CloseResponse::Defer });
 }

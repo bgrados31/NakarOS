@@ -1,0 +1,15 @@
+[package]
+name = "nakar-kit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rune.workspace = true
+serde_json.workspace = true
+# Hears that the theme has changed without asking all the time
+inotify = { version = "0.11", default-features = false }
+
+[features]
+# Pictures and scripts of the window, for the tests
+tests = ["rune/tooling"]

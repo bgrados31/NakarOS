@@ -208,7 +208,7 @@ pub fn account(s: &App, room: f32) -> Vec<El> {
     let kind = say(if admin { "Administrator" } else { "Standard account" });
     let me = row().key("me").w_full().px(10.0).py(8.0).gap(12.0).center_y().child(face)
         .child(col().grow(1.0).min_w(0.0).shrink().gap(2.0).child(text(name.clone()).font(font(15.0, 640.0)).color(t.text).truncate()).child(quiet(t, format!("@{user} · {kind}")).truncate()))
-        .child(Button { sign: "image", ..Button::word(say("Change photo")) }.size(36.0).go(t, "photo", |_, tx| {
+        .child(Button { sign: "image", ..Button::word(say("Change photo")) }.size(36.0).go(s, "photo", |_, tx| {
             let kinds = vec![(say("Images"), ["png", "jpg", "jpeg", "webp"].map(String::from).to_vec())];
             tx.open_file(FileDialogOptions { title: say("Choose profile photo"), filters: kinds, ..Default::default() }, |s: &mut App, got, _| if let Ok(Some(f)) = got { s.now("account.apply", json!({"avatar": f}), say("Profile photo updated")); });
         }));

@@ -143,7 +143,7 @@ fn word(v: &Value) -> String { v.as_str().unwrap_or("").to_owned() }
 /// The color of Nako in this theme, not in the one in use.
 fn paint(s: &App, id: &str) -> Color {
     let own = s.studio.color("accent", s.theme.accent);
-    if id == "theme" || id.is_empty() { own } else { crate::nako::tone(s, id) }
+    if id == "theme" || id.is_empty() { own } else { crate::nako::tone(&s.theme, id) }
 }
 
 /// A few colors to press.
@@ -193,7 +193,7 @@ fn pixels(s: &App, key: &'static str, name: &str, now: f32, (low, high): (f32, f
 }
 fn few(s: &App, key: &str, name: &str, all: &[(&str, &str)], now: &str, act: impl Fn(&mut App, &str) + Clone + 'static) -> El {
     let all: Vec<(String, String)> = of(all).into_iter().map(|(v, w)| (word(&v), w)).collect();
-    field(s, &say(name), "").min_h(52.0).key(format!("{key}-row")).child(segments(&s.theme, key, now, all, act))
+    field(s, &say(name), "").min_h(52.0).key(format!("{key}-row")).child(segments(s, key, now, all, act))
 }
 
 fn wall(s: &App, night: bool) -> El {
@@ -202,7 +202,7 @@ fn wall(s: &App, night: bool) -> El {
     let mut shot = el().size(56.0, 34.0).radius(8.0).fill(s.theme.ink(0.07));
     if let Some(px) = s.pictures.file(&file, 56.0, 34.0) { shot = shot.pixels_fit(&px, SurfaceFit::Fill); }
     field(s, &say(if night { "Nighttime" } else { "Daytime" }), &name).min_h(52.0).key(if night { "studio-night" } else { "studio-day" }).child(shot)
-        .child(Button::word(say("Change")).go(&s.theme, if night { "studio-night-go" } else { "studio-day-go" }, move |_, tx| {
+        .child(Button::word(say("Change")).go(s, if night { "studio-night-go" } else { "studio-day-go" }, move |_, tx| {
             let kinds = vec![(say("Pictures"), ["jpg", "jpeg", "png", "webp"].map(str::to_owned).to_vec())];
             tx.open_file(FileDialogOptions { title: say(if night { "Choose night wallpaper" } else { "Choose day wallpaper" }), filters: kinds, ..Default::default() }, move |s: &mut App, got, _| if let Ok(Some(f)) = got {
                 s.studio.found.clear();
@@ -229,14 +229,14 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     if !u.is.is_object() { return vec![]; }
     let active = s.area("appearance")["activeTheme"] == u.is["path"];
     let path = u.is["path"].clone();
-    let mut top = row().key("studio-top").w_full().flex_wrap().gap(8.0).center_y().child(Button::sign("back", say("Back to theme")).go(t, "studio-back", |s, _| leave(s)))
+    let mut top = row().key("studio-top").w_full().flex_wrap().gap(8.0).center_y().child(Button::sign("back", say("Back to theme")).go(s, "studio-back", |s, _| leave(s)))
         .child(col().gap(1.0).min_w(0.0).child(text(word(&u.is["name"])).role("heading").font(title_font(s, 18.0)).color(t.text).truncate())
             .child(quiet(t, say(if u.busy { "Saving changes…" } else { "Changes are saved automatically" })))).child(el().grow(1.0))
-        .child(segments(t, "studio-dark", if u.dark { "dark" } else { "light" }, vec![("light".into(), say("Light")), ("dark".into(), say("Dark"))], |s, v| s.studio.dark = v == "dark"));
+        .child(segments(s, "studio-dark", if u.dark { "dark" } else { "light" }, vec![("light".into(), say("Light")), ("dark".into(), say("Dark"))], |s, v| s.studio.dark = v == "dark"));
     let none = u.past.is_empty();
-    let back = Button { sign: "undo", ..Button::word(say("Undo")) }.size(36.0).go(t, "studio-undo", |s, _| undo(s));
+    let back = Button { sign: "undo", ..Button::word(say("Undo")) }.size(36.0).go(s, "studio-undo", |s, _| undo(s));
     top = top.child(if none { back.opacity(0.45).inert().disabled(true) } else { back });
-    if !active { top = top.child(Button { sign: "check", ..Button::word(say("Use this theme")) }.filled().size(36.0).go(t, "studio-use", move |s, _| crate::themes::use_it(s, path.clone()))); }
+    if !active { top = top.child(Button { sign: "check", ..Button::word(say("Use this theme")) }.filled().size(36.0).go(s, "studio-use", move |s, _| crate::themes::use_it(s, path.clone()))); }
 
     let two = room >= 760.0;
     let left = if two { ((room - GUTTER) * 0.52).floor() } else { room };
@@ -247,11 +247,11 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     let mut color = vec![
         head(s, "Primary color"),
         drops(s, "studio-drops", inner, ["#ff6b4a", "#d94f4f", "#d98a1f", "#2a8f65", "#0d8a8a", "#2574d8", "#5b5ce6", "#8c52d6", "#d1477a", "#4c6375"].map(str::to_owned).to_vec()),
-        field(s, &say("Hue and hex code"), "").key("studio-hex").child(Button::word(s.held("studio-tint").map_or(accent.clone(), tint)).go(t, "studio-hex-go", move |s, _| {
+        field(s, &say("Hue and hex code"), "").key("studio-hex").child(Button::word(s.held("studio-tint").map_or(accent.clone(), tint)).go(s, "studio-hex-go", move |s, _| {
             write(s, say("Primary color"), accent.clone(), |s, v| change(s, json!({"accent": v})));
         })),
         rainbow(s, inner),
-        field(s, &say("Extract from wallpaper"), "").key("studio-pick").child(Button::word(say("Suggest")).go(t, "studio-pick-go", |s, _| {
+        field(s, &say("Extract from wallpaper"), "").key("studio-pick").child(Button::word(say("Suggest")).go(s, "studio-pick-go", |s, _| {
             let file = s.studio.wall(s.studio.dark).to_owned();
             if file.is_empty() { return s.notice(say("No wallpaper"), true); }
             s.run(&["desktop", "themes", "colors", &file], |s, got| match got {
@@ -264,11 +264,11 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     let worst = u.color("text", t.text).contrast(u.color("surface", t.nav)).min(u.color("onAccent", t.on_accent).contrast(u.color("accent", t.accent)));
     if worst < 4.5 { color.push(row().w_full().px(10.0).py(6.0).gap(8.0).child(icon("info", 16.0, t.danger)).child(text(fill("Low contrast (%1): some text may be hard to read.", &[&crate::place::number(worst as f64, 1)])).font(font(12.5, 560.0)).color(t.text).wrap().shrink())); }
     let fine = u.fine;
-    color.push(field(s, &say("Fine-tune"), &say(if u.dark { "Dark colors" } else { "Light colors" })).key("studio-fine").child(Button::word(say(if fine { "Hide" } else { "Adjust" })).go(t, "studio-fine-go", move |s, _| s.studio.fine = !fine)));
+    color.push(field(s, &say("Fine-tune"), &say(if u.dark { "Dark colors" } else { "Light colors" })).key("studio-fine").child(Button::word(say(if fine { "Hide" } else { "Adjust" })).go(s, "studio-fine-go", move |s, _| s.studio.fine = !fine)));
     if fine {
         for (k, name) in [("surface", "Background"), ("raised", "Cards"), ("text", "Text"), ("muted", "Muted text"), ("accent", "Accent"), ("onAccent", "On accent"), ("line", "Borders")] {
             let now = word(&u.colors()[k]);
-            color.push(field(s, &say(name), "").key(format!("studio-{k}")).child(el().size(24.0, 24.0).radius(8.0).fill(u.color(k, t.panel)).border(1.0, t.ink(0.16))).child(Button::word(now.clone()).go(t, format!("studio-{k}-go"), move |s, _| {
+            color.push(field(s, &say(name), "").key(format!("studio-{k}")).child(el().size(24.0, 24.0).radius(8.0).fill(u.color(k, t.panel)).border(1.0, t.ink(0.16))).child(Button::word(now.clone()).go(s, format!("studio-{k}-go"), move |s, _| {
                 write(s, say(name), now.clone(), move |s, v| { let c = json!({k: v}); let dark = s.studio.dark; change(s, if dark { json!({"dark": {"colors": c}}) } else { json!({"colors": c}) }) });
             })));
         }
@@ -286,7 +286,7 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
         few(s, "studio-edge", "Edge", &[("0", "None"), ("1", "Thin"), ("2", "Thick")], if edge >= 2.0 { "2" } else if edge > 0.0 { "1" } else { "0" }, |s, v| change(s, json!({"windows": {"border": {"width": v.parse::<i64>().unwrap_or(1)}}}))),
         if edge > 0.0 { line } else { line.opacity(0.45).inert().disabled(true) },
         few(s, "studio-shadow", "Shadow", &[("0", "None"), ("0.5", "Soft"), ("1", "Normal"), ("1.5", "Strong")], if shade <= 0.1 { "0" } else if shade < 0.8 { "0.5" } else if shade < 1.3 { "1" } else { "1.5" }, |s, v| change(s, json!({"windows": {"shadow": v.parse::<f64>().unwrap_or(1.0)}}))),
-        field(s, &say("Title"), "").min_h(52.0).key("studio-align-row").child(segments(t, "studio-align", if u.is["windows"]["title"]["align"] == "center" { "center" } else { "left" }, vec![("left".into(), say("Left")), ("center".into(), said("Centered", "title"))], |s, v| change(s, json!({"windows": {"title": {"align": v}}})))),
+        field(s, &say("Title"), "").min_h(52.0).key("studio-align-row").child(segments(s, "studio-align", if u.is["windows"]["title"]["align"] == "center" { "center" } else { "left" }, vec![("left".into(), say("Left")), ("center".into(), said("Centered", "title"))], |s, v| change(s, json!({"windows": {"title": {"align": v}}})))),
         pixels(s, "studio-title", "Title bar height", u.num("/windows/title/height", 42.0), (34.0, 56.0), |s, v| change(s, json!({"windows": {"title": {"height": v as i64}}}))),
     ];
     let look = if u.is["mascot"]["look"] == "pixel" { "pixel" } else { "soft" };

@@ -30,9 +30,9 @@ fn hear(s: &mut App) {
     if !on(s) { return; }
     s.nako.play(Do::Nod);
     s.nako.talk(true);
-    s.toasts += 1;
-    let (n, Some(h)) = (s.toasts, s.handle.clone()) else { return };
-    std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(1700)); h.update_if(move |s, _| { if s.toasts == n { s.nako.talk(false); } false }); });
+    s.talks += 1;
+    let (n, Some(h)) = (s.talks, s.handle.clone()) else { return };
+    std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(1700)); h.update_if(move |s, _| { if s.talks == n { s.nako.talk(false); } false }); });
 }
 fn read_aloud(s: &mut App, one: Option<String>) {
     let v = &s.area(AREA)["voice"];
@@ -150,13 +150,13 @@ fn stage(s: &App, room: f32) -> El {
             let n = s.view("nako-turn").parse::<usize>().unwrap_or(0);
             s.set("nako-turn", &(n + 1).to_string());
             s.nako.play([Do::Greet, Do::Skip, Do::Dance, Do::Laugh, Do::Celebrate, Do::Claw][n % 6]);
-        }).child(s.nako.view(size, look, tone(s, m["color"].as_str().unwrap_or("")), !on));
+        }).child(s.nako.view(size, look, tone(&s.theme, m["color"].as_str().unwrap_or("")), !on));
     let words = col().gap(2.0).grow(1.0).min_w(0.0)
         .child(text(name(s)).role("heading").font(title_font(s, 22.0)).color(t.text).truncate())
         .child(text(say(if on { "Keeps you company on your desktop. Tap to say hello." } else { "Fast asleep. Turn Nako on whenever you like." })).font(font(13.0, 500.0)).color(t.muted).wrap());
     let mut go = Button { sign: if on { "eye" } else { "sleep" }, ..Button::word(say(if on { "Active" } else { "Off" })) }.size(36.0);
     if on { go = go.filled(); }
-    let go = go.go(t, "nako-on", move |s, _| { s.stage(AREA, "/enabled", json!(!on)); if !on { s.nako.play(Do::Greet); } });
+    let go = go.go(s, "nako-on", move |s, _| { s.stage(AREA, "/enabled", json!(!on)); if !on { s.nako.play(Do::Greet); } });
     let side = row().grow(1.0).min_w(0.0).gap(12.0).center_y().child(words).child(go);
     let (w, h) = (room, if low { 248.0 } else { 206.0 });
     let look_at = move |x: f32, y: f32| [((x - if low { w / 2.0 } else { 28.0 + size * 0.65 }) / 180.0).clamp(-1.0, 1.0), ((y - 90.0) / 130.0).clamp(-1.0, 1.0)];
@@ -182,7 +182,7 @@ fn written(p: &Page, at: &'static str, name: &'static str, about: &'static str, 
     let now = p.text(at).to_owned();
     let shown = if now.is_empty() { none.to_owned() } else { now.clone() };
     field(p.s, &say(name), &if about.is_empty() { String::new() } else { say(about) }).key(format!("nako{at}"))
-        .child(Button { name: format!("{}: {shown}", say(name)), ..Button::word(shown) }.go(&p.s.theme, format!("nako{at}-go"), move |s, _| ask_words(s, at, name, about, now.clone(), empty)).max_w(p.card() * 0.5).clip_x())
+        .child(Button { name: format!("{}: {shown}", say(name)), ..Button::word(shown) }.go(p.s, format!("nako{at}-go"), move |s, _| ask_words(s, at, name, about, now.clone(), empty)).max_w(p.card() * 0.5).clip_x())
 }
 
 fn birthday(p: &Page) -> El {
@@ -192,14 +192,13 @@ fn birthday(p: &Page) -> El {
     let months: Vec<String> = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].iter().map(|m| if *m == "May" { said(m, "month") } else { say(m) }).collect();
     let last = |m: usize| match m { 2 => 29, 4 | 6 | 9 | 11 => 30, _ => 31 };
     let save = |s: &mut App, m: usize, d: usize| put(s, "/birthday", json!(format!("{m:02}-{d:02}")), Some(Do::Celebrate));
-    let t = &p.s.theme;
     let names = months.clone();
     let mut r = field(p.s, &say("Birthday"), &say("Nako wishes you a happy birthday on this day")).key("nako-birthday")
-        .child(Button::word(if day > 0 { day.to_string() } else { say("Day") }).go(t, "nako-day", move |s, _| {
+        .child(Button::word(if day > 0 { day.to_string() } else { say("Day") }).go(p.s, "nako-day", move |s, _| {
             let m = month.max(1);
             s.open("nako-day", (1..=last(m)).map(|d| (d.to_string(), d == day)).collect(), move |s, i| save(s, m, i + 1));
         }))
-        .child(Button::word(month.checked_sub(1).and_then(|m| months.get(m)).cloned().unwrap_or_else(|| say("Month"))).go(t, "nako-month", move |s, _| {
+        .child(Button::word(month.checked_sub(1).and_then(|m| months.get(m)).cloned().unwrap_or_else(|| say("Month"))).go(p.s, "nako-month", move |s, _| {
             s.open("nako-month", names.iter().enumerate().map(|(i, n)| (n.clone(), i + 1 == month)).collect(), move |s, i| save(s, i + 1, day.clamp(1, last(i + 1))));
         }));
     if day > 0 { r = r.child(p.bin("nako-no-day", "Clear birthday", |s, _| s.stage(AREA, "/birthday", json!("")))); }
@@ -212,7 +211,7 @@ fn got(p: &Page, id: String, ready: bool) -> El {
     let down = s.view("nako-down");
     if ready { return p.bin(format!("nako-bin-{id}"), "Remove", move |s, _| remove(s, id.clone())); }
     let word = if down == id { fill("%1%", &[s.view("nako-so-far")]) } else { say("Download") };
-    unless(down.is_empty() || down == id, Button { sign: "download", ..Button::word(word) }.go(&s.theme, format!("nako-get-{id}"), move |s, _| download(s, id.clone())))
+    unless(down.is_empty() || down == id, Button { sign: "download", ..Button::word(word) }.go(s, format!("nako-get-{id}"), move |s, _| download(s, id.clone())))
 }
 
 pub fn view(s: &App, room: f32) -> Vec<El> {
@@ -226,9 +225,9 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     let look = p.at("/look").as_str().unwrap_or("theme");
     let shape = |id: &str| if id == "theme" { t.mascot().0.to_owned() } else { id.to_owned() };
     let color = p.at("/color").as_str().unwrap_or("theme");
-    let looks = [("theme", "Match theme"), ("soft", "Soft"), ("pixel", "Pixel")].map(|(id, w)| (json!(id), say(w), still(50.0, &shape(id), tone(s, color)))).into();
+    let looks = [("theme", "Match theme"), ("soft", "Soft"), ("pixel", "Pixel")].map(|(id, w)| (json!(id), say(w), still(50.0, &shape(id), tone(&s.theme, color)))).into();
     let colors = [("theme", "From theme"), ("coral", "Coral"), ("pearl", "Pearl"), ("mint", "Mint"), ("lilac", "Lilac"), ("honey", "Honey")]
-        .map(|(id, w)| (json!(id), say(w), still(38.0, &shape(look), tone(s, id)))).into();
+        .map(|(id, w)| (json!(id), say(w), still(38.0, &shape(look), tone(&s.theme, id)))).into();
     let one = vec![
         head(s, "Style"), tiles(s, "nako-look", card, 3, 104.0, looks, &json!(look), |s, v| put(s, "/look", v, Some(Do::Nod))),
         p.seg_with("/size", "Size", of(&[("small", "Small"), ("middle", "Medium"), ("big", "Large")]), json!(p.at("/size").as_str().unwrap_or("middle")), |s, v| put(s, "/size", v, Some(Do::Nod))),
@@ -287,8 +286,8 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
                 let mine = p.text("/voice/id") == id;
                 let (a, b) = (id.clone(), id.clone());
                 let pick = Button::word(say(if mine { "Selected" } else { "Choose" }));
-                r = r.child((if mine { pick.filled() } else { pick }).go(t, format!("nako-pick-{id}"), move |s, _| { s.stage(AREA, "/voice/id", json!(a)); read_aloud(s, Some(a.clone())); }))
-                    .child(Button::sign("play", say("Listen")).size(30.0).go(t, format!("nako-hear-{id}"), move |s, _| read_aloud(s, Some(b.clone()))));
+                r = r.child((if mine { pick.filled() } else { pick }).go(s, format!("nako-pick-{id}"), move |s, _| { s.stage(AREA, "/voice/id", json!(a)); read_aloud(s, Some(a.clone())); }))
+                    .child(Button::sign("play", say("Listen")).size(30.0).go(s, format!("nako-hear-{id}"), move |s, _| read_aloud(s, Some(b.clone()))));
             }
             all.push(r.child(got(&p, id, ready)));
         }
@@ -363,18 +362,19 @@ pub fn view(s: &App, room: f32) -> Vec<El> {
     accounts.push(unless(!agent.is_empty(), p.tog("/agent/ask", "Ask permission every time", "Only the phrase is sent, with no access to your files.", true)));
     accounts.push(unless(linked, p.tog("/notify/github", "Notify about my PRs", if linked { "GitHub connected. Read-only." } else if git["has"] == true { "Run gh auth login to connect your account. Read-only." } else { "Install gh and run gh auth login. Read-only." }, false)));
     if !linked {
-        accounts.push(field(s, "gh auth login", &say("Run this command in the terminal and reopen Mascot")).key("nako-gh").child(Button { sign: "copy", ..Button::word(say("Copy")) }.go(t, "nako-gh-copy", |s, tx| { tx.copy("gh auth login"); s.notice(say("Command copied"), false); })));
+        accounts.push(field(s, "gh auth login", &say("Run this command in the terminal and reopen Mascot")).key("nako-gh").child(Button { sign: "copy", ..Button::word(say("Copy")) }.go(s, "nako-gh-copy", |s, tx| { tx.copy("gh auth login"); s.notice(say("Command copied"), false); })));
     }
 
     let mut ask = vec![];
     for (i, w) in ["remind me in 10 minutes to call mom", "volume to 40", "dance", "how much battery is left"].into_iter().enumerate() {
         ask.push(field(s, &say(w), "").key(format!("nako-ask-{i}"))
-            .child(Button::sign("copy", say("Copy phrase")).size(30.0).go(t, format!("nako-ask-copy-{i}"), move |s, tx| { tx.copy(&say(w)); s.notice(say("Phrase copied"), false); }))
-            .child(Button::sign("play", say("Try now")).size(30.0).go(t, format!("nako-ask-go-{i}"), move |s, _| {
+            .child(Button::sign("copy", say("Copy phrase")).size(30.0).go(s, format!("nako-ask-copy-{i}"), move |s, tx| { tx.copy(&say(w)); s.notice(say("Phrase copied"), false); }))
+            .child(Button::sign("play", say("Try now")).size(30.0).go(s, format!("nako-ask-go-{i}"), move |s, _| {
                 let what = say(w);
                 crate::pages::nakar(&["nako", &what]);
                 if on(s) { s.nako.play(if w == "dance" { Do::Dance } else { Do::Nod }); }
-                s.notice(fill("Asked %1: %2", &[&name(s), &what]), false);
+                let line = fill("Asked %1: %2", &[&name(s), &what]);
+                s.notice(line, false);
             })));
     }
     ask.push(p.note("Privacy", if kind.is_empty() { "Works offline and everything it notes or hears stays on this computer." } else { "Works offline, and everything it notes or hears stays on this computer. If you use a voice service, only what Nako says is sent to it." }));

@@ -131,7 +131,7 @@ pub fn network(s: &App, room: f32) -> Vec<El> {
             let mut r = field(s, &if name.is_empty() { say("Hidden network") } else { name.clone() }, &fill(if here { "Connected · %1%" } else { "Signal %1%" }, &[&power])).key(format!("net-{name}"));
             let (a, b, c) = (name.clone(), name.clone(), name.clone());
             if here {
-                r = r.child(Button { sign: "grid", ..Button::word(say("QR")) }.go(t, "qr-open", move |s, _| qr(s, a.clone())))
+                r = r.child(Button { sign: "grid", ..Button::word(say("QR")) }.go(s, "qr-open", move |s, _| qr(s, a.clone())))
                     .child(p.button("wifi-off", "Disconnect", |s, _| s.now("network.wifi_disconnect", json!({}), say("Wi‑Fi disconnected"))));
             } else {
                 r = r.child(p.button(format!("join-{name}"), "Connect", move |s, _| if open { s.now("network.wifi_connect", json!({"ssid": b}), fill("Connected to “%1”", &[&b])) } else { join(s, &b, false) }));
@@ -156,7 +156,7 @@ pub fn bluetooth(s: &App, room: f32) -> Vec<El> {
     if !p.on("/present", true) { return vec![blank(s, "bluetooth", say("Bluetooth unavailable"), say("This computer has no active Bluetooth adapter."), None)]; }
     if !p.on("/powered", false) {
         return vec![blank(s, "bluetooth", say("Bluetooth is off"), say("Turn it on to connect headphones, speakers, or controllers."),
-            Some(Button::word(say("Turn on Bluetooth")).filled().size(36.0).go(&s.theme, "bt-on", |s, _| s.now("bluetooth.activate", json!({"enabled": true}), say("Bluetooth turned on")))))];
+            Some(Button::word(say("Turn on Bluetooth")).filled().size(36.0).go(s, "bt-on", |s, _| s.now("bluetooth.activate", json!({"enabled": true}), say("Bluetooth turned on")))))];
     }
     let (seen, seeking) = (p.on("/discoverable", false), p.on("/discovering", false));
     let hint = match p.text("/alias") { "" => say("Wireless accessories"), a => fill("Adapter: %1", &[a]) };

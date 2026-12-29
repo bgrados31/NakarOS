@@ -1,0 +1,115 @@
+//! What each key of the Calculator does to what is written. The numbers are counted by the engine; here there is only text, in UTF-8, and where the caret is.
+namespace nakar
+
+/// What is written, how much of it there is, and where the caret is, in bytes.
+@derive(Copy)
+pub struct Written { pub len: u64, pub caret: u64 }
+
+fn put_in(mut d: [u8], mut w: Written, x: [u8]) {
+    // What is after the caret makes room, from the end so as not to step on itself
+    if w.len + x.len() > d.len() { return }
+    let i = w.len
+    while i > w.caret {
+        i -= 1
+        d[i + x.len()] = d[i]
+    }
+    for n in 0..x.len() { d[w.caret + n] = x[n] }
+    w.len += x.len()
+    w.caret += x.len()
+}
+
+/// The start of the letter that ends at `at`.
+fn before_of(d: [u8], at: u64) -> u64 {
+    let i = at
+    while i > 0 {
+        i -= 1
+        if d[i] < 128 || d[i] >= 192 { return i }
+    }
+    0
+}
+
+fn reads(x: [u8], what: [u8]) -> bool { x == what }
+
+fn is_sign(x: [u8]) -> bool {
+    reads(x, "+") || reads(x, "−") || reads(x, "×") || reads(x, "÷") || reads(x, "^") || reads(x, "%") || reads(x, "!") || reads(x, "^2")
+}
+
+/// Does what is before the caret end something that can be closed: a number, a π, a parenthesis?
+fn ends(d: [u8], at: u64) -> bool {
+    if at == 0 { return false }
+    let x = d[before_of(d, at)..at]
+    reads(x, "π") || reads(x, "e") || (x.len() == 1 && (is_digit(x[0]) || x[0] == ')' || x[0] == '!' || x[0] == '%'))
+}
+fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+/// How many parentheses are open before the caret.
+fn open_ones(d: [u8], at: u64) -> i64 {
+    let n: i64 = 0
+    for i in 0..at {
+        if d[i] == '(' { n += 1 }
+        if d[i] == ')' { n -= 1 }
+    }
+    n
+}
+
+/// A key. `C` clears, `<` deletes, `()` is one parenthesis or the other, whichever fits, and the rest is written.
+/// `fresh`: what is written is a result, so a number starts anew and an operator goes on with it.
+pub fn press(mut d: [u8], mut w: Written, key: [u8], fresh: bool) {
+    if reads(key, "C") || (reads(key, "<") && fresh) {
+        w.len = 0
+        w.caret = 0
+    } else if reads(key, "<") {
+        let from = before_of(d, w.caret)
+        let gone = w.caret - from
+        for i in w.caret..w.len { d[i - gone] = d[i] }
+        w.len -= gone
+        w.caret = from
+    } else {
+        if fresh && !is_sign(key) {
+            w.len = 0
+            w.caret = 0
+        }
+        if reads(key, "()") {
+            put_in(mut d, mut w, if open_ones(d, w.caret) > 0 && ends(d, w.caret) { ")" } else { "(" })
+        } else {
+            put_in(mut d, mut w, key)
+        }
+    }
+}
+
+/// The signs as they are drawn: `*` is ×, `/` is ÷, `-` is −, and a dot is a comma where numbers are written with one. Gives its length.
+/// `out` is three times as long as `d`.
+pub fn tidy(d: [u8], comma: bool, mut out: [u8]) -> u64 {
+    let n: u64 = 0
+    for i in 0..d.len() {
+        let b = d[i]
+        if b == '*' { put(mut out, mut n, "×") }
+        else if b == '/' { put(mut out, mut n, "÷") }
+        else if b == '-' { put(mut out, mut n, "−") }
+        else if b == '.' && comma { put(mut out, mut n, ",") }
+        else { put(mut out, mut n, d[i..i + 1]) }
+    }
+    n
+}
+
+/// Is a value expected at the caret, because an operator or an open parenthesis is waiting for it?
+pub fn waits(d: [u8], at: u64) -> bool {
+    let z = at
+    while z > 0 && d[z - 1] == ' ' { z -= 1 }
+    if z == 0 { return false }
+    let x = d[before_of(d, z)..z]
+    reads(x, "+") || reads(x, "−") || reads(x, "×") || reads(x, "÷") || reads(x, "^") || reads(x, "(")
+}
+
+/// `spot` is the length and the caret, and comes back changed.
+@export("nakar_pad_press")
+pub fn c_press(mut d: [u8], mut spot: [u64], key: [u8], fresh: u8) {
+    let w = Written { len: spot[0], caret: spot[1] }
+    press(mut d, mut w, key, fresh != 0)
+    spot[0] = w.len
+    spot[1] = w.caret
+}
+@export("nakar_pad_tidy")
+pub fn c_tidy(d: [u8], comma: u8, mut out: [u8]) -> u64 { tidy(d, comma != 0, mut out) }
+@export("nakar_pad_waits")
+pub fn c_waits(d: [u8], at: u64) -> u8 { if waits(d, at) { 1 } else { 0 } }

@@ -2,11 +2,11 @@
 use crate::{
     App, Pick, changes,
     parts::*,
-    search,
+    search, window,
     words::{fill, said, say},
 };
 use rune::{
-    Color, Cx, El, Key, KeyEvent, ResizeEdge, ScrollSpec, SurfaceFit, TextEdit, Transition, Tx, col, el, row, text, text_input,
+    Cx, El, Key, KeyEvent, ScrollSpec, TextEdit, Transition, Tx, col, el, row, text, text_input,
 };
 use serde_json::{Value, json};
 
@@ -68,37 +68,19 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
             col().key(format!("page-{}", s.page)).shrink_by(0.0).w_full().gap(GUTTER).pb(if bar { 48.0 + 2.0 * RIM } else { RIM }).children(page)));
     let mut body = row().key("body").w_full().h_full().px(RIM).gap(RIM);
     if wide { body = body.child(side(s, h)); }
-    let mut root = el().key("window").w_full().h_full().fill(t.nav)
-        .child(el().key("nacre").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).pixels_fit(&t.nacre, SurfaceFit::Stretch))
-        .child(body.child(main));
+    let mut root = window::ground(s).child(body.child(main));
     let left = if wide { SIDE + 2.0 * RIM } else { RIM };
-    let float = |key: &str| row().key(key.to_owned()).pin(Some(left), None, Some(RIM), Some(RIM)).justify_center();
     if bar {
         let n = s.unsaved(s.page);
-        root = root.child(float("save-place").child(glass(t, 26.0, 0.8).key("save").transition(Transition::offset(0.0, 14.0)).child(
+        root = root.child(window::below("save-place", left).child(glass(t, 26.0, 0.8).key("save").transition(Transition::offset(0.0, 14.0)).child(
             row().h(52.0).px(8.0).gap(4.0).center_y()
                 .child(el().px(12.0).child(text(changes(n)).font(font(13.0, 600.0)).color(t.text)))
-                .child(Button::word(say("Discard")).plain().size(36.0).go(t, "discard", |s, _| s.discard()))
-                .child(Button::word(say("Save changes")).filled().size(36.0).go(t, "save-now", |s, tx| s.save(false, tx)).opacity(if s.saving.is_some() { 0.45 } else { 1.0 })))));
-    } else if let Some((what, bad)) = &s.toast {
-        root = root.child(float("toast-place").child(glass(t, 22.0, 0.9).key("toast").role("status").label(what.clone()).transition(Transition::offset(0.0, 14.0)).child(
-            row().h(44.0).px(18.0).center_y().child(text(what.clone()).font(font(13.0, 600.0)).color(if *bad { t.danger } else { t.text })))));
-    }
+                .child(Button::word(say("Discard")).plain().size(36.0).go(s, "discard", |s, _| s.discard()))
+                .child(Button::word(say("Save changes")).filled().size(36.0).go(s, "save-now", |s, tx| s.save(false, tx)).opacity(if s.saving.is_some() { 0.45 } else { 1.0 })))));
+    } else if let Some(line) = window::toast(s, left) { root = root.child(line); }
     if let Some(f) = crate::forms::view(s) { root = root.child(f); }
     if let Some(l) = choices(s) { root = root.child(l); }
-    edges(root)
-}
-
-/// Without a frame of the system, the window is made bigger from its own edges.
-fn edges(root: El) -> El {
-    const E: f32 = 5.0;
-    const C: f32 = 12.0;
-    let z = Some(0.0);
-    let (c, e) = (Some(C), |k: &str| el().key(k.to_owned()));
-    root.child(e("n").pin(c, z, c, None).h(E).window_resize(ResizeEdge::North)).child(e("s").pin(c, None, c, z).h(E).window_resize(ResizeEdge::South))
-        .child(e("w").pin(z, c, None, c).w(E).window_resize(ResizeEdge::West)).child(e("e").pin(None, c, z, c).w(E).window_resize(ResizeEdge::East))
-        .child(e("nw").pin(z, z, None, None).size(C, C).window_resize(ResizeEdge::NorthWest)).child(e("ne").pin(None, z, z, None).size(C, C).window_resize(ResizeEdge::NorthEast))
-        .child(e("sw").pin(z, None, None, z).size(C, C).window_resize(ResizeEdge::SouthWest)).child(e("se").pin(None, None, z, z).size(C, C).window_resize(ResizeEdge::SouthEast))
+    window::edges(root)
 }
 
 // ---- the side ----
@@ -175,25 +157,22 @@ fn top(s: &App, max: bool, wide: bool) -> El {
     let page = PAGES.iter().find(|p| p.id == s.page).unwrap();
     let mut r = row().key("top").w_full().h(44.0 + 2.0 * RIM).gap(4.0).center_y().window_drag();
     if !wide {
-        r = r.child(Button::sign("grid", say("Sections")).go(t, "sections", |s, _| {
+        r = r.child(Button::sign("grid", say("Sections")).go(s, "sections", |s, _| {
             s.pick = Some(Pick { from: "sections".into(), all: PAGES.iter().map(|p| (say(p.name), p.id == s.page)).collect(), act: Box::new(|s, i| s.go(PAGES[i].id)) });
         }));
     }
-    if !s.past.is_empty() { r = r.child(Button::sign("back", say("Back")).go(t, "back", |s, _| s.back())); }
+    if !s.past.is_empty() { r = r.child(Button::sign("back", say("Back")).go(s, "back", |s, _| s.back())); }
     r = r.child(text(say(page.name)).key("title").role("heading").font(title_font(s, 24.0)).color(t.text).truncate().pr(4.0));
     let changed = !list(&s.area(s.page)["modified"]).is_empty();
     r = r.child(el().grow(1.0));
     if s.page != "startup" {
         let on = s.pinned(s.page);
-        r = r.child(Button::sign(if on { "star" } else { "starLine" }, say(if on { "Unpin from Home" } else { "Pin to Home" })).on(on).go(t, "pin", |s, _| s.pin()));
+        r = r.child(Button::sign(if on { "star" } else { "starLine" }, say(if on { "Unpin from Home" } else { "Pin to Home" })).on(on).go(s, "pin", |s, _| s.pin()));
     }
     if changed && !KEPT.contains(&s.page) {
-        r = r.child(Button { sign: "refresh", ..Button::word(said("Restore", "defaults")) }.size(36.0).go(t, "restore", |s, _| s.restore()));
+        r = r.child(Button { sign: "refresh", ..Button::word(said("Restore", "defaults")) }.size(36.0).go(s, "restore", |s, _| s.restore()));
     }
-    r.child(row().key("window-buttons").h(44.0).px(4.0).center_y().radius(22.0).fill(t.glass()).shadow(3.0, 14.0, Color::BLACK.alpha(0.08))
-        .child(Button::sign("min", say("Minimize")).go(t, "min", |_, tx| tx.minimize()))
-        .child(Button::sign(if max { "unmax" } else { "max" }, say("Maximize")).go(t, "max", |_, tx| tx.toggle_maximized()))
-        .child(Button::sign("close", say("Close")).go(t, "close", |s, tx| if s.leave() { tx.quit() })))
+    r.child(window::buttons(s, max, |s, tx| if s.leave() { tx.quit() }))
 }
 
 // ---- Home ----
@@ -228,7 +207,7 @@ fn home(s: &App, room: f32) -> Vec<El> {
             .child(row().w_full().gap(12.0).center_y().child(badge(sign))
                 .child(text(name.clone()).font(font(14.0, 620.0)).color(t.text).truncate().grow(1.0).min_w(0.0).shrink())
                 .child(percent_of(t, at))
-                .child(Button::sign("forward", say("Open")).size(28.0).go(t, format!("{key}-more"), move |s, _| s.go(page))))
+                .child(Button::sign("forward", say("Open")).size(28.0).go(s, format!("{key}-more"), move |s, _| s.go(page))))
             .child(Slider::new(key, name, v, bar).go(s, done))
     };
     let snd = &st["sound"];
@@ -277,7 +256,7 @@ fn home(s: &App, room: f32) -> Vec<El> {
     }
     out.push(grid);
     let line = |key: String, name: &str, hint: String, of: &'static Page| field(s, name, &hint).key(key.clone())
-        .child(Button::word(say("Open")).go(t, format!("{key}-go"), move |s, _| s.go(of.id)));
+        .child(Button::word(say("Open")).go(s, format!("{key}-go"), move |s, _| s.go(of.id)));
     let page = |v: &Value| PAGES.iter().find(|p| *v == p.id);
     let pins: Vec<El> = list(&s.prefs["pinned"]).iter().filter_map(page).map(|p| line(format!("pin-{}", p.id), &say(p.name), String::new(), p)).collect();
     let last: Vec<El> = list(&s.prefs["recent"]).iter().take(4).enumerate().filter_map(|(i, r)| Some(line(format!("recent-{i}"), r["label"].as_str()?, page(&r["page"]).map(|p| say(p.name))?, page(&r["page"])?))).collect();
@@ -303,12 +282,12 @@ fn device(s: &App, it: &Value, action: &'static str, most: f32, several: bool, w
     let mut r = field(s, &name, "").key(format!("{key}-row"))
         .child(percent_of(t, s.held(&key).unwrap_or(v) * most))
         .child(Button::sign(sign, say(if muted { "Turn on" } else { "Mute" })).size(30.0).on(used && !muted)
-            .go(t, format!("{key}-mute"), move |s, _| s.sound(action, json!({"id": a, "muted": !muted}), "Volume")))
+            .go(s, format!("{key}-mute"), move |s, _| s.sound(action, json!({"id": a, "muted": !muted}), "Volume")))
         .child(Slider::new(key.clone(), name, v, w).go(s, move |s, v| s.sound(action, json!({"id": b, "volume": cents(v * most)}), "Volume")));
     if several {
         // The one in use keeps the space of the button, so that every slider stays in the same column
         let what = if used { el().key("used").role("img").label(say("Connected")).child(icon("check", 18.0, t.accent_text)) }
-            else { Button::word(say("Use")).go(t, format!("{key}-use"), move |s, _| s.sound(action, json!({"id": c, "default": true}), if action == "input" { "Microphone & inputs" } else { "Audio outputs" })) };
+            else { Button::word(say("Use")).go(s, format!("{key}-use"), move |s, _| s.sound(action, json!({"id": c, "default": true}), if action == "input" { "Microphone & inputs" } else { "Audio outputs" })) };
         r = r.child(row().w(64.0).justify_end().child(what));
     }
     r
@@ -342,7 +321,7 @@ fn sound(s: &App, room: f32) -> Vec<El> {
     left.extend(elsewhere.iter().enumerate().map(|(i, e)| {
         let what = json!({"card": e["card"], "profile": e["profile"], "port": e["port"]});
         field(s, e["description"].as_str().unwrap_or(""), "").key(format!("else-{i}")).child(row().w(64.0).justify_end()
-            .child(Button::word(say("Use")).go(t, format!("else-use-{i}"), move |s, _| s.sound("output", what.clone(), "Audio outputs"))))
+            .child(Button::word(say("Use")).go(s, format!("else-use-{i}"), move |s, _| s.sound("output", what.clone(), "Audio outputs"))))
     }));
     left.extend(ports(s, &out, "output"));
     let mode = |id: &str| say(if id == "calls" { "Calls (with microphone)" } else { "Music (best sound)" });
@@ -366,7 +345,7 @@ fn sound(s: &App, room: f32) -> Vec<El> {
     if !outs.is_empty() {
         let mut r = field(s, &say("Test speakers"), "").key("test-row").gap(6.0);
         for (id, w) in [("left", said("Left", "short")), ("right", said("Right", "short")), ("both", say("Both"))] {
-            r = r.child(Button::word(w).go(t, format!("test-{id}"), move |s, _| { s.ask("sound.test_speaker", json!({"channel": id})); }));
+            r = r.child(Button::word(w).go(s, format!("test-{id}"), move |s, _| { s.ask("sound.test_speaker", json!({"channel": id})); }));
         }
         left.push(lit(s, "test", r));
     }
@@ -379,7 +358,7 @@ fn sound(s: &App, room: f32) -> Vec<El> {
         let hint = if !on { "Nothing is recorded: you only see how loud you are" } else if mic["muted"] == true { "The microphone is muted" }
             else if s.level > 88.0 { "Too loud: lower it a little" } else if s.level > 35.0 { "You can be heard" } else { "Say something" };
         let b = Button::word(say(if on { "Stop" } else { "Test" }));
-        right.push(field(s, &say("Voice test"), &say(hint)).key("voice").child(if on { b.filled() } else { b }.go(t, "voice-go", |s, _| {
+        right.push(field(s, &say("Voice test"), &say(hint)).key("voice").child(if on { b.filled() } else { b }.go(s, "voice-go", |s, _| {
             if s.listen != 0 { s.hush() } else { s.listen = s.ask("sound.listen", json!({})) }
         })));
         if on {
@@ -401,7 +380,7 @@ fn sound(s: &App, room: f32) -> Vec<El> {
             .child(percent_of(t, s.held(&key).unwrap_or(v)))
             // One drawing for each row: what it is and the button to silence it are the same thing
             .child(Button::sign(if muted { "mute" } else { "speaker" }, say(if muted { "Turn on" } else { "Mute" })).size(30.0)
-                .go(t, format!("{key}-mute"), move |s, _| s.sound("app", json!({"id": i, "muted": !muted}), "Volume by app")))
+                .go(s, format!("{key}-mute"), move |s, _| s.sound("app", json!({"id": i, "muted": !muted}), "Volume by app")))
             .child(Slider::new(key.clone(), name, v, if room >= 760.0 { 220.0 } else { 96.0 }).go(s, move |s, v| s.sound("app", json!({"id": j, "volume": cents(v)}), "Volume by app")));
         if outs.len() > 1 && room >= 560.0 {
             let now = outs.iter().find(|o| o["id"] == a["output"]).map(|o| word(&o["description"])).unwrap_or_default();
@@ -450,8 +429,8 @@ fn screens(s: &App, room: f32) -> Vec<El> {
     if s.guard > 0 {
         all.push(row().key("guard").role("alert").w_full().min_h(56.0).px(16.0).gap(8.0).center_y().radius(20.0).fill(t.soft()).border(1.0, t.accent)
             .child(text(fill("Do the displays look good? Reverting in %1 s.", &[&s.guard.to_string()])).font(font(13.0, 600.0)).color(t.text).grow(1.0))
-            .child(Button::word(say("Revert")).size(36.0).go(t, "revert", |s, _| { s.ask("screens.undo", json!({})); }))
-            .child(Button::word(say("Keep")).filled().size(36.0).go(t, "keep", |s, _| { s.ask("screens.confirm", json!({})); })));
+            .child(Button::word(say("Revert")).size(36.0).go(s, "revert", |s, _| { s.ask("screens.undo", json!({})); }))
+            .child(Button::word(say("Keep")).filled().size(36.0).go(s, "keep", |s, _| { s.ask("screens.confirm", json!({})); })));
     }
 
     // With only one there is nothing to arrange
@@ -488,7 +467,7 @@ fn screens(s: &App, room: f32) -> Vec<El> {
             let of = scales.clone();
             s.pick = Some(Pick { from, all: scales.iter().map(|n| (say_it(*n), *n == now)).collect(), act: Box::new(move |s, i| s.output_to("scale", json!(f64::from(of[i]) / 100.0))) });
         })));
-        one.push(lit(s, "rotation", pad(field(s, &say("Rotation"), "")).key("rotation-row").child(segments(t, "rotation", &format!("{}", num(&o["rotation"]) as i32),
+        one.push(lit(s, "rotation", pad(field(s, &say("Rotation"), "")).key("rotation-row").child(segments(s, "rotation", &format!("{}", num(&o["rotation"]) as i32),
             ["0", "90", "180", "270"].map(|n| (n.to_owned(), format!("{n}°"))).to_vec(), |s, v| s.output_to("rotation", json!(v.parse::<i64>().unwrap_or(0)))))));
     }
 
@@ -508,16 +487,16 @@ fn screens(s: &App, room: f32) -> Vec<El> {
         let tone = say(if k >= 5000 { "Soft" } else if k >= 3700 { "Warm" } else { "Very warm" });
         // To the right, warmer. The whole screen shows it while it moves, and until it is saved or discarded
         light.push(field(s, &say("Warmth"), "").key("warmth-row").child(value(t, tone)).child(Slider::new("warmth", say("Warmth"), v, w)
-            .live(|s, v| { s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })
+            .live(|s: &App, v| { s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })
             .go(s, |s, v| { s.sent = None; s.stage("screens", "/nightlight/temperature", json!(kelvin(v))); s.ask("screens.lighting_preview", json!({"temperature": kelvin(v)})); })));
         let mode = if d["nightlight"]["mode"] == "always" { "always" } else { "schedule" };
-        light.push(field(s, &say("When"), "").min_h(52.0).key("when-row").child(segments(t, "when", mode, vec![("schedule".into(), say("Scheduled")), ("always".into(), say("Always"))], |s, v| s.stage("screens", "/nightlight/mode", json!(v)))));
+        light.push(field(s, &say("When"), "").min_h(52.0).key("when-row").child(segments(s, "when", mode, vec![("schedule".into(), say("Scheduled")), ("always".into(), say("Always"))], |s, v| s.stage("screens", "/nightlight/mode", json!(v)))));
         if mode == "schedule" {
             let hour = |what: &'static str| {
                 let now = word(&d["nightlight"][what]);
                 let key = format!("hour-{what}");
                 let from = key.clone();
-                Button::word(now.clone()).go(t, key, move |s, _| {
+                Button::word(now.clone()).go(s, key, move |s, _| {
                     let all: Vec<String> = (0..24).map(|h| format!("{:02}:00", (h + if what == "from" { 17 } else { 4 }) % 24)).take(8).collect();
                     let words = all.iter().map(|h| (h.clone(), *h == now)).collect();
                     s.pick = Some(Pick { from: from.clone(), all: words, act: Box::new(move |s, i| s.stage("screens", &format!("/nightlight/{what}"), json!(all[i]))) });

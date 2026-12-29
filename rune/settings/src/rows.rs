@@ -35,7 +35,7 @@ impl<'a> Page<'a> {
         let key = format!("{}{key}", self.area);
         let ids: Vec<(String, String)> = all.iter().enumerate().map(|(i, (_, w))| (i.to_string(), w.clone())).collect();
         field(self.s, &say(name), "").min_h(52.0).key(format!("{key}-row"))
-            .child(segments(&self.s.theme, &key, &is, ids, move |s, i| if let Some((v, _)) = i.parse::<usize>().ok().and_then(|i| all.get(i)) { act(s, v.clone()); }))
+            .child(segments(self.s, &key, &is, ids, move |s, i| if let Some((v, _)) = i.parse::<usize>().ok().and_then(|i| all.get(i)) { act(s, v.clone()); }))
     }
     /// One of many.
     pub fn choose(&self, at: &'static str, name: &str, all: Choices, or: Value) -> El {
@@ -73,7 +73,7 @@ impl<'a> Page<'a> {
             let now = self.text(at).to_owned();
             let key = format!("{area}{at}");
             let own = key.clone();
-            Button { name: format!("{name}: {now}"), ..Button::word(now.clone()) }.go(&self.s.theme, key, move |s, _| {
+            Button { name: format!("{name}: {now}"), ..Button::word(now.clone()) }.go(self.s, key, move |s, _| {
                 let all: Vec<String> = (0..48).map(|h| format!("{:02}:{:02}", h / 2, h % 2 * 30)).collect();
                 s.pick = Some(Pick { from: own.clone(), all: all.iter().map(|h| (h.clone(), *h == now)).collect(), act: Box::new(move |s, i| s.stage(area, at, json!(all[i]))) });
             })
@@ -91,10 +91,10 @@ impl<'a> Page<'a> {
     pub fn sec_with(&self, key: &str, name: &str, aside: impl Into<String>, tools: Vec<El>, rows: Vec<El>) -> El { section_with(self.s, key, &say(name), aside.into(), tools, rows) }
     /// The button at the end of the title of a card.
     pub fn tool(&self, key: &'static str, sign: &'static str, name: &str, act: impl Fn(&mut App, &mut rune::Tx) + 'static) -> El {
-        Button { sign, ..Button::word(say(name)) }.size(28.0).go(&self.s.theme, key, act)
+        Button { sign, ..Button::word(say(name)) }.size(28.0).go(self.s, key, act)
     }
-    pub fn button(&self, key: impl Into<String>, name: &str, act: impl Fn(&mut App, &mut rune::Tx) + 'static) -> El { Button::word(say(name)).go(&self.s.theme, key, act) }
-    pub fn bin(&self, key: impl Into<String>, name: &str, act: impl Fn(&mut App, &mut rune::Tx) + 'static) -> El { Button::sign("trash", say(name)).size(30.0).go(&self.s.theme, key, act) }
+    pub fn button(&self, key: impl Into<String>, name: &str, act: impl Fn(&mut App, &mut rune::Tx) + 'static) -> El { Button::word(say(name)).go(self.s, key, act) }
+    pub fn bin(&self, key: impl Into<String>, name: &str, act: impl Fn(&mut App, &mut rune::Tx) + 'static) -> El { Button::sign("trash", say(name)).size(30.0).go(self.s, key, act) }
 }
 /// Words with their value, for what is chosen.
 pub fn of(all: &[(&str, &str)]) -> Choices { all.iter().map(|(v, w)| (json!(v), say(w))).collect() }

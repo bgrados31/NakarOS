@@ -1,0 +1,55 @@
+namespace nakar
+
+fn typed(keys: Vec<str>, fresh_at: u64, want: str, caret: u64) {
+    let d: [u8; 64] = [0; 64]
+    let w = Written { len: 0, caret: 0 }
+    for i in 0..keys.len() { press(mut d, mut w, keys[i], i == fresh_at) }
+    assert(reads(d[0..w.len], want) && w.caret == caret)
+}
+
+test "the keys write one after another, also those of two and three bytes" {
+    typed(["1", "2", "×", "π"], 99, "12×π", 6)
+}
+test "deleting takes a whole letter" {
+    typed(["8", "÷", "<"], 99, "8", 1)
+    typed(["<"], 99, "", 0)
+}
+test "one key for both parentheses" {
+    typed(["()", "2", "+", "3", "()", "×", "()"], 99, "(2+3)×(", 8)
+    typed(["()", "2", "+", "()"], 99, "(2+(", 4)
+}
+test "after a result, a number starts anew and an operator goes on" {
+    typed(["2", "5", "7"], 2, "7", 1)
+    typed(["2", "5", "+"], 2, "25+", 3)
+    typed(["2", "5", "^2"], 2, "25^2", 4)
+    typed(["2", "5", "<"], 2, "", 0)
+}
+test "it is written where the caret is" {
+    let d: [u8; 8] = [0; 8]
+    let w = Written { len: 0, caret: 0 }
+    press(mut d, mut w, "1", false)
+    press(mut d, mut w, "3", false)
+    w.caret = 1
+    press(mut d, mut w, "2", false)
+    assert(reads(d[0..w.len], "123") && w.caret == 2)
+    press(mut d, mut w, "<", false)
+    assert(reads(d[0..w.len], "13") && w.caret == 1)
+}
+test "what does not fit is not written" {
+    let d: [u8; 2] = [0; 2]
+    let w = Written { len: 0, caret: 0 }
+    press(mut d, mut w, "1", false)
+    press(mut d, mut w, "×", false)
+    assert(reads(d[0..w.len], "1"))
+}
+test "the signs as they are drawn" {
+    let out: [u8; 64] = [0; 64]
+    let n = tidy("3*4/2-1.5", true, mut out)
+    assert(reads(out[0..n], "3×4÷2−1,5"))
+    n = tidy("1.5", false, mut out)
+    assert(reads(out[0..n], "1.5"))
+}
+test "a value is waited for after an operator" {
+    assert(waits("8×", 3) && waits("8 + ", 4) && waits("(", 1))
+    assert(!waits("8", 1) && !waits("", 0) && !waits("8×3", 4))
+}

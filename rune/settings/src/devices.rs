@@ -33,7 +33,7 @@ pub fn input(s: &App, room: f32) -> Vec<El> {
         if i > 0 {
             let mut to = now.clone();
             to.swap(i, i - 1);
-            r = r.child(Button::sign("up", say("Move up")).size(30.0).go(&s.theme, format!("layout-up-{i}"), move |s, _| layouts(s, &to)));
+            r = r.child(Button::sign("up", say("Move up")).size(30.0).go(s, format!("layout-up-{i}"), move |s, _| layouts(s, &to)));
         }
         if now.len() > 1 {
             let mut to = now.clone();
@@ -158,8 +158,8 @@ pub fn shortcuts(s: &App, room: f32) -> Vec<El> {
     if p.all().is_null() { return vec![]; }
     let hearing = matches!(s.catching, Some(Catch::Filter));
     let by_key = Button { sign: "keyboard", ..Button::word(say(if hearing { "Press a key…" } else { "By key" })) }.size(36.0).on(hearing)
-        .go(t, "by-key", move |s, tx| { tx.blur(); s.catching = (!hearing).then_some(Catch::Filter); });
-    let new = Button { sign: "plus", ..Button::word(say("New shortcut")) }.size(36.0).filled().go(t, "own", |s, _| {
+        .go(s, "by-key", move |s, tx| { tx.blur(); s.catching = (!hearing).then_some(Catch::Filter); });
+    let new = Button { sign: "plus", ..Button::word(say("New shortcut")) }.size(36.0).filled().go(s, "own", |s, _| {
         s.form = Some(Form::new(say("New custom shortcut"), say("Assign a key combination to launch any app or command."), say("Create"), |s, _| {
             let Some(f) = &s.form else { return };
             // On the keyboard it says Super; the engine calls it Meta
@@ -169,7 +169,7 @@ pub fn shortcuts(s: &App, room: f32) -> Vec<El> {
     });
     let mut all = vec![row().key("keys-top").w_full().gap(GUTTER).flex_wrap().center_y().child(rune::el().grow(1.0).min_w(200.0).flex_basis(0.0).child(typing(s, "keys", &say("Filter shortcuts by action or keys…"), "search"))).child(by_key).child(new)];
     let raw = s.typed("keys").trim().to_owned();
-    let want = crate::search::fold(&raw);
+    let want = crate::words::fold(&raw);
     let cols = if room >= 900.0 { 2.0 } else { 1.0 };
     let w = ((room - 14.0 - GUTTER * (cols - 1.0)) / cols).floor();
     let mut any = false;
@@ -179,7 +179,7 @@ pub fn shortcuts(s: &App, room: f32) -> Vec<El> {
         for i in g["items"].as_array().into_iter().flatten() {
             let (label, keys) = (i["label"].as_str().or(i["action"].as_str()).map(|l| if i["custom"] == true { l.to_owned() } else { say(l) }).unwrap_or_default(), i["keys"].as_str().unwrap_or(""));
             let is = pretty(keys);
-            if !want.is_empty() && !crate::search::fold(&label).contains(&want) && !keys.to_lowercase().contains(&raw.to_lowercase()) && !is.join("+").to_lowercase().contains(&raw.to_lowercase()) { continue; }
+            if !want.is_empty() && !crate::words::fold(&label).contains(&want) && !keys.to_lowercase().contains(&raw.to_lowercase()) && !is.join("+").to_lowercase().contains(&raw.to_lowercase()) { continue; }
             n += 1;
             let (component, action) = (i["component"].clone(), i["action"].clone());
             let key = format!("key-{}-{}", word(&component), word(&action));
@@ -201,7 +201,7 @@ pub fn shortcuts(s: &App, room: f32) -> Vec<El> {
                 let own = i["modified"] == true;
                 let (act, name, was) = if own { ("undo", "Restore", word(&i["defaultKeys"])) } else { ("close", "Clear shortcut", String::new()) };
                 r = r.child(if own || !keys.is_empty() {
-                    Button::sign(act, if own { said("Restore", "defaults") } else { say(name) }).size(30.0).go(t, format!("{key}-clear"), move |s, _| assign(s, component.clone(), action.clone(), label.clone(), was.clone(), true))
+                    Button::sign(act, if own { said("Restore", "defaults") } else { say(name) }).size(30.0).go(s, format!("{key}-clear"), move |s, _| assign(s, component.clone(), action.clone(), label.clone(), was.clone(), true))
                 } else { rune::el().size(30.0, 30.0) });
             }
             grid = grid.child(r);
@@ -253,7 +253,7 @@ pub fn apps(s: &App, room: f32) -> Vec<El> {
     }
     if system { two.extend(inner.iter().map(|a| p.told(a["name"].as_str().or(a["id"].as_str()).unwrap_or(""), say("System-wide")))); }
     let mut tools = vec![];
-    if !inner.is_empty() { tools.push(Button::word(say(if system { "Hide system" } else { "Show system items" })).size(28.0).on(system).go(&s.theme, "start-system", move |s, _| s.set("system", if system { "" } else { "on" }))); }
+    if !inner.is_empty() { tools.push(Button::word(say(if system { "Hide system" } else { "Show system items" })).size(28.0).on(system).go(s, "start-system", move |s, _| s.set("system", if system { "" } else { "on" }))); }
     tools.push(p.tool("start-add", "plus", "Add", move |s, _| {
         s.form = Some(Form::new(say("Add to startup"), say("This app will launch automatically when you sign in."), say("Add"), |s, _| {
             let Some(f) = &s.form else { return };
@@ -273,7 +273,7 @@ pub fn apps(s: &App, room: f32) -> Vec<El> {
             let open = s.view("permissions") == id;
             let hint = [&a["version"], &a["size"]].iter().filter_map(|v| v.as_str()).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ");
             let (see, gone, called) = (id.clone(), id.clone(), name.clone());
-            rows.push(field(s, &name, &hint).key(format!("flat-{id}")).child(Button::word(say("Permissions")).on(open).go(&s.theme, format!("flat-see-{id}"), move |s, _| { s.set("permissions", if open { "" } else { &see }); if !open { permissions(s, &see); } }))
+            rows.push(field(s, &name, &hint).key(format!("flat-{id}")).child(Button::word(say("Permissions")).on(open).go(s, format!("flat-see-{id}"), move |s, _| { s.set("permissions", if open { "" } else { &see }); if !open { permissions(s, &see); } }))
                 .child(p.bin(format!("flat-bin-{id}"), "Uninstall", move |s, _| {
                     let (gone, called) = (gone.clone(), called.clone());
                     s.form = Some(Form::new(fill("Remove %1", &[&called]), say("This app will be uninstalled from your computer."), say("Remove"), move |s, _| s.now("apps.remove", json!({"id": gone, "source": "flatpak", "confirm": true}), fill("%1 uninstalled", &[&called]))).danger());
@@ -305,22 +305,21 @@ fn add_printer(s: &mut App) {
 }
 pub fn printers(s: &App, room: f32) -> Vec<El> {
     let p = Page { s, area: "printers", room };
-    let t = &s.theme;
     if p.all().is_null() { return vec![]; }
     if !p.on("/present", true) {
         return vec![blank(s, "printer", say("Printing service is stopped"), say("Start it to find and set up printers on this computer."),
-            Some(Button::word(say("Start printing service")).filled().size(36.0).go(t, "print-start", |s, _| s.now("printers.start", json!({}), say("Printing service started")))))];
+            Some(Button::word(say("Start printing service")).filled().size(36.0).go(s, "print-start", |s, _| s.now("printers.start", json!({}), say("Printing service started")))))];
     }
     let list = p.list("/printers");
     if list.is_empty() {
-        return vec![blank(s, "printer", say("No printers set up"), say("Add a network or wired printer to start printing."), Some(Button::word(say("Add printer")).filled().size(36.0).go(t, "print-add", |s, _| add_printer(s))))];
+        return vec![blank(s, "printer", say("No printers set up"), say("Add a network or wired printer to start printing."), Some(Button::word(say("Add printer")).filled().size(36.0).go(s, "print-add", |s, _| add_printer(s))))];
     }
     let one = list.iter().map(|q| {
         let name = word(&q["name"]);
         let (used, off) = (q["default"] == true, q["state"] == "paused");
         let (a, b, c, d) = (name.clone(), name.clone(), name.clone(), name.clone());
         let mut r = field(s, &if used { fill("%1 (default)", &[&name]) } else { name.clone() }, &say(if off { "Paused" } else { "Ready" })).key(format!("print-{name}"));
-        if !used { r = r.child(Button::sign("check", say("Use by default")).size(30.0).go(t, format!("print-use-{name}"), move |s, _| s.now("printers.default", json!({"name": a}), say("Default printer changed")))); }
+        if !used { r = r.child(Button::sign("check", say("Use by default")).size(30.0).go(s, format!("print-use-{name}"), move |s, _| s.now("printers.default", json!({"name": a}), say("Default printer changed")))); }
         r.child(p.button(format!("print-try-{name}"), "Test", move |s, _| s.now("printers.probe", json!({"name": b}), say("Test page sent"))))
             .child(p.button(format!("print-off-{name}"), if off { "Resume" } else { "Pause" }, move |s, _| s.now("printers.pause", json!({"name": c, "paused": !off}), say("Status updated"))))
             .child(p.bin(format!("print-bin-{name}"), "Remove", move |s, _| {
@@ -332,7 +331,7 @@ pub fn printers(s: &App, room: f32) -> Vec<El> {
     let two = if jobs.is_empty() { vec![p.note("Queue empty", "No pending documents")] } else {
         jobs.iter().map(|j| {
             let id = j["id"].clone();
-            field(s, j["title"].as_str().or(id.as_str()).unwrap_or(""), "").key(format!("job-{id}")).child(Button::sign("close", say("Cancel")).size(30.0).go(t, format!("job-bin-{id}"), move |s, _| s.now("printers.cancel_job", json!({"id": id}), say("Job canceled"))))
+            field(s, j["title"].as_str().or(id.as_str()).unwrap_or(""), "").key(format!("job-{id}")).child(Button::sign("close", say("Cancel")).size(30.0).go(s, format!("job-bin-{id}"), move |s, _| s.now("printers.cancel_job", json!({"id": id}), say("Job canceled"))))
         }).collect()
     };
     vec![pair(room, p.sec_with("list", "Printers", "", vec![p.tool("print-more", "plus", "Add", |s, _| add_printer(s))], one), p.sec("queue", "Print queue", two))]

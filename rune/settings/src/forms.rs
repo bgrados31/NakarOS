@@ -81,16 +81,14 @@ pub fn view(s: &App) -> Option<El> {
     if !f.entries.is_empty() || !f.checks.is_empty() { body = body.child(fields); }
     if !f.error.is_empty() { body = body.child(text(f.error.clone()).role("alert").font(font(12.5, 560.0)).color(t.danger).wrap()); }
     let mut end = row().w_full().gap(8.0).justify_end();
-    if f.act.is_some() { end = end.child(Button::word(say("Cancel")).plain().size(36.0).go(t, "form-cancel", |s, _| close(s))); }
+    if f.act.is_some() { end = end.child(Button::word(say("Cancel")).plain().size(36.0).go(s, "form-cancel", |s, _| close(s))); }
     if let Some((word, act)) = &f.other {
         let act = act.clone();
-        end = end.child(Button::word(word.clone()).size(36.0).go(t, "form-other", move |s, tx| { s.form = None; act(s, tx); }));
+        end = end.child(Button::word(word.clone()).size(36.0).go(s, "form-other", move |s, tx| { s.form = None; act(s, tx); }));
     }
     let ok = !f.busy && (f.ready)(f);
-    // What cannot be undone is in red, with the letter that reads best on it
-    let mut red = t.clone();
-    (red.accent, red.on_accent) = (t.danger, if t.danger.contrast(Color::WHITE) > 4.5 { Color::WHITE } else { Color::BLACK });
-    let mut go = Button::word(f.accept.clone()).filled().size(36.0).go(if f.danger { &red } else { t }, "form-accept", accept);
+    let go = Button::word(f.accept.clone()).filled().size(36.0);
+    let mut go = if f.danger { go.danger() } else { go }.go(s, "form-accept", accept);
     if !ok { go = go.opacity(0.45); }
     body = body.child(end.child(go));
     let wide = if f.code.is_some() { 340.0 } else { 420.0 };

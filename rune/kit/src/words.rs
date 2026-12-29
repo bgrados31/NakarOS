@@ -32,3 +32,10 @@ pub fn fill(text: &str, with: &[&str]) -> String {
     out
 }
 pub fn percent(v: f32) -> String { fill("%1%", &[&format!("{}", (v * 100.0).round() as i32)]) }
+
+/// Small letters and no accents, to look inside a list.
+pub fn fold(s: &str) -> String {
+    s.to_lowercase().chars().map(|c| match c {
+        'á' | 'à' | 'ä' | 'â' => 'a', 'é' | 'è' | 'ê' => 'e', 'í' | 'ì' => 'i', 'ó' | 'ò' | 'ö' => 'o', 'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', _ => c,
+    }).collect()
+}

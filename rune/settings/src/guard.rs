@@ -120,9 +120,9 @@ pub fn system(s: &App, room: f32) -> Vec<El> {
     };
     let mut tools = vec![];
     if !busy && state != "ready" { tools.push(p.tool("look", "refresh", "Check for updates", |s, _| s.now("system.look", json!({}), say("Checking for updates")))); }
-    if offer { tools.push(Button::word(say(if state == "failed" { "Try again" } else { "Update" })).filled().size(28.0).go(t, "update", |s, _| update(s))); }
+    if offer { tools.push(Button::word(say(if state == "failed" { "Try again" } else { "Update" })).filled().size(28.0).go(s, "update", |s, _| update(s))); }
     if state == "ready" {
-        tools.push(Button::word(say("Restart now")).filled().size(28.0).go(t, "restart", |s, _| {
+        tools.push(Button::word(say("Restart now")).filled().size(28.0).go(s, "restart", |s, _| {
             s.form = Some(Form::new(say("Restart computer"), say("Open apps will close and the computer will start with the prepared version."), say("Restart"), |s, _| s.now("system.restart", json!({"confirm": true}), say("Restarting computer"))));
         }));
     }
@@ -132,7 +132,7 @@ pub fn system(s: &App, room: f32) -> Vec<El> {
     if busy && let Some(v) = done { line = line.child(value(t, crate::words::percent(v as f32 / 100.0))); }
     let why = word(&st["error"]);
     let open = s.view("why") == "on";
-    if state == "failed" && !why.is_empty() { line = line.child(Button::word(say(if open { "Hide details" } else { "Show details" })).on(open).go(t, "why", move |s, _| s.set("why", if open { "" } else { "on" }))); }
+    if state == "failed" && !why.is_empty() { line = line.child(Button::word(say(if open { "Hide details" } else { "Show details" })).on(open).go(s, "why", move |s, _| s.set("why", if open { "" } else { "on" }))); }
     one.push(line);
     if busy { one.push(wide(gauge(done.map_or(0.35, |v| v as f32 / 100.0), 8.0, t.ink(0.12), t.accent))); }
     if state == "failed" && open { one.push(wide(el().w_full().padding(12.0).radius(12.0).fill(t.ink(0.06)).child(quiet(t, why).wrap()))); }
@@ -149,7 +149,7 @@ pub fn system(s: &App, room: f32) -> Vec<El> {
             let open = s.view("release") == v;
             let mut line = field(s, &fill("NakarOS %1", &[&v]), &place::day(&word(&r["date"]))).key(format!("release-{v}"));
             if v == have { line = line.child(value(t, said("Installed", "version"))); }
-            rows.push(line.child(Button::word(say(if open { "Hide" } else { "See changes" })).on(open).go(t, format!("release-go-{v}"), move |s, _| s.set("release", if open { "" } else { &v }))));
+            rows.push(line.child(Button::word(say(if open { "Hide" } else { "See changes" })).on(open).go(s, format!("release-go-{v}"), move |s, _| s.set("release", if open { "" } else { &v }))));
             if open { rows.push(notes(s, r, room)); }
         }
         all.push(whole(p.sec("history", "What each version brought", rows)));
@@ -177,7 +177,7 @@ pub fn system(s: &App, room: f32) -> Vec<El> {
             else {
                 if !now.is_null() {
                     let (from, to, own) = (id.clone(), now.clone(), n.clone());
-                    r = r.child(Button::word(say("Changes")).on(open).go(t, format!("gen-see-{n}"), move |s, _| {
+                    r = r.child(Button::word(say("Changes")).on(open).go(s, format!("gen-see-{n}"), move |s, _| {
                         s.set("gen", if open { "" } else { &own });
                         if open { return; }
                         s.set_area("diff", Value::Null);
