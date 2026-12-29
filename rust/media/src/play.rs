@@ -119,7 +119,7 @@ fn create_sink() -> Result<gst::Element, &'static str> {
         return gst::ElementFactory::make("fakesink")
             .property("sync", true)
             .build()
-            .map_err(|_| "missing fakesink in GStreamer");
+            .map_err(|_| "missing fakesink in GStreamer"); // untranslated
     }
     gst::ElementFactory::make("pipewiresink")
         .build()
@@ -130,14 +130,14 @@ fn create_sink() -> Result<gst::Element, &'static str> {
                 .property("sync", true)
                 .build()
         })
-        .map_err(|_| "no audio output found")
+        .map_err(|_| "no audio output found") // untranslated
 }
 
 fn build_filter(use_tempo: bool) -> Result<gst::Bin, &'static str> {
     let bin = gst::Bin::new();
     let conv1 = gst::ElementFactory::make("audioconvert")
         .build()
-        .map_err(|_| "missing audioconvert in GStreamer")?;
+        .map_err(|_| "missing audioconvert in GStreamer")?; // untranslated
     let mut chain = vec![conv1];
     if use_tempo
         && let Ok(tempo) = gst::ElementFactory::make("scaletempo").build()
@@ -152,8 +152,8 @@ fn build_filter(use_tempo: bool) -> Result<gst::Bin, &'static str> {
     }
     let refs: Vec<&gst::Element> = chain.iter().collect();
     bin.add_many(&refs)
-        .map_err(|_| "could not build audio filter")?;
-    gst::Element::link_many(&refs).map_err(|_| "could not link audio filter")?;
+        .map_err(|_| "could not build audio filter")?; // untranslated
+    gst::Element::link_many(&refs).map_err(|_| "could not link audio filter")?; // untranslated
     if let Some(pad_in) = chain.first().and_then(|e| e.static_pad("sink"))
         && let Ok(gp) = gst::GhostPad::with_target(&pad_in)
     {
@@ -175,11 +175,11 @@ fn emit(val: Value) {
 
 impl Bridge {
     fn new() -> Result<Self, String> {
-        gst::init().map_err(|e| format!("couldn't start GStreamer: {e}"))?;
+        gst::init().map_err(|e| format!("couldn't start GStreamer: {e}"))?; // untranslated
         let playbin = gst::ElementFactory::make("playbin3")
             .build()
             .or_else(|_| gst::ElementFactory::make("playbin").build())
-            .map_err(|_| "missing GStreamer playbin plugin".to_string())?;
+            .map_err(|_| "missing GStreamer playbin plugin".to_string())?; // untranslated
         playbin.set_property_from_str("flags", "audio+soft-volume");
         let filter = build_filter(false).map_err(str::to_string)?;
         playbin.set_property("audio-filter", &filter);
@@ -307,7 +307,7 @@ impl Bridge {
                     emit(json!({
                         "event": "error",
                         "path": self.path,
-                        "msg": "could not open audio file",
+                        "msg": "could not open audio file", // untranslated
                     }));
                 }
             }
