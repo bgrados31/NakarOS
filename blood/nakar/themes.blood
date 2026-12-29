@@ -1,0 +1,221 @@
+//! Grid math, lock-screen preview layout, accent-folded search, and filename stem cleanup for Themes.
+namespace nakar
+
+/// Computes `[cols, card_w, thumb_h, card_h, shown]` for a responsive 16:9 piece grid.
+pub fn themes_grid(avail_w: f64, list_len: u32, max_rows: u32, has_add: bool, mut out: [f64]) {
+    let gutter = 12.0
+    let want = if avail_w < 560.0 { 160.0 } else { 270.0 }
+    let cols = std.num.max(1.0, ((avail_w + gutter) / (want + gutter)).floor())
+    let card_w = ((avail_w - gutter * (cols - 1.0)) / cols).floor()
+    let thumb_h = (card_w * 9.0 / 16.0).round()
+    let card_h = thumb_h + 48.0
+    let shown = if max_rows > 0 {
+        let cap = (max_rows.to_f64() * cols - (if has_add { 1.0 } else { 0.0 })).max(0.0)
+        std.num.min(list_len.to_f64(), cap)
+    } else {
+        list_len.to_f64()
+    }
+    out[0] = cols
+    out[1] = card_w
+    out[2] = thumb_h
+    out[3] = card_h
+    out[4] = shown
+}
+
+/// Computes scaled lock-screen geometry matching `components/Nakar/Nacre/LockScene.qml` (1400 x 788).
+/// Writes `[k, clock_x, clock_y, clock_w, clock_px, date_px, card_x, card_y, card_w, card_h, side]`.
+pub fn themes_lock_layout(w: f64, h: f64, place: u8, big: f64, stack: bool, mut out: [f64]) {
+    let k = w / 1400.0
+    let mult = if stack { 1.3 } else { 1.0 }
+    let clock_px = std.num.max(8.0, (76.0 * big * mult * k).round())
+    let date_px = std.num.max(6.0, (18.0 * std.num.max(1.0, big * 0.85) * k).round())
+    let card_w = 380.0 * k
+    let card_h = 212.0 * k
+    let side = place == 2 || place == 3
+    let clock_w = if side { w * 0.5 - 96.0 * k } else { w - 128.0 * k }
+    let clock_h_est = clock_px * (if stack { 1.85 } else { 1.08 }) + date_px + 8.0 * k
+    let clock_x = if side { 64.0 * k } else { (w - clock_w) * 0.5 }
+    let card_x = if side {
+        w - card_w - std.num.max(64.0 * k, (w * 0.5 - card_w) * 0.5)
+    } else {
+        (w - card_w) * 0.5
+    }
+    let clock_y = if place == 1 {
+        96.0 * k
+    } else if place == 3 {
+        h - clock_h_est - 64.0 * k
+    } else {
+        (h - clock_h_est) * 0.5
+    }
+    let card_y = if place == 1 {
+        std.num.min(h - card_h - 64.0 * k, std.num.max(clock_y + clock_h_est + 24.0 * k, h * 0.72 - card_h * 0.5))
+    } else if place == 0 {
+        (h - (card_h + clock_h_est + 24.0 * k)) * 0.5 + clock_h_est + 24.0 * k
+    } else {
+        (h - card_h) * 0.5
+    }
+    let final_clock_y = if place == 0 { card_y - clock_h_est - 24.0 * k } else { clock_y }
+    out[0] = k
+    out[1] = clock_x
+    out[2] = final_clock_y
+    out[3] = clock_w
+    out[4] = clock_px
+    out[5] = date_px
+    out[6] = card_x
+    out[7] = card_y
+    out[8] = card_w
+    out[9] = card_h
+    out[10] = if side { 1.0 } else { 0.0 }
+}
+
+priv fn thm_starts_with(hay: [u8], needle: [u8]) -> bool {
+    if needle.is_empty() || needle.len() > hay.len() { return false }
+    for i in 0..needle.len() {
+        if hay[i] != needle[i] { return false }
+    }
+    return true
+}
+
+priv fn thm_contains(hay: [u8], needle: [u8]) -> bool {
+    if needle.is_empty() || needle.len() > hay.len() { return false }
+    let limit = hay.len() - needle.len() + 1
+    for s in 0..limit {
+        let ok = for j in 0..needle.len() {
+            if hay[s + j] != needle[j] { break false }
+        } else {
+            true
+        }
+        if ok { return true }
+    }
+    return false
+}
+
+priv fn thm_fold_part(data: [u8], start: u64, end: u64, mut out: std.bytes.Bytes) {
+    out.clear()
+    let seg: Vec<u8> = Vec.with_capacity(end - start)
+    for i in start..end { seg.push(data[i]) }
+    fold(seg.view_of(), mut out)
+}
+
+/// Searches `name\tauthor\tabout\tskip_flag` lines using accent folding and returns ranked indices.
+pub fn themes_search(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    let qbuf = std.bytes.Bytes.with_capacity(query.len())
+    fold(query, mut qbuf)
+    let q = qbuf.view_of()
+    if q.is_empty() || out.is_empty() { return 0 }
+
+    let scores: Vec<u32> = Vec.new()
+    let ids: Vec<u32> = Vec.new()
+    let fbuf = std.bytes.Bytes.with_capacity(64)
+
+    let pos: u64 = 0
+    let idx: u32 = 0
+    while pos < lines.len() {
+        let nl = pos
+        while nl < lines.len() && lines[nl] != '\n' { nl += 1 }
+        if nl > pos {
+            let t0 = pos
+            while t0 < nl && lines[t0] != '\t' { t0 += 1 }
+            let t1 = if t0 < nl { t0 + 1 } else { nl }
+            while t1 < nl && lines[t1] != '\t' { t1 += 1 }
+            let t2 = if t1 < nl { t1 + 1 } else { nl }
+            while t2 < nl && lines[t2] != '\t' { t2 += 1 }
+            let skip = t2 + 1 < nl && lines[t2 + 1] == '1'
+            if !skip {
+                let score: u32 = 0
+                thm_fold_part(lines, pos, t0, mut fbuf)
+                if thm_starts_with(fbuf.view_of(), q) {
+                    score = 4
+                } else if thm_contains(fbuf.view_of(), q) {
+                    score = 3
+                } else if t0 < nl {
+                    thm_fold_part(lines, t0 + 1, t1, mut fbuf)
+                    if thm_contains(fbuf.view_of(), q) {
+                        score = 2
+                    } else if t1 < nl {
+                        thm_fold_part(lines, t1 + 1, t2, mut fbuf)
+                        if thm_contains(fbuf.view_of(), q) { score = 1 }
+                    }
+                }
+                if score > 0 {
+                    // Stable insertion sort descending by score
+                    let at = scores.len()
+                    scores.push(score)
+                    ids.push(idx)
+                    while at > 0 && scores[at] > scores[at - 1] {
+                        let ts = scores[at - 1]
+                        scores[at - 1] = scores[at]
+                        scores[at] = ts
+                        let ti = ids[at - 1]
+                        ids[at - 1] = ids[at]
+                        ids[at] = ti
+                        at -= 1
+                    }
+                }
+            }
+            idx += 1
+        }
+        pos = nl + 1
+    }
+
+    let count = std.num.min(ids.len(), out.len())
+    for i in 0..count { out[i] = ids[i] }
+    return count
+}
+
+/// Extracts a clean display name from a photo path: stem, `-`/`_` collapsed to spaces, trimmed, <= 40 bytes.
+pub fn themes_stem_name(path: [u8], mut out: [u8]) -> u64 {
+    let start: u64 = 0
+    for i in 0..path.len() {
+        if path[i] == '/' { start = i + 1 }
+    }
+    let end = path.len()
+    let dot: u64 = end
+    let i = start
+    while i < end {
+        if path[i] == '.' { dot = i }
+        i += 1
+    }
+    if dot > start { end = dot }
+
+    let tmp: Vec<u8> = Vec.with_capacity(end - start)
+    let space_pending = false
+    for j in start..end {
+        let b = path[j]
+        if b == '-' || b == '_' || b == ' ' {
+            if !tmp.is_empty() { space_pending = true }
+        } else {
+            if space_pending {
+                tmp.push(' ')
+                space_pending = false
+            }
+            tmp.push(b)
+        }
+    }
+    let n = std.num.min(std.num.min(tmp.len(), 40), out.len())
+    while n > 0 && n < tmp.len() && (tmp[n] & 0xC0) == 0x80 {
+        n -= 1
+    }
+    for k in 0..n { out[k] = tmp[k] }
+    return n
+}
+
+@export("nakar_themes_grid")
+pub fn c_themes_grid(avail_w: f64, list_len: u32, max_rows: u32, has_add: u8, mut out: [f64]) {
+    themes_grid(avail_w, list_len, max_rows, has_add != 0, mut out)
+}
+
+@export("nakar_themes_lock_layout")
+pub fn c_themes_lock_layout(w: f64, h: f64, place: u8, big: f64, stack: u8, mut out: [f64]) {
+    themes_lock_layout(w, h, place, big, stack != 0, mut out)
+}
+
+@export("nakar_themes_search")
+pub fn c_themes_search(query: [u8], lines: [u8], mut out: [u32]) -> u64 {
+    return themes_search(query, lines, mut out)
+}
+
+@export("nakar_themes_stem_name")
+pub fn c_themes_stem_name(path: [u8], mut out: [u8]) -> u64 {
+    return themes_stem_name(path, mut out)
+}

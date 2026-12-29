@@ -1,0 +1,44 @@
+namespace nakar
+
+test "themes grid computes columns sizes and capped rows" {
+    let out: [f64; 5] = [0.0; 5]
+    themes_grid(1208.0, 10, 2, false, mut out)
+    assert(out[0] == 4.0 && out[1] == 293.0 && out[2] == 165.0 && out[3] == 213.0 && out[4] == 8.0)
+    themes_grid(1208.0, 10, 2, true, mut out)
+    assert(out[4] == 7.0)
+    themes_grid(340.0, 5, 0, false, mut out)
+    assert(out[0] == 2.0 && out[1] == 164.0 && out[4] == 5.0)
+    themes_grid(200.0, 5, 0, false, mut out)
+    assert(out[0] == 1.0 && out[1] == 200.0 && out[4] == 5.0)
+}
+
+test "themes lock layout handles all placements" {
+    let out: [f64; 11] = [0.0; 11]
+    themes_lock_layout(700.0, 394.0, 0, 1.0, false, mut out)
+    assert(out[0] == 0.5 && out[10] == 0.0 && out[2] < out[7])
+    themes_lock_layout(700.0, 394.0, 1, 1.4, true, mut out)
+    assert(out[10] == 0.0 && out[2] == 48.0 && out[4] > 60.0)
+    themes_lock_layout(700.0, 394.0, 2, 1.0, false, mut out)
+    assert(out[10] == 1.0 && out[1] < out[6])
+    themes_lock_layout(700.0, 394.0, 3, 1.0, false, mut out)
+    assert(out[10] == 1.0 && out[2] > 180.0)
+}
+
+test "themes search folds accents ranks and skips duplicates" {
+    let q = std.bytes.of_str("nina")
+    let lines = std.bytes.of_str("Atardecer\tAna\tLuz de niña\t0\nNiña azul\tLuis\tOtro\t0\nNiña doble\tAna\tRepetido\t1\nPincel\tNiña\tColores\t0\n")
+    let out: [u32; 8] = [0; 8]
+    let n = themes_search(q.view_of(), lines.view_of(), mut out)
+    assert(n == 3 && out[0] == 1 && out[1] == 3 && out[2] == 0)
+}
+
+test "themes stem name cleans path and respects utf8 boundary" {
+    let out: [u8; 64] = [0; 64]
+    let n = themes_stem_name(std.bytes.of_str("/tmp/pics/my--cool_sunset.jpg").view_of(), mut out)
+    assert(n == 14)
+    assert(out[0] == 'm' && out[2] == ' ' && out[7] == ' ' && out[13] == 't')
+    let long = std.bytes.of_str("/a/123456789012345678901234567890123456789éabc.png")
+    let n2 = themes_stem_name(long.view_of(), mut out)
+    // Byte 39 is the start of 2-byte 'é', so cap must back off to 39 rather than split it
+    assert(n2 == 39)
+}

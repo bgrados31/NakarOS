@@ -44,6 +44,10 @@ unsafe extern "C" {
     fn nakar_cap_arrow_geom(x1: f64, y1: f64, x2: f64, y2: f64, width: f64, out: *mut f64, out_n: usize) -> u8;
     fn nakar_cap_hit_test(x: f64, y: f64, slack: f64, kinds: *const u8, kinds_n: usize, meta: *const f64, meta_n: usize, pts: *const f64, pts_n: usize, pt_spans: *const u32, pt_spans_n: usize) -> i32;
     fn nakar_cap_clamp_crop(x: f64, y: f64, w: f64, h: f64, img_w: i32, img_h: i32, out: *mut i32, out_n: usize) -> u8;
+    fn nakar_themes_grid(avail_w: f64, list_len: u32, max_rows: u32, has_add: u8, out: *mut f64, out_n: usize);
+    fn nakar_themes_lock_layout(w: f64, h: f64, place: u8, big: f64, stack: u8, out: *mut f64, out_n: usize);
+    fn nakar_themes_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_themes_stem_name(path: *const u8, path_n: usize, out: *mut u8, out_n: usize) -> u64;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -548,6 +552,40 @@ pub fn cap_clamp_crop(x: f32, y: f32, w: f32, h: f32, img_w: u32, img_h: u32) ->
     (ok != 0).then_some([out[0] as u32, out[1] as u32, out[2] as u32, out[3] as u32])
 }
 
+/// Computes `(cols, card_w, thumb_h, card_h, shown)` for a responsive Themes piece grid.
+pub fn themes_grid(avail_w: f32, list_len: usize, max_rows: usize, has_add: bool) -> (usize, f32, f32, f32, usize) {
+    let mut out = [0.0f64; 5];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_themes_grid(avail_w as f64, list_len as u32, max_rows as u32, u8::from(has_add), out.as_mut_ptr(), out.len()) };
+    (out[0] as usize, out[1] as f32, out[2] as f32, out[3] as f32, out[4] as usize)
+}
+
+/// Computes scaled lock-screen geometry: `[k, clock_x, clock_y, clock_w, clock_px, date_px, card_x, card_y, card_w, card_h, side]`.
+pub fn themes_lock_layout(w: f32, h: f32, place: u8, big: f32, stack: bool) -> [f32; 11] {
+    let mut out = [0.0f64; 11];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_themes_lock_layout(w as f64, h as f64, place, big as f64, u8::from(stack), out.as_mut_ptr(), out.len()) };
+    out.map(|v| v as f32)
+}
+
+/// Accent-folded ranked search over `name\tauthor\tabout\tskip` lines.
+pub fn themes_search(query: &str, lines: &str, most: usize) -> Vec<usize> {
+    let mut out = vec![0u32; most];
+    // SAFETY: each pointer goes with its exact length
+    let n = unsafe { nakar_themes_search(query.as_ptr(), query.len(), lines.as_ptr(), lines.len(), out.as_mut_ptr(), out.len()) };
+    out.truncate((n as usize).min(most));
+    out.into_iter().map(|i| i as usize).collect()
+}
+
+/// Extracts a clean display name from a photo path (max 40 UTF-8 bytes).
+pub fn themes_stem_name(path: &str) -> String {
+    let mut out = vec![0u8; 48];
+    // SAFETY: each pointer goes with its exact length
+    let n = unsafe { nakar_themes_stem_name(path.as_ptr(), path.len(), out.as_mut_ptr(), out.len()) };
+    out.truncate((n as usize).min(out.len()));
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -609,5 +647,16 @@ mod tests {
         assert_eq!(hit, Some(1));
         assert_eq!(super::cap_clamp_crop(10.0, 10.0, 5.0, 20.0, 640, 400), None);
         assert_eq!(super::cap_clamp_crop(-5.0, 12.6, 50.0, 40.0, 640, 400), Some([0, 13, 45, 40]));
+    }
+
+    #[test]
+    fn blood_themes_round_trips() {
+        assert_eq!(super::themes_grid(1208.0, 10, 2, true), (4, 293.0, 165.0, 213.0, 7));
+        let lay = super::themes_lock_layout(700.0, 394.0, 2, 1.0, false);
+        assert_eq!(lay[0], 0.5);
+        assert!(lay[10] > 0.5 && lay[1] < lay[6]);
+        let found = super::themes_search("nina", "Sol\tAna\tniña\t0\nNiña\tLuis\tOtro\t0\n", 8);
+        assert_eq!(found, [1, 0]);
+        assert_eq!(super::themes_stem_name("/a/b/my--cool_photo.png"), "my cool photo");
     }
 }
