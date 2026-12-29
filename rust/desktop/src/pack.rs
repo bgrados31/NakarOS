@@ -428,7 +428,21 @@ impl Unpacked {
                 id = b.to_string();
             }
         }
-        let place = self.kind.dir().join(&id);
+        self.place(&id)?;
+        Ok(id)
+    }
+    /// The same, with the name it already had.
+    pub(super) fn keep_as(mut self, id: &str) -> Result<String> {
+        ensure!(
+            id_valid(id) && !self.kind.dir().join(id).exists(),
+            t("It’s already on this computer")
+        );
+        self.completes()?;
+        self.place(id)?;
+        Ok(id.to_string())
+    }
+    fn place(&self, id: &str) -> Result<()> {
+        let place = self.kind.dir().join(id);
         fs::create_dir_all(self.kind.dir())?;
         if self.root == self.work.path() {
             fs::create_dir(&place)?;
@@ -438,7 +452,7 @@ impl Unpacked {
         } else {
             fs::rename(&self.root, &place)?;
         }
-        Ok(id)
+        Ok(())
     }
 }
 

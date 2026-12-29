@@ -74,5 +74,6 @@ ScrollPage {
         model: page.friends
         PieceGrid { required property var modelData; app: page.app; title: qsTr("From %1").arg(modelData.name); list: page.app.all.filter(p => p.friend === modelData.id) }
     }
+    PieceGrid { app: page.app; title: qsTr("Yours, and not on this computer"); list: page.app.all.filter(p => p.friend === "own") }
     PieceGrid { app: page.app; title: qsTr("What you share"); list: page.app.all.filter(p => p.own && p.shared) }
 }

@@ -6,7 +6,7 @@ improve. Unlike [the gallery](gallery.md), nobody else sees them.
 ## Coming in
 
 With Google or GitHub, a username, and a PIN. Google and GitHub only say whose account it is; they can't open anything. On another computer, or after
-reinstalling, signing in and writing the PIN brings back the friends and what is shared. Whoever forgets the PIN has twelve words that do the same.
+reinstalling, signing in and writing the PIN brings back the friends and what is shared: what is one's own and is not on that computer shows apart, to bring it back. Whoever forgets the PIN has twelve words that do the same.
 
 Only one computer at a time: coming in on another one takes its place.
 
@@ -53,6 +53,7 @@ is not shown later, and at most one comes out every twenty seconds.
     echo '{"to": ["FRIEND"], "notes": "Darker"}' | nakar desktop social share KIND ID
     nakar desktop social unshare KIND ID
     nakar desktop social get FRIEND KIND ID [VERSION] [--code]     # without --code, it refuses what starts including code
+    nakar desktop social recover KIND ID [VERSION]  # what I share and is not on this computer, back with its name
     nakar desktop social pin|rename|words|here|leave|erase
     nakar desktop social link                       # sign in with another account from now on, being the same person
 

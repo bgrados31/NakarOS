@@ -437,6 +437,15 @@ fn told(content: &Content, body: &str) -> Option<V> {
         });
     fine.then_some(x)
 }
+fn versions(content: &Content, post: &V) -> Vec<V> {
+    let l = post["versions"].as_array().into_iter().flatten();
+    l.filter_map(|v| {
+        let mut x = told(content, v["body"].as_str()?)?;
+        x["time"] = v["time"].clone();
+        Some(x)
+    })
+    .collect()
+}
 /// Everything that friend shares with me: for each thing, its key and its versions, the latest first.
 fn shared(me: &Me, cloud: &Cloud, who: &str) -> Result<Vec<(Content, Vec<V>)>, No> {
     let v = cloud.ask("GET", &format!("posts/{who}"), None)?;
@@ -445,24 +454,19 @@ fn shared(me: &Me, cloud: &Cloud, who: &str) -> Result<Vec<(Content, Vec<V>)>, N
     Ok(l.filter_map(|p| {
         let key = keys::open(&between, "key", &from64(p["key"].as_str()?)?).ok()?;
         let content = Content::new(key.try_into().ok()?);
-        let versions: Vec<_> = p["versions"]
-            .as_array()?
-            .iter()
-            .filter_map(|v| {
-                let mut x = told(&content, v["body"].as_str()?)?;
-                x["time"] = v["time"].clone();
-                Some(x)
-            })
-            .collect();
+        let versions = versions(&content, p);
         (!versions.is_empty()).then_some((content, versions))
     })
     .collect())
 }
 /// Brings up to date what is known of a friend.
 fn refresh(me: &Me, cloud: &Cloud, who: &str) -> Result<(), No> {
-    let all = shared(me, cloud, who)?;
+    note(cloud, &short(who), &shared(me, cloud, who)?)
+}
+/// Leaves written what somebody shares, with its photos, to show it without asking again.
+fn note(cloud: &Cloud, id: &str, all: &[(Content, Vec<V>)]) -> Result<(), No> {
     let save = || -> Result<()> {
-        let at = kept(&short(who));
+        let at = kept(id);
         let dir = at.join("previews");
         fs::create_dir_all(&dir)?;
         let (mut l, mut keep) = (vec![], HashSet::new());
@@ -584,6 +588,29 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>, code: bool) -> Re
         code || x["code"] != true || had.as_ref().is_some_and(|h| h.4),
         t("It includes code. Get it from Themes › Social, where you can look at it first")
     );
+    let have = had.map(|h| h.3);
+    let done = bring(&cloud, content, x, kind, have.as_deref(), |f| {
+        gallery::receive(kind, x, f, Some(id))
+    })?;
+    let using = kind == Kind::Theme
+        && have.as_ref().is_some_and(|h| {
+            crate::gallery::theme_folder().is_some_and(|f| f == kind.dir().join(h))
+        });
+    if using {
+        wear(&done);
+    }
+    ring();
+    Ok(done)
+}
+/// Brings the pieces of one version and puts them together in a file, for `then` to open it.
+fn bring(
+    cloud: &Cloud,
+    content: &Content,
+    x: &V,
+    kind: Kind,
+    have: Option<&str>,
+    then: impl FnOnce(&Path) -> Result<V>,
+) -> Result<V> {
     let size = x["size"].as_u64().unwrap_or(0);
     let names: Vec<&str> = x["pieces"]
         .as_array()
@@ -598,8 +625,8 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>, code: bool) -> Re
     // What the version I have already brings is not brought again
     let mut here: HashMap<String, (u64, usize)> = HashMap::new();
     let before = work.path().join("before");
-    let have = had.map(|h| h.3);
-    if let Some(h) = &have {
+    if let Some(h) = have {
+        let what = x["id"].as_str().unwrap_or("");
         pieces::whole(kind, &gallery::own_dir(kind, h)?, what, &before)?;
         pieces::cut(&before, |p, at| {
             here.insert(hex(&content.name(&p)?), (at, p.len()));
@@ -616,7 +643,7 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>, code: bool) -> Re
         .filter(|n| !here.contains_key(*n))
         .collect();
     let going = Going::new(missing.len());
-    let bring = || -> Result<V> {
+    let whole = || -> Result<V> {
         // Shut, a piece only grows by a little: past this, it is not the size it says
         let (most, brought) = (size + 100 * missing.len() as u64, AtomicU64::new(0));
         let wrong = || anyhow!(t("It’s larger than your friend says, so it wasn’t opened"));
@@ -660,23 +687,71 @@ fn get(id: &str, kind: Kind, what: &str, version: Option<u64>, code: bool) -> Re
         }
         out.flush()?;
         drop(old);
-        gallery::receive(kind, x, &file, Some(id))
+        then(&file)
     };
-    let done = bring();
+    let done = whole();
     // Only what a bad connection cut off waits for the next time
     if !matches!(&done, Err(e) if e.is::<No>()) {
         for n in &missing {
             let _ = fs::remove_file(part.join(n));
         }
     }
-    let done = done?;
-    let using = kind == Kind::Theme
-        && have.as_ref().is_some_and(|h| {
-            crate::gallery::theme_folder().is_some_and(|f| f == kind.dir().join(h))
-        });
-    if using {
-        wear(&done);
-    }
+    done
+}
+
+// ── what I share and is not on this computer: after reinstalling, or on another one ──
+
+/// Where what I share is noted, next to what each friend does.
+const OWN: &str = "own";
+/// What I share, as it is in the cloud: for each thing, its key and its versions, the latest first.
+fn given(me: &Me, cloud: &Cloud) -> Result<Vec<(Content, Vec<V>)>, No> {
+    let v = cloud.ask("GET", &format!("posts/{}", me.id()), None)?;
+    let shares = State::read().shares;
+    let l = v["posts"].as_array().into_iter().flatten();
+    Ok(l.filter_map(|p| {
+        let s = shares.iter().find(|s| p["post"] == s.post.as_str())?;
+        let key = from64(&s.key)?;
+        let content = Content::new(key.try_into().ok()?);
+        let versions = versions(&content, p);
+        (!versions.is_empty()).then_some((content, versions))
+    })
+    .collect())
+}
+fn is_here(kind: &str, id: &str) -> bool {
+    Kind::of(kind).is_some_and(|k| gallery::own_dir(k, id).is_ok())
+}
+/// What I share and is not here, with what is known of it.
+fn lost() -> Vec<V> {
+    let shares = State::read().shares;
+    let mut l = items(OWN);
+    l.retain(|x| {
+        let (k, id) = (x["kind"].as_str().unwrap_or(""), &x["id"]);
+        shares.iter().any(|s| s.kind == k && *id == s.id.as_str())
+            && !is_here(k, id.as_str().unwrap_or(""))
+    });
+    gallery::dress(&mut l, &kept(OWN).join("previews"), &[]);
+    l
+}
+/// Brings back something I share, the latest version unless said. It is mine as before, with the same name: sharing it again is not a new version.
+fn recover(kind: Kind, what: &str, version: Option<u64>) -> Result<V> {
+    let (me, cloud) = inside()?;
+    ensure!(
+        !kind.dir().join(what).exists(),
+        t("It’s already on this computer")
+    );
+    let all = given(&me, &cloud)?;
+    let (content, x) = all
+        .iter()
+        .find_map(|(c, l)| {
+            let x = l
+                .iter()
+                .find(|x| version.is_none_or(|v| x["version"].as_u64() == Some(v)))?;
+            (x["kind"] == kind.name() && x["id"] == what).then_some((c, x))
+        })
+        .context(t("You no longer share it"))?;
+    let done = bring(&cloud, content, x, kind, None, |f| {
+        gallery::back(kind, x, f)
+    })?;
     ring();
     Ok(done)
 }
@@ -942,7 +1017,7 @@ fn list(trouble: &V) -> V {
         .map(|x| json!({"kind": x.kind, "id": x.id, "version": x.version, "to": x.to.iter().map(|w| short(w)).collect::<Vec<_>>()}))
         .collect();
     let me = me().map(|_| json!({"name": s.name, "user": s.user}));
-    json!({"ok": true, "me": me, "friends": people, "items": items, "shares": shares, "space": trouble["space"], "away": trouble["away"] == true, "offline": trouble["offline"] == true})
+    json!({"ok": true, "me": me, "friends": people, "items": items, "shares": shares, "lost": lost(), "space": trouble["space"], "away": trouble["away"] == true, "offline": trouble["offline"] == true})
 }
 fn look() -> V {
     let mut trouble = json!({});
@@ -963,6 +1038,14 @@ fn look() -> V {
                 Err(No::Said(s)) if s == "seat" => trouble["away"] = json!(true),
                 Err(_) => trouble[short(&who)] = json!("offline"),
             }
+        }
+        // Only if something is missing: what is here needs no photo
+        if State::read()
+            .shares
+            .iter()
+            .any(|s| !is_here(&s.kind, &s.id))
+        {
+            let _ = given(&me, &cloud).and_then(|all| note(&cloud, OWN, &all));
         }
         match cloud.ask("GET", "space", None) {
             Ok(v) => trouble["space"] = v,
@@ -1034,9 +1117,11 @@ pub(super) fn order(args: &[String]) -> Result<()> {
             share(kind(k)?, id, &to, &text(&a, "notes"))?
         }
         ["unshare", k, id] => unshare(kind(k)?, id)?,
+        ["recover", k, id] if id_valid(id) => recover(kind(k)?, id, None)?,
+        ["recover", k, id, v] if id_valid(id) => recover(kind(k)?, id, Some(v.parse()?))?,
         ["listen"] => return listen::stay(),
         _ => bail!(
-            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|erase|join|invite|welcome FRIEND|remove FRIEND|play FRIEND greet|heart|party|trick|auto FRIEND on|off [--code]|get FRIEND KIND ID [VERSION] [--code]|share KIND ID|unshare KIND ID|listen"
+            "Usage: nakar desktop social list|look|enter|link|create|open|restore|words|pin|rename|here|leave|erase|join|invite|welcome FRIEND|remove FRIEND|play FRIEND greet|heart|party|trick|auto FRIEND on|off [--code]|get FRIEND KIND ID [VERSION] [--code]|share KIND ID|unshare KIND ID|recover KIND ID [VERSION]|listen"
         ),
     };
     println!("{answer}");

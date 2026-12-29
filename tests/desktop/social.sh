@@ -46,7 +46,7 @@ head -c 24000000 /dev/urandom >"$hers/themes/violet-night/big.mp4"; mkdir "$hers
 
 listen ana
 code=$(social ana invite | jq -r .code); [[ $code = nakar-* && ${#code} -lt 100 ]] && ok "invites with a short code" || ko "invites with a short code" "$code"
-comes luis luis Luis >/dev/null; check "a name already taken is not given twice" 'ya está cogido' says luis '{"name":"Luis","user":"Ana","pin":"402918"}' create
+comes luis luis Luis >/dev/null; check "a name already taken is not given twice" 'ya está ocupado' says luis '{"name":"Luis","user":"Ana","pin":"402918"}' create
 check "Luis comes in" '"words"' says luis '{"name":"Luis","user":"luis","pin":"402918"}' create
 check "a cut code says so" 'no está completo' says luis "{\"whom\":\"${code:0:60}\"}" join
 check "one's own code is not for oneself" 'eres tú' says ana "{\"whom\":\"$code\"}" join
@@ -88,6 +88,15 @@ check "and can go back" '"id":"violet-night"' social luis get "$ana" theme viole
 no "and does not show as a theme" '\.before' at luis themes list; rm "$bin1"; mv "$bin1.real" "$bin1"
 check "updating on its own asks too, if there is code" 'incluye código' social luis auto "$ana" on; social luis auto "$ana" on --code >/dev/null; echo 'Item { x: 3 }' >"$hers/themes/violet-night/lib/A.qml"; says ana "{\"to\":[\"$luis\"]}" share theme violet-night >/dev/null
 soon "or lets them come in on their own" 'x: 3' cat "$his/themes/violet-night/lib/A.qml"
+
+# what is mine comes back after reinstalling
+mv "$hers/themes/violet-night" "$work/hers"; rm -r "$hers/wallpapers/calm"
+check "what is shared and not here shows" '"lost":\[\{[^]]*"id":"calm".*"shares"|"lost":.*violet-night' social ana look
+check "comes back" '"id":"violet-night"' social ana recover theme violet-night; is "whole" "$(one "$hers" | sha256sum)" "$(cd "$work/hers" && find . -type f ! -name theme.json -exec sha256sum {} + | sort -k2 | sha256sum)"
+check "and is the same one for the friends" '"fresh":false' says ana "{\"to\":[\"$luis\"]}" share theme violet-night
+check "what is here is not touched" 'Ya está en este equipo' social ana recover theme violet-night
+check "a version from before, too" '"id":"calm"' social ana recover wallpaper calm 1; check "and nothing else is missing" '"lost":\[\]' social ana list
+check "what one does not share is not there" 'Ya no lo compartes' social ana recover theme nothing
 
 # gestures for the mascot
 check "asks the mascot of a friend for something" '"name":"Luis","ok":true' social ana play "$luis" trick; soon "and it is asked there, saying who" 'mascot friend \{"gesture":"trick","name":"Ana"\}' cat "$work/luis/asked"

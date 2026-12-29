@@ -67,7 +67,7 @@ AppWindow {
         for (const k of local.locks) l.push({ kind: "lock", id: k.id, own: true, mine: k.own, name: k.name, author: k.author || (k.own ? "" : "NakarOS"), about: k.about || "", day: k.day || "", night: k.night || "", style: k.style, on: local.lock === k.id, gallery: k.gallery || "" }); // untranslated
         const mine = circle.shares.map(x => x.kind + ":" + x.id);
         for (const p of l) p.shared = !!p.mine && mine.includes(p.kind + ":" + p.id);
-        for (const x of published.concat(circle.items)) l.push({ kind: x.kind, id: x.friend ? x.friend + "/" + x.id : x.id, own: false, friend: x.friend || "", friendName: x.friendName || "", mine: false, name: x.name, author: x.author || x.friendName || "", about: x.about || "", on: false, meta: x, day: x.preview, night: x.previewNight || "", style: x.style,
+        for (const x of published.concat(circle.items, (circle.lost || []).map(x => Object.assign({}, x, { friend: "own" })))) l.push({ kind: x.kind, id: x.friend ? x.friend + "/" + x.id : x.id, own: false, friend: x.friend || "", friendName: x.friendName || "", mine: false, name: x.name, author: x.author || x.friendName || "", about: x.about || "", on: false, meta: x, day: x.preview, night: x.previewNight || "", style: x.style,
             code: x.code, size: x.size, here: x.mine || "", newer: x.newer, have: x.have || 0, haveCode: x.haveCode === true, versions: x.versions || [] });
         return l;
     }
@@ -75,7 +75,7 @@ AppWindow {
     readonly property var found: { const q = Format.fold(query.trim()); return !q ? [] : all.filter(p => Format.fold([p.name, p.author, p.about].join(" ")).includes(q) && !(!p.own && p.here)); }
     // The app only offers from the gallery what is not already here; what has a new version is offered again
     readonly property var fresh: all.filter(p => !p.own && !p.friend && (!p.here || p.newer))
-    readonly property var given: all.filter(p => p.friend && (!p.here || p.newer))
+    readonly property var given: all.filter(p => p.friend && p.friend !== "own" && (!p.here || p.newer))
 
     function say(t, bad) { toastBar.show(t, bad); }
     function refocus() { if (!askDlg.shown && !share.shown && !make.shown && !enter.shown && !give.shown) keys.forceActiveFocus(); }
@@ -160,6 +160,12 @@ AppWindow {
     function get(p, version) {
         // The first time it brings code, whether it is new or a version of something that did not, it is said before anything else
         const one = version ? p.versions.find(v => v.version === version) : null, asks = !!(one ? one.code : p.code) && !p.haveCode;
+        // What was already mine asks nothing: it only comes back
+        if (p.friend === "own") {
+            busy = p.kind + ":" + p.id;
+            slow.add(nakar("desktop", "social", "recover", p.kind, p.id.slice(4)).concat(version ? [String(version)] : []), r => { busy = ""; opened = null; reload(); say(qsTr("“%1” is back").arg(r.name)); }, null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });
+            return;
+        }
         const start = p.friend ? () => {
             busy = p.kind + ":" + p.id;
             slow.add(nakar("desktop", "social", "get", p.friend, p.kind, p.id.slice(p.friend.length + 1)).concat(version ? [String(version)] : [], asks ? ["--code"] : []), r => { busy = ""; reload(); say(qsTr("“%1” is now yours").arg(r.name)); }, null, e => { busy = ""; say(e.replace(/^Error: /, ""), true); });

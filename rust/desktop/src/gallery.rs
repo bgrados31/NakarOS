@@ -323,14 +323,27 @@ fn get(kind: Kind, id: &str) -> Result<V> {
     );
     receive(kind, x, f.path(), None)
 }
-/// Opens what arrived, only if it is what was told of it, and leaves it among mine.
-pub(super) fn receive(kind: Kind, x: &V, f: &Path, friend: Option<&str>) -> Result<V> {
-    let id = x["id"].as_str().unwrap_or("");
+fn arrived(x: &V, f: &Path) -> Result<pack::Unpacked> {
     ensure!(
         fs::metadata(f)?.len() == x["size"].as_u64().unwrap_or(0) && x["sha256"] == pack::sum(f)?,
         t("It didn’t arrive whole, so it wasn’t opened. Try again")
     );
-    let theme = pack::unpack(f)?;
+    pack::unpack(f)
+}
+/// Something of mine that comes back from the cloud: with its own name and as if it had never left.
+pub(super) fn back(kind: Kind, x: &V, f: &Path) -> Result<V> {
+    let theme = arrived(x, f)?;
+    ensure!(
+        theme.kind == kind,
+        t("It doesn’t match what the gallery lists, so it wasn’t opened")
+    );
+    let id = theme.keep_as(x["id"].as_str().unwrap_or(""))?;
+    one(kind, &id)
+}
+/// Opens what arrived, only if it is what was told of it, and leaves it among mine.
+pub(super) fn receive(kind: Kind, x: &V, f: &Path, friend: Option<&str>) -> Result<V> {
+    let id = x["id"].as_str().unwrap_or("");
+    let theme = arrived(x, f)?;
     ensure!(
         theme.kind == kind && (!theme.code || x["code"] == true),
         t("It doesn’t match what the gallery lists, so it wasn’t opened")
