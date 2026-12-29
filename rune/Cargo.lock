@@ -217,6 +217,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-gallery-window"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nakar-kit",
+ "rune",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nakar-kit"
 version = "0.1.0"
 dependencies = [

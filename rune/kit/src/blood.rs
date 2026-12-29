@@ -67,6 +67,17 @@ unsafe extern "C" {
     fn nakar_player_resume_pos(dur_ms: i64, pos_ms: i64) -> i64;
     fn nakar_player_span_hm(total_ms: i64, out: *mut i64, out_n: usize);
     fn nakar_player_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_gallery_grid_layout(aspects: *const f64, aspects_n: usize, count: u64, room: f64, row_h: f64, zoom: u8, by_kind: u8, sec_starts: *const u32, sec_starts_n: usize, sec_counts: *const u32, sec_counts_n: usize, sec_n: u64, out_rows: *mut f64, out_rows_n: usize, out_heads: *mut f64, out_heads_n: usize, out_cells: *mut f64, out_cells_n: usize, out_counts: *mut u64, out_counts_n: usize) -> f64;
+    fn nakar_gallery_crop_move(box_in: *const f64, box_n: usize, dx: f64, dy: f64, out: *mut f64, out_n: usize);
+    fn nakar_gallery_crop_pull(was: *const f64, was_n: usize, sx: i32, sy: i32, dx: f64, dy: f64, ratio: f64, canvas_w: f64, canvas_h: f64, out: *mut f64, out_n: usize);
+    fn nakar_gallery_crop_turn(crop: *const f64, crop_n: usize, dir: i32, out: *mut f64, out_n: usize);
+    fn nakar_gallery_crop_flip(crop: *const f64, crop_n: usize, vertical: u8, out: *mut f64, out_n: usize);
+    fn nakar_gallery_crop_fit_ratio(ratio: f64, canvas_w: f64, canvas_h: f64, out: *mut f64, out_n: usize);
+    fn nakar_gallery_straighten_scale(angle_deg: f64, w: f64, h: f64) -> f64;
+    fn nakar_gallery_zoom_point(cur_k: f64, new_k: f64, nat_w: f64, nat_h: f64, view_w: f64, view_h: f64, scroll_x: f64, scroll_y: f64, px: f64, py: f64, out: *mut f64, out_n: usize);
+    fn nakar_gallery_search(query: *const u8, query_n: usize, lines: *const u8, lines_n: usize, favs: *const u8, favs_n: usize, out: *mut u32, out_n: usize) -> u64;
+    fn nakar_gallery_sub_at(starts: *const i64, starts_n: usize, ends: *const i64, ends_n: usize, count: u64, pos_ms: i64) -> i64;
+    fn nakar_gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> i64;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -772,6 +783,114 @@ pub fn player_search(query: &str, lines: &str, most: usize) -> Vec<usize> {
     out.into_iter().map(|i| i as usize).collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GalleryRow { pub y: f32, pub h: f32, pub is_cells: bool, pub first: usize, pub count: usize }
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GalleryHead { pub x: f32, pub w: f32, pub sec_idx: usize, pub from_item: usize }
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GalleryCell { pub item_idx: usize, pub x: f32, pub w: f32 }
+#[derive(Debug, Clone, Default)]
+pub struct GalleryLayout { pub total_h: f32, pub rows: Vec<GalleryRow>, pub heads: Vec<GalleryHead>, pub cells: Vec<GalleryCell> }
+
+/// Justified photo grid layout with short-section band packing (`by_kind`: 0=year, 1=month, 2=day, 255=undated).
+pub fn gallery_grid_layout(aspects: &[f64], room: f64, row_h: f64, zoom: u8, by_kind: u8, sec_starts: &[u32], sec_counts: &[u32]) -> GalleryLayout {
+    let n = aspects.len();
+    let sec_n = sec_starts.len().min(sec_counts.len());
+    let max_rows = (n + sec_n + 4).max(16);
+    let max_heads = (sec_n + 4).max(16);
+    let max_cells = (n + 4).max(16);
+    let mut out_rows = vec![0.0f64; max_rows * 5];
+    let mut out_heads = vec![0.0f64; max_heads * 4];
+    let mut out_cells = vec![0.0f64; max_cells * 3];
+    let mut counts = [0u64; 3];
+    // SAFETY: each slice pointer is paired with its exact allocated length
+    let total = unsafe {
+        nakar_gallery_grid_layout(
+            aspects.as_ptr(), n, n as u64, room, row_h, zoom, by_kind,
+            sec_starts.as_ptr(), sec_starts.len(),
+            sec_counts.as_ptr(), sec_counts.len(),
+            sec_n as u64,
+            out_rows.as_mut_ptr(), out_rows.len(),
+            out_heads.as_mut_ptr(), out_heads.len(),
+            out_cells.as_mut_ptr(), out_cells.len(),
+            counts.as_mut_ptr(), counts.len(),
+        )
+    };
+    let (rn, hn, cn) = ((counts[0] as usize).min(max_rows), (counts[1] as usize).min(max_heads), (counts[2] as usize).min(max_cells));
+    let rows = (0..rn).map(|i| { let o = i * 5; GalleryRow { y: out_rows[o] as f32, h: out_rows[o + 1] as f32, is_cells: out_rows[o + 2] > 0.5, first: out_rows[o + 3] as usize, count: out_rows[o + 4] as usize } }).collect();
+    let heads = (0..hn).map(|i| { let o = i * 4; GalleryHead { x: out_heads[o] as f32, w: out_heads[o + 1] as f32, sec_idx: out_heads[o + 2] as usize, from_item: out_heads[o + 3] as usize } }).collect();
+    let cells = (0..cn).map(|i| { let o = i * 3; GalleryCell { item_idx: out_cells[o] as usize, x: out_cells[o + 1] as f32, w: out_cells[o + 2] as f32 } }).collect();
+    GalleryLayout { total_h: total as f32, rows, heads, cells }
+}
+
+pub fn gallery_crop_move(b: [f64; 4], dx: f64, dy: f64) -> [f64; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: fixed-size slices paired with lengths
+    unsafe { nakar_gallery_crop_move(b.as_ptr(), b.len(), dx, dy, out.as_mut_ptr(), out.len()) };
+    out
+}
+
+pub fn gallery_crop_pull(was: [f64; 4], sx: i32, sy: i32, dx: f64, dy: f64, ratio: f64, canvas_w: f64, canvas_h: f64) -> [f64; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: fixed-size slices paired with lengths
+    unsafe { nakar_gallery_crop_pull(was.as_ptr(), was.len(), sx, sy, dx, dy, ratio, canvas_w, canvas_h, out.as_mut_ptr(), out.len()) };
+    out
+}
+
+pub fn gallery_crop_turn(crop: [f64; 4], dir: i32) -> [f64; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: fixed-size slices paired with lengths
+    unsafe { nakar_gallery_crop_turn(crop.as_ptr(), crop.len(), dir, out.as_mut_ptr(), out.len()) };
+    out
+}
+
+pub fn gallery_crop_flip(crop: [f64; 4], vertical: bool) -> [f64; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: fixed-size slices paired with lengths
+    unsafe { nakar_gallery_crop_flip(crop.as_ptr(), crop.len(), u8::from(vertical), out.as_mut_ptr(), out.len()) };
+    out
+}
+
+pub fn gallery_crop_fit_ratio(ratio: f64, canvas_w: f64, canvas_h: f64) -> [f64; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: fixed-size output slice
+    unsafe { nakar_gallery_crop_fit_ratio(ratio, canvas_w, canvas_h, out.as_mut_ptr(), out.len()) };
+    out
+}
+
+pub fn gallery_straighten_scale(angle_deg: f64, w: f64, h: f64) -> f64 {
+    // SAFETY: pure numeric call
+    unsafe { nakar_gallery_straighten_scale(angle_deg, w, h) }
+}
+
+pub fn gallery_zoom_point(cur_k: f64, new_k: f64, nat_w: f64, nat_h: f64, view_w: f64, view_h: f64, scroll_x: f64, scroll_y: f64, px: f64, py: f64) -> (f64, f64, f64) {
+    let mut out = [0.0f64; 3];
+    // SAFETY: fixed-size output slice
+    unsafe { nakar_gallery_zoom_point(cur_k, new_k, nat_w, nat_h, view_w, view_h, scroll_x, scroll_y, px, py, out.as_mut_ptr(), out.len()) };
+    (out[0], out[1], out[2])
+}
+
+pub fn gallery_search(query: &str, lines: &str, favs: &[u8], most: usize) -> Vec<usize> {
+    let mut out = vec![0u32; most];
+    // SAFETY: each slice pointer is paired with its exact length
+    let n = unsafe { nakar_gallery_search(query.as_ptr(), query.len(), lines.as_ptr(), lines.len(), favs.as_ptr(), favs.len(), out.as_mut_ptr(), out.len()) } as usize;
+    out.truncate(n.min(most));
+    out.into_iter().map(|i| i as usize).collect()
+}
+
+pub fn gallery_sub_at(starts: &[i64], ends: &[i64], pos_ms: i64) -> Option<usize> {
+    let n = starts.len().min(ends.len()) as u64;
+    // SAFETY: slices paired with their exact lengths
+    let v = unsafe { nakar_gallery_sub_at(starts.as_ptr(), starts.len(), ends.as_ptr(), ends.len(), n, pos_ms) };
+    (v >= 0).then_some(v as usize)
+}
+
+pub fn gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> Option<i64> {
+    // SAFETY: pure numeric call
+    let v = unsafe { nakar_gallery_resume_keep(dur_ms, pos_ms) };
+    (v >= 0).then_some(v)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -886,5 +1005,32 @@ mod tests {
         assert_eq!(super::player_span_hm(5_400_000), (1, 30));
         let lines = "Alba\tAlba Marina\nDársena\tDársena Teo\nLa Dársena\tLa Dársena Teo\n";
         assert_eq!(super::player_search("darsena", lines, 8), [1, 2]);
+    }
+
+    #[test]
+    fn blood_gallery_round_trips() {
+        let lay = super::gallery_grid_layout(&[1.0, 1.5, 0.75, 1.0], 900.0, 190.0, 2, 1, &[0, 1], &[1, 3]);
+        assert!(lay.total_h > 190.0 && lay.heads.len() == 2 && lay.cells.len() == 4);
+        let turned = super::gallery_crop_turn([0.1, 0.2, 0.5, 0.4], 1);
+        let back = super::gallery_crop_turn(turned, -1);
+        assert!((back[0] - 0.1).abs() < 1e-6 && (back[1] - 0.2).abs() < 1e-6);
+        let sq = super::gallery_crop_fit_ratio(1.0, 1600.0, 800.0);
+        assert!((sq[2] - 0.5).abs() < 1e-6);
+        assert!(super::gallery_straighten_scale(10.0, 1600.0, 900.0) > 1.25);
+        assert_eq!(super::gallery_crop_move([0.1, 0.2, 0.5, 0.4], 0.9, -1.0), [0.5, 0.0, 0.5, 0.4]);
+        let pulled = super::gallery_crop_pull([0.1, 0.2, 0.5, 0.4], -1, -1, 0.1, 0.1, 0.0, 1000.0, 1000.0);
+        assert!((pulled[0] - 0.2).abs() < 1e-6);
+        let flipped = super::gallery_crop_flip([0.1, 0.2, 0.5, 0.4], false);
+        assert!((flipped[0] - 0.4).abs() < 1e-6);
+        let (nk, sx, sy) = super::gallery_zoom_point(1.0, 2.0, 1000.0, 800.0, 800.0, 600.0, 100.0, 100.0, 400.0, 300.0);
+        assert_eq!(nk, 2.0);
+        assert!(sx > 590.0 && sy > 490.0);
+        let lines = "playa.jpg Pictures/Playa enero 2026\nperro.jpg Pictures/Perros marzo 2025\n";
+        assert_eq!(super::gallery_search("playas de enero", lines, &[0, 1], 8), [0]);
+        assert_eq!(super::gallery_search("favorita", lines, &[0, 1], 8), [1]);
+        assert_eq!(super::gallery_sub_at(&[0, 5000], &[4000, 9000], 6000), Some(1));
+        assert_eq!(super::gallery_sub_at(&[0, 5000], &[4000, 9000], 4500), None);
+        assert_eq!(super::gallery_resume_keep(600_000, 90_000), Some(90_000));
+        assert_eq!(super::gallery_resume_keep(200_000, 90_000), None);
     }
 }

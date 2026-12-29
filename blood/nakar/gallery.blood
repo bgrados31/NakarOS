@@ -1,0 +1,593 @@
+//! Pure logic for Gallery: justified aspect-preserving photo grid with short-section
+//! band packing, crop dragging/resizing/rotation/flip/ratio fitting, straighten scale,
+//! anchored image zoom, accent-folded multi-word search, subtitle cue binary search,
+//! and movie resume threshold.
+namespace nakar
+
+priv fn gallery_abs(x: f64) -> f64 {
+    if x < 0.0 { -x } else { x }
+}
+
+priv fn gallery_cos_sin_rad(rad: f64, mut out: [f64]) {
+    // Taylor series for |rad| <= pi/4 (45 degrees), error < 1e-12.
+    let x = gallery_abs(rad)
+    let x2 = x * x
+    let c = 1.0 - x2 / 2.0 + (x2 * x2) / 24.0 - (x2 * x2 * x2) / 720.0 + (x2 * x2 * x2 * x2) / 40320.0
+    let s = x - (x * x2) / 6.0 + (x * x2 * x2) / 120.0 - (x * x2 * x2 * x2) / 5040.0 + (x * x2 * x2 * x2 * x2) / 362880.0
+    out[0] = c
+    out[1] = s
+}
+
+priv fn gallery_shape(aspect: f64, zoom: u8) -> f64 {
+    if zoom == 0 || aspect <= 0.0 {
+        return 1.0
+    }
+    return std.num.clamp(aspect, 0.5, 2.4)
+}
+
+priv fn gallery_band_width(
+    aspects: [f64],
+    from: u64,
+    cnt: u64,
+    zoom: u8,
+    room: f64,
+    gap: f64,
+    row_h: f64,
+    least: f64,
+) -> f64 {
+    let w = -gap
+    let end = std.num.min(from + cnt, aspects.len())
+    for i in from..end {
+        w += gallery_shape(aspects[i], zoom) * row_h + gap
+        if w > room * 0.6 {
+            return 0.0
+        }
+    }
+    if cnt == 0 {
+        return 0.0
+    }
+    return std.num.max(w, least)
+}
+
+/// Computes justified rows and short-section side-by-side bands matching PhotoGrid.qml.
+/// `by_kind`: 0 = year, 1 = month, 2 = day, 255 = undated.
+/// `out_rows`: 5 f64 per row `[y, h, kind (0=head, 1=cells), first_idx, count]`.
+/// `out_heads`: 4 f64 per head `[x, w, sec_idx, from_item]`.
+/// `out_cells`: 3 f64 per cell `[item_idx, x, w]`.
+/// `out_counts`: `[rows_written, heads_written, cells_written]`.
+/// Returns total layout height.
+pub fn gallery_grid_layout(
+    aspects: [f64],
+    count: u64,
+    room: f64,
+    row_h: f64,
+    zoom: u8,
+    by_kind: u8,
+    sec_starts: [u32],
+    sec_counts: [u32],
+    sec_n: u64,
+    mut out_rows: [f64],
+    mut out_heads: [f64],
+    mut out_cells: [f64],
+    mut out_counts: [u64],
+) -> f64 {
+    let n_items = std.num.min(count, aspects.len())
+    let safe_room = std.num.max(room, 100.0)
+    let safe_h = std.num.max(row_h, 24.0)
+    let gap: f64 = if zoom == 0 { 3.0 } else { 6.0 }
+    let gap_after: f64 = if zoom == 0 { 12.0 } else { 24.0 }
+    let band_sep: f64 = 26.0
+    let least = std.num.min(safe_room, if by_kind == 2 { 190.0 } else { 230.0 })
+
+    let r_len: u64 = 0
+    let h_len: u64 = 0
+    let c_len: u64 = 0
+    let y: f64 = 0.0
+
+    let dated = by_kind != 255 && sec_n > 0
+    let parts_n: u64 = if dated { sec_n } else if n_items > 0 { 1 } else { 0 }
+
+    let k: u64 = 0
+    while k < parts_n {
+        let s_from: u64 = if dated { sec_starts[k].to_u64() } else { 0 }
+        let s_cnt: u64 = if dated { sec_counts[k].to_u64() } else { n_items }
+        if s_cnt == 0 || s_from >= n_items {
+            k += 1
+            continue
+        }
+        let s_cnt_clamped = std.num.min(s_cnt, n_items - s_from)
+
+        if dated {
+            let band_end = k
+            let used = gallery_band_width(aspects, s_from, s_cnt_clamped, zoom, safe_room, gap, safe_h, least)
+            if used > 0.0 {
+                while band_end + 1 < parts_n {
+                    let nf = sec_starts[band_end + 1].to_u64()
+                    let nc = sec_counts[band_end + 1].to_u64()
+                    if nc == 0 || nf >= n_items {
+                        break
+                    }
+                    let w = gallery_band_width(aspects, nf, std.num.min(nc, n_items - nf), zoom, safe_room, gap, safe_h, least)
+                    if w <= 0.0 || used + band_sep + w > safe_room {
+                        break
+                    }
+                    used += band_sep + w
+                    band_end += 1
+                }
+            }
+            let band_len = band_end - k + 1
+            let h_start = h_len
+            let x_head: f64 = 0.0
+            for j in k..=band_end {
+                let jf = sec_starts[j].to_u64()
+                let jc = std.num.min(sec_counts[j].to_u64(), n_items - jf)
+                let hw = if band_len > 1 {
+                    gallery_band_width(aspects, jf, jc, zoom, safe_room, gap, safe_h, least)
+                } else {
+                    safe_room
+                }
+                if (h_len + 1) * 4 <= out_heads.len() {
+                    let ho = h_len * 4
+                    out_heads[ho] = x_head
+                    out_heads[ho + 1] = hw
+                    out_heads[ho + 2] = j.to_f64()
+                    out_heads[ho + 3] = jf.to_f64()
+                    h_len += 1
+                }
+                x_head += hw + band_sep
+            }
+            if (r_len + 1) * 5 <= out_rows.len() {
+                let ro = r_len * 5
+                out_rows[ro] = y
+                out_rows[ro + 1] = 38.0
+                out_rows[ro + 2] = 0.0
+                out_rows[ro + 3] = h_start.to_f64()
+                out_rows[ro + 4] = (h_len - h_start).to_f64()
+                r_len += 1
+            }
+            y += 38.0
+
+            if band_len > 1 {
+                let c_start = c_len
+                let h_idx = h_start
+                for j in k..=band_end {
+                    let jf = sec_starts[j].to_u64()
+                    let jc = std.num.min(sec_counts[j].to_u64(), n_items - jf)
+                    let at = if (h_idx + 1) * 4 <= out_heads.len() { out_heads[h_idx * 4] } else { 0.0 }
+                    h_idx += 1
+                    for i in jf..(jf + jc) {
+                        let cw = gallery_shape(aspects[i], zoom) * safe_h
+                        if (c_len + 1) * 3 <= out_cells.len() {
+                            let co = c_len * 3
+                            out_cells[co] = i.to_f64()
+                            out_cells[co + 1] = at
+                            out_cells[co + 2] = cw
+                            c_len += 1
+                        }
+                        at += cw + gap
+                    }
+                }
+                if (r_len + 1) * 5 <= out_rows.len() {
+                    let ro = r_len * 5
+                    out_rows[ro] = y
+                    out_rows[ro + 1] = safe_h
+                    out_rows[ro + 2] = 1.0
+                    out_rows[ro + 3] = c_start.to_f64()
+                    out_rows[ro + 4] = (c_len - c_start).to_f64()
+                    r_len += 1
+                }
+                y += safe_h + gap_after
+                k = band_end + 1
+                continue
+            }
+        }
+
+        // Standard justified row packing for section [s_from .. s_from + s_cnt_clamped]
+        let row_first = s_from
+        let row_sum: f64 = 0.0
+        let i = s_from
+        let s_end = s_from + s_cnt_clamped
+        while i < s_end {
+            let a = gallery_shape(aspects[i], zoom)
+            row_sum += a
+            let cells_in_row = (i - row_first + 1).to_f64()
+            let est_w = row_sum * safe_h + gap * (cells_in_row - 1.0)
+            let is_last = i + 1 == s_end
+            if est_w >= safe_room || is_last {
+                let last_row = is_last && est_w < safe_room
+                let cap_h = if last_row { safe_h } else { safe_h * 1.6 }
+                let h = std.num.min(cap_h, (safe_room - gap * (cells_in_row - 1.0)) / std.num.max(row_sum, 0.01))
+                let c_start = c_len
+                let x: f64 = 0.0
+                for j in row_first..=i {
+                    let cw = gallery_shape(aspects[j], zoom) * h
+                    if (c_len + 1) * 3 <= out_cells.len() {
+                        let co = c_len * 3
+                        out_cells[co] = j.to_f64()
+                        out_cells[co + 1] = x
+                        out_cells[co + 2] = cw
+                        c_len += 1
+                    }
+                    x += cw + gap
+                }
+                if (r_len + 1) * 5 <= out_rows.len() {
+                    let ro = r_len * 5
+                    out_rows[ro] = y
+                    out_rows[ro + 1] = h
+                    out_rows[ro + 2] = 1.0
+                    out_rows[ro + 3] = c_start.to_f64()
+                    out_rows[ro + 4] = (c_len - c_start).to_f64()
+                    r_len += 1
+                }
+                y += h + gap
+                row_first = i + 1
+                row_sum = 0.0
+            }
+            i += 1
+        }
+        y += gap_after - gap
+        k += 1
+    }
+
+    if out_counts.len() >= 3 {
+        out_counts[0] = r_len
+        out_counts[1] = h_len
+        out_counts[2] = c_len
+    }
+    return y
+}
+
+/// Moves a crop box `[x, y, w, h]` by `(dx, dy)` in normalized photo space `[0, 1]`.
+pub fn gallery_crop_move(box_in: [f64], dx: f64, dy: f64, mut out: [f64]) {
+    if box_in.len() < 4 || out.len() < 4 { return }
+    let w = std.num.clamp(box_in[2], 0.06, 1.0)
+    let h = std.num.clamp(box_in[3], 0.06, 1.0)
+    out[0] = std.num.clamp(box_in[0] + dx, 0.0, 1.0 - w)
+    out[1] = std.num.clamp(box_in[1] + dy, 0.0, 1.0 - h)
+    out[2] = w
+    out[3] = h
+}
+
+/// Resizes a crop box `[x, y, w, h]` from edge/corner `(sx, sy)` by `(dx, dy)`.
+/// When `ratio > 0.0`, locks pixel aspect ratio `ratio = w_px / h_px` on `(canvas_w, canvas_h)`.
+pub fn gallery_crop_pull(
+    was: [f64],
+    sx: i32,
+    sy: i32,
+    dx: f64,
+    dy: f64,
+    ratio: f64,
+    canvas_w: f64,
+    canvas_h: f64,
+    mut out: [f64],
+) {
+    if was.len() < 4 || out.len() < 4 { return }
+    let least: f64 = 0.06
+    let l = was[0]
+    let t = was[1]
+    let rr = l + was[2]
+    let b = t + was[3]
+    if sx < 0 { l = std.num.clamp(l + dx, 0.0, rr - least) }
+    if sx > 0 { rr = std.num.clamp(rr + dx, l + least, 1.0) }
+    if sy < 0 { t = std.num.clamp(t + dy, 0.0, b - least) }
+    if sy > 0 { b = std.num.clamp(b + dy, t + least, 1.0) }
+    if ratio > 0.0 && canvas_w > 0.0 && canvas_h > 0.0 {
+        let k = ratio * canvas_h / canvas_w
+        let w = rr - l
+        let h = b - t
+        if sx != 0 && (sy == 0 || w / std.num.max(h, 0.0001) > k) {
+            h = w / k
+        } else {
+            w = h * k
+        }
+        let room_w = if sx < 0 { rr } else if sx > 0 { 1.0 - l } else { 1.0 }
+        let room_h = if sy < 0 { b } else if sy > 0 { 1.0 - t } else { 1.0 }
+        let s = std.num.min(1.0, std.num.min(room_w / std.num.max(w, 0.0001), room_h / std.num.max(h, 0.0001)))
+        w *= s
+        h *= s
+        if sx < 0 {
+            l = rr - w
+        } else if sx > 0 {
+            rr = l + w
+        } else {
+            l = std.num.clamp((l + rr - w) * 0.5, 0.0, 1.0 - w)
+            rr = l + w
+        }
+        if sy < 0 {
+            t = b - h
+        } else if sy > 0 {
+            b = t + h
+        } else {
+            t = std.num.clamp((t + b - h) * 0.5, 0.0, 1.0 - h)
+            b = t + h
+        }
+    }
+    out[0] = l
+    out[1] = t
+    out[2] = rr - l
+    out[3] = b - t
+}
+
+/// Rotates a crop box `[x, y, w, h]` by 90 degrees (`dir > 0` clockwise, else counter-clockwise).
+pub fn gallery_crop_turn(crop: [f64], dir: i32, mut out: [f64]) {
+    if crop.len() < 4 || out.len() < 4 { return }
+    if dir > 0 {
+        out[0] = 1.0 - crop[1] - crop[3]
+        out[1] = crop[0]
+        out[2] = crop[3]
+        out[3] = crop[2]
+    } else {
+        out[0] = crop[1]
+        out[1] = 1.0 - crop[0] - crop[2]
+        out[2] = crop[3]
+        out[3] = crop[2]
+    }
+}
+
+/// Flips a crop box horizontally (`vertical == 0`) or vertically (`vertical != 0`).
+pub fn gallery_crop_flip(crop: [f64], vertical: u8, mut out: [f64]) {
+    if crop.len() < 4 || out.len() < 4 { return }
+    if vertical != 0 {
+        out[0] = crop[0]
+        out[1] = 1.0 - crop[1] - crop[3]
+        out[2] = crop[2]
+        out[3] = crop[3]
+    } else {
+        out[0] = 1.0 - crop[0] - crop[2]
+        out[1] = crop[1]
+        out[2] = crop[2]
+        out[3] = crop[3]
+    }
+}
+
+/// Fits a centered crop box of pixel aspect `ratio = w_px / h_px` inside `(canvas_w, canvas_h)`.
+pub fn gallery_crop_fit_ratio(ratio: f64, canvas_w: f64, canvas_h: f64, mut out: [f64]) {
+    if out.len() < 4 { return }
+    if ratio <= 0.0 || canvas_w <= 0.0 || canvas_h <= 0.0 {
+        out[0] = 0.0
+        out[1] = 0.0
+        out[2] = 1.0
+        out[3] = 1.0
+        return
+    }
+    let k = ratio * canvas_h / canvas_w
+    let w = std.num.min(1.0, k)
+    let h = w / std.num.max(k, 0.0001)
+    out[0] = (1.0 - w) * 0.5
+    out[1] = (1.0 - h) * 0.5
+    out[2] = w
+    out[3] = h
+}
+
+/// Minimum zoom factor so a rectangle `(w, h)` rotated by `angle_deg` covers its unrotated frame.
+pub fn gallery_straighten_scale(angle_deg: f64, w: f64, h: f64) -> f64 {
+    let clamped = std.num.clamp(angle_deg, -45.0, 45.0)
+    let rad = clamped * 0.017453292519943295
+    let cs: [f64; 2] = [0.0; 2]
+    gallery_cos_sin_rad(rad, mut cs)
+    let sw = std.num.max(w, 1.0)
+    let sh = std.num.max(h, 1.0)
+    let aspect = std.num.max(sw / sh, sh / sw)
+    return cs[0] + cs[1] * aspect
+}
+
+/// Computes `[new_scale, new_scroll_x, new_scroll_y]` keeping `(px, py)` anchored in the viewport.
+pub fn gallery_zoom_point(
+    cur_k: f64,
+    new_k: f64,
+    nat_w: f64,
+    nat_h: f64,
+    view_w: f64,
+    view_h: f64,
+    scroll_x: f64,
+    scroll_y: f64,
+    px: f64,
+    py: f64,
+    mut out: [f64],
+) {
+    if out.len() < 3 { return }
+    if nat_w <= 0.0 || nat_h <= 0.0 || view_w <= 0.0 || view_h <= 0.0 {
+        out[0] = 1.0
+        out[1] = 0.0
+        out[2] = 0.0
+        return
+    }
+    let fit_k = std.num.min(1.0, std.num.min(view_w / nat_w, view_h / nat_h))
+    let min_k = fit_k * 0.5
+    let old_k = if cur_k > 0.0 { cur_k } else { fit_k }
+    let nk = std.num.clamp(new_k, min_k, 8.0)
+
+    let old_w = nat_w * old_k
+    let old_h = nat_h * old_k
+    let old_cw = std.num.max(view_w, old_w)
+    let old_ch = std.num.max(view_h, old_h)
+    let old_px = (old_cw - old_w) * 0.5
+    let old_py = (old_ch - old_h) * 0.5
+    let rx = (scroll_x + px - old_px) / std.num.max(old_w, 0.0001)
+    let ry = (scroll_y + py - old_py) / std.num.max(old_h, 0.0001)
+
+    let nw = nat_w * nk
+    let nh = nat_h * nk
+    let ncw = std.num.max(view_w, nw)
+    let nch = std.num.max(view_h, nh)
+    let npx = (ncw - nw) * 0.5
+    let npy = (nch - nh) * 0.5
+
+    out[0] = nk
+    out[1] = std.num.clamp(npx + rx * nw - px, 0.0, ncw - view_w)
+    out[2] = std.num.clamp(npy + ry * nh - py, 0.0, nch - view_h)
+}
+
+priv fn gallery_is_fav_word(w: [u8]) -> bool {
+    let prefix = std.bytes.of_str("favorit")
+    if w.len() < prefix.len() {
+        return false
+    }
+    return w[0..prefix.len()] == prefix
+}
+
+/// Accent-folded multi-word search preserving input line order.
+/// Ignores `"de"`, strips a single trailing `'s'` per term, and supports `"favorit*"`
+/// against `favs[line_idx] != 0`.
+pub fn gallery_search(query: [u8], lines: [u8], favs: [u8], mut out: [u32]) -> u64 {
+    let q_buf = std.bytes.Bytes.new()
+    fold(query, mut q_buf)
+    let q = q_buf.view_of()
+    if q.is_empty() || out.is_empty() {
+        return 0
+    }
+    // Split folded query into non-empty words excluding "de".
+    let w_starts: Vec<u64> = Vec.new()
+    let w_ends: Vec<u64> = Vec.new()
+    let at: u64 = 0
+    while at < q.len() {
+        let end = std.bytes.find_byte(q, at, q.len(), ' ')
+        if end > at {
+            let w = q[at..end]
+            let is_de = w.len() == 2 && w[0] == 'd' && w[1] == 'e'
+            if !is_de {
+                let s_end = if w.len() > 1 && w[w.len() - 1] == 's' { end - 1 } else { end }
+                w_starts.push(at)
+                w_ends.push(s_end)
+            }
+        }
+        at = end + 1
+    }
+    if w_starts.is_empty() {
+        return 0
+    }
+
+    let hay_buf = std.bytes.Bytes.new()
+    let wrote: u64 = 0
+    let idx: u32 = 0
+    let pos: u64 = 0
+    while pos < lines.len() && wrote < out.len() {
+        let nl = std.bytes.find_byte(lines, pos, lines.len(), '\n')
+        let raw_line = lines[pos..nl]
+        pos = nl + 1
+        hay_buf.clear()
+        fold(raw_line, mut hay_buf)
+        let hay = hay_buf.view_of()
+        let is_fav = idx.to_u64() < favs.len() && favs[idx.to_u64()] != 0
+        let all_ok = for wi in 0..w_starts.len() {
+            let term = q[w_starts[wi]..w_ends[wi]]
+            let matched = holds(hay, term) is .Some(_) || (is_fav && gallery_is_fav_word(term))
+            if !matched {
+                break false
+            }
+        } else {
+            true
+        }
+        if all_ok {
+            out[wrote] = idx
+            wrote += 1
+        }
+        idx += 1
+    }
+    return wrote
+}
+
+/// Binary search over sorted subtitle cue windows `[starts[i], ends[i])` for `pos_ms`.
+/// Returns cue index or `-1` when no cue is active.
+pub fn gallery_sub_at(starts: [i64], ends: [i64], count: u64, pos_ms: i64) -> i64 {
+    let n = std.num.min(count, std.num.min(starts.len(), ends.len()))
+    if n == 0 {
+        return -1
+    }
+    let a: u64 = 0
+    let b: u64 = n - 1
+    while a < b {
+        let m = (a + b + 1) / 2
+        if starts[m] <= pos_ms {
+            a = m
+        } else {
+            b = m - 1
+        }
+    }
+    if starts[a] <= pos_ms && pos_ms < ends[a] {
+        return a.to_i64()
+    }
+    return -1
+}
+
+/// Movie resume rule (matching Stage.qml): movies > 5 min save/resume when
+/// `pos_ms >= 30s` and at least `min(120s, 5% of dur)` remains. Returns `-1` otherwise.
+pub fn gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> i64 {
+    if dur_ms <= 300_000 {
+        return -1
+    }
+    let tail = std.num.min(120_000.0, dur_ms.to_f64() * 0.05).to_i64()
+    if pos_ms < 30_000 || pos_ms > dur_ms - tail {
+        return -1
+    }
+    return pos_ms
+}
+
+@export("nakar_gallery_grid_layout")
+pub fn c_gallery_grid_layout(
+    aspects: [f64],
+    count: u64,
+    room: f64,
+    row_h: f64,
+    zoom: u8,
+    by_kind: u8,
+    sec_starts: [u32],
+    sec_counts: [u32],
+    sec_n: u64,
+    mut out_rows: [f64],
+    mut out_heads: [f64],
+    mut out_cells: [f64],
+    mut out_counts: [u64],
+) -> f64 {
+    return gallery_grid_layout(aspects, count, room, row_h, zoom, by_kind, sec_starts, sec_counts, sec_n, mut out_rows, mut out_heads, mut out_cells, mut out_counts)
+}
+
+@export("nakar_gallery_crop_move")
+pub fn c_gallery_crop_move(box_in: [f64], dx: f64, dy: f64, mut out: [f64]) {
+    gallery_crop_move(box_in, dx, dy, mut out)
+}
+
+@export("nakar_gallery_crop_pull")
+pub fn c_gallery_crop_pull(was: [f64], sx: i32, sy: i32, dx: f64, dy: f64, ratio: f64, canvas_w: f64, canvas_h: f64, mut out: [f64]) {
+    gallery_crop_pull(was, sx, sy, dx, dy, ratio, canvas_w, canvas_h, mut out)
+}
+
+@export("nakar_gallery_crop_turn")
+pub fn c_gallery_crop_turn(crop: [f64], dir: i32, mut out: [f64]) {
+    gallery_crop_turn(crop, dir, mut out)
+}
+
+@export("nakar_gallery_crop_flip")
+pub fn c_gallery_crop_flip(crop: [f64], vertical: u8, mut out: [f64]) {
+    gallery_crop_flip(crop, vertical, mut out)
+}
+
+@export("nakar_gallery_crop_fit_ratio")
+pub fn c_gallery_crop_fit_ratio(ratio: f64, canvas_w: f64, canvas_h: f64, mut out: [f64]) {
+    gallery_crop_fit_ratio(ratio, canvas_w, canvas_h, mut out)
+}
+
+@export("nakar_gallery_straighten_scale")
+pub fn c_gallery_straighten_scale(angle_deg: f64, w: f64, h: f64) -> f64 {
+    return gallery_straighten_scale(angle_deg, w, h)
+}
+
+@export("nakar_gallery_zoom_point")
+pub fn c_gallery_zoom_point(cur_k: f64, new_k: f64, nat_w: f64, nat_h: f64, view_w: f64, view_h: f64, scroll_x: f64, scroll_y: f64, px: f64, py: f64, mut out: [f64]) {
+    gallery_zoom_point(cur_k, new_k, nat_w, nat_h, view_w, view_h, scroll_x, scroll_y, px, py, mut out)
+}
+
+@export("nakar_gallery_search")
+pub fn c_gallery_search(query: [u8], lines: [u8], favs: [u8], mut out: [u32]) -> u64 {
+    return gallery_search(query, lines, favs, mut out)
+}
+
+@export("nakar_gallery_sub_at")
+pub fn c_gallery_sub_at(starts: [i64], ends: [i64], count: u64, pos_ms: i64) -> i64 {
+    return gallery_sub_at(starts, ends, count, pos_ms)
+}
+
+@export("nakar_gallery_resume_keep")
+pub fn c_gallery_resume_keep(dur_ms: i64, pos_ms: i64) -> i64 {
+    return gallery_resume_keep(dur_ms, pos_ms)
+}

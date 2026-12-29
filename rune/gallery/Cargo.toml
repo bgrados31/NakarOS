@@ -1,0 +1,15 @@
+[package]
+name = "nakar-gallery-window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nakar-kit.workspace = true
+rune.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "unstable-locales"] }
+
+[features]
+tests = ["nakar-kit/tests"]

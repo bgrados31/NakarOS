@@ -1,0 +1,93 @@
+//! Unit tests for pure Gallery logic.
+namespace nakar
+
+test "gallery grid layout packs short sections and justifies rows" {
+    let aspects: [f64; 5] = [1.0, 1.0, 1.5, 1.5, 0.75]
+    let sec_starts: [u32; 2] = [0, 1]
+    let sec_counts: [u32; 2] = [1, 4]
+    let rows: [f64; 40] = [0.0; 40]
+    let heads: [f64; 16] = [0.0; 16]
+    let cells: [f64; 30] = [0.0; 30]
+    let counts: [u64; 3] = [0; 3]
+    let h = gallery_grid_layout(aspects, 5, 900.0, 190.0, 2, 1, sec_starts, sec_counts, 2, mut rows, mut heads, mut cells, mut counts)
+    assert(h > 190.0)
+    assert(counts[0] >= 3)
+    assert(counts[1] == 2)
+    assert(counts[2] == 5)
+    // First section has header at x=0 and width=900
+    assert(heads[0] == 0.0 && heads[1] == 900.0)
+}
+
+test "gallery grid layout zoom 0 forces square cells" {
+    let aspects: [f64; 2] = [2.0, 0.5]
+    let sec_starts: [u32; 1] = [0]
+    let sec_counts: [u32; 1] = [2]
+    let rows: [f64; 20] = [0.0; 20]
+    let heads: [f64; 8] = [0.0; 8]
+    let cells: [f64; 12] = [0.0; 12]
+    let counts: [u64; 3] = [0; 3]
+    let _ = gallery_grid_layout(aspects, 2, 600.0, 84.0, 0, 255, sec_starts, sec_counts, 0, mut rows, mut heads, mut cells, mut counts)
+    assert(counts[0] == 1 && counts[2] == 2)
+    // Equal widths because zoom 0 ignores aspect ratios
+    assert(cells[2] == cells[5])
+}
+
+test "gallery crop pull turn flip and ratio" {
+    let box0: [f64; 4] = [0.1, 0.2, 0.5, 0.4]
+    let out: [f64; 4] = [0.0; 4]
+    gallery_crop_turn(box0, 1, mut out)
+    assert(out[0] > 0.39 && out[0] < 0.41 && out[1] > 0.09 && out[1] < 0.11)
+    assert(out[2] > 0.39 && out[2] < 0.41 && out[3] > 0.49 && out[3] < 0.51)
+
+    let back: [f64; 4] = [0.0; 4]
+    gallery_crop_turn(out, -1, mut back)
+    assert(back[0] > 0.09 && back[0] < 0.11 && back[1] > 0.19 && back[1] < 0.21)
+
+    let flipped: [f64; 4] = [0.0; 4]
+    gallery_crop_flip(box0, 0, mut flipped)
+    assert(flipped[0] > 0.39 && flipped[0] < 0.41 && flipped[1] > 0.19 && flipped[1] < 0.21)
+
+    let moved: [f64; 4] = [0.0; 4]
+    gallery_crop_move(box0, 0.8, -0.5, mut moved)
+    assert(moved[0] > 0.49 && moved[0] < 0.51 && moved[1] == 0.0)
+
+    let pulled: [f64; 4] = [0.0; 4]
+    gallery_crop_pull(box0, -1, -1, 0.1, 0.1, 0.0, 1000.0, 1000.0, mut pulled)
+    assert(pulled[0] > 0.19 && pulled[0] < 0.21 && pulled[1] > 0.29 && pulled[1] < 0.31)
+
+    let sq: [f64; 4] = [0.0; 4]
+    gallery_crop_fit_ratio(1.0, 1600.0, 800.0, mut sq)
+    assert(sq[0] == 0.25 && sq[1] == 0.0 && sq[2] == 0.5 && sq[3] == 1.0)
+}
+
+test "gallery straighten scale and zoom point" {
+    let s0 = gallery_straighten_scale(0.0, 1600.0, 900.0)
+    assert(s0 > 0.999 && s0 < 1.001)
+    let s1 = gallery_straighten_scale(10.0, 1600.0, 900.0)
+    assert(s1 > 1.25 && s1 < 1.35)
+
+    let z: [f64; 3] = [0.0; 3]
+    gallery_zoom_point(1.0, 2.0, 1000.0, 800.0, 800.0, 600.0, 100.0, 100.0, 400.0, 300.0, mut z)
+    assert(z[0] == 2.0 && z[1] > 590.0 && z[1] < 610.0 && z[2] > 490.0 && z[2] < 510.0)
+}
+
+test "gallery search subtitles and resume" {
+    let lines = "playa.jpg Pictures/Playa enero 2026\nperro.jpg Pictures/Perros marzo 2025\n"
+    let favs: [u8; 2] = [0, 1]
+    let out: [u32; 4] = [0; 4]
+    let n = gallery_search(std.bytes.of_str("playas de enero").view_of(), std.bytes.of_str(lines).view_of(), favs, mut out)
+    assert(n == 1 && out[0] == 0)
+    let n2 = gallery_search(std.bytes.of_str("favorita").view_of(), std.bytes.of_str(lines).view_of(), favs, mut out)
+    assert(n2 == 1 && out[0] == 1)
+
+    let starts: [i64; 2] = [0, 60500]
+    let ends: [i64; 2] = [60000, 120000]
+    assert(gallery_sub_at(starts, ends, 2, 1000) == 0)
+    assert(gallery_sub_at(starts, ends, 2, 60200) == -1)
+    assert(gallery_sub_at(starts, ends, 2, 61000) == 1)
+
+    assert(gallery_resume_keep(200000, 60000) == -1)
+    assert(gallery_resume_keep(600000, 20000) == -1)
+    assert(gallery_resume_keep(600000, 580000) == -1)
+    assert(gallery_resume_keep(600000, 90000) == 90000)
+}
