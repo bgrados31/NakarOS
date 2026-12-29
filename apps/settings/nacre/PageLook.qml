@@ -99,9 +99,8 @@ Column {
             tools: [
                 RoundButton {
                     size: 28; soft: true; icon: "image"; label: qsTr("Choose image")
-                    onClicked: root.app.chooser.open(qsTr("Choose wallpaper"), function(paths) {
-                        if (paths && paths.length) root.setWallpaper(paths[0]);
-                    })
+                    onClicked: root.app.chooser.files(Quickshell.env("HOME"), function(paths) { root.setWallpaper(paths[0]); },
+                        { title: qsTr("Choose wallpaper"), filters: [{ name: qsTr("Images"), globs: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif", "*.mp4", "*.webm"] }] })
                 }
             ]
             FieldRow {

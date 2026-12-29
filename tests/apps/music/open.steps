@@ -10,3 +10,5 @@ probe lib local >/dev/null; sleep .5; check "and does not enter the library" '"l
 [ -z "$(ls "$XDG_RUNTIME_DIR" | grep 'nakar-music-.*json')" ] && ok "leaves no stray files" || ko "leaves no stray files" "$(ls "$XDG_RUNTIME_DIR")"
 # the music service outlives the window: it must not keep the app from opening again
 close; start "$HOME/Descargas/tres.mp3"; check "closed and opened again" '"title":"Bosque Vivo"' 8
+# From inside, with Ctrl+O
+answers "$HOME/Música/01_sol.mp3"; key 29+24; asks "Ctrl+O" "Abrir archivo de audio"; check "and it plays" '"title":"Sol de Mañana"' 8

@@ -577,10 +577,9 @@ AppWindow {
 
     // ── local files and screenshot viewer ───────────────────────────────────
     Chooser { id: chooser; bin: win.bin }
+    Places { id: places; home: win.homeDir; trashDir: "" }
     function chooseFile() {
-        chooser.open(qsTr("Install from file"), win.homeDir + "/Descargas", path => { // untranslated
-            if (path) inspectFile(path);
-        });
+        chooser.files(places.xdg.DOWNLOAD, paths => inspectFile(paths[0]), { title: qsTr("Install from file") });
     }
 
     function inspectFile(path) {

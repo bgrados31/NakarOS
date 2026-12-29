@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
 
@@ -124,9 +125,9 @@ Column {
                 RoundButton {
                     size: 28; soft: true; icon: "plus"
                     label: root.slim ? qsTr("Import") : qsTr("Import file")
-                    onClicked: root.app.chooser.open(qsTr("Choose VPN config file"), function(paths) {
-                        if (paths && paths.length) root.app.applyChange("network", "vpn_import", { path: paths[0] }, null, qsTr("VPN added"));
-                    })
+                    onClicked: root.app.chooser.files(Quickshell.env("HOME"), function(paths) {
+                        root.app.applyChange("network", "vpn_import", { path: paths[0] }, null, qsTr("VPN added"));
+                    }, { title: qsTr("Choose VPN config file") })
                 }
             ]
             FieldRow {
@@ -279,7 +280,7 @@ Column {
                 FieldRow {
                     visible: !(root.bt.devices && root.bt.devices.length)
                     text: qsTr("No nearby devices")
-                    hint: qsTr("Click “Scan” to find nearby accessories")
+                    hint: qsTr("Click “Search” to find nearby accessories")
                 }
                 Repeater {
                     model: root.bt.devices || []

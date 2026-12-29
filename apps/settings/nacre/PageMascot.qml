@@ -192,11 +192,10 @@ Column {
     }
     function chooseOwnVoice() {
         if (!app) return;
-        app.chooser.open(qsTr("Choose Piper voice (.onnx)"), function(paths) {
-            if (!paths || !paths.length) return;
+        app.chooser.files(Quickshell.env("HOME"), function(paths) {
             voiceAddProc.command = app.nakar("voice", "add", paths[0]);
             voiceAddProc.running = true;
-        });
+        }, { title: qsTr("Choose Piper voice (.onnx)") });
     }
     function speakSample(specificId) {
         if (!app) return;

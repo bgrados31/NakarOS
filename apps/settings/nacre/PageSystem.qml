@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Nakar.Parts
 import Nakar.Nacre
 import ".."
@@ -304,9 +305,9 @@ Column {
                         size: 32; soft: true; icon: "image"; label: qsTr("Change photo")
                         onClicked: {
                             if (root.app && root.app.chooser) {
-                                root.app.chooser.open(qsTr("Choose profile photo"), function(p) {
-                                    if (p) root.app.applyChange("account", "apply", { avatar: p }, null, qsTr("Profile photo updated"));
-                                });
+                                root.app.chooser.files(Quickshell.env("HOME"), function(paths) {
+                                    root.app.applyChange("account", "apply", { avatar: paths[0] }, null, qsTr("Profile photo updated"));
+                                }, { title: qsTr("Choose profile photo"), filters: [{ name: qsTr("Images"), globs: ["*.png", "*.jpg", "*.jpeg", "*.webp"] }] });
                             }
                         }
                     }

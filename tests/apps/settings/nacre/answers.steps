@@ -27,3 +27,15 @@ probe ver "win.openAddUser()" >/dev/null; sleep .5; photo person; probe ver "use
 ir printers .5
 answer printers '{ok:true,present:true,active:true,jobs:[],modified:[],printers:[{name:"Oficina",state:"idle",default:true},{name:"Casa",state:"idle",default:false}]}'
 rule printers-two; shown Oficina; photo printers
+# Another keyboard: every layout is offered, with its name, and the chosen one gets in
+press() { probe ver "(function f(i){if(!i||i.visible===false)return false;if(i.label==='$1'&&typeof i.clicked==='function'){i.clicked(null);return true}return Array.from(i.children||[]).some(f)})(win.look.page)" >/dev/null; sleep .4; }
+ir input .5
+answer input "$(${NAKAR_BIN:-nakar} settings input show </dev/null | jq -c '.keyboard.layouts=["es"]|.keyboard.variants=[""]|.keyboard.available=([range(30)|{id:"a\(.)",name:"A \(.)"}]+[{id:"us",name:"Inglés"},{id:"es",name:"Español"}])')"
+press Añadir; says "offers every layout but the one there is" 31 ctxMenu.entries.length; says "with its name and code" "Inglés (us)" "ctxMenu.entries[30].label"; photo layouts
+probe ver "ctxMenu.choose(30), 1" >/dev/null; sleep .4; says "and it gets in" "es,us" "win.be.input.keyboard.layouts.join()"
+# What asks for a file does ask
+answers "$REPO/themes/tide/wallpapers/pearl.jpg"
+ir account .5; press "Cambiar foto"; asks "Cambiar foto" "Elegir foto de perfil"
+ir network .5; press "Importar archivo"; asks "Importar archivo" "Elegir archivo de configuración de VPN"
+ir appearance .5; press "Elegir imagen"; asks "Elegir imagen" "Elegir fondo de pantalla"
+says "and the chosen picture is the wallpaper" "$REPO/themes/tide/wallpapers/pearl.jpg" win.be.appearance.wallpaper; rule own-wallpaper; photo own-wallpaper
