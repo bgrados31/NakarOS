@@ -1478,6 +1478,7 @@ dependencies = [
  "anyhow",
  "crc32fast",
  "glib",
+ "gstreamer",
  "image",
  "image-webp",
  "kamadak-exif",
