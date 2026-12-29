@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.."
 for p in jq zstd curl gzip gh; do command -v "$p" >/dev/null || { echo "✘ $p is needed" >&2; exit 1; }; done
 out=${1:?Usage: release.sh FOLDER [--publish]}; publish=${2:-}
 fails() { echo "✘ $1" >&2; exit 1; }
-repo=$(git remote get-url github 2>/dev/null | sed 's#^.*github.com.##; s#\.git$##') || true
+# The remote that is on GitHub, whatever it is called: `github` before any other
+remote=$( { git remote | grep -x github; git remote; } | while read -r r; do case $(git remote get-url "$r") in *github.com[:/]*) echo "$r"; break ;; esac; done) || true
+repo=$([[ -z $remote ]] || git remote get-url "$remote" | sed 's#^.*github\.com.##; s#\.git$##')
 version=$(<VERSION); notes=releases/$version.json
 
 # ── what it says ──
@@ -22,9 +24,10 @@ for f in releases/*.json; do
 done
 [[ $(ls releases | sed 's/\.json$//' | sort -V | tail -1) = "$version" ]] || fails "There are notes for a version newer than $version"
 if [[ $publish = --publish ]]; then
+    [[ -n $repo ]] || fails "No remote of this repository is on GitHub"
     [[ -z $(git status --porcelain) ]] || fails "There are uncommitted changes"
-    git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch --quiet github
-    [[ $(git rev-parse HEAD) = "$(git rev-parse github/main)" ]] || fails "What is published has to be what is on main"
+    git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch --quiet "$remote"
+    [[ $(git rev-parse HEAD) = "$(git rev-parse "$remote/main")" ]] || fails "What is published has to be what is on main"
     ! gh release view "v$version" --repo "$repo" >/dev/null 2>&1 || fails "v$version is already published"
 fi
 mkdir -p "$out"; out=$(realpath "$out"); [[ -z $(ls -A "$out") ]] || fails "$out is not empty"
