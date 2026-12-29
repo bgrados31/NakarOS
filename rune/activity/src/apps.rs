@@ -106,10 +106,11 @@ fn sorter(s: &App, by: By, name: &str, total: Option<String>) -> El {
     let small = by != By::Name && total.is_some();
     let under = row().w_full().gap(2.0).center_y();
     let under = if small { under.justify_end() } else { under };
-    row().key(format!("sort-{name}")).role("button").label(say(name)).a11y_selected(on).focusable(true).h(44.0).px(8.0).center_y().radius(12.0).fill(t.ink(0.0)).hover(t.ink(0.06)).cursor(Cursor::Pointer).focus_ring(2.0, 0.0, t.accent)
+    let r = row().key(format!("sort-{name}")).role("button").label(say(name)).a11y_selected(on).focusable(true).h(44.0).px(8.0).center_y().radius(12.0).fill(t.ink(0.0)).hover(t.ink(0.06)).cursor(Cursor::Pointer).focus_ring(2.0, 0.0, t.accent)
         .on_press(move |s: &mut App| if s.sort == by { s.up = !s.up; } else { s.sort = by; s.up = by == By::Name; })
         .child(col().gap(1.0).a11y_hidden().children(total.map(|v| row().w_full().justify_end().child(text(v).font(nums(14.5, 660.0)).color(t.text))))
-            .child(under.children((on && small).then(|| arrow(s))).child(text(say(name)).font(font(12.0, if on { 660.0 } else { 520.0 })).color(if on { t.text } else { t.muted })).children((on && !small).then(|| arrow(s)))))
+            .child(under.children((on && small).then(|| arrow(s))).child(text(say(name)).font(font(12.0, if on { 660.0 } else { 520.0 })).color(if on { t.text } else { t.muted })).children((on && !small).then(|| arrow(s)))));
+    if by == By::Network { r.help(say("Calls and some video (UDP) count only in the total")) } else { r }
 }
 fn arrow(s: &App) -> El { el().size(12.0, 12.0).child(icon("down", 12.0, s.theme.text)).rotate(if s.up { std::f32::consts::PI } else { 0.0 }) }
 
@@ -185,10 +186,15 @@ fn about(s: &App, g: &Value, w: f32) -> El {
     let most = past.map_or(0.0, |p| p.iter().map(|v| v[1]).fold(0.0, f64::max));
     let busy = past.map_or(0.0, |p| p.iter().map(|v| v[0]).fold(0.0, f64::max));
     out = out.child(row().w_full().gap(GUTTER).child(small(0, "Processor", percent(num(&g["cpu"])), (busy * 1.2).clamp(10.0, 100.0), t.accent)).child(small(1, "Memory", size(num(&g["mem"])), most * 1.6, t.teal)));
-    let mut facts = vec![(say("Disk"), speed(num(&g["disk_bps"]))), (say("Network"), speed(num(&g["net_bps"])))];
+    let net_name = say("Network");
+    let mut facts = vec![(say("Disk"), speed(num(&g["disk_bps"]))), (net_name.clone(), speed(num(&g["net_bps"])))];
     if s.seen["shared_card"] == true { facts.push((say("Graphics"), percent(num(&g["gpu"])))); }
     let third = ((inner - GUTTER * (facts.len() as f32 - 1.0)) / facts.len() as f32).floor();
-    out = out.child(row().w_full().gap(GUTTER).children(facts.into_iter().map(|(a, b)| machine::fact(s, a, b).w(third))));
+    out = out.child(row().w_full().gap(GUTTER).children(facts.into_iter().map(|(a, b)| {
+        let is_net = a == net_name;
+        let tile = machine::fact(s, a, b).w(third);
+        if is_net { tile.help(say("Calls and some video (UDP) count only in the total")) } else { tile }
+    })));
     let level = word(&g["priority"]);
     if !level.is_empty() {
         let who = id.clone();
