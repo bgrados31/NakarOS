@@ -459,7 +459,7 @@ impl App {
 
     fn heard(&mut self, told: Told) {
         match told {
-            Told::News(area, v) => self.set_area(&area, v),
+            Told::News(area, v) => { if area == "finger" { fingers::touched(self, &v); } self.set_area(&area, v); }
             Told::Piece(what, v) if what == "sound.listen" => self.level = v.as_f64().unwrap_or(0.0) as f32,
             Told::Piece(what, v) if what == "sound.follow" => self.set_area("sound", v),
             Told::Piece(what, v) if what == "space.show" => {
