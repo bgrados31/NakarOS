@@ -1,0 +1,190 @@
+//! Geometry and hit-testing for the screenshot annotation editor.
+namespace nakar
+
+priv fn cap_abs(x: f64) -> f64 {
+    if x < 0.0 { return -x }
+    return x
+}
+
+priv fn cap_sign(x: f64) -> f64 {
+    if x < 0.0 { return -1.0 }
+    if x > 0.0 { return 1.0 }
+    return 0.0
+}
+
+priv fn cap_sqrt(x: f64) -> f64 {
+    if x <= 0.0 { return 0.0 }
+    let g = if x > 1.0 { x * 0.5 } else { 1.0 }
+    for _ in 0..24 {
+        let next = 0.5 * (g + x / g)
+        if cap_abs(next - g) <= 1e-12 * std.num.max(1.0, next) { return next }
+        g = next
+    }
+    return g
+}
+
+priv fn cap_hypot(dx: f64, dy: f64) -> f64 {
+    return cap_sqrt(dx * dx + dy * dy)
+}
+
+priv fn cap_dist_seg(px: f64, py: f64, ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
+    let dx = bx - ax
+    let dy = by - ay
+    let len2 = dx * dx + dy * dy
+    let k = if len2 > 0.0 {
+        std.num.clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0.0, 1.0)
+    } else {
+        0.0
+    }
+    return cap_hypot(px - ax - k * dx, py - ay - k * dy)
+}
+
+/// Computes `[scale, draw_x, draw_y, draw_w, draw_h]` to fit an image inside a padded box.
+pub fn cap_fit(box_w: f64, box_h: f64, img_w: f64, img_h: f64, pad: f64, max_scale: f64, mut out: [f64]) {
+    let iw = std.num.max(1.0, img_w)
+    let ih = std.num.max(1.0, img_h)
+    let sx = (box_w - 2.0 * pad) / iw
+    let sy = (box_h - 2.0 * pad) / ih
+    let cap = std.num.max(0.01, max_scale)
+    let scale = std.num.clamp(std.num.min(sx, sy), 0.01, cap)
+    let draw_w = std.num.max(1.0, (iw * scale).round())
+    let draw_h = std.num.max(1.0, (ih * scale).round())
+    let draw_x = ((box_w - draw_w) / 2.0).round()
+    let draw_y = ((box_h - draw_h) / 2.0).round()
+    out[0] = scale
+    out[1] = draw_x
+    out[2] = draw_y
+    out[3] = draw_w
+    out[4] = draw_h
+}
+
+/// Clamps drag endpoint `(ix, iy)` inside the image and optionally constrains to a square.
+/// Writes normalized `[x, y, w, h]` into `out[0..4]`.
+pub fn cap_constrain(sx: f64, sy: f64, ix: f64, iy: f64, img_w: f64, img_h: f64, square: bool, mut out: [f64]) {
+    let cx = std.num.clamp(ix, 0.0, img_w)
+    let cy = std.num.clamp(iy, 0.0, img_h)
+    if square {
+        let side = std.num.min(cap_abs(cx - sx), cap_abs(cy - sy))
+        cx = sx + cap_sign(cx - sx) * side
+        cy = sy + cap_sign(cy - sy) * side
+    }
+    out[0] = std.num.min(sx, cx)
+    out[1] = std.num.min(sy, cy)
+    out[2] = cap_abs(cx - sx)
+    out[3] = cap_abs(cy - sy)
+}
+
+/// Computes arrow shaft endpoint and filled triangle head matching `rust/desktop/src/annotate.rs`.
+/// Writes `[shaft_x, shaft_y, tip_x, tip_y, left_x, left_y, right_x, right_y]`.
+pub fn cap_arrow_geom(x1: f64, y1: f64, x2: f64, y2: f64, width: f64, mut out: [f64]) -> bool {
+    let dx = x2 - x1
+    let dy = y2 - y1
+    let len = cap_hypot(dx, dy)
+    if len < 2.0 { return false }
+    let ux = dx / len
+    let uy = dy / len
+    let head = std.num.min(std.num.clamp(width * 4.2, 14.0, 36.0), len * 0.65)
+    let wing = head * 0.56
+    let bx = x2 - ux * head
+    let by = y2 - uy * head
+    out[0] = bx + ux * head * 0.25
+    out[1] = by + uy * head * 0.25
+    out[2] = x2
+    out[3] = y2
+    out[4] = bx - uy * wing
+    out[5] = by + ux * wing
+    out[6] = bx + uy * wing
+    out[7] = by - ux * wing
+    return true
+}
+
+/// Finds the topmost annotation hit at `(x, y)` in image coordinates, or `-1`.
+/// Kinds: 1=Arrow, 2=Highlight, 3=Line, 4=Number, 5=Text, 6=Redact, 7=Rect, 8=Ellipse.
+pub fn cap_hit_test(x: f64, y: f64, slack: f64, kinds: [u8], meta: [f64], pts: [f64], pt_spans: [u32]) -> i32 {
+    let n = kinds.len()
+    for rev in 0..n {
+        let i = n - 1 - rev
+        let k = kinds[i]
+        let m = i * 5
+        let a = meta[m]
+        let b = meta[m + 1]
+        let c = meta[m + 2]
+        let d0 = meta[m + 3]
+        let e = meta[m + 4]
+        if k == 1 {
+            let d = slack + e / 2.0
+            if cap_dist_seg(x, y, a, b, c, d0) <= d + 6.0 { return i.to_i32() }
+        } else if k == 2 || k == 3 {
+            let d = slack + a / 2.0
+            let start = pt_spans[i * 2].to_u64()
+            let count = pt_spans[i * 2 + 1].to_u64()
+            if count == 1 {
+                let px = pts[start * 2]
+                let py = pts[start * 2 + 1]
+                if cap_dist_seg(x, y, px, py, px, py) <= d { return i.to_i32() }
+            } else if count >= 2 {
+                for j in 0..(count - 1) {
+                    let p0 = (start + j) * 2
+                    let p1 = p0 + 2
+                    if cap_dist_seg(x, y, pts[p0], pts[p0 + 1], pts[p1], pts[p1 + 1]) <= d {
+                        return i.to_i32()
+                    }
+                }
+            }
+        } else if k == 4 {
+            if cap_hypot(x - a, y - b) <= c / 2.0 + slack { return i.to_i32() }
+        } else if k == 5 {
+            if x >= a - slack && y >= b - slack && x <= a + c * d0 * 0.6 + 18.0 + slack && y <= b + d0 * 1.3 + 10.0 + slack {
+                return i.to_i32()
+            }
+        } else if k == 6 {
+            let d = slack
+            if x >= a - d && x <= a + c + d && y >= b - d && y <= b + d0 + d { return i.to_i32() }
+        } else if k == 7 || k == 8 {
+            let d = slack + e / 2.0
+            if x >= a - d && x <= a + c + d && y >= b - d && y <= b + d0 + d { return i.to_i32() }
+        }
+    }
+    return -1
+}
+
+/// Rounds and clamps a crop rectangle inside `[0..img_w, 0..img_h]`. Returns false when smaller than 8x8.
+pub fn cap_clamp_crop(x: f64, y: f64, w: f64, h: f64, img_w: i32, img_h: i32, mut out: [i32]) -> bool {
+    let x0 = std.num.clamp(x.round().to_i32(), 0, img_w)
+    let y0 = std.num.clamp(y.round().to_i32(), 0, img_h)
+    let x1 = std.num.clamp((x + w).round().to_i32(), 0, img_w)
+    let y1 = std.num.clamp((y + h).round().to_i32(), 0, img_h)
+    let cw = x1 - x0
+    let ch = y1 - y0
+    if cw < 8 || ch < 8 { return false }
+    out[0] = x0
+    out[1] = y0
+    out[2] = cw
+    out[3] = ch
+    return true
+}
+
+@export("nakar_cap_fit")
+pub fn c_cap_fit(box_w: f64, box_h: f64, img_w: f64, img_h: f64, pad: f64, max_scale: f64, mut out: [f64]) {
+    cap_fit(box_w, box_h, img_w, img_h, pad, max_scale, mut out)
+}
+
+@export("nakar_cap_constrain")
+pub fn c_cap_constrain(sx: f64, sy: f64, ix: f64, iy: f64, img_w: f64, img_h: f64, square: u8, mut out: [f64]) {
+    cap_constrain(sx, sy, ix, iy, img_w, img_h, square != 0, mut out)
+}
+
+@export("nakar_cap_arrow_geom")
+pub fn c_cap_arrow_geom(x1: f64, y1: f64, x2: f64, y2: f64, width: f64, mut out: [f64]) -> u8 {
+    return if cap_arrow_geom(x1, y1, x2, y2, width, mut out) { 1 } else { 0 }
+}
+
+@export("nakar_cap_hit_test")
+pub fn c_cap_hit_test(x: f64, y: f64, slack: f64, kinds: [u8], meta: [f64], pts: [f64], pt_spans: [u32]) -> i32 {
+    return cap_hit_test(x, y, slack, kinds, meta, pts, pt_spans)
+}
+
+@export("nakar_cap_clamp_crop")
+pub fn c_cap_clamp_crop(x: f64, y: f64, w: f64, h: f64, img_w: i32, img_h: i32, mut out: [i32]) -> u8 {
+    return if cap_clamp_crop(x, y, w, h, img_w, img_h, mut out) { 1 } else { 0 }
+}

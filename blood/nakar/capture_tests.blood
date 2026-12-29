@@ -1,0 +1,62 @@
+namespace nakar
+
+test "capture fit centers image and caps scale" {
+    let out: [f64; 5] = [0.0; 5]
+    cap_fit(672.0, 432.0, 640.0, 400.0, 16.0, 2.5, mut out)
+    assert(out[0] == 1.0 && out[1] == 16.0 && out[2] == 16.0 && out[3] == 640.0 && out[4] == 400.0)
+    cap_fit(2000.0, 1200.0, 200.0, 100.0, 16.0, 2.5, mut out)
+    assert(out[0] == 2.5 && out[3] == 500.0 && out[4] == 250.0 && out[1] == 750.0 && out[2] == 475.0)
+    cap_fit(20.0, 20.0, 1000.0, 1000.0, 16.0, 2.5, mut out)
+    assert(out[0] == 0.01 && out[3] == 10.0 && out[4] == 10.0)
+}
+
+test "capture constrain clamps and makes squares" {
+    let out: [f64; 4] = [0.0; 4]
+    cap_constrain(100.0, 100.0, 220.0, 160.0, 300.0, 200.0, true, mut out)
+    assert(out[0] == 100.0 && out[1] == 100.0 && out[2] == 60.0 && out[3] == 60.0)
+    cap_constrain(100.0, 100.0, -40.0, 40.0, 300.0, 200.0, false, mut out)
+    assert(out[0] == 0.0 && out[1] == 40.0 && out[2] == 100.0 && out[3] == 60.0)
+    cap_constrain(100.0, 100.0, 40.0, 20.0, 300.0, 200.0, true, mut out)
+    assert(out[0] == 40.0 && out[1] == 40.0 && out[2] == 60.0 && out[3] == 60.0)
+}
+
+test "capture arrow geometry matches annotate math" {
+    let out: [f64; 8] = [0.0; 8]
+    assert(!cap_arrow_geom(10.0, 10.0, 11.0, 10.0, 4.0, mut out))
+    assert(cap_arrow_geom(0.0, 0.0, 100.0, 0.0, 4.0, mut out))
+    // head = 16.8, wing = 9.408, bx = 83.2
+    assert(cap_abs(out[0] - 87.4) < 0.001 && cap_abs(out[1]) < 0.001)
+    assert(out[2] == 100.0 && out[3] == 0.0)
+    assert(cap_abs(out[4] - 83.2) < 0.001 && cap_abs(out[5] - 9.408) < 0.001)
+    assert(cap_abs(out[6] - 83.2) < 0.001 && cap_abs(out[7] + 9.408) < 0.001)
+}
+
+test "capture hit test prefers topmost annotation" {
+    let kinds: [u8; 5] = [1, 4, 6, 3, 5]
+    let meta: [f64; 25] = [
+        10.0, 10.0, 110.0, 10.0, 4.0,
+        50.0, 50.0, 30.0, 0.0, 0.0,
+        40.0, 40.0, 40.0, 40.0, 0.0,
+        6.0, 0.0, 0.0, 0.0, 0.0,
+        150.0, 120.0, 4.0, 20.0, 0.0,
+    ]
+    let pts: [f64; 4] = [200.0, 20.0, 260.0, 20.0]
+    let spans: [u32; 10] = [0, 0, 0, 0, 0, 0, 0, 2, 0, 0]
+    // Redact (index 2) overlaps Number (index 1) at (50, 50): topmost wins
+    assert(cap_hit_test(50.0, 50.0, 4.0, kinds, meta, pts, spans) == 2)
+    // Arrow (index 0)
+    assert(cap_hit_test(60.0, 14.0, 4.0, kinds, meta, pts, spans) == 0)
+    // Polyline (index 3)
+    assert(cap_hit_test(230.0, 23.0, 4.0, kinds, meta, pts, spans) == 3)
+    // Text (index 4)
+    assert(cap_hit_test(170.0, 130.0, 4.0, kinds, meta, pts, spans) == 4)
+    // Empty corner
+    assert(cap_hit_test(390.0, 390.0, 4.0, kinds, meta, pts, spans) == -1)
+}
+
+test "capture clamp crop rejects tiny rects" {
+    let out: [i32; 4] = [0; 4]
+    assert(!cap_clamp_crop(10.0, 10.0, 7.0, 20.0, 640, 400, mut out))
+    assert(cap_clamp_crop(-10.4, 20.6, 100.2, 500.0, 640, 400, mut out))
+    assert(out[0] == 0 && out[1] == 21 && out[2] == 90 && out[3] == 379)
+}

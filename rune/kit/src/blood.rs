@@ -39,6 +39,11 @@ unsafe extern "C" {
     fn nakar_term_link_at(h: u64, vis_row: u64, col: u64, out: *mut u8, out_n: usize) -> u64;
     fn nakar_pane_layout(nodes: *const i32, nodes_n: usize, children: *const i32, children_n: usize, weights: *const f64, weights_n: usize, root: u64, rects: *mut f64, rects_n: usize, divs: *mut f64, divs_n: usize) -> u64;
     fn nakar_pane_clamp(pos: f64, from: f64, to: f64) -> f64;
+    fn nakar_cap_fit(box_w: f64, box_h: f64, img_w: f64, img_h: f64, pad: f64, max_scale: f64, out: *mut f64, out_n: usize);
+    fn nakar_cap_constrain(sx: f64, sy: f64, ix: f64, iy: f64, img_w: f64, img_h: f64, square: u8, out: *mut f64, out_n: usize);
+    fn nakar_cap_arrow_geom(x1: f64, y1: f64, x2: f64, y2: f64, width: f64, out: *mut f64, out_n: usize) -> u8;
+    fn nakar_cap_hit_test(x: f64, y: f64, slack: f64, kinds: *const u8, kinds_n: usize, meta: *const f64, meta_n: usize, pts: *const f64, pts_n: usize, pt_spans: *const u32, pt_spans_n: usize) -> i32;
+    fn nakar_cap_clamp_crop(x: f64, y: f64, w: f64, h: f64, img_w: i32, img_h: i32, out: *mut i32, out_n: usize) -> u8;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -491,6 +496,58 @@ pub fn pane_clamp(pos: f64, from: f64, to: f64) -> f64 {
     unsafe { nakar_pane_clamp(pos, from, to) }
 }
 
+/// Computes `(scale, draw_x, draw_y, draw_w, draw_h)` to fit an image inside a padded box.
+pub fn cap_fit(box_w: f32, box_h: f32, img_w: u32, img_h: u32, pad: f32, max_scale: f32) -> (f32, f32, f32, f32, f32) {
+    let mut out = [0.0f64; 5];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_cap_fit(box_w as f64, box_h as f64, img_w as f64, img_h as f64, pad as f64, max_scale as f64, out.as_mut_ptr(), out.len()) };
+    (out[0] as f32, out[1] as f32, out[2] as f32, out[3] as f32, out[4] as f32)
+}
+
+/// Clamps drag endpoint `(ix, iy)` inside the image and optionally constrains to a square.
+/// Returns normalized `[x, y, w, h]`.
+pub fn cap_constrain(sx: f32, sy: f32, ix: f32, iy: f32, img_w: u32, img_h: u32, square: bool) -> [f32; 4] {
+    let mut out = [0.0f64; 4];
+    // SAFETY: exclusive fixed-size output slice
+    unsafe { nakar_cap_constrain(sx as f64, sy as f64, ix as f64, iy as f64, img_w as f64, img_h as f64, u8::from(square), out.as_mut_ptr(), out.len()) };
+    [out[0] as f32, out[1] as f32, out[2] as f32, out[3] as f32]
+}
+
+/// Returns `(shaft_end, triangle_head)` for an arrow matching `rust/desktop/src/annotate.rs`.
+pub fn cap_arrow_geom(x1: f32, y1: f32, x2: f32, y2: f32, width: f32) -> Option<([f32; 2], [[f32; 2]; 3])> {
+    let mut out = [0.0f64; 8];
+    // SAFETY: exclusive fixed-size output slice
+    let ok = unsafe { nakar_cap_arrow_geom(x1 as f64, y1 as f64, x2 as f64, y2 as f64, width as f64, out.as_mut_ptr(), out.len()) };
+    (ok != 0).then(|| (
+        [out[0] as f32, out[1] as f32],
+        [[out[2] as f32, out[3] as f32], [out[4] as f32, out[5] as f32], [out[6] as f32, out[7] as f32]],
+    ))
+}
+
+/// Returns the index of the topmost annotation hit at `(x, y)`, if any.
+pub fn cap_hit_test(x: f32, y: f32, slack: f32, kinds: &[u8], meta: &[f64], pts: &[f64], pt_spans: &[u32]) -> Option<usize> {
+    if kinds.is_empty() { return None; }
+    // SAFETY: each slice pointer is paired with its exact length
+    let idx = unsafe {
+        nakar_cap_hit_test(
+            x as f64, y as f64, slack as f64,
+            kinds.as_ptr(), kinds.len(),
+            meta.as_ptr(), meta.len(),
+            pts.as_ptr(), pts.len(),
+            pt_spans.as_ptr(), pt_spans.len(),
+        )
+    };
+    (idx >= 0).then_some(idx as usize)
+}
+
+/// Rounds and clamps a crop rectangle inside `[0..img_w, 0..img_h]`. Returns `None` if smaller than 8x8.
+pub fn cap_clamp_crop(x: f32, y: f32, w: f32, h: f32, img_w: u32, img_h: u32) -> Option<[u32; 4]> {
+    let mut out = [0i32; 4];
+    // SAFETY: exclusive fixed-size output slice
+    let ok = unsafe { nakar_cap_clamp_crop(x as f64, y as f64, w as f64, h as f64, img_w as i32, img_h as i32, out.as_mut_ptr(), out.len()) };
+    (ok != 0).then_some([out[0] as u32, out[1] as u32, out[2] as u32, out[3] as u32])
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -538,5 +595,19 @@ mod tests {
         assert_eq!(divs.len(), 1);
         assert!((rects[0][2] - 0.5).abs() < 1e-6 && (rects[1][0] - 0.5).abs() < 1e-6);
         assert_eq!(super::pane_clamp(-1.0, 0.0, 1.0), 0.15);
+    }
+
+    #[test]
+    fn blood_capture_round_trips() {
+        let (scale, dx, dy, dw, dh) = super::cap_fit(672.0, 432.0, 640, 400, 16.0, 2.5);
+        assert_eq!((scale, dx, dy, dw, dh), (1.0, 16.0, 16.0, 640.0, 400.0));
+        assert_eq!(super::cap_constrain(100.0, 100.0, 220.0, 160.0, 300, 200, true), [100.0, 100.0, 60.0, 60.0]);
+        assert!(super::cap_arrow_geom(0.0, 0.0, 1.0, 0.0, 4.0).is_none());
+        let (shaft, tri) = super::cap_arrow_geom(0.0, 0.0, 100.0, 0.0, 4.0).unwrap();
+        assert!((shaft[0] - 87.4).abs() < 0.01 && tri[0] == [100.0, 0.0]);
+        let hit = super::cap_hit_test(50.0, 50.0, 4.0, &[4, 6], &[50.0, 50.0, 30.0, 0.0, 0.0, 40.0, 40.0, 40.0, 40.0, 0.0], &[], &[0, 0, 0, 0]);
+        assert_eq!(hit, Some(1));
+        assert_eq!(super::cap_clamp_crop(10.0, 10.0, 5.0, 20.0, 640, 400), None);
+        assert_eq!(super::cap_clamp_crop(-5.0, 12.6, 50.0, 40.0, 640, 400), Some([0, 13, 45, 40]));
     }
 }
