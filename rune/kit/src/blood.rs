@@ -98,6 +98,14 @@ unsafe extern "C" {
     fn nakar_docs_smart_newline(line: *const u8, line_n: usize, prose: i32, out: *mut u8, out_n: usize) -> i32;
     fn nakar_docs_straight_point(ax: f64, ay: f64, qx: f64, qy: f64, is_line: i32, out: *mut f64, out_n: usize);
     fn nakar_docs_find_folded(haystack: *const u8, hay_n: usize, needle: *const u8, ned_n: usize, start_byte: i32, out: *mut i32, out_n: usize) -> i32;
+    fn nakar_pkgs_is_archive_name(name: *const u8, name_n: usize) -> i32;
+    fn nakar_pkgs_archive_stem_len(name: *const u8, name_n: usize) -> i32;
+    fn nakar_pkgs_clean_name(s: *const u8, s_n: usize, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_pkgs_next_copy_name(file: *const u8, file_n: usize, fmt: *const u8, fmt_n: usize, out: *mut u8, out_n: usize) -> i32;
+    fn nakar_pkgs_savings_pct(uncompressed: u64, packed: u64) -> i32;
+    fn nakar_pkgs_ratio_bps(uncompressed: u64, packed: u64) -> i32;
+    fn nakar_pkgs_format_caps(fmt: *const u8, fmt_n: usize) -> i32;
+    fn nakar_pkgs_jar_hue(seed: *const u8, seed_n: usize) -> i32;
 }
 
 /// The numbers of the best lines, the best first. A line: title, tab, description, tab, other words.
@@ -1103,6 +1111,75 @@ pub fn docs_find_folded(haystack: &str, needle: &str, start_byte: usize) -> Opti
     (ok != 0).then_some((out[0].max(0) as usize, out[1].max(0) as usize))
 }
 
+// ---- Packages pure logic (blood/nakar/packages.blood) ----
+
+pub fn pkgs_is_archive_name(name: &str) -> bool {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_pkgs_is_archive_name(name.as_ptr(), name.len()) != 0 }
+}
+
+pub fn pkgs_archive_stem(name: &str) -> &str {
+    // SAFETY: slice paired with its exact length
+    let n = unsafe { nakar_pkgs_archive_stem_len(name.as_ptr(), name.len()) }.max(0) as usize;
+    let n = n.min(name.len());
+    if name.is_char_boundary(n) { &name[..n] } else { name }
+}
+
+pub fn pkgs_clean_name(s: &str) -> String {
+    let mut buf = vec![0u8; s.len().max(1)];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe { nakar_pkgs_clean_name(s.as_ptr(), s.len(), buf.as_mut_ptr(), buf.len()) }.max(0) as usize;
+    buf.truncate(n.min(buf.len()));
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+pub fn pkgs_next_copy_name(file: &str, fmt: &str) -> String {
+    let mut buf = vec![0u8; file.len() + fmt.len() + 32];
+    // SAFETY: slices paired with their exact lengths
+    let n = unsafe {
+        nakar_pkgs_next_copy_name(file.as_ptr(), file.len(), fmt.as_ptr(), fmt.len(), buf.as_mut_ptr(), buf.len())
+    }.max(0) as usize;
+    buf.truncate(n.min(buf.len()));
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+pub fn pkgs_savings_pct(uncompressed: u64, packed: u64) -> i32 {
+    // SAFETY: pure numeric arguments
+    unsafe { nakar_pkgs_savings_pct(uncompressed, packed) }
+}
+
+pub fn pkgs_ratio(uncompressed: u64, packed: u64) -> f32 {
+    // SAFETY: pure numeric arguments
+    let bps = unsafe { nakar_pkgs_ratio_bps(uncompressed, packed) }.clamp(0, 10000);
+    bps as f32 / 10000.0
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PkgsFormatCaps {
+    pub can_password: bool,
+    pub can_split: bool,
+    pub can_level: bool,
+    pub is_7z: bool,
+    pub is_tar: bool,
+}
+
+pub fn pkgs_format_caps(fmt: &str) -> PkgsFormatCaps {
+    // SAFETY: slice paired with its exact length
+    let bits = unsafe { nakar_pkgs_format_caps(fmt.as_ptr(), fmt.len()) };
+    PkgsFormatCaps {
+        can_password: (bits & 1) != 0,
+        can_split: (bits & 2) != 0,
+        can_level: (bits & 4) != 0,
+        is_7z: (bits & 8) != 0,
+        is_tar: (bits & 16) != 0,
+    }
+}
+
+pub fn pkgs_jar_hue(seed: &str) -> usize {
+    // SAFETY: slice paired with its exact length
+    unsafe { nakar_pkgs_jar_hue(seed.as_ptr(), seed.len()) }.clamp(0, 5) as usize
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1298,5 +1375,25 @@ mod tests {
         let hit = super::docs_find_folded(hay, "bahia", 0);
         assert_eq!(hit, Some((15, 6)));
         assert_eq!(&hay[15..21], "Bahía");
+    }
+
+    #[test]
+    fn blood_packages_round_trips() {
+        assert!(super::pkgs_is_archive_name("viaje.zip"));
+        assert!(super::pkgs_is_archive_name("linux.tar.gz"));
+        assert!(super::pkgs_is_archive_name("partes.zip.001"));
+        assert!(!super::pkgs_is_archive_name("notas.txt"));
+        assert_eq!(super::pkgs_archive_stem("linux.tar.gz"), "linux");
+        assert_eq!(super::pkgs_archive_stem("partes.zip.001"), "partes");
+        assert_eq!(super::pkgs_clean_name("  mi/carpeta  "), "mi-carpeta");
+        assert_eq!(super::pkgs_next_copy_name("/tmp/viaje.zip", "zip"), "/tmp/viaje (2).zip");
+        assert_eq!(super::pkgs_next_copy_name("/tmp/viaje (2).zip", "zip"), "/tmp/viaje (3).zip");
+        assert_eq!(super::pkgs_savings_pct(1000, 400), 60);
+        assert!((super::pkgs_ratio(1000, 400) - 0.4).abs() < 1e-4);
+        let z7 = super::pkgs_format_caps("7z");
+        assert!(z7.can_password && z7.can_split && z7.can_level && z7.is_7z && !z7.is_tar);
+        let tar = super::pkgs_format_caps("tar");
+        assert!(!tar.can_password && !tar.can_level && tar.is_tar);
+        assert!(super::pkgs_jar_hue("viaje") < 6);
     }
 }

@@ -1,0 +1,50 @@
+//! Unit tests for pure Packages logic.
+namespace nakar
+
+test "packages archive recognition and compound stems" {
+    let z = std.bytes.of_str("viaje.zip")
+    let tg = std.bytes.of_str("linux.tar.gz")
+    let p1 = std.bytes.of_str("partes.zip.001")
+    let txt = std.bytes.of_str("notas.txt")
+    assert(pkgs_is_archive_name(z.view_of()))
+    assert(pkgs_is_archive_name(tg.view_of()))
+    assert(pkgs_is_archive_name(p1.view_of()))
+    assert(!pkgs_is_archive_name(txt.view_of()))
+
+    assert(pkgs_archive_stem_len(z.view_of()) == 5)
+    assert(pkgs_archive_stem_len(tg.view_of()) == 5)
+    assert(pkgs_archive_stem_len(p1.view_of()) == 6)
+}
+
+test "packages clean name and collision copy naming" {
+    let out: [u8; 64] = [0; 64]
+    let n = pkgs_clean_name(std.bytes.of_str("  mi/carpeta  ").view_of(), mut out)
+    assert(n == 10 && out[0..10] == std.bytes.of_str("mi-carpeta"))
+
+    let fmt = std.bytes.of_str("zip").view_of()
+    let n1 = pkgs_next_copy_name(std.bytes.of_str("/tmp/viaje.zip").view_of(), fmt, mut out)
+    assert(n1 == 18 && out[0..18] == std.bytes.of_str("/tmp/viaje (2).zip"))
+
+    let n2 = pkgs_next_copy_name(std.bytes.of_str("/tmp/viaje (2).zip").view_of(), fmt, mut out)
+    assert(n2 == 18 && out[0..18] == std.bytes.of_str("/tmp/viaje (3).zip"))
+
+    let fmt3 = std.bytes.of_str("tar.gz").view_of()
+    let n3 = pkgs_next_copy_name(std.bytes.of_str("/tmp/linux.tar.gz").view_of(), fmt3, mut out)
+    assert(n3 == 21 && out[0..21] == std.bytes.of_str("/tmp/linux (2).tar.gz"))
+}
+
+test "packages savings ratio, format caps, and jar hue" {
+    assert(pkgs_savings_pct(1000, 400) == 60)
+    assert(pkgs_savings_pct(1000, 1200) == 0)
+    assert(pkgs_savings_pct(0, 0) == 0)
+    assert(pkgs_ratio_bps(1000, 400) == 4000)
+    assert(pkgs_ratio_bps(1000, 1500) == 10000)
+
+    assert(pkgs_format_caps(std.bytes.of_str("zip").view_of()) == 7)
+    assert(pkgs_format_caps(std.bytes.of_str("7z").view_of()) == 15)
+    assert(pkgs_format_caps(std.bytes.of_str("tar").view_of()) == 16)
+    assert(pkgs_format_caps(std.bytes.of_str("tar.zst").view_of()) == 20)
+
+    let h = pkgs_jar_hue(std.bytes.of_str("viaje").view_of())
+    assert(h >= 0 && h < 6)
+}

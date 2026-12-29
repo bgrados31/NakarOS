@@ -1,0 +1,276 @@
+//! Pure Packages logic: compound archive stems, archive extension recognition, name sanitization,
+//! collision copy naming (`base (2).ext`), compression savings & Jar fill ratios, format capability
+//! flags, and deterministic Jar hue seeding. No passwords or security logic live here.
+namespace nakar
+
+priv fn pkgs_lower(b: u8) -> u8 {
+    if b >= 'A' && b <= 'Z' {
+        return b + 32
+    }
+    return b
+}
+
+priv fn pkgs_ends_ci(s: [u8], suf: [u8]) -> bool {
+    if suf.len() > s.len() {
+        return false
+    }
+    let off = s.len() - suf.len()
+    for i in 0..suf.len() {
+        if pkgs_lower(s[off + i]) != pkgs_lower(suf[i]) {
+            return false
+        }
+    }
+    return true
+}
+
+priv fn pkgs_eq_ci(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for i in 0..a.len() {
+        if pkgs_lower(a[i]) != pkgs_lower(b[i]) {
+            return false
+        }
+    }
+    return true
+}
+
+priv fn pkgs_ends_str(s: [u8], suf: str) -> bool {
+    let raw = std.bytes.of_str(suf)
+    return pkgs_ends_ci(s, raw.view_of())
+}
+
+priv fn pkgs_is_ascii_digit(b: u8) -> bool {
+    return b >= '0' && b <= '9'
+}
+
+/// Returns whether `name` has a recognized archive extension (including compound `.tar.*` and
+/// split `.zip.001` / `.7z.001` / `.001`).
+pub fn pkgs_is_archive_name(name: [u8]) -> bool {
+    if name.len() < 3 {
+        return false
+    }
+    let list = ".zip .7z .rar .tar .tgz .txz .tzst .tbz2 .gz .xz .zst .bz2 .iso .cab .001 .tar.gz .tar.xz .tar.zst .tar.bz2 .zip.001 .7z.001"
+    let raw = std.bytes.of_str(list)
+    let v = raw.view_of()
+    let i: u64 = 0
+    while i < v.len() {
+        let j = i
+        while j < v.len() && v[j] != ' ' {
+            j += 1
+        }
+        if j > i && name.len() > (j - i) && pkgs_ends_ci(name, v[i..j]) {
+            return true
+        }
+        i = j + 1
+    }
+    return false
+}
+
+/// Computes the byte length of the stem of `name` after stripping compound archive extensions
+/// (`.tar.gz`, `.tar.xz`, `.tar.zst`, `.tar.bz2`, `.zip.001`, `.7z.001`, or a single `.ext`).
+pub fn pkgs_archive_stem_len(name: [u8]) -> i32 {
+    if name.is_empty() {
+        return 0
+    }
+    // Check compound extensions first
+    let compounds = ".tar.zst .tar.bz2 .tar.gz .tar.xz .zip.001 .7z.001"
+    let raw = std.bytes.of_str(compounds)
+    let v = raw.view_of()
+    let i: u64 = 0
+    while i < v.len() {
+        let j = i
+        while j < v.len() && v[j] != ' ' {
+            j += 1
+        }
+        let slen = j - i
+        if slen > 0 && name.len() > slen && pkgs_ends_ci(name, v[i..j]) {
+            return (name.len() - slen).to_i32()
+        }
+        i = j + 1
+    }
+    // Otherwise strip single last extension if dot is not at index 0
+    let k: u64 = name.len()
+    while k > 1 {
+        k -= 1
+        if name[k] == '.' {
+            return k.to_i32()
+        }
+    }
+    return name.len().to_i32()
+}
+
+/// Sanitizes an archive or entry name (`trim` + replace `/` and `\0` with `-`).
+/// Writes UTF-8 bytes to `out` and returns the number of bytes written.
+pub fn pkgs_clean_name(s: [u8], mut out: [u8]) -> i32 {
+    let a: u64 = 0
+    while a < s.len() && (s[a] == ' ' || s[a] == '\t' || s[a] == '\n' || s[a] == '\r') {
+        a += 1
+    }
+    let b: u64 = s.len()
+    while b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\n' || s[b - 1] == '\r') {
+        b -= 1
+    }
+    let w: u64 = 0
+    for i in a..b {
+        if w >= out.len() {
+            break
+        }
+        let ch = s[i]
+        out[w] = if ch == '/' || ch == 0 { '-' } else { ch }
+        w += 1
+    }
+    return w.to_i32()
+}
+
+/// Computes the next non-colliding filename by incrementing or appending ` (N)` before `.format`.
+/// Example: `"/tmp/viaje.zip"` + `"zip"` -> `"/tmp/viaje (2).zip"`;
+/// `"/tmp/viaje (2).zip"` + `"zip"` -> `"/tmp/viaje (3).zip"`.
+pub fn pkgs_next_copy_name(file: [u8], fmt: [u8], mut out: [u8]) -> i32 {
+    let suffix_len = fmt.len() + 1
+    let body_end: u64 = if fmt.len() > 0 && file.len() > suffix_len && file[file.len() - suffix_len] == '.' && pkgs_ends_ci(file, fmt) {
+        file.len() - suffix_len
+    } else {
+        file.len()
+    }
+    let base_end = body_end
+    let next_num: u64 = 2
+
+    // Check for trailing " (digits)" in file[0..body_end]
+    if body_end >= 4 && file[body_end - 1] == ')' {
+        let p = body_end - 1
+        while p > 0 && pkgs_is_ascii_digit(file[p - 1]) {
+            p -= 1
+        }
+        if p < body_end - 1 && p >= 2 && file[p - 1] == '(' && file[p - 2] == ' ' {
+            let val: u64 = 0
+            for k in p..(body_end - 1) {
+                val = val * 10 + (file[k] - '0').to_u64()
+            }
+            base_end = p - 2
+            next_num = val + 1
+        }
+    }
+
+    let buf = std.bytes.Bytes.new()
+    for i in 0..base_end {
+        buf.push_byte(file[i])
+    }
+    buf.push_str(" (")
+    buf.push_u64(next_num)
+    buf.push_byte(')')
+    if fmt.len() > 0 {
+        buf.push_byte('.')
+        for i in 0..fmt.len() {
+            buf.push_byte(fmt[i])
+        }
+    }
+    let bv = buf.view_of()
+    let n = std.num.min(bv.len(), out.len())
+    for i in 0..n {
+        out[i] = bv[i]
+    }
+    return n.to_i32()
+}
+
+/// Returns integer compression savings percentage (`0..100`) matching `Detail.saved` / `Head.qml`.
+pub fn pkgs_savings_pct(uncompressed: u64, packed: u64) -> i32 {
+    if uncompressed == 0 || packed >= uncompressed {
+        return 0
+    }
+    let saved = uncompressed - packed
+    let pct = (saved.to_f64() * 100.0) / uncompressed.to_f64()
+    return std.f64.floor(pct + 0.5).to_i32()
+}
+
+/// Returns Jar liquid fill ratio in basis points (`0..10000`), clamped to `[0, 10000]`.
+pub fn pkgs_ratio_bps(uncompressed: u64, packed: u64) -> i32 {
+    if uncompressed == 0 {
+        return 10000
+    }
+    if packed >= uncompressed {
+        return 10000
+    }
+    let bps = (packed.to_f64() * 10000.0) / uncompressed.to_f64()
+    let r = std.f64.floor(bps + 0.5).to_i32()
+    if r < 0 { return 0 }
+    if r > 10000 { return 10000 }
+    return r
+}
+
+/// Returns capability bitmask for an archive creation format:
+/// - bit 0 (1): `can_password` (`zip`, `7z`)
+/// - bit 1 (2): `can_split` (`zip`, `7z`)
+/// - bit 2 (4): `can_level` (all except plain `tar`)
+/// - bit 3 (8): `is_7z` (`7z`)
+/// - bit 4 (16): `is_tar` (`tar` or `tar.*`)
+pub fn pkgs_format_caps(fmt: [u8]) -> i32 {
+    let zip_b = std.bytes.of_str("zip")
+    let z7_b = std.bytes.of_str("7z")
+    let tar_b = std.bytes.of_str("tar")
+    if pkgs_eq_ci(fmt, zip_b.view_of()) {
+        return 1 + 2 + 4
+    }
+    if pkgs_eq_ci(fmt, z7_b.view_of()) {
+        return 1 + 2 + 4 + 8
+    }
+    if pkgs_eq_ci(fmt, tar_b.view_of()) {
+        return 16
+    }
+    if fmt.len() >= 4 && pkgs_eq_ci(fmt[0..3], tar_b.view_of()) && fmt[3] == '.' {
+        return 4 + 16
+    }
+    return 4
+}
+
+/// Deterministic palette index (`0..5`) for the liquid Jar based on archive name seed.
+pub fn pkgs_jar_hue(seed: [u8]) -> i32 {
+    let h: u64 = 2166136261
+    for i in 0..seed.len() {
+        h = (h ^ seed[i].to_u64()) * 16777619
+        h = h & 0xFFFFFFFF
+    }
+    return (h % 6).to_i32()
+}
+
+// ── C ABI exports ───────────────────────────────────────────────────────────
+
+@export("nakar_pkgs_is_archive_name")
+pub fn c_pkgs_is_archive_name(name: [u8]) -> i32 {
+    return if pkgs_is_archive_name(name) { 1 } else { 0 }
+}
+
+@export("nakar_pkgs_archive_stem_len")
+pub fn c_pkgs_archive_stem_len(name: [u8]) -> i32 {
+    return pkgs_archive_stem_len(name)
+}
+
+@export("nakar_pkgs_clean_name")
+pub fn c_pkgs_clean_name(s: [u8], mut out: [u8]) -> i32 {
+    return pkgs_clean_name(s, mut out)
+}
+
+@export("nakar_pkgs_next_copy_name")
+pub fn c_pkgs_next_copy_name(file: [u8], fmt: [u8], mut out: [u8]) -> i32 {
+    return pkgs_next_copy_name(file, fmt, mut out)
+}
+
+@export("nakar_pkgs_savings_pct")
+pub fn c_pkgs_savings_pct(uncompressed: u64, packed: u64) -> i32 {
+    return pkgs_savings_pct(uncompressed, packed)
+}
+
+@export("nakar_pkgs_ratio_bps")
+pub fn c_pkgs_ratio_bps(uncompressed: u64, packed: u64) -> i32 {
+    return pkgs_ratio_bps(uncompressed, packed)
+}
+
+@export("nakar_pkgs_format_caps")
+pub fn c_pkgs_format_caps(fmt: [u8]) -> i32 {
+    return pkgs_format_caps(fmt)
+}
+
+@export("nakar_pkgs_jar_hue")
+pub fn c_pkgs_jar_hue(seed: [u8]) -> i32 {
+    return pkgs_jar_hue(seed)
+}
