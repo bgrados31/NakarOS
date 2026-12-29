@@ -22,8 +22,11 @@ let
     p= ; was=
     ends() { [ -z "$p" ] || { kill "$p"; wait "$p"; } 2>/dev/null; [ -z "$was" ] || stty "$was" <&3; rm -f "$since"; }
     trap ends EXIT; trap 'exit 1' HUP INT TERM
-    # In a terminal, what is written meanwhile is not shown
-    if [ ! $window ] && { exec 3<>/dev/tty; } 2>/dev/null; then was=$(stty -g <&3) && stty -echo <&3 || was=; fi
+    # In a terminal, what is written meanwhile is not shown. PAM runs this apart from the terminal, so it is opened by its name; if Enter could not
+    # be heard, the password is asked for at once
+    if [ ! $window ]; then
+      { exec 3<>"/dev/''${PAM_TTY#/dev/}"; } 2>/dev/null && was=$(stty -g <&3 2>/dev/null) && stty -echo <&3 || { was=; exit 1; }
+    fi
     says ready ${wait}
     end=$((SECONDS + 30))
     for try in 1 2 3; do

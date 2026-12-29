@@ -287,7 +287,8 @@ if PART == "finger":
         # and closing the window leaves the reader free at once
         ana("systemd-run --user -q sh -c 'pkcheck -u -p $$$$ -a org.freedesktop.policykit.exec'"); time.sleep(4); machine.send_key("esc"); time.sleep(1.5); machine.fail("pgrep -f fprintd-verif[y]")
     with subtest("sudo, with the finger"):
-        sudo = lambda what, keys: machine.execute(f"su - ana -c \"({keys}) | script -qec 'sudo -k touch /tmp/{what}' /dev/null\" >/tmp/says-{what} 2>&1 &")
+        # From inside her session, as a terminal does: whoever is not sitting at the computer is not offered the reader
+        sudo = lambda what, keys: ana(f"""systemd-run --user -q sh -c "({keys}) | script -qec '/run/wrappers/bin/sudo -k touch /tmp/{what}' /dev/null >/tmp/says-{what} 2>&1" """)
         sudo("by-finger", "sleep 12"); time.sleep(3); reader("SCAN mine"); machine.wait_until_succeeds("test -e /tmp/by-finger", timeout=10); print("SUDO", machine.succeed("cat /tmp/says-by-finger"))
         sudo("by-hand", "sleep 3; echo; sleep 2; echo ana; sleep 3"); machine.wait_until_succeeds("test -e /tmp/by-hand", timeout=12); print("SUDO", machine.succeed("cat /tmp/says-by-hand"))
     with subtest("The lock screen opens with the finger"):
