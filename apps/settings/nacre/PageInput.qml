@@ -160,9 +160,6 @@ Column {
         app: root.app
         slim: root.slim
         title: root.isInput ? qsTr("Mouse, touchpad & keyboard") : qsTr("Keyboard shortcuts")
-        subtitle: root.isInput
-            ? qsTr("Keyboard layouts, pointer speed, touchpad, and input devices.")
-            : qsTr("Search any shortcut by name or keypress, or create your own.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.isInput ? "input" : "shortcuts").length : 0
         extra: [

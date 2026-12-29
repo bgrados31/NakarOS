@@ -26,9 +26,6 @@ Column {
         app: root.app
         slim: root.slim
         title: root.isNetwork ? qsTr("Network & internet") : qsTr("Bluetooth")
-        subtitle: root.isNetwork
-            ? qsTr("Connect over Wi‑Fi or Ethernet, troubleshoot issues, or add a VPN.")
-            : qsTr("Headphones, mice, keyboards, and other wireless accessories.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.app.pageId).length : 0
     }

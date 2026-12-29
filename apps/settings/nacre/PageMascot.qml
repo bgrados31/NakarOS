@@ -429,7 +429,6 @@ Column {
         app: root.app
         slim: root.slim
         title: qsTr("Mascot")
-        subtitle: qsTr("Nako on your desktop: look, color, alerts, and breaks.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList("mascot").length : 0
     }

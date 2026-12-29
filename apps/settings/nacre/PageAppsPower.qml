@@ -102,13 +102,6 @@ Column {
             : root.pid === "power" ? (root.bat.present === false ? qsTr("Power") : qsTr("Battery & power"))
             : root.pid === "storage" ? qsTr("Storage")
             : qsTr("Printers")
-        subtitle: root.pid === "apps"
-            ? qsTr("Which app opens each file type, startup apps, and app permissions.")
-            : root.pid === "power"
-            ? qsTr("Performance, battery care, sleep, and automatic lock.")
-            : root.pid === "storage"
-            ? qsTr("Disk usage, safe cleanup, and health status of your drives.")
-            : qsTr("Installed printers, test page, and queued jobs.")
         resettable: root.pid === "apps" || root.pid === "power"
         modifiedCount: root.app ? root.app.be.modifiedList(root.pid).length : 0
     }

@@ -154,9 +154,6 @@ Column {
         app: root.app
         slim: root.slim
         title: root.isDisplays ? qsTr("Displays") : qsTr("Sound")
-        subtitle: root.isDisplays
-            ? qsTr("Arrange monitors, adjust scaling, night light, and brightness.")
-            : qsTr("Choose your output device, adjust the microphone, and set volume per app.")
         resettable: true
         modifiedCount: root.app ? root.app.be.modifiedList(root.app.pageId).length : 0
     }
@@ -507,7 +504,7 @@ Column {
                     value: qsTr("%1%").arg(Math.round((bar.dragging ? bar.held : Number(it.volume) || 0) * 100))
                     AppBadge {
                         anchors.verticalCenter: parent.verticalCenter
-                        iconName: one.it.icon || ""; label: one.text; fallbackIcon: "speaker"; size: 26
+                        iconName: one.it.icon || ""; label: one.text; fallbackIcon: ""; size: 26
                     }
                     RoundButton {
                         size: 30; icon: one.it.muted ? "mute" : "speaker"; on: !!one.it.muted

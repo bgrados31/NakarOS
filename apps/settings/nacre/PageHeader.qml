@@ -14,10 +14,6 @@ Item {
     property bool slim: false
     property alias extra: extraRow.data
 
-    function changesText(n) {
-        return n === 1 ? qsTr("1 change") : qsTr("%1 changes").arg(n);
-    }
-
     width: parent ? parent.width : 320
     implicitHeight: col.implicitHeight
     height: implicitHeight
@@ -63,7 +59,7 @@ Item {
                         size: 11
                         strong: 650
                         color: Theme.accentText
-                        text: head.changesText(head.modifiedCount)
+                        text: qsTr("Customized")
                     }
                 }
             }

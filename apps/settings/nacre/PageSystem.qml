@@ -140,12 +140,6 @@ Column {
             : root.pid === "accessibility" ? qsTr("Accessibility")
             : root.pid === "system" ? qsTr("Updates")
             : qsTr("About & diagnostics")
-        subtitle: root.pid === "datetime" ? qsTr("Automatic clock, city & time zone, system language, and regional formats.")
-            : root.pid === "account" ? qsTr("Display name, password, unlock options, and other users.")
-            : root.pid === "privacy" ? qsTr("See what uses your camera, mic, or location right now, permissions, and recent history.")
-            : root.pid === "accessibility" ? qsTr("Zoom, larger text, typing aids, and reduced motion.")
-            : root.pid === "system" ? qsTr("Saved system versions, what changed between them, and safe rollback.")
-            : qsTr("Hardware details and a privacy-safe diagnostic report.")
         resettable: root.pid === "datetime" || root.pid === "privacy" || root.pid === "accessibility"
         modifiedCount: root.app ? root.app.be.modifiedList(root.pid).length : 0
     }
