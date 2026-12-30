@@ -257,7 +257,7 @@ pub fn run_chooser(
             cmd.env("NAKAR_CHOOSE_ACCEPT", &req.accept);
         }
         if req.many {
-            cmd.env("NAKAR_CHOOSE_MANY", "1");
+            cmd.env("NAKAR_CHOOSE_SEVERAL", "1");
         }
         if !req.filters_json.is_empty() {
             cmd.env("NAKAR_CHOOSE_FILTERS", &req.filters_json);

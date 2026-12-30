@@ -189,7 +189,7 @@ mod tests {
             understand("https://a.b/it's", &i).unwrap().0,
             r"xdg-open 'https://a.b/it'\''s'"
         );
-        assert_eq!(understand("/usr", &i).unwrap().1, "xdg-open");
+        assert_eq!(understand(&td.path().to_string_lossy(), &i).unwrap().1, "xdg-open");
         assert!(understand("no-such-program-here", &i).is_err());
         assert!(understand("", &i).is_err());
     }

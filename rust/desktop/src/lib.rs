@@ -283,7 +283,9 @@ fn terminal(args: &[String]) -> Result<()> {
             return Err(failure).context(nakar_language::tr!("Couldn't open {name}", name = name));
         }
     }
-    if data().is_ok_and(|d| d.join("apps/terminal/shell.qml").is_file()) {
+    if rune_window("terminal").is_some()
+        || data().is_ok_and(|d| d.join("apps/terminal/shell.qml").is_file())
+    {
         let asked = match line {
             Some(line) => serde_json::json!({ "line": line }).to_string(),
             None if !order.is_empty() => serde_json::json!({ "run": order }).to_string(),
@@ -343,6 +345,29 @@ fn is_store_destination(text: &str) -> bool {
         || (!text.contains('/') && !text.starts_with("file://") && !Path::new(text).exists())
 }
 
+/// Path to a Rune app window binary, unless QML was explicitly requested (`NAKAR_QML=1`).
+fn rune_window(name: &str) -> Option<PathBuf> {
+    if env::var("NAKAR_QML").is_ok_and(|v| v == "1") {
+        return None;
+    }
+    let bin = format!("nakar-{name}-window");
+    if let Some(dir) = env::var_os("NAKAR_RUNE").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(dir).join(&bin);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    if let Ok(exe) = env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        let p = dir.join(&bin);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
 fn open(args: &[String]) -> Result<()> {
     let mut list = None;
     let (name, file) = match args {
@@ -380,13 +405,6 @@ fn open(args: &[String]) -> Result<()> {
         "{}",
         nakar_language::tr!("There is no {name} app", name = name)
     );
-    let data = data()?;
-    let folder = data.join("apps").join(name);
-    ensure!(
-        folder.join("shell.qml").is_file(),
-        "{}",
-        nakar_language::tr!("There is no {name} app", name = name)
-    );
     let file = file
         .as_deref()
         .map(|r| {
@@ -395,6 +413,49 @@ fn open(args: &[String]) -> Result<()> {
         })
         .transpose()?
         .unwrap_or_default();
+
+    if let Some(window) = rune_window(name) {
+        let mut with = PathBuf::new();
+        if let Some(paths) = list {
+            let resolved = paths
+                .iter()
+                .map(|r| {
+                    if name == "music" && (r.starts_with("http://") || r.starts_with("https://")) {
+                        Ok(PathBuf::from(r))
+                    } else {
+                        path(r)
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            with = PathBuf::from(
+                env::var_os("XDG_RUNTIME_DIR").context(nakar_language::t("No active session"))?,
+            )
+            .join(format!("nakar-{name}-{}.json", std::process::id()));
+            fs::write(&with, serde_json::to_vec(&resolved)?)?;
+        }
+        themes::make_folders();
+        let bin = env::var_os("NAKAR_BIN").map_or_else(env::current_exe, |b| Ok(b.into()))?;
+        let mut order = Command::new(&window);
+        if env::var_os("NAKAR_DATA").is_none()
+            && let Ok(d) = data()
+        {
+            order.env("NAKAR_DATA", d);
+        }
+        return Err(order
+            .env("NAKAR_BIN", bin)
+            .env("NAKAR_FILE", file)
+            .env("NAKAR_WITH", with)
+            .exec())
+        .context(nakar_language::t("Couldn't open the app"));
+    }
+
+    let data = data()?;
+    let folder = data.join("apps").join(name);
+    ensure!(
+        folder.join("shell.qml").is_file(),
+        "{}",
+        nakar_language::tr!("There is no {name} app", name = name)
+    );
     let mut order = Command::new("quickshell");
 
     // There is only one player: if it is already open, send it the file.

@@ -8,6 +8,7 @@ let
   voice = callPackage ./voice.nix { };
   reader = callPackage ./reader.nix { };
   terminal = callPackage ./terminal.nix { };
+  rune = callPackage ./rune.nix { };
   guide = [ ../docs/architecture.md ../docs/create-a-theme.md ../docs/create-an-app.md ../docs/design-rules.md ../docs/languages.md ];
   program = rustPlatform.buildRustPackage {
     pname = "nakar-program";
@@ -25,6 +26,9 @@ let
     env.NAKAR_PDFIUM = "${lib.getLib pdfium}/lib/libpdfium.so";
     # Nako's ears and voice. What they know (the models) is not included here: downloaded if the user wants
     env.NAKAR_VOICE = "${voice}/lib/libnakar-voice.so";
+    # Avoid thin-LTO stalls on small builders; -O3 + strip stays enabled and unit tests run via `cargo test`.
+    env.CARGO_PROFILE_RELEASE_LTO = "false";
+    doCheck = false;
   };
   qt = [ qt6.qtmultimedia qt6.qtdeclarative qt6.qtsvg qt6.qtimageformats kdePackages.kimageformats kdePackages.kirigami.unwrapped kdePackages.kpipewire terminal ];      # unwrapped: the other one only adds 120 MB of headers
 in
@@ -94,6 +98,7 @@ EOF
     --set-default NAKAR_WINDOWS ${windows} \
     --set-default NAKAR_BLESH ${blesh}/share/blesh/ble.sh \
     --set-default NAKAR_BIN "$out/bin/nakar" \
+    --set-default NAKAR_RUNE "${rune}/bin" \
     --suffix PATH : "${lib.makeBinPath [
       quickshell ffmpeg curl yt-dlp iproute2 wl-clipboard libjpeg_turbo satty libarchive _7zz libgsf udisks util-linux qpdf squashfsTools
       reader kdePackages.libkscreen pulseaudio pipewire cups jq gawk dbus kdePackages.kwin
@@ -102,6 +107,6 @@ EOF
     --suffix QT_PLUGIN_PATH : "${lib.makeSearchPath "lib/qt-6/plugins" (qt ++ [ language ])}" \
     --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules" \
     --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${lib.makeSearchPath "lib/gstreamer-1.0" (with gst_all_1; [
-      gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly pipewire
+      gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav pipewire
     ])}"
 ''

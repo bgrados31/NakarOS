@@ -32,6 +32,7 @@
         default = nakar;
         inherit nakar;
         nakar-language = language;
+        nakar-rune = pkgs.callPackage ./nix/rune.nix { };
         nakar-windows = pkgs.callPackage ./nix/windows.nix { };
         probe-system = pkgs.linkFarm "nakaros-system-test" (map (part: { name = part; path = (pkgs.callPackage ./tests/system/system.nix { inherit part; }).driver; }) [ "keys" "life" "settings" "finger" ]);
         probe-installer = (standard.extendModules { modules = [ { virtualisation.vmVariant = ./tests/installer/live.nix; } ]; }).config.system.build.vm;

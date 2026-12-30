@@ -196,7 +196,27 @@ impl AppIndex {
         cmdline: &[String],
         cgroup_app: Option<&str>,
     ) -> Option<AppInfo> {
-        // 1. NakarOS apps (quickshell .../apps/<name>/shell.qml or nakar app <name>)
+        // 1. NakarOS apps (nakar-<name>-window, quickshell .../apps/<name>/shell.qml, or nakar app <name>)
+        if let Some(arg0) = cmdline.first() {
+            let bin = clean_binary(arg0);
+            if let Some(name_app) = bin
+                .strip_prefix("nakar-")
+                .and_then(|s| s.strip_suffix("-window"))
+                .filter(|s| !s.is_empty())
+            {
+                let id = format!("org.nakar.{}", name_app.to_ascii_lowercase());
+                if let Some(info) = self.by_id.get(&id) {
+                    return Some(info.clone());
+                }
+                return Some(AppInfo {
+                    id: id.clone(),
+                    name: capitalize(name_app),
+                    exec: String::new(),
+                    icon: id,
+                    hidden: false,
+                });
+            }
+        }
         for (i, arg) in cmdline.iter().enumerate() {
             if let Some(pos) = arg.find("/apps/") {
                 let rest = &arg[pos + "/apps/".len()..];
