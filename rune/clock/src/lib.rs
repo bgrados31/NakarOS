@@ -123,7 +123,7 @@ fn keys(s: &mut App, e: &KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> { min_size: Some((300.0, 260.0)), on_key: Some(keys), poll: Some(poll), ..AppSpec::new(say("Clock"), (860.0, 620.0), App::new, view) };
     window::run("org.nakar.clock", spec, |handle| {
         let mut s = App::new();

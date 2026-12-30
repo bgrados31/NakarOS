@@ -3092,7 +3092,7 @@ fn leave(_s: &mut App, _tx: &mut Tx) -> CloseResponse {
     CloseResponse::Close
 }
 
-fn main() {
+pub fn main() {
     let _ = (trash_dir, home_dir);
     let spec = AppSpec {
         on_key: Some(keys),

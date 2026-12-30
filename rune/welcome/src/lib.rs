@@ -109,7 +109,7 @@ fn keys(s: &mut App, e: &KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> { min_size: Some((300.0, 260.0)), on_key: Some(keys), ..AppSpec::new(say("Welcome to NakarOS"), (960.0, 700.0), App::new, view) };
     window::run("org.nakar.welcome", spec, |handle| {
         let mut s = App::new();

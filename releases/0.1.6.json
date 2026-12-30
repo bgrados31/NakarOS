@@ -1,25 +1,49 @@
 {
  "version": "0.1.6",
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "important": false,
  "text": {
   "en": {
-   "summary": "Settings waits for you to save, the installer lets you share out the disk by hand, and what you shared can be brought back.",
+   "summary": "All 16 built-in apps rebuilt to open much faster and use far less memory, a fuller Activity monitor, Settings that waits for you to save, and manual disk layout in the installer.",
    "new": [
+    "All 16 NakarOS apps (Settings, Calculator, Clock, Activity, Welcome, Terminal, Capture, Themes, Music, Player, Gallery, Files, Documents, Packages, Store and Installer) have been rebuilt from scratch into a single light package",
+    "Activity now shows background services you can start or stop, lets you change an app’s priority, run a new program directly, and see network and graphics use per app",
     "Settings no longer changes things as you touch them: you see how they would be, and “Save changes” applies them all at once. You can also discard them, and nothing is lost if you close without saving by accident",
     "“My way” in the installer shares out the whole disk: the system, your files, a memory reserve and a folder for everybody, each with its size and its format (ext4, Btrfs or XFS). What you do not touch stays",
     "What you shared with your friends and is no longer on this computer shows up in Themes, and “Bring it back” puts it where it was"
    ],
-   "fixed": []
+   "better": [
+    "Built-in apps open 2.5× to 13× faster, use 60–70% less memory, and stay quiet while idle",
+    "Buttons across lists and toolbars stay in fixed columns so actions do not jump around when one is unavailable",
+    "Video playback covers more formats out of the box",
+    "Fingerprint setup and lock screens use a clearer pearl fingerprint drawing"
+   ],
+   "fixed": [
+    "Animated wallpapers (day, night, personal videos and GIFs) now play reliably",
+    "The seven file-picker buttons in Settings, Music and Store now open as expected",
+    "Network usage in Activity no longer stays stuck at zero"
+   ]
   },
   "es": {
-   "summary": "Ajustes espera a que guardes, el instalador te deja repartir el disco a mano, y lo que compartiste se puede recuperar.",
+   "summary": "Las 16 apps propias rehechas para abrir mucho más rápido y usar mucha menos memoria, Actividad más completa, Ajustes que espera a que guardes y reparto de disco a mano en el instalador.",
    "new": [
+    "Las 16 apps de NakarOS (Ajustes, Calculadora, Reloj, Actividad, Bienvenida, Terminal, Captura, Temas, Música, Reproductor, Galería, Archivos, Documentos, Paquetes, Tienda e Instalador) se han rehecho desde cero en un solo paquete ligero",
+    "Actividad ahora enseña servicios del sistema que puedes encender o parar, te deja cambiar la prioridad de una app, abrir un programa nuevo directo y ver el uso de red y gráfica por app",
     "Ajustes ya no cambia las cosas al tocarlas: ves cómo quedarían y «Guardar cambios» las aplica todas a la vez. También puedes descartarlas, y no pierdes nada si cierras sin guardar por error",
     "«A mi manera», en el instalador, reparte el disco entero: el sistema, tus archivos, una reserva de memoria y una carpeta para todos, cada uno con su tamaño y su formato (ext4, Btrfs o XFS). Lo que no tocas se queda",
     "Lo que compartiste con tus amigos y ya no está en este equipo aparece en Temas, y «Recuperarlo» lo deja donde estaba"
    ],
-   "fixed": []
+   "better": [
+    "Las apps propias abren entre 2,5 y 13 veces más rápido, ocupan un 60–70 % menos de memoria y apenas consumen CPU en reposo",
+    "Los botones en listas y barras van en columnas fijas para que nada salte de sitio cuando una acción no está disponible",
+    "La reproducción de vídeo soporta más formatos de serie",
+    "El registro de huella y la pantalla de bloqueo estrenan un dibujo de huella más claro"
+   ],
+   "fixed": [
+    "Los fondos animados (día, noche, vídeos propios y GIF) ya se reproducen bien",
+    "Los siete botones para elegir archivo en Ajustes, Música y Tienda ya abren correctamente",
+    "La tarjeta de red en Actividad ya no se queda atascada en cero"
+   ]
   }
  }
 }

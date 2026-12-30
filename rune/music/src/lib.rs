@@ -1671,7 +1671,7 @@ fn keys(s: &mut App, e: &KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> {
         min_size: Some((300.0, 240.0)),
         on_key: Some(keys),

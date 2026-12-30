@@ -1112,7 +1112,7 @@ fn social_cache_dir() -> PathBuf {
         .join("nakar/social")
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> {
         min_size: Some((320.0, 260.0)),
         on_key: Some(keys),

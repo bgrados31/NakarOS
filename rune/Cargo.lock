@@ -189,6 +189,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "nakar-apps"
+version = "0.1.0"
+dependencies = [
+ "nakar-activity-window",
+ "nakar-calculator-window",
+ "nakar-capture-window",
+ "nakar-clock-window",
+ "nakar-documents-window",
+ "nakar-files-window",
+ "nakar-gallery-window",
+ "nakar-installer-window",
+ "nakar-music-window",
+ "nakar-packages-window",
+ "nakar-player-window",
+ "nakar-settings-window",
+ "nakar-store-window",
+ "nakar-terminal-window",
+ "nakar-themes-window",
+ "nakar-welcome-window",
+]
+
+[[package]]
 name = "nakar-calculator-window"
 version = "0.1.0"
 dependencies = [

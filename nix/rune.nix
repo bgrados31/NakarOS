@@ -38,9 +38,9 @@ rustPlatform.buildRustPackage {
   doCheck = false;
   postFixup = ''
     rpath="${lib.makeLibraryPath runtimeLibs}"
-    for bin in "$out"/bin/nakar-*-window; do
-      [ -f "$bin" ] || continue
-      patchelf --add-rpath "$rpath" "$bin"
+    patchelf --add-rpath "$rpath" "$out/bin/nakar-apps"
+    for app in activity calculator capture clock documents files gallery installer music packages player settings store terminal themes welcome; do
+      ln -s nakar-apps "$out/bin/nakar-$app-window"
     done
   '';
   meta.license = lib.licenses.gpl3Plus;

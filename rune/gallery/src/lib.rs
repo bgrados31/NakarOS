@@ -2369,7 +2369,7 @@ fn leave(s: &mut App, _tx: &mut Tx) -> CloseResponse {
     CloseResponse::Close
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec {
         on_key: Some(keys),
         ..AppSpec::new(say("Gallery"), (1240.0, 780.0), App::default_empty, view)

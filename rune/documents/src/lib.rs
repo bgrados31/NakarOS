@@ -3500,7 +3500,7 @@ fn leave(s: &mut App, tx: &mut Tx) -> CloseResponse {
     CloseResponse::Defer
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec {
         on_key: Some(keys),
         ..AppSpec::new(say("Documents"), (1320.0, 860.0), App::default_empty, view)

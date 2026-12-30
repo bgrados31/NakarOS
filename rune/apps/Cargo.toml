@@ -1,0 +1,39 @@
+[package]
+name = "nakar-apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nakar-activity-window = { path = "../activity" }
+nakar-calculator-window = { path = "../calculator" }
+nakar-capture-window = { path = "../capture" }
+nakar-clock-window = { path = "../clock" }
+nakar-documents-window = { path = "../documents" }
+nakar-files-window = { path = "../files" }
+nakar-gallery-window = { path = "../gallery" }
+nakar-installer-window = { path = "../installer" }
+nakar-music-window = { path = "../music" }
+nakar-packages-window = { path = "../packages" }
+nakar-player-window = { path = "../player" }
+nakar-settings-window = { path = "../settings" }
+nakar-store-window = { path = "../store" }
+nakar-terminal-window = { path = "../terminal" }
+nakar-themes-window = { path = "../themes" }
+nakar-welcome-window = { path = "../welcome" }
+
+[features]
+tests = [
+    "nakar-activity-window/tests",
+    "nakar-calculator-window/tests",
+    "nakar-capture-window/tests",
+    "nakar-clock-window/tests",
+    "nakar-files-window/tests",
+    "nakar-gallery-window/tests",
+    "nakar-music-window/tests",
+    "nakar-player-window/tests",
+    "nakar-settings-window/tests",
+    "nakar-terminal-window/tests",
+    "nakar-themes-window/tests",
+    "nakar-welcome-window/tests",
+]

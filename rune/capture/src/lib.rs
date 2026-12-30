@@ -668,7 +668,7 @@ fn initial_file() -> Option<String> {
     env::var("NAKAR_FILE").ok().filter(|p| !p.is_empty())
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> {
         min_size: Some((300.0, 260.0)),
         on_key: Some(keys),

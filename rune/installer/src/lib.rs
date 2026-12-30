@@ -1859,7 +1859,7 @@ fn leave(s: &mut App, _tx: &mut Tx) -> CloseResponse {
     }
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec {
         on_key: Some(keys),
         ..AppSpec::new(say("Install NakarOS"), (1200.0, 800.0), App::default_empty, view)

@@ -536,7 +536,7 @@ fn at_once(s: &mut App, page: &'static str) {
     s.page = page;
 }
 
-fn main() {
+pub fn main() {
     let spec = AppSpec::<App> {
         min_size: Some((420.0, 360.0)),
         on_key: Some(keys),

@@ -1008,7 +1008,7 @@ fn keys(s: &mut App, e: &KeyEvent, tx: &mut Tx) -> bool {
     false
 }
 
-fn main() {
+pub fn main() {
     let first = theme::Theme::read();
     let mono_bytes = pane::load_mono_fonts();
     let mut fonts: Vec<&'static [u8]> = first.fonts().to_vec();
