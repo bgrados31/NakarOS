@@ -92,6 +92,14 @@ Item {
                         const sm = Qt.createQmlObject('import org.kde.plasma.private.sessions; SessionManagement {}', root)
                         root.power = sm
                         if (sm && sm.aboutToSuspend) sm.aboutToSuspend.connect(() => root.clearPassword())
+                        if (sm && sm.resumingFromSuspend) sm.resumingFromSuspend.connect(() => {
+                            if (root.auth && !root.waiting && !root.noPasswordReady) {
+                                root.fingerWaits = false
+                                root.promptReady = false
+                                if (typeof root.auth.stopAuthenticating === "function") root.auth.stopAuthenticating()
+                                fingerResume.restart()
+                            }
+                        })
                     } catch (e) {}
                 }
             }
@@ -226,6 +234,12 @@ Item {
         interval: 500; repeat: true
         running: root.auth !== null && !root.noPasswordReady && (!root.promptReady || root.fingerAgain)
         onTriggered: { root.fingerAgain = false; root.auth.startAuthenticating() }
+    }
+    // After suspend or a non-interactive error (USB sensor waking up or timeout), wait briefly and re-arm cleanly
+    Timer {
+        id: fingerResume
+        interval: 1200
+        onTriggered: if (root.auth && !root.noPasswordReady && !root.waiting) root.auth.startAuthenticating()
     }
 
     // Clock without continuous animations (updates every 10 s)
@@ -377,7 +391,17 @@ Item {
         target: root.auth
         ignoreUnknownSignals: true
         function onNoninteractiveInfo(kind) { if (Number(kind) & 1) root.fingerWaits = true }
-        function onAuthenticatorTypesChanged() { if (!(Number(root.auth.authenticatorTypes) & 1)) root.fingerWaits = false }
+        function onNoninteractiveError(kind) {
+            if (Number(kind) & 1) {
+                root.fingerWaits = false
+                if (!root.waiting && !root.noPasswordReady) fingerResume.restart()
+            }
+        }
+        function onAuthenticatorTypesChanged() {
+            const has = (Number(root.auth.authenticatorTypes) & 1) !== 0
+            if (!has) root.fingerWaits = false
+            else if (!root.fingerWaits && !root.waiting && !root.noPasswordReady) root.fingerAgain = true
+        }
     }
     Timer { id: fingerRests; interval: 1800; onTriggered: root.fingerWrong = false }
     Connections { target: facts; function onRefused(finger) { if (finger) { root.fingerWrong = true; fingerRests.restart() } } }

@@ -20,12 +20,12 @@ Rectangle {
     function lookMode() {
         const user = people ? faces.itemAt(who) : null, factory = {mode: config.mode || "auto", night: "19:00", day: "07:00"}
         facts.user = user
-        if (!user) { chosen = factory; twelve = undefined; dress(undefined); return }
-        twelve = undefined
+        if (!user) { chosen = factory; twelve = undefined; hasFinger = false; dress(undefined); return }
+        twelve = undefined; hasFinger = false
         const x = new XMLHttpRequest()
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return
-            try { const m = JSON.parse(x.responseText); twelve = m.twelve; dress(m.face); chosen = /^(light|dark|auto)$/.test(m.mode) ? {mode: m.mode, night: String(m.night || "19:00"), day: String(m.day || "07:00")} : factory } catch (e) { chosen = factory; dress(undefined) }
+            try { const m = JSON.parse(x.responseText); twelve = m.twelve; hasFinger = m.finger === true; dress(m.face); chosen = /^(light|dark|auto)$/.test(m.mode) ? {mode: m.mode, night: String(m.night || "19:00"), day: String(m.day || "07:00")} : factory } catch (e) { chosen = factory; hasFinger = false; dress(undefined) }
         }
         try { x.open("GET", "file://" + (config.modes || "/var/lib/nakar/login") + "/" + encodeURIComponent(user.login)); x.send() } catch (e) { chosen = factory }
     }
@@ -42,6 +42,8 @@ Rectangle {
 
     property int who: Math.max(0, userModel.lastIndex)
     property int session: Math.max(0, sessionModel.lastIndex)
+    property bool hasFinger: false
+    property bool fingerWait: false
     property bool waiting: false
     property string said: ""
     property bool bad: false
@@ -91,12 +93,15 @@ Rectangle {
 
     function tell(text, wrong) { said = text; bad = !!wrong }
     function choose(i) { if (waiting || i === who) return; who = i; field.text = ""; tell(""); field.forceActiveFocus() }
-    function enter() {
+    function enter(byFinger) {
         if (waiting) return
         const user = people ? faces.itemAt(who) : null, name = user ? user.login : typed.text.trim()
         if (!name) { tell(qsTr("Enter your username"), true); typed.forceActiveFocus(); return }
-        if (!field.text && !faced && (!user || user.locked)) { tell(qsTr("Enter your password"), true); field.forceActiveFocus(); return }
-        waiting = true; tell(qsTr("Signing in…")); patience.restart(); sddm.login(name, field.text, session)
+        const useFinger = byFinger === true || (!field.text && root.hasFinger)
+        if (!field.text && !faced && !useFinger && (!user || user.locked)) { tell(qsTr("Enter your password"), true); field.forceActiveFocus(); return }
+        waiting = true; fingerWait = useFinger && !field.text
+        tell(fingerWait ? qsTr("Put your finger on the reader") : qsTr("Signing in…"))
+        patience.restart(); sddm.login(name, byFinger === true ? "" : field.text, session)
     }
     function power(what) {
         if (asking !== what) { asking = what; doubt.restart(); return }
@@ -104,14 +109,16 @@ Rectangle {
     }
     Timer { id: doubt; interval: 5000; onTriggered: root.asking = "" }
     // If the system does not respond, allow typing again
-    Timer { id: patience; interval: 30000; onTriggered: { root.waiting = false; root.tell(qsTr("No response. Try again."), true) } }
+    Timer { id: patience; interval: 30000; onTriggered: { root.waiting = false; root.fingerWait = false; root.tell(qsTr("No response. Try again."), true) } }
     Timer { id: forget; interval: 60000; onTriggered: if (!root.waiting) field.text = "" }
     Connections {
         target: sddm
-        function onLoginSucceeded() { patience.stop(); facts.granted() }
+        function onLoginSucceeded() { patience.stop(); root.fingerWait = false; facts.granted() }
         function onLoginFailed() {
-            patience.stop(); root.waiting = false; field.text = ""
-            root.tell(keyboard.capsLock ? qsTr("Incorrect: Caps Lock is on") : qsTr("Incorrect password"), true); facts.refused(false); field.forceActiveFocus()
+            const wasFinger = root.fingerWait
+            patience.stop(); root.waiting = false; root.fingerWait = false; field.text = ""
+            root.tell(wasFinger ? qsTr("That finger was not recognized") : keyboard.capsLock ? qsTr("Incorrect: Caps Lock is on") : qsTr("Incorrect password"), true)
+            facts.refused(wasFinger); field.forceActiveFocus()
         }
         function onInformationMessage(message) { if (message) root.tell(message) }
     }
@@ -150,6 +157,7 @@ Rectangle {
         session: sessionNames.count > 1 ? sessionNames.itemAt(root.session)?.name ?? "" : ""
         now: root.now; twelve: /a/i.test(root.clockFormat)
         typed: root.field.text.length; checking: root.waiting; ready: !!user && !user.locked; wrong: root.bad; said: root.said; caps: root.keys.capsLock
+        finger: root.hasFinger; touching: root.fingerWait && root.waiting
         keyboard: (layout?.shortName ?? "").toUpperCase(); keyboardName: layout?.longName ?? ""; keyboards: root.keys.layouts?.length ?? 1
         canSleep: sddm.canSuspend; canRestart: sddm.canReboot; canOff: sddm.canPowerOff
         function enter() { root.enter() }
@@ -254,11 +262,28 @@ Rectangle {
                         activeFocusOnTab: true; border { width: activeFocus ? 2 : 0; color: root.ink }
                         Accessible.role: Accessible.Button; Accessible.name: label.text
                         Keys.onReturnPressed: root.enter(); Keys.onEnterPressed: root.enter(); Keys.onSpacePressed: root.enter()
-                        Say { id: label; anchors.centerIn: parent; text: root.waiting ? qsTr("Signing in…") : qsTr("Sign in"); color: root.onAccent; font.weight: Font.Bold }
+                        Say { id: label; anchors.centerIn: parent; text: root.waiting && !root.fingerWait ? qsTr("Signing in…") : qsTr("Sign in"); color: root.onAccent; font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.enter() }
                     }
-                    // Failures are shown in the field itself; this is for system messages like an expired password
-                    Say { visible: !root.waiting && !root.bad && !!text; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: root.said; color: root.muted; font.pixelSize: 14 }
+                    Rectangle {
+                        id: touchGo
+                        visible: root.hasFinger && root.people > 0 && (faces.itemAt(root.who)?.locked ?? true)
+                        width: parent.width; height: 44; radius: 22
+                        color: root.fingerWait ? Qt.alpha(root.accent, .18) : Qt.alpha(root.ink, touchSpot.containsMouse ? .14 : .08)
+                        border { width: activeFocus || root.fingerWait ? 2 : 1; color: activeFocus || root.fingerWait ? root.accent : Qt.alpha(root.ink, .16) }
+                        opacity: root.waiting && !root.fingerWait ? .5 : 1
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button; Accessible.name: touchLbl.text
+                        Keys.onReturnPressed: root.enter(true); Keys.onEnterPressed: root.enter(true); Keys.onSpacePressed: root.enter(true)
+                        Row {
+                            anchors.centerIn: parent; spacing: 8
+                            Stroke { name: "finger"; size: 18; tint: root.fingerWait ? root.accent : root.ink; anchors.verticalCenter: parent.verticalCenter }
+                            Say { id: touchLbl; text: root.fingerWait ? qsTr("Put your finger on the reader") : qsTr("Sign in with fingerprint"); color: root.ink; font { pixelSize: 14; weight: Font.DemiBold } anchors.verticalCenter: parent.verticalCenter }
+                        }
+                        MouseArea { id: touchSpot; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.enter(true) }
+                    }
+                    // Failures are shown in the field itself; this is for system messages like fingerprint prompts or an expired password
+                    Say { visible: !root.bad && !!text && (!root.waiting || root.fingerWait); width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: root.said; color: root.muted; font.pixelSize: 14 }
                 }
             }
         }

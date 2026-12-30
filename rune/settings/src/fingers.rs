@@ -191,7 +191,7 @@ pub fn view(s: &App, room: f32) -> El {
     let mut note = col().grow(1.0).min_w(0.0).max_w(420.0).gap(8.0).child(text(title).role("status").font(font(16.0, 640.0)).color(t.text).wrap());
     let now = s.area("finger");
     if f.ended.is_empty() {
-        let about = if f.learning.is_empty() { "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed." } else { told(now["how"].as_str().unwrap_or(""), facts["swipe"] == true) };
+        let about = if f.learning.is_empty() { "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo." } else { told(now["how"].as_str().unwrap_or(""), facts["swipe"] == true) };
         note = note.child(text(say(about)).font(font(13.0, 500.0)).color(t.muted).wrap());
     }
     if !f.learning.is_empty() && now["of"].as_u64().is_some_and(|n| n > 0) { note = note.child(quiet(t, fill("%1 of %2", &[&now["done"].as_u64().unwrap_or(0).to_string(), &now["of"].to_string()]))); }

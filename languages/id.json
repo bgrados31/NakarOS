@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "Pembaca sudah penuh. Hapus satu jari dulu",
  "Your reader does not work on Linux yet": "Pembacamu belum bekerja di Linux",
  "First, confirm that it’s you": "Pertama, pastikan ini kamu",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Diminta sebelum kata sandi: di layar kunci, untuk memberi izin, dan dengan sudo. Saat komputer dinyalakan, kata sandi tetap diperlukan.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Diminta sebelum kata sandi: di layar kunci, saat masuk, untuk izin, dan dengan sudo.",
  "Left hand": "Tangan kiri",
  "Right hand": "Tangan kanan",
  "Put your finger on the reader, or press Enter to write the password": "Tempelkan jari di pembaca, atau tekan Enter untuk menulis kata sandi",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Anda sendiri yang membagi disk",
  "Yours, and not on this computer": "Milik Anda, tetapi tidak ada di komputer ini",
  "“%1” is back": "“%1” sudah kembali",
- "Seek": "Posisi"
+ "Seek": "Posisi",
+ "Sign in with fingerprint": "Masuk dengan sidik jari"
 }

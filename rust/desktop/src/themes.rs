@@ -355,6 +355,20 @@ pub fn order(args: &[String]) -> Result<()> {
             let st = super::state()?;
             write_atomic(&st.join("theme"), saved.as_bytes())
                 .context(nakar_language::t("Couldn't save active theme"))?;
+            // If the newly applied theme draws its own lock screen, clear a stale built-in `nakar:*` selection so the theme's lock screen activates
+            if let Ok(raw) = fs::read_to_string(resolved.join("theme.json"))
+                && let Ok(v) = serde_json::from_str::<V>(&raw)
+                && v["lock"]["view"].is_string()
+            {
+                let lf = config_dir().join("nakar/lock.json");
+                if let Ok(txt) = fs::read_to_string(&lf)
+                    && let Ok(cur) = serde_json::from_str::<V>(&txt)
+                    && cur["id"].as_str().is_some_and(|id| id.starts_with("nakar:"))
+                {
+                    let _ = write_atomic(&lf, b"{}\n");
+                }
+            }
+            super::mode::notify();
             println!(
                 "{}",
                 json!({
@@ -405,6 +419,9 @@ pub fn order(args: &[String]) -> Result<()> {
                 bail!("Usage: nakar desktop themes screens-left PICTURE");
             };
             println!("{}", super::screens::left(Path::new(picture))?);
+        }
+        "screens-clear-left" => {
+            super::screens::clear_left()?;
         }
         "rotation" => {
             let ap_path = config_dir().join("nakar/appearance.json");

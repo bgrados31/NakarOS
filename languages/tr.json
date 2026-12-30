@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "Okuyucuda yer kalmadı. Önce birini kaldır",
  "Your reader does not work on Linux yet": "Okuyucun henüz Linux’ta çalışmıyor",
  "First, confirm that it’s you": "Önce sen olduğunu doğrula",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Paroladan önce istenir: kilit ekranında, izin verirken ve sudo ile. Bilgisayar açılırken yine parola gerekir.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Paroladan önce istenir: kilit ekranında, oturum açarken, izinlerde ve sudo ile.",
  "Left hand": "Sol el",
  "Right hand": "Sağ el",
  "Put your finger on the reader, or press Enter to write the password": "Parmağını okuyucuya koy ya da parolayı yazmak için Enter’a bas",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Diski sen paylaştırırsın",
  "Yours, and not on this computer": "Senin, ama bu bilgisayarda değil",
  "“%1” is back": "“%1” geri geldi",
- "Seek": "Konum"
+ "Seek": "Konum",
+ "Sign in with fingerprint": "Parmak iziyle oturum aç"
 }

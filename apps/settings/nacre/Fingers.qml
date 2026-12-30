@@ -134,7 +134,7 @@ Item {
             Say {
                 width: parent.width; wrapMode: Text.Wrap; quiet: true; size: 13; visible: !root.ended
                 text: {
-                    if (!root.learning) return qsTr("It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.")
+                    if (!root.learning) return qsTr("It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.")
                     const how = root.now.how || ""
                     if (how === "") return qsTr("First, confirm that it’s you")
                     if (/remove/.test(how)) return qsTr("Lift the finger and put it again")

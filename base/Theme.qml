@@ -185,7 +185,7 @@ Scope {
         for (const f of t.fonts ?? []) if (!/^([\w-]+\/)*[\w-]+\.(ttf|otf)$/.test(f)) return qsTr("Invalid font: %1").arg(f)
         if (t.entry !== undefined && !/^[\w-]+\.qml$/.test(t.entry)) return qsTr("Invalid entry")
         for (const kind in t.moments ?? {})
-            if (["boot", "off"].includes(kind) ? !Array.isArray(t.moments[kind]?.layers) : !["enter", "reload", "leave"].includes(kind) || !/^[\w-]+\.qml$/.test(t.moments[kind])) return qsTr("Invalid moment: %1").arg(kind)
+            if (["boot", "off"].includes(kind) ? !Array.isArray(t.moments[kind]?.layers) : kind === "menu" ? (typeof t.moments.menu !== "object" || Array.isArray(t.moments.menu)) : !["enter", "reload", "leave"].includes(kind) || !/^[\w-]+\.qml$/.test(t.moments[kind])) return qsTr("Invalid moment: %1").arg(kind)
         if (t.lock !== undefined && (!/^[\w-]+\.qml$/.test(t.lock?.view ?? "") || !Array.isArray(t.lock.choices ?? []) || (t.lock.choices ?? []).some(c => !/^[\w-]+$/.test(c?.id ?? "") || !c.name
             || (c.picture !== undefined && !/^([\w-]+\/)*[\w-]+\.(jpg|png|webp)$/.test(c.picture))))) return qsTr("The lock screen of the theme is not valid")
         if (t.saver !== undefined && !/^[\w-]+\.qml$/.test(t.saver) || t.saverChoices !== undefined && (!Array.isArray(t.saverChoices) || t.saverChoices.some(c => !/^[\w-]+$/.test(c?.id ?? "") || typeof c.name !== "string"

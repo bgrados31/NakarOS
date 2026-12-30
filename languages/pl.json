@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "W czytniku brak miejsca. Najpierw usuń jeden palec",
  "Your reader does not work on Linux yet": "Twój czytnik jeszcze nie działa w Linuksie",
  "First, confirm that it’s you": "Najpierw potwierdź, że to ty",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Jest wymagany przed hasłem: na ekranie blokady, przy zgodach i z sudo. Przy włączaniu komputera nadal potrzebne jest hasło.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Jest wymagany przed hasłem: na ekranie blokady, przy logowaniu, do uprawnień i z sudo.",
  "Left hand": "Lewa dłoń",
  "Right hand": "Prawa dłoń",
  "Put your finger on the reader, or press Enter to write the password": "Przyłóż palec do czytnika albo naciśnij Enter, aby wpisać hasło",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Sam dzielisz dysk",
  "Yours, and not on this computer": "Twoje, ale nie na tym komputerze",
  "“%1” is back": "„%1” wróciło",
- "Seek": "Pozycja"
+ "Seek": "Pozycja",
+ "Sign in with fingerprint": "Zaloguj się odciskiem palca"
 }

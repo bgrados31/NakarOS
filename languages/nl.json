@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "De lezer is vol. Verwijder eerst een vinger",
  "Your reader does not work on Linux yet": "Je lezer werkt nog niet onder Linux",
  "First, confirm that it’s you": "Bevestig eerst dat jij het bent",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Wordt vóór het wachtwoord gevraagd: op het vergrendelscherm, voor toestemming en met sudo. Bij het aanzetten blijft het wachtwoord nodig.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Wordt vóór het wachtwoord gevraagd: op het vergrendelscherm, bij het aanmelden, voor toestemming en met sudo.",
  "Left hand": "Linkerhand",
  "Right hand": "Rechterhand",
  "Put your finger on the reader, or press Enter to write the password": "Leg je vinger op de lezer, of druk op Enter om het wachtwoord te typen",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Jij verdeelt de schijf",
  "Yours, and not on this computer": "Van jou, maar niet op deze computer",
  "“%1” is back": "‘%1’ is terug",
- "Seek": "Positie"
+ "Seek": "Positie",
+ "Sign in with fingerprint": "Aanmelden met vingerafdruk"
 }

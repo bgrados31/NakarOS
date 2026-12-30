@@ -17,6 +17,9 @@ let
     exec ${pkgs.coreutils}/bin/sleep "$left"
   '';
 in lib.mkIf config.boot.plymouth.enable {
+  # Hold the initrd Nakar N splash briefly so a theme's own opening image + boot animation take over cleanly without flashing the N first.
+  # Disk passphrase prompts still appear immediately; default NakarOS already shows its N via /boot/background.png.
+  boot.plymouth.showDelay = lib.mkDefault 5;
   # Points to the theme's, when there is one; if the link leads nowhere, Plymouth reads the defaults: ours
   environment.etc."plymouth/plymouthd.conf".source = lib.mkForce (pkgs.runCommand "nakaros-plymouthd-conf" { } "ln -s ${place}/plymouthd.conf $out");
   environment.etc."plymouth/plymouthd.defaults".source = lib.mkForce conf;
@@ -24,10 +27,15 @@ in lib.mkIf config.boot.plymouth.enable {
     # The person's desktop starts it after leaving the pictures in its runtime folder
     "nakar-screens@" = {
       description = "Keep the startup and shutdown screens of the theme of %i";
-      environment.NAKAR_BOOT_THEME = "${ours}/${config.boot.plymouth.theme}";
+      environment = {
+        NAKAR_BOOT_THEME = "${ours}/${config.boot.plymouth.theme}";
+        NAKAR_GRUB_THEME = "${config.boot.loader.grub.theme}";
+      };
       serviceConfig = {
         Type = "oneshot"; ExecStart = "${nakar}/bin/nakar desktop themes screens-keep %i"; TimeoutStartSec = "2min"; Nice = 10;
         StateDirectory = "nakar/screens"; StateDirectoryMode = "0755"; UMask = "0022"; MemoryMax = "700M";
+        # Optional write access to /boot so the theme's opening image and GRUB bootloader theme stay in sync with moments.boot/menu
+        ReadWritePaths = [ "-/boot" ];
         # It opens files that anyone could have written: outside its folder it can do nothing
         CapabilityBoundingSet = "CAP_DAC_READ_SEARCH"; NoNewPrivileges = true; ProtectSystem = "strict"; ProtectHome = "read-only"; PrivateNetwork = true;
         PrivateTmp = true; PrivateDevices = true; ProtectKernelTunables = true; ProtectKernelModules = true; ProtectControlGroups = true; ProtectClock = true;
@@ -37,17 +45,22 @@ in lib.mkIf config.boot.plymouth.enable {
     # Once the disk is open, the theme's takes over from ours
     nakar-screen = {
       description = "The startup screen of the theme";
-      wantedBy = [ "sysinit.target" ]; before = [ "plymouth-quit.service" "display-manager.service" ]; after = [ "plymouth-start.service" "local-fs.target" ];
+      wantedBy = [ "sysinit.target" ]; before = [ "plymouth-quit.service" "display-manager.service" ]; after = [ "plymouth-start.service" "local-fs.target" "systemd-tmpfiles-setup.service" ];
       restartIfChanged = false; stopIfChanged = false;
       unitConfig = { DefaultDependencies = false; ConditionPathExists = [ "${place}/plymouthd.conf" "${place}/hold" ]; ConditionKernelCommandLine = "splash"; ConditionVirtualization = "!container"; RequiresMountsFor = place; IgnoreOnIsolate = true; };
       serviceConfig = {
         Type = "forking"; RemainAfterExit = true; KillMode = "mixed"; SendSIGKILL = false;
-        ExecStartPre = "-${plymouth}/bin/plymouth quit --retain-splash";
+        ExecStartPre = [ "-${plymouth}/bin/plymouth quit --retain-splash" "-${plymouth}/bin/plymouth --wait" ];
         ExecStart = "${plymouth}/bin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session";
         ExecStartPost = [ "-${plymouth}/bin/plymouth show-splash" "-${pkgs.runtimeShell} -c 'read -r now _ </proc/uptime; echo $now >/run/nakar-screen'" ];
       };
     };
-    plymouth-quit.serviceConfig.ExecStartPre = "-${wait}";
+    # Retain the final boot frame until SDDM draws its first frame (no black gap), and clear any stale shutdown frame from the previous session
+    plymouth-quit.serviceConfig = {
+      ExecStartPre = "-${wait}";
+      ExecStart = lib.mkForce [ "" "-${plymouth}/bin/plymouth quit --retain-splash" ];
+      ExecStartPost = "-${nakar}/bin/nakar desktop themes screens-clear-left";
+    };
   };
   # Changes a picture and nothing else: whoever is in front of the computer and administers it does not have to write the password
   security.polkit.extraConfig = ''

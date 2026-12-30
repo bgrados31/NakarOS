@@ -112,6 +112,28 @@ fn deaf_reader(root: &Path) -> Option<String> {
         })
 }
 
+fn remember_finger(ready: bool) {
+    let dir = env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| config::home_dir().join(".local/state"), PathBuf::from)
+        .join("nakar");
+    let path = dir.join("finger");
+    let val = if ready { b"1\n" } else { b"0\n" };
+    if fs::read(&path).ok().as_deref() == Some(val.as_slice()) {
+        return;
+    }
+    if config::write_atomic(&path, val).is_ok()
+        && let Ok(exe) = env::current_exe()
+    {
+        let _ = std::process::Command::new(exe)
+            .args(["mode", "apply"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+}
+
 fn read_fingerprint(system: Option<&Connection>, user: &str) -> V {
     let Some(dev) = system.and_then(reader) else {
         return json!({"present": false, "enrolled": [], "deaf": deaf_reader(Path::new("/"))});
@@ -122,6 +144,7 @@ fn read_fingerprint(system: Option<&Connection>, user: &str) -> V {
     let enrolled = dev
         .call::<_, _, Vec<String>>("ListEnrolledFingers", &(user,))
         .unwrap_or_default();
+    remember_finger(!enrolled.is_empty());
     json!({
         "present": true,
         "device": dev.path().as_str(),

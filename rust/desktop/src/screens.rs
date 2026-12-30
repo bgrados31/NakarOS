@@ -60,6 +60,52 @@ struct Scene {
     hold: f64,
     layers: Vec<Layer>,
 }
+/// Optional bootloader (GRUB) look declared in `moments.menu`: only decoded images and hex colors.
+#[derive(Clone, Debug)]
+struct Menu {
+    background: Option<String>,
+    opening: Option<String>,
+    symbol: Option<String>,
+    text: String,
+    selected: String,
+}
+
+fn hex_color(v: &V, default: &str) -> Result<String> {
+    let c = v.as_str().unwrap_or(default);
+    let ok = c
+        .strip_prefix('#')
+        .is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()));
+    ensure!(ok, "`color`: #rrggbb");
+    Ok(c.to_ascii_lowercase())
+}
+
+impl Menu {
+    fn read(v: &V) -> Result<Self> {
+        known(v, &["background", "opening", "symbol", "text", "selected"])?;
+        let img = |k: &'static str| -> Result<Option<String>> {
+            let Some(x) = v.get(k).filter(|x| !x.is_null()) else {
+                return Ok(None);
+            };
+            let s = x.as_str().context(k)?;
+            ensure!(path_ok(s), "{s}");
+            Ok(Some(s.to_owned()))
+        };
+        let background = img("background")?;
+        let opening = img("opening")?;
+        let symbol = img("symbol")?;
+        ensure!(
+            background.is_some() || opening.is_some() || symbol.is_some(),
+            "`moments.menu`"
+        );
+        Ok(Self {
+            background,
+            opening,
+            symbol,
+            text: hex_color(&v["text"], "#c9c9cf")?,
+            selected: hex_color(&v["selected"], "#17130f")?,
+        })
+    }
+}
 
 fn number(v: &V, key: &str, default: f64, from: f64, to: f64) -> Result<f64> {
     let Some(x) = v.get(key) else {
@@ -220,6 +266,16 @@ pub(super) fn check(raw: &V, dir: &Path) -> Result<()> {
             ensure!(i == NOTHING || dir.join(i).is_file(), "moments.{kind}: {i}");
         }
     }
+    let m = &raw["moments"]["menu"];
+    if !m.is_null() {
+        let menu = Menu::read(m).context("moments.menu")?;
+        for i in [&menu.background, &menu.opening, &menu.symbol]
+            .into_iter()
+            .flatten()
+        {
+            ensure!(dir.join(i).is_file(), "moments.menu: {i}");
+        }
+    }
     Ok(())
 }
 
@@ -235,13 +291,21 @@ fn installed() -> PathBuf {
 }
 
 /// Same theme, same pictures, same choice: nothing to do.
-fn mark(scenes: &[(&str, Scene)], dir: &Path) -> String {
-    let mut all = String::from("1");
+fn mark(scenes: &[(&str, Scene)], menu: Option<&Menu>, dir: &Path) -> String {
+    let mut all = String::from("2");
     for (kind, s) in scenes {
         let _ = write!(all, "|{kind}{s:?}");
         for i in s.layers.iter().flat_map(|l| &l.images) {
             if let Ok(m) = fs::metadata(dir.join(i)) {
                 let _ = write!(all, "|{}.{}.{}", m.len(), m.mtime(), m.mtime_nsec());
+            }
+        }
+    }
+    if let Some(m) = menu {
+        let _ = write!(all, "|menu{m:?}");
+        for i in [&m.background, &m.opening, &m.symbol].into_iter().flatten() {
+            if let Ok(md) = fs::metadata(dir.join(i)) {
+                let _ = write!(all, "|{}.{}.{}", md.len(), md.mtime(), md.mtime_nsec());
             }
         }
     }
@@ -267,11 +331,17 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
             ));
         }
     }
+    let boot_off = off.iter().any(|o| o == "boot");
+    let menu = if !boot_off && !raw["moments"]["menu"].is_null() {
+        Some(Menu::read(&raw["moments"]["menu"]).context("moments.menu")?)
+    } else {
+        None
+    };
     let there = fs::read_to_string(installed().join("mark")).unwrap_or_default();
-    let new = if scenes.is_empty() {
+    let new = if scenes.is_empty() && menu.is_none() {
         String::new()
     } else {
-        mark(&scenes, dir)
+        mark(&scenes, menu.as_ref(), dir)
     };
     if new == there.trim() {
         return Ok(json!({"ok": true, "changed": false}));
@@ -296,6 +366,20 @@ pub(super) fn offer(dir: &Path, raw: &V, off: &[String]) -> Result<V> {
         let c = s.color;
         all["scenes"][*kind] = json!({"color": format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]), "hold": s.hold, "layers": layers});
     }
+    if let Some(m) = &menu {
+        let mut mv = json!({"text": m.text, "selected": m.selected});
+        for (key, src, dst) in [
+            ("background", &m.background, "menu-bg.img"),
+            ("opening", &m.opening, "menu-open.img"),
+            ("symbol", &m.symbol, "menu-sym.img"),
+        ] {
+            if let Some(p) = src {
+                fs::copy(dir.join(p), room.join(dst)).with_context(|| p.to_string())?;
+                mv[key] = json!(dst);
+            }
+        }
+        all["menu"] = mv;
+    }
     fs::write(room.join("scenes.json"), serde_json::to_vec(&all)?)?;
     hand_over(&room)?;
     Ok(json!({"ok": true, "changed": true, "on": scenes.iter().map(|s| s.0).collect::<Vec<_>>()}))
@@ -310,7 +394,7 @@ fn clean_room() -> Result<PathBuf> {
 }
 
 fn hand_over(room: &Path) -> Result<()> {
-    let who = std::env::var("USER").context("USER")?;
+    let who = glib::user_name().into_string().ok().context("USER")?;
     let done = Command::new("systemctl")
         .args(["start", "--no-ask-password"])
         .arg(format!("nakar-screens@{who}.service"))
@@ -333,6 +417,29 @@ pub(super) fn left(picture: &Path) -> Result<V> {
     fs::copy(picture, room.join("left.img"))?;
     hand_over(&room)?;
     Ok(json!({"ok": true, "changed": true}))
+}
+
+/// `nakar desktop themes screens-clear-left`, as root after boot finishes: clears any leftover frame from a previous shutdown so restarting from SDDM never flashes it.
+pub(super) fn clear_left() -> Result<()> {
+    clear_left_at(&installed())
+}
+
+fn clear_left_at(place: &Path) -> Result<()> {
+    let Ok(name) = fs::read_to_string(place.join("left")) else {
+        return Ok(());
+    };
+    let name = name.trim();
+    if !path_ok(name) || name.contains('/') {
+        return Ok(());
+    }
+    let to = place.join("theme/nakaros-theme");
+    if !to.is_dir() {
+        return Ok(());
+    }
+    let tmp = to.join("left.clear");
+    DynamicImage::new_rgba8(1, 1).save_with_format(&tmp, ImageFormat::Png)?;
+    fs::rename(tmp, to.join(name))?;
+    Ok(())
 }
 
 // ── the system's side ──
@@ -501,6 +608,118 @@ pub(super) fn keep(who: &str) -> Result<()> {
     )
 }
 
+fn boot_dir() -> PathBuf {
+    std::env::var_os("NAKAR_BOOT_DIR").map_or_else(|| "/boot".into(), PathBuf::from)
+}
+
+/// Writes an 8-bit non-interlaced RGB PNG sized for GRUB (`1920x1080` or `112x112` symbol).
+fn redraw_grub(b: &[u8], w: u32, h: u32, alpha: bool, to: &Path) -> Result<()> {
+    let mut r = image::ImageReader::new(Cursor::new(b)).with_guessed_format()?;
+    ensure!(
+        matches!(
+            r.format(),
+            Some(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP)
+        ),
+        "PNG|JPEG|WebP"
+    );
+    let mut l = image::Limits::default();
+    l.max_image_width = Some(MOST_SIDE);
+    l.max_image_height = Some(MOST_SIDE);
+    l.max_alloc = Some(256 << 20);
+    r.limits(l);
+    let mut i = r.decode()?;
+    if alpha {
+        i = i.thumbnail(w, h);
+        DynamicImage::ImageRgba8(i.into_rgba8()).save_with_format(to, ImageFormat::Png)?;
+    } else {
+        i = i.resize_to_fill(w, h, FilterType::Lanczos3);
+        DynamicImage::ImageRgb8(i.into_rgb8()).save_with_format(to, ImageFormat::Png)?;
+    }
+    Ok(())
+}
+
+/// Updates `/boot/background.png` and optional `/boot/grub/nakar-theme/` safely (best-effort when `/boot` is writable).
+fn sync_boot(place: &Path, boot: &Path, menu: Option<&Menu>, opening_rgb: Option<[u8; 3]>, room: &Path, uid: u32) {
+    let opening_dst = place.join("opening.png");
+    let has_opening = if let Some(src) = menu.and_then(|m| m.opening.as_deref()) {
+        theirs(&room.join(src), uid, MOST_BYTES)
+            .and_then(|b| redraw_grub(&b, 1920, 1080, false, &opening_dst))
+            .is_ok()
+    } else if let Some(rgb) = opening_rgb {
+        let img = image::RgbImage::from_pixel(1920, 1080, image::Rgb(rgb));
+        img.save_with_format(&opening_dst, ImageFormat::Png).is_ok()
+    } else {
+        let _ = fs::remove_file(&opening_dst);
+        false
+    };
+    let bg = boot.join("background.png");
+    let bak = boot.join("background.nakar.png");
+    if has_opening {
+        let _ = fs::set_permissions(&opening_dst, fs::Permissions::from_mode(0o644));
+        if bg.is_file() {
+            if !bak.exists() {
+                let _ = fs::copy(&bg, &bak);
+            }
+            let _ = fs::copy(&opening_dst, &bg);
+        }
+    } else if bak.is_file() {
+        let _ = fs::copy(&bak, &bg);
+    }
+
+    let grub_theme = boot.join("grub/nakar-theme");
+    let Some(m) = menu else {
+        let _ = fs::remove_dir_all(&grub_theme);
+        return;
+    };
+    let Some(base_dir) = std::env::var_os("NAKAR_GRUB_THEME").map(PathBuf::from) else {
+        return;
+    };
+    if !boot.join("grub").is_dir() || !base_dir.is_dir() {
+        return;
+    }
+    let staged = boot.join("grub/.nakar-theme.new");
+    let _ = fs::remove_dir_all(&staged);
+    if fs::create_dir_all(staged.join("icons")).is_err() {
+        return;
+    }
+    let copy_base = || -> Result<()> {
+        for e in fs::read_dir(&base_dir)? {
+            let e = e?;
+            let n = e.file_name();
+            if e.file_type()?.is_dir() {
+                let sub = staged.join(&n);
+                fs::create_dir_all(&sub)?;
+                for f in fs::read_dir(e.path())? {
+                    let f = f?;
+                    if f.file_type()?.is_file() {
+                        fs::copy(f.path(), sub.join(f.file_name()))?;
+                    }
+                }
+            } else if n != "theme.txt" {
+                fs::copy(e.path(), staged.join(&n))?;
+            }
+        }
+        if let Some(bg_img) = &m.background {
+            let b = theirs(&room.join(bg_img), uid, MOST_BYTES)?;
+            redraw_grub(&b, 1920, 1200, false, &staged.join("background.png"))?;
+        }
+        if let Some(sym_img) = &m.symbol {
+            let b = theirs(&room.join(sym_img), uid, MOST_BYTES)?;
+            redraw_grub(&b, 112, 112, true, &staged.join("symbol.png"))?;
+        }
+        let mut txt = fs::read_to_string(base_dir.join("theme.txt"))?;
+        txt = txt.replace("#c9c9cf", &m.text).replace("#17130f", &m.selected);
+        fs::write(staged.join("theme.txt"), txt)?;
+        Ok(())
+    };
+    if copy_base().is_ok() {
+        let _ = fs::remove_dir_all(&grub_theme);
+        let _ = fs::rename(&staged, &grub_theme);
+    } else {
+        let _ = fs::remove_dir_all(&staged);
+    }
+}
+
 fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
     let d = fs::symlink_metadata(room)?;
     ensure!(d.is_dir() && d.uid() == uid, "{}", room.display());
@@ -521,11 +740,16 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
             scenes.push((kind, Scene::read(kind, &all["scenes"][kind])?));
         }
     }
+    let menu = if !all["menu"].is_null() {
+        Some(Menu::read(&all["menu"])?)
+    } else {
+        None
+    };
     fs::create_dir_all(place)?;
     let conf = place.join("plymouthd.conf");
-    if scenes.is_empty() {
+    if scenes.is_empty() && menu.is_none() {
         // First the one that points to the rest
-        for f in [&conf, &place.join("mark"), &place.join("left")] {
+        for f in [&conf, &place.join("mark"), &place.join("left"), &place.join("opening.png")] {
             if f.exists() {
                 fs::remove_file(f)?;
             }
@@ -533,12 +757,28 @@ fn keep_from(room: &Path, uid: u32, ours: &Path, place: &Path) -> Result<()> {
         for d in ["theme", ".new"] {
             let _ = fs::remove_dir_all(place.join(d));
         }
+        sync_boot(place, &boot_dir(), None, None, room, uid);
         return Ok(());
     }
     let mark = all["mark"]
         .as_str()
         .filter(|m| m.len() == 16 && m.bytes().all(|b| b.is_ascii_hexdigit()))
         .context("mark")?;
+    let boot_rgb = scenes.iter().find(|s| s.0 == "boot").map(|s| s.1.color);
+    sync_boot(place, &boot_dir(), menu.as_ref(), boot_rgb, room, uid);
+    if scenes.is_empty() {
+        for f in [&conf, &place.join("left")] {
+            if f.exists() {
+                fs::remove_file(f)?;
+            }
+        }
+        for d in ["theme", ".new"] {
+            let _ = fs::remove_dir_all(place.join(d));
+        }
+        super::themes::write_atomic(&place.join("mark"), mark.as_bytes())?;
+        fs::set_permissions(place.join("mark"), fs::Permissions::from_mode(0o644))?;
+        return Ok(());
+    }
     let new = place.join(".new");
     let _ = fs::remove_dir_all(&new);
     let to = new.join("nakaros-theme");
@@ -746,6 +986,15 @@ mod tests {
         let of = |n| image::image_dimensions(d.join(format!("off-{n}.png"))).unwrap();
         assert_eq!((of(0), of(1)), ((40, 40), (320, 180)));
 
+        // Clearing left resets the saved shutdown frame back to 1x1 so restarting from SDDM never flashes it
+        clear_left_at(&place).unwrap();
+        assert_eq!(of(1), (1, 1));
+
+        // Optional GRUB menu validation
+        assert!(Menu::read(&json!({"background": "menu/bg.png", "text": "#ffffff"})).is_ok());
+        assert!(Menu::read(&json!({"background": "../etc/passwd"})).is_err());
+        assert!(Menu::read(&json!({"background": "a.png", "text": "red"})).is_err());
+
         fs::write(room.join("scenes.json"), r#"{"mark":"","scenes":{}}"#).unwrap();
         keep_from(&room, me(), &ours, &place).unwrap();
         assert!(
@@ -753,6 +1002,7 @@ mod tests {
                 && !place.join("theme").exists()
                 && !place.join("mark").exists()
                 && !place.join("left").exists()
+                && !place.join("opening.png").exists()
         );
     }
 }

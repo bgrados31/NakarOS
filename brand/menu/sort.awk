@@ -14,6 +14,10 @@ END {
     for (i = 1; i <= NR; i++) {
         l = lines[i]
         if (!others && l ~ /^[ \t]*set timeout=/ && l !~ /timeout=1$/ && delay > 3) sub(/timeout=[0-9]+/, "timeout=3", l)
+        if (l ~ /^[ \t]*set theme=.*\/grub\//) {
+            t = l; sub(/.*set theme=/, "", t); sub(/\/grub\/.*/, "/grub/nakar-theme/theme.txt", t)
+            l = l "\n  if [ -f " t " ]; then set theme=" t "; fi"
+        }
         if (depth == 0 && l ~ /^(menuentry|submenu) .*\{[ \t]*(fwsetup[ \t]*\})?$/) aside = l ~ /All configurations"/ ? 1 : (l ~ /--class firmware/ ? 2 : 0)
         text = (depth == 0 || !aside ? clean(l) : l) "\n"
         if (aside == 2) firmware = firmware text; else if (aside) tail = tail text; else printf "%s", text

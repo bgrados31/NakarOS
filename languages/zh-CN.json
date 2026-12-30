@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "读取器已满，请先移除一个手指",
  "Your reader does not work on Linux yet": "你的读取器暂不支持 Linux",
  "First, confirm that it’s you": "请先确认是你本人",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "会先于密码要求指纹：解锁屏幕、授权和使用 sudo 时。开机时仍需输入密码。",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "会在密码之前请求：用于锁屏、登录、授权以及 sudo。",
  "Left hand": "左手",
  "Right hand": "右手",
  "Put your finger on the reader, or press Enter to write the password": "将手指放在读取器上，或按 Enter 输入密码",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "由你分配磁盘",
  "Yours, and not on this computer": "你的，但不在这台电脑上",
  "“%1” is back": "“%1”已找回",
- "Seek": "播放位置"
+ "Seek": "播放位置",
+ "Sign in with fingerprint": "使用指纹登录"
 }

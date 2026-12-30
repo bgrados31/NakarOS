@@ -351,7 +351,7 @@ pub fn entry_view(s: &App, p: &Piece, room: f32) -> El {
     }
     panel_body = panel_body.child(actions);
 
-    if p.kind == "lock" && p.own && p.on && p.id.starts_with("theme:") && b_of(&s.signing["can"]) {
+    if p.own && p.on && b_of(&s.signing["can"]) && (p.kind == "theme" || (p.kind == "lock" && p.id.starts_with("theme:"))) {
         let on = b_of(&s.signing["on"]);
         let sw = switch(s, "entry-signin", &say("Also when signing in"), &say("It asks for an administrator’s password. What is seen there stays the same even if the theme changes"), on, move |s, _| {
             if s.busy.is_empty() { s.set_sign_in(!on); }

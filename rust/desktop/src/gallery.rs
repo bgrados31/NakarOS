@@ -425,8 +425,17 @@ fn of_theme(d: &Path) -> Vec<V> {
     }
 }
 pub(super) fn theme_folder() -> Option<PathBuf> {
-    let d = fs::read_to_string(super::state().ok()?.join("theme")).ok()?;
-    Some(PathBuf::from(d.trim())).filter(|d| d.is_absolute())
+    let raw = fs::read_to_string(super::state().ok()?.join("theme")).ok()?;
+    let d = raw.trim();
+    if d.is_empty() {
+        return None;
+    }
+    let p = PathBuf::from(d);
+    if p.is_absolute() {
+        return Some(p);
+    }
+    let resolved = super::themes::resolve_active_theme(Some(d), &super::themes::discover_themes());
+    (!resolved.is_empty()).then(|| PathBuf::from(resolved))
 }
 fn theme_now() -> Vec<V> {
     theme_folder().map(|d| of_theme(&d)).unwrap_or_default()

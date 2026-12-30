@@ -82,6 +82,13 @@ fn notify_input(m: &Mode) {
     if let Some(f) = super::face::choice() {
         said["face"] = f.into();
     }
+    if state()
+        .ok()
+        .and_then(|d| fs::read_to_string(d.join("finger")).ok())
+        .is_some_and(|s| s.trim() == "1")
+    {
+        said["finger"] = true.into();
+    }
     let (Some(who), Ok(b)) = (
         glib::user_name().into_string().ok(),
         serde_json::to_vec(&said),

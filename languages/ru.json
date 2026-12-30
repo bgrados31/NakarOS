@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "В считывателе нет места. Сначала удалите один палец",
  "Your reader does not work on Linux yet": "Ваш считыватель пока не работает в Linux",
  "First, confirm that it’s you": "Сначала подтвердите, что это вы",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Запрашивается раньше пароля: на экране блокировки, для разрешений и с sudo. При включении компьютера пароль всё равно нужен.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Запрашивается раньше пароля: на экране блокировки, при входе, для разрешений и в sudo.",
  "Left hand": "Левая рука",
  "Right hand": "Правая рука",
  "Put your finger on the reader, or press Enter to write the password": "Приложите палец к считывателю или нажмите Enter, чтобы ввести пароль",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Вы сами распределяете диск",
  "Yours, and not on this computer": "Ваше, но не на этом компьютере",
  "“%1” is back": "«%1» снова здесь",
- "Seek": "Позиция"
+ "Seek": "Позиция",
+ "Sign in with fingerprint": "Войти по отпечатку пальца"
 }

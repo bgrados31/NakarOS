@@ -6848,7 +6848,7 @@
  "The reader has no room for more fingers. Remove one first": "Im Leser ist kein Platz mehr. Entfern zuerst einen Finger",
  "Your reader does not work on Linux yet": "Dein Leser funktioniert unter Linux noch nicht",
  "First, confirm that it’s you": "Bestätige zuerst, dass du es bist",
- "It is asked for before the password: on the lock screen, to give permission and with sudo. When you turn on the computer, the password is still needed.": "Wird vor dem Passwort verlangt: beim Entsperren, für Erlaubnisse und mit sudo. Beim Einschalten ist weiterhin das Passwort nötig.",
+ "It is asked for before the password: on the lock screen, when signing in, to give permission and with sudo.": "Er wird vor dem Passwort abgefragt: auf dem Sperrbildschirm, bei der Anmeldung, für Berechtigungen und bei sudo.",
  "Left hand": "Linke Hand",
  "Right hand": "Rechte Hand",
  "Put your finger on the reader, or press Enter to write the password": "Leg den Finger auf den Leser oder drück Enter, um das Passwort einzugeben",
@@ -6898,5 +6898,6 @@
  "You share out the disk": "Du teilst die Festplatte auf",
  "Yours, and not on this computer": "Von dir, aber nicht auf diesem Computer",
  "“%1” is back": "„%1“ ist wieder da",
- "Seek": "Position"
+ "Seek": "Position",
+ "Sign in with fingerprint": "Mit Fingerabdruck anmelden"
 }

@@ -43,10 +43,13 @@ let
   # System programs opened from Settings or on their own: hidden from the launcher
   hidden = lib.hiPrio (pkgs.runCommand "nakaros-hidden" { } ''
     mkdir -p $out/share/applications
-    for a in cups org.kde.drkonqi.coredump.gui org.kde.kinfocenter org.kde.kwalletmanager org.kde.kmenuedit org.kde.plasma.emojier kdesystemsettings systemsettings; do
+    for a in cups org.kde.drkonqi.coredump.gui org.kde.kinfocenter org.kde.kwalletmanager org.kde.kmenuedit org.kde.plasma.emojier org.kde.plasma-systemmonitor kdesystemsettings systemsettings; do
       printf '[Desktop Entry]\nType=Application\nName=%s\nNoDisplay=true\nExec=true\n' $a >$out/share/applications/$a.desktop
     done
   '');
+  gstPath = lib.makeSearchPath "lib/gstreamer-1.0" (with pkgs.gst_all_1; [
+    gstreamer.out gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav pkgs.pipewire
+  ]);
   ini = pkgs.formats.ini { };
   # Figtree, NakarOS's font (installed by brand.nix), for all programs so external windows do not clash
   font = body: weight: "Figtree,${toString body},-1,5,${toString weight},0,0,0,0,0,0,0,0,0,0,1";
@@ -117,7 +120,11 @@ in {
   fonts.enableDefaultPackages = lib.mkForce false;
   fonts.packages = with pkgs; [ dejavu_fonts freefont_ttf gyre-fonts liberation_ttf noto-fonts-cjk-sans noto-fonts-color-emoji letters ];
   fonts.fontconfig.defaultFonts.monospace = lib.mkBefore [ "JetBrains Mono" ];
-  environment.sessionVariables.TERMINAL = lib.mkDefault "nakar-terminal";
+  environment.sessionVariables = {
+    TERMINAL = lib.mkDefault "nakar-terminal";
+    # GStreamer plugins for lock screen and desktop videos (mp4/webm)
+    GST_PLUGIN_SYSTEM_PATH_1_0 = gstPath;
+  };
   # Every language of the C library, once more, only for AppImage programs: with ours is enough
   programs.appimage.package = let less = pkgs // { inherit (config.i18n) glibcLocales; }; in pkgs.appimage-run.override { buildFHSEnv = pkgs.buildFHSEnv.override { callPackage = lib.callPackageWith (less // { pkgs = less; }); }; };
   services.speechd.package = pkgs.speechd.override { espeak = pkgs.espeak.override { mbrolaSupport = false; }; };
@@ -128,7 +135,7 @@ in {
   # Things our apps already do are not included twice. KDE's console and advanced settings stay as spares.
   environment.plasma6.excludePackages = with kde; [
     ark dolphin dolphin-plugins baloo-widgets elisa gwenview okular kate khelpcenter spectacle krdp discover plasma-workspace-wallpapers union
-    qrca
+    qrca plasma-systemmonitor
   ];
   services.displayManager = {
     sessionPackages = lib.mkForce [ session ];
@@ -136,11 +143,12 @@ in {
     sddm = {
       enable = lib.mkDefault true;
       theme = "nakaros";
-      extraPackages = [ kde.qtmultimedia ];      # the films of a theme's drawing
+      extraPackages = [ kde.qtmultimedia pkgs.qt6.qtimageformats kde.kimageformats ];      # films and WebP art of a theme's drawing
       # Texts in the system language: the same module as in apps
       settings.General.GreeterEnvironment = lib.concatStringsSep "," [
         "QT_WAYLAND_SHELL_INTEGRATION=layer-shell" "QML_XHR_ALLOW_FILE_READ=1" "QT_QPA_GENERIC_PLUGINS=nakarlanguage" "NAKAR_LANGUAGES=${nakar}/share/nakar/languages"
         "QT_PLUGIN_PATH=${pkgs.callPackage ./language.nix { }}/lib/qt-6/plugins"
+        "GST_PLUGIN_SYSTEM_PATH_1_0=${gstPath}"
       ];
     };
   };

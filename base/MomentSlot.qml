@@ -13,7 +13,7 @@ PanelWindow {
     readonly property bool curtain: view.item?.curtain === true
     // How long it takes to clear: the view can say so
     readonly property int fade: Math.max(0, Math.min(1000, view.item?.fade ?? 260))
-    color: "transparent"
+    color: root.curtain ? "transparent" : root.moments.back
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

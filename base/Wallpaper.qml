@@ -12,7 +12,7 @@ PanelWindow {
     readonly property bool moving: nakar.wallpaper.moving
     readonly property var deskPrefs: nakar.prefs.desktop
     signal menu(real x, real y)
-    visible: file !== "" || nakar.theme.hasScene
+    visible: (file !== "" || nakar.theme.hasScene) && !nakar.moments.waiting
     color: "transparent"
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore

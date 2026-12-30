@@ -91,10 +91,17 @@ Scope {
     Timer { running: root.now !== "" && !!root.theme.held; interval: root.curtained ? 1200 : 420; onTriggered: root.theme.release() }
 
     // ── before and after the desktop: the computer draws those by itself, from what is left prepared here ──
-    readonly property string outside: known ? JSON.stringify([theme.source, theme.raw.moments?.boot, theme.raw.moments?.off, off[named(theme.source)]]) : ""
-    onOutsideChanged: if (outside && signedIn) later.restart()
-    Timer { id: later; interval: 4000; onTriggered: keeper.running = true }
-    Process { id: keeper; command: [root.nakar.bin, "desktop", "themes", "screens"] }
+    readonly property string outside: known ? JSON.stringify([theme.source, theme.raw.moments?.boot, theme.raw.moments?.off, theme.raw.moments?.menu, off[named(theme.source)]]) : ""
+    onOutsideChanged: if (outside && signedIn) { keeperRetries = 0; later.restart() }
+    property int keeperRetries: 0
+    Timer { id: later; interval: 1500; onTriggered: keeper.running = true }
+    Timer { id: keeperRetry; interval: 10000; onTriggered: if (root.outside && root.signedIn) keeper.running = true }
+    Process {
+        id: keeper
+        command: [root.nakar.bin, "desktop", "themes", "screens"]
+        stderr: SplitParser { onRead: line => { if (line.trim()) console.warn("Screens:", line) } }
+        onExited: code => { if (code !== 0 && root.keeperRetries < 2) { root.keeperRetries++; keeperRetry.restart() } }
+    }
 
     // ── entering: once per session; if the desktop starts again, it is a reload ──
     FileView {

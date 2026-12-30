@@ -16,7 +16,7 @@ PanelWindow {
     readonly property real scaling: nakar.theme.scaling(screen)
     function px(n) { return Math.round(n * scaling) }
     color: "transparent"
-    visible: loader.status !== Loader.Error && loader.source != ""
+    visible: loader.status !== Loader.Error && loader.source != "" && !nakar.moments.waiting
     implicitWidth: Math.ceil(place.width * scaling)
     implicitHeight: Math.ceil(place.height * scaling)
     // a widget with gaps says where it takes clicks (`hit`); the rest is for the wallpaper
