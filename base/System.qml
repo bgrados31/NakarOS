@@ -207,7 +207,14 @@ Item {
         readonly property bool canRaise: player?.canRaise ?? false
         function raise() { if (player?.canRaise) player.raise() }
     }
-    readonly property var tray: SystemTray.items.values
+    // Desktop services from Plasma (e.g. kded6's microphone indicator) duplicate what NakarOS's own bar shows
+    function ownService(it) {
+        const id = String(it?.id ?? "").toLowerCase(), icon = String(it?.icon ?? "").toLowerCase()
+        return id.includes("microphone") || (/^kded6?$/.test(id) && (icon.includes("mic") || icon.includes("audio-input")))
+            || /^org\.kde\.plasma\.(volume|networkmanagement|bluetooth|battery|clipboard|notifications|keyboardlayout)/.test(id)
+            || id === "klipper" || icon.includes("microphone-sensitivity") || icon.includes("audio-input-microphone")
+    }
+    readonly property var tray: SystemTray.items.values.filter(it => !ownService(it))
 
     // ── how busy it is: measured every two seconds, only while somebody watches ──
     readonly property QtObject load: QtObject {

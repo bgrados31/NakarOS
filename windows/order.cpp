@@ -38,7 +38,7 @@ public Q_SLOTS:
         for (Window *v : workspace()->windows()) folds(v);
     }
     /** Whether the bar has to carry the title of this window: it is not one that brings its own. */
-    Q_SCRIPTABLE bool titled(const QString &id) { const auto *v = find(id); return v && v->decoration() && v->decoration()->property("nakarTitle").toBool(); }
+    Q_SCRIPTABLE bool titled(const QString &id) { const auto *v = find(id); return v && !v->isFullScreen() && !v->noBorder() && v->decoration() && v->decoration()->property("nakarTitle").toBool(); }
     /** The bar takes more room again: what was left under it comes down. */
     Q_SCRIPTABLE void settle() {
         for (Window *v : workspace()->windows()) {
@@ -75,6 +75,7 @@ private:
         folds(v);
         connect(v, &Window::decorationChanged, this, [this, v] { folds(v); });
         connect(v, &Window::outputChanged, this, [this, v] { folds(v); });
+        connect(v, &Window::maximizedChanged, this, [this, v] { folds(v); });
         connect(v, &Window::fullScreenChanged, this, [this, v] { wears(v); });
         connect(v, &Window::tileChanged, this, [v] {
             if (auto *hollow = v->property("tile").value<QObject *>(); hollow && hollow->property("padding").toReal() != gap) hollow->setProperty("padding", gap);

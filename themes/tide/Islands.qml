@@ -61,7 +61,7 @@ Item {
         target: root.s.sound
         function onVolumeChanged() { root.notifies("sound", "speaker", qsTr("%1%").arg(Math.round(root.s.sound.volume * 100)), root.s.sound.volume) }
         function onMutedChanged() { root.notifies("sound", root.s.sound.muted ? "mute" : "speaker", root.s.sound.muted ? qsTr("Muted") : qsTr("With audio")) }
-        function onMicMutedChanged() { root.notifies("sound", "mic", root.s.sound.micMuted ? qsTr("Microphone muted") : qsTr("Microphone unmuted")) }
+        function onMicMutedChanged() { root.notifies("sound", root.s.sound.micMuted ? "micoff" : "mic", root.s.sound.micMuted ? qsTr("Microphone muted") : qsTr("Microphone unmuted")) }
     }
     Connections { target: root.s.brightness; function onLevelChanged() { root.notifies("brightness", "sun", qsTr("%1%").arg(Math.round(root.s.brightness.level * 100)), root.s.brightness.level) } }
     Connections { target: root.s.battery; function onChargingChanged() { root.notifies("load", "bolt", root.s.battery.charging ? qsTr("Charging, %1%").arg(Math.round(root.s.battery.level * 100)) : qsTr("On battery"), root.s.battery.level) } }
@@ -276,7 +276,7 @@ Item {
                 visible: residents.count > 0; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                 Repeater { id: residents; model: root.width > 800 ? root.s.tray.slice(0, 5) : []; Resident { required property var modelData; nakar: root.nakar; item: modelData } }      // apps still running in the background
             }
-            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.micBusy; name: "mic"; color: root.signals.music }
+            VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.micBusy || (root.s.sound.micPresent && root.s.sound.micMuted); name: root.s.sound.micMuted ? "micoff" : "mic"; color: root.s.sound.micMuted ? root.signals.error : root.signals.music }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.bluetooth.present && root.s.bluetooth.connected.length > 0; name: "bluetooth"; color: root.ink }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.network.present; name: root.s.network.wired ? "cable" : root.s.network.connected ? "wifi" : "wifiOff"; color: root.ink }
             VIcon { size: 19; anchors.verticalCenter: parent.verticalCenter; visible: root.s.sound.present; name: root.s.sound.muted ? "mute" : "speaker"; color: root.ink }

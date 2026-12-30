@@ -25,12 +25,14 @@ pub struct Kit<S: 'static> {
     pub typed: HashMap<&'static str, TextEdit>,
     pub nothing: TextEdit,
     pub toast: Option<(String, bool)>,
+    /// True while a desktop top bar carries the buttons of maximized windows (`$XDG_RUNTIME_DIR/nakar-bar.json`).
+    pub bar_carried: bool,
     toasts: u64,
 }
 impl<S: 'static> Default for Kit<S> {
     fn default() -> Self {
         let theme = Theme::read();
-        Kit { title_font: theme.title_family(), theme, pictures: Pictures::default(), handle: None, held: None, sent: None, found: String::new(), pick: None, typed: HashMap::new(), nothing: TextEdit::new(""), toast: None, toasts: 0 }
+        Kit { title_font: theme.title_family(), theme, pictures: Pictures::default(), handle: None, held: None, sent: None, found: String::new(), pick: None, typed: HashMap::new(), nothing: TextEdit::new(""), toast: None, bar_carried: crate::window::bar_carries(), toasts: 0 }
     }
 }
 impl<S: Own> Kit<S> {

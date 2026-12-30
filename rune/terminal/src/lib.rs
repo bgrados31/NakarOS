@@ -802,10 +802,7 @@ fn view(s: &App, cx: &mut Cx<App>) -> El {
             s.menu = Some(menus::OpenMenu { kind: menus::MenuKind::Options, items, active });
         }
     }).focusable(false));
-    let win_btns = row().key("window-buttons").h(44.0).px(4.0).center_y().radius(22.0).fill(t.glass()).shadow(3.0, 14.0, rune::Color::BLACK.alpha(0.08))
-        .child(Button::sign("min", say("Minimize")).go(s, "min", |_, tx| tx.minimize()).focusable(false))
-        .children((w >= 340.0).then(|| Button::sign(if cx.is_maximized() { "unmax" } else { "max" }, say("Maximize")).go(s, "max", |_, tx| tx.toggle_maximized()).focusable(false)))
-        .child(Button::sign("close", say("Close")).go(s, "close", |s, tx| { if s.request_quit(tx) { tx.quit(); } }).focusable(false));
+    let win_btns = window::buttons(s, w < 340.0, cx.is_maximized(), |s, tx| { if s.request_quit(tx) { tx.quit(); } });
     top = top.child(tools).child(win_btns);
 
     // ---- Paper canvas & panes ----

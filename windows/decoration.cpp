@@ -188,6 +188,7 @@ bool Frame::init() {
 }
 
 void Frame::wears() {
+    setProperty("nakarTitle", withBar());
     const bool full = window()->isMaximized();
     const auto &r = shape.radius;
     const BorderRadius curve = full ? BorderRadius() : BorderRadius(r[0], r[1], r[2], r[3]);

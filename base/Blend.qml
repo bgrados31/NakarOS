@@ -20,12 +20,12 @@ Scope {
     readonly property color ink: !its || its.light === letters.hslLightness > .5 ? letters : its.light ? "#ffffff" : "#0b1a20"
     readonly property var filling: uuid ? ({uuid: uuid, color: its?.color ?? nakar.theme.colors.surface, line: its?.line ?? "", ink: ink, titled: titled[uuid] === true || nakar.windows.carrying.includes(screen.name) && window.app.startsWith("org.nakar."), title: title, icon: window.icon, row: window.row, active: window.active}) : null
 
-    onUuidChanged: { if (uuid && titled[uuid] === undefined) asks.go(); soon.restart(); later.restart() }
+    onUuidChanged: { if (uuid) asks.go(); soon.restart(); later.restart() }
     onNightChanged: { soon.restart(); later.restart() }
     onTitleChanged: if (!calm.running) { soon.restart(); calm.restart() }
     Component.onCompleted: if (uuid) asks.go()
     Timer { id: soon; interval: 220; onTriggered: root.look() }
-    Timer { id: later; interval: 1600; onTriggered: root.look() }          // some paint their colors after opening
+    Timer { id: later; interval: 1600; onTriggered: { root.look(); if (root.uuid) asks.go() } }          // some paint their colors or swap decoration after opening
     Timer { id: calm; interval: 5000 }                                       // there are titles that change every second
     function look() { if (!uuid || eye.running) return; eye.of = uuid; eye.command = [nakar.bin, "desktop", "edge", uuid]; eye.running = true }
     Process {
